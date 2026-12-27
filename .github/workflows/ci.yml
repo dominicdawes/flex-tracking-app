@@ -2,6 +2,7 @@ name: CI
 on:
   push:
     branches-ignore: ["ci-results/**"]
+    paths-ignore: ["docs/**", "**.md"]
 permissions:
   contents: write
 concurrency:

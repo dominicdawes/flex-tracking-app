@@ -25,6 +25,10 @@ WATCH="$(ensure_device "FLEX Watch" "$WATCH_TYPE")"
 xcrun simctl pair "$WATCH" "$PHONE" >/dev/null 2>&1 || true # already paired
 printf 'PHONE=%s\nWATCH=%s\n' "$PHONE" "$WATCH" > build/devices.env
 
+# Starting a new simulator takes minutes, so do it while the build runs.
+[ "$WHAT" = watch ] || xcrun simctl boot "$PHONE" 2>/dev/null || true # already on
+[ "$WHAT" = phone ] || xcrun simctl boot "$WATCH" 2>/dev/null || true
+
 if [ "$WHAT" != watch ]; then
   build FLEX iOS
   xcrun simctl bootstatus "$PHONE" -b
@@ -32,9 +36,10 @@ if [ "$WHAT" != watch ]; then
   xcrun simctl launch "$PHONE" com.dominicdawes.flex
 fi
 if [ "$WHAT" != phone ]; then
-  build FLEXWatch watchOS
+  [ "$WHAT" = both ] || build FLEXWatch watchOS # the iPhone build includes the Watch app
   xcrun simctl bootstatus "$WATCH" -b
   xcrun simctl install "$WATCH" "$PRODUCTS/Debug-watchsimulator/FLEXWatch.app"
   xcrun simctl launch "$WATCH" com.dominicdawes.flex.watchkitapp
 fi
+xcrun simctl list pairs
 [ -n "${CI:-}" ] || open -a DeviceHub
