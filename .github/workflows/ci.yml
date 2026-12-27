@@ -24,11 +24,13 @@ jobs:
       - run: swift test --package-path Packages/${{ matrix.package }}
   apple:
     needs: core
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     env:
-      # The runner's default is 27.1. Match the version the Mac mini will use.
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      # GitHub often has no free xcode-27 Mac, and macos-26 stops at Xcode 26.6.
+      # For Xcode 27: runs-on xcode-27, Xcode_27.2.app, and Series 12 (46mm).
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      WATCH_TYPE: Apple Watch Series 11 (46mm)
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && xcrun simctl list runtimes
