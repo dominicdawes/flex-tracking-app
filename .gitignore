@@ -1,0 +1,15 @@
+FLEX.xcodeproj/
+build/
+results/
+.build/
+.swiftpm/
+.DS_Store
+xcuserdata/
+
+# Written by XcodeGen from project.yml. Commit these when the mini takes over.
+/App/Info.plist
+/App/FLEX.entitlements
+/Watch/Info.plist
+/Watch/FLEXWatch.entitlements
+/Widgets/Info.plist
+/Widgets/FLEXWidgets.entitlements
