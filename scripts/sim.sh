@@ -1,0 +1,40 @@
+#!/bin/bash
+# Mac only. Builds FLEX and starts it on simulators. Usage: scripts/sim.sh [phone|watch|both]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+WHAT="${1:-both}"
+PHONE_TYPE="${PHONE_TYPE:-iPhone 17}"
+WATCH_TYPE="${WATCH_TYPE:-Apple Watch Series 12 (46mm)}"
+PRODUCTS="build/Build/Products"
+
+find_device() { xcrun simctl list devices available | grep -F "    $1 (" | grep -oE '[0-9A-F-]{36}' | head -1 || true; }
+ensure_device() { # name, type
+  local id; id="$(find_device "$1")"
+  [ -n "$id" ] || id="$(xcrun simctl create "$1" "$2")"
+  echo "$id"
+}
+build() { # scheme, platform
+  xcodebuild build -project FLEX.xcodeproj -scheme "$1" -derivedDataPath build \
+    -destination "generic/platform=$2 Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+}
+
+[ -d FLEX.xcodeproj ] || xcodegen generate
+mkdir -p build
+PHONE="$(ensure_device "FLEX iPhone" "$PHONE_TYPE")"
+WATCH="$(ensure_device "FLEX Watch" "$WATCH_TYPE")"
+xcrun simctl pair "$WATCH" "$PHONE" >/dev/null 2>&1 || true # already paired
+printf 'PHONE=%s\nWATCH=%s\n' "$PHONE" "$WATCH" > build/devices.env
+
+if [ "$WHAT" != watch ]; then
+  build FLEX iOS
+  xcrun simctl bootstatus "$PHONE" -b
+  xcrun simctl install "$PHONE" "$PRODUCTS/Debug-iphonesimulator/FLEX.app"
+  xcrun simctl launch "$PHONE" com.dominicdawes.flex
+fi
+if [ "$WHAT" != phone ]; then
+  build FLEXWatch watchOS
+  xcrun simctl bootstatus "$WATCH" -b
+  xcrun simctl install "$WATCH" "$PRODUCTS/Debug-watchsimulator/FLEXWatch.app"
+  xcrun simctl launch "$WATCH" com.dominicdawes.flex.watchkitapp
+fi
+[ -n "${CI:-}" ] || open -a DeviceHub

@@ -1,0 +1,52 @@
+name: CI
+on:
+  push:
+    branches-ignore: ["ci-results/**"]
+permissions:
+  contents: write
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    name: ${{ matrix.package }} tests
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
+    strategy:
+      matrix:
+        package: [FlexCore, FlexStore]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SQLite headers for GRDB
+        if: matrix.package == 'FlexStore'
+        run: apt-get update -qq && apt-get install -yqq libsqlite3-dev
+      - run: swift test --package-path Packages/${{ matrix.package }}
+  apple:
+    needs: core
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      # The runner's default is 27.1. Match the version the Mac mini will use.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version && xcrun simctl list runtimes
+      - name: Generate the project
+        run: |
+          mkdir -p results
+          if [ ! -d FLEX.xcodeproj ]; then
+            brew install xcodegen
+            xcodegen generate
+          fi
+      - name: Build both apps and start them
+        run: |
+          set -o pipefail
+          bash scripts/sim.sh both 2>&1 | tee results/build.log
+      - name: Take screenshots
+        run: bash scripts/screenshots.sh results
+      - name: Publish results
+        if: ${{ !cancelled() }}
+        env:
+          BRANCH: ${{ github.ref_name }}
+          STATUS: ${{ job.status }}
+        run: bash scripts/ci-report.sh results "$BRANCH" "$GITHUB_SHA" "$STATUS"

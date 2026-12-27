@@ -1,0 +1,26 @@
+# FLEX
+
+Native Swift app for iPhone and Apple Watch. Local storage only. No server, no accounts, no hosted AI.
+Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture and testing.
+
+## Commands
+- Logic tests, on Linux or in Git Bash on Windows (Docker must be running): `scripts/test-core.sh`. Run one: `scripts/test-core.sh --filter <name>`
+- Database tests: `PACKAGE=FlexStore scripts/test-core.sh`. Run both suites at the same time.
+- Push to build both apps on GitHub's Macs. When the run ends: `scripts/get-shots.sh`, then open the PNGs in /tmp/flex-shots
+- Check run status: `gh api repos/{owner}/{repo}/actions/runs?branch=<branch>`
+- On a Mac only: `scripts/sim.sh both`, then `scripts/screenshots.sh`
+
+## Rules
+- On Linux or Windows, you cannot build Apple targets. Never say one builds or a screen works until a run on a Mac shows it and you have looked at the screenshot.
+- Every new screen gets a FLEXScreen name, demo data and an entry in scripts/screenshots.sh.
+- Batch work before pushing, because each push starts a Mac build. Run the core tests first.
+- Put logic in FlexCore, with tests. FlexCore imports Foundation only. No UIKit, SwiftUI, HealthKit or GRDB.
+- Put Apple frameworks behind protocols, with a fake for tests.
+- Follow "Rules that protect user data" in HANDOFF.md. Ask before breaking one.
+- Give every control an accessibility label. UI tests and VoiceOver both use them.
+- Check every new screen in light and dark, at the largest text size, and with Reduce Motion on.
+- Do not add a dependency, network call, analytics, login or server without asking.
+- Do not copy code or media from openGym (AGPL-3.0, separately licensed media).
+- Never commit secrets. Signing keys live only in GitHub Actions secrets.
+- One milestone per branch. Name the requirement IDs in each pull request, with screenshots.
+- Record decisions and surprises in docs/DECISIONS.md.
