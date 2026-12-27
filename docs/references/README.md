@@ -47,16 +47,17 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 
 ### By image
 
-Dominic named these by iPhone photo number. The uploads had no numbers, so each was matched by its description. **The matches marked ? need Dominic's check.**
+Dominic named these by iPhone photo number. The uploads had no numbers, so each was matched by its description and upload order.
 
 | Photo | File here | What to take |
 | --- | --- | --- |
-| 7536 ? | 02, 03 | Display titles mix sans serif with serif. Serif italics take the contrast color. |
+| 7536, 7535, 7532 | 01–04 | Display titles mix sans serif with serif. Serif italics take the contrast color. |
 | 7524 | 09 | Watch app direction, including how reps and weight go up and down |
 | 7515, 7514 | 11, 12 | A widget whose picture shows the streak is in danger, like Duolingo |
 | 7506 | 15 | Dot-art muscle map, for the fatigue map and the muscle maps |
 | 7503 | 16 | Combination-lock number animation |
-| 7501 ? | 19 | Rough body fat percentage picker |
-| 7498 ? | 18, 21 | Equipment checklist inside the routine builder |
+| 7501, 7498 | 18, 19, 21 | Rough body fat percentages (19), and an equipment checklist inside the routine builder (18, 21) |
 | 7496 | 23 | Weight selector in an onboarding flow |
+| 7486 | 30 | Live workout: how much you increased on each set since the last time you did this same workout, such as "+10 lb" |
+| 7488 | 28 | Logs: the in-depth progress view for one exercise. Related to 7486, but a separate feature. |
 | 7487 | 29 | Three-bar handles to drag and drop, for workouts and routines |

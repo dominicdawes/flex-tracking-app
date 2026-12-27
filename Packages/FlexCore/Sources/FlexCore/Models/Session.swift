@@ -1,0 +1,183 @@
+import Foundation
+
+public enum Device: String, Codable, Sendable {
+    case iPhone, watch
+}
+
+/// One completed set.
+public struct SetLog: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var type: SetType
+    public var load: Load?
+    public var reps: Int?
+    public var seconds: Int?
+    public var meters: Double?
+    public var rpe: Double?
+    public var restSeconds: Int?
+    public var completedAt: Date
+    public var note: String
+    public var revision: Int
+
+    public init(
+        id: UUID = UUID(), type: SetType = .working, load: Load? = nil, reps: Int? = nil,
+        seconds: Int? = nil, meters: Double? = nil, rpe: Double? = nil, restSeconds: Int? = nil,
+        completedAt: Date, note: String = "", revision: Int = 1
+    ) {
+        self.id = id
+        self.type = type
+        self.load = load
+        self.reps = reps
+        self.seconds = seconds
+        self.meters = meters
+        self.rpe = rpe
+        self.restSeconds = restSeconds
+        self.completedAt = completedAt
+        self.note = note
+        self.revision = revision
+    }
+}
+
+/// An exercise as it was on the day. Names, muscles, machine weight and targets
+/// are copies, so later edits to the library or a template never change history.
+public struct SessionExercise: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var exerciseId: UUID?
+    public var name: String
+    public var muscles: [MuscleUse]
+    public var equipmentName: String?
+    public var equipmentBaseWeight: Weight?
+    public var targets: [SetTarget]
+    public var note: String
+    public var sets: [SetLog]
+
+    public init(
+        id: UUID = UUID(), exerciseId: UUID? = nil, name: String, muscles: [MuscleUse] = [],
+        equipmentName: String? = nil, equipmentBaseWeight: Weight? = nil,
+        targets: [SetTarget] = [], note: String = "", sets: [SetLog] = []
+    ) {
+        self.id = id
+        self.exerciseId = exerciseId
+        self.name = name
+        self.muscles = muscles
+        self.equipmentName = equipmentName
+        self.equipmentBaseWeight = equipmentBaseWeight
+        self.targets = targets
+        self.note = note
+        self.sets = sets
+    }
+}
+
+public struct SessionBlock: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var type: BlockType
+    public var rounds: Int
+    public var workSeconds: Int?
+    public var restSeconds: Int?
+    public var exercises: [SessionExercise]
+
+    public init(
+        id: UUID = UUID(), type: BlockType = .straight, rounds: Int = 1,
+        workSeconds: Int? = nil, restSeconds: Int? = nil, exercises: [SessionExercise] = []
+    ) {
+        self.id = id
+        self.type = type
+        self.rounds = rounds
+        self.workSeconds = workSeconds
+        self.restSeconds = restSeconds
+        self.exercises = exercises
+    }
+}
+
+public struct Pause: Codable, Hashable, Sendable {
+    public var start: Date
+    /// Nil while the workout is still paused.
+    public var end: Date?
+
+    public init(start: Date, end: Date? = nil) {
+        self.start = start
+        self.end = end
+    }
+}
+
+/// A workout that was done, or is being done now.
+public struct Session: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var workoutId: UUID?
+    public var name: String
+    public var start: Date
+    public var end: Date?
+    public var pauses: [Pause]
+    /// Where the workout happened, so it keeps its calendar day after travel.
+    public var timeZone: String
+    public var owner: Device
+    public var rpe: Double?
+    public var notes: String
+    public var revision: Int
+    public var blocks: [SessionBlock]
+
+    public init(
+        id: UUID = UUID(), workoutId: UUID? = nil, name: String, start: Date, end: Date? = nil,
+        pauses: [Pause] = [], timeZone: String = TimeZone.current.identifier, owner: Device = .iPhone,
+        rpe: Double? = nil, notes: String = "", revision: Int = 1, blocks: [SessionBlock] = []
+    ) {
+        self.id = id
+        self.workoutId = workoutId
+        self.name = name
+        self.start = start
+        self.end = end
+        self.pauses = pauses
+        self.timeZone = timeZone
+        self.owner = owner
+        self.rpe = rpe
+        self.notes = notes
+        self.revision = revision
+        self.blocks = blocks
+    }
+
+    /// Starts a workout by copying its plan. An exercise missing from `exercises`
+    /// is left out, because there is no name to copy.
+    public init(
+        starting workout: Workout, exercises: [UUID: Exercise], equipment: [UUID: Equipment],
+        at start: Date, timeZone: String = TimeZone.current.identifier, owner: Device = .iPhone
+    ) {
+        self.init(
+            workoutId: workout.id, name: workout.name, start: start, timeZone: timeZone, owner: owner,
+            blocks: workout.blocks.map { block in
+                SessionBlock(
+                    type: block.type, rounds: block.rounds,
+                    workSeconds: block.workSeconds, restSeconds: block.restSeconds,
+                    exercises: block.exercises.compactMap { planned in
+                        guard let exercise = exercises[planned.exerciseId] else { return nil }
+                        let machine = planned.equipmentId.flatMap { equipment[$0] }
+                        return SessionExercise(
+                            exerciseId: exercise.id, name: exercise.name, muscles: exercise.muscles,
+                            equipmentName: machine?.fullName, equipmentBaseWeight: machine?.baseWeight,
+                            targets: planned.targets.map { target in
+                                var copy = target
+                                copy.id = UUID()
+                                return copy
+                            }
+                        )
+                    }
+                )
+            }
+        )
+    }
+
+    /// Time spent training, without pauses. Nil until the workout ends.
+    public var activeSeconds: TimeInterval? {
+        guard let end else { return nil }
+        let paused = pauses.reduce(0) { total, pause in
+            total + max(0, min(pause.end ?? end, end).timeIntervalSince(max(pause.start, start)))
+        }
+        return max(0, end.timeIntervalSince(start) - paused)
+    }
+
+    public var localDay: LocalDay {
+        LocalDay(start, in: TimeZone(identifier: timeZone) ?? .gmt)
+    }
+
+    public var allSets: [SetLog] {
+        blocks.flatMap(\.exercises).flatMap(\.sets)
+    }
+}
