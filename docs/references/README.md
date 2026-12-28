@@ -58,6 +58,15 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 | `52-circuit-fields-bottom.jpg` | Circuit fields: order, randomization, rest, block rest, warm-up, cool-down, alerts, and a timeline with total time | Circuit fields (S49) |
 | `53-circuit-fields-top.jpg` | Circuit fields: name, sets per exercise, activity, and stations with their own times | Circuit fields (S49) |
 | `54-plan-home-page.jpg` | Plan home page: picture, description, level, place, length and schedule | Routine and program page (S51) |
+| `55-rp-plan-by-day.jpg` | RP Strength: a plan with a tab for each day, and priority bars on each muscle | Program page (S51, C8) |
+| `56-rp-muscle-sets-by-week.jpg` | RP Strength: sets per muscle for each week of a mesocycle, with a deload column | Program analysis (C8), sets by muscle (N1, N4) |
+| `57-rp-plan-builder.jpg` | RP Strength: builder with day tabs, drag handles, and exercises filled in for each muscle | Program builder (S53, C8) |
+| `58-rp-training-frequency.jpg` | RP Strength: "How many days per week can you consistently train?" | Program builder (C8), routine flow (S24) |
+| `59-rp-muscle-priorities.jpg` | RP Strength: muscles sorted into Emphasize, Grow and Maintain, ranked by dragging | Program builder (C8) |
+| `60-rp-exercise-feedback.jpg` | RP Strength: joint pain, soreness, pump and volume ratings after an exercise | Feedback that adjusts load (C8) |
+| `61-rp-templates.jpg` | RP Strength: templates with filters for focus and days a week | Presets (N7), ready-made plans (S2) |
+| `62-jump-weekly-schedule.png` | Jump training app: week strip, a card for each day, and missed, in-progress and empty days | Plan calendar (S52) |
+| `63-thp-day-timeline.png` | THP Strength: a day as a timeline with checks, and letters that mark supersets | Plan calendar (S52), live workout list view (S32) |
 
 ## What Dominic wants to take
 
@@ -66,6 +75,7 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 - **GitHub-style exercise tracker** (27, the grey one).
 - **Theme:** grey-black with white text and Sensia's pale lime. The rules are in [DESIGN.md](../DESIGN.md).
 - **From files 41–54:** bands, a gamified streak page, quick add, ring timers, swipes on a set, a home page for each routine and program, and Watch timers. For the circuit builder (52, 53), take only the fields, not the look.
+- **From files 55–63, for multi-week programs (late milestone):** a system of building, loading, peaking and deloading, for a competition, a preseason or a physique contest. Take the structure, not the athletes or their plans: FLEX has no celebrity routines.
 - **Circled details:** digits that roll into place (16), and the increase over last time shown on the set row (30).
 
 ### By image

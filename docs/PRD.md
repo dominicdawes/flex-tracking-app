@@ -176,7 +176,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | C5 | Fatigue, recovery and readiness score | Uses Apple Health data only, including what WHOOP and others write there |
 | C6 | Workouts Wrapped | Version 2.0 or later |
 | C7 | Progress pictures | Physique, dunk progress and sprint times on a timeline, with a before-and-after slider. Version 2.0 or later |
-| C8 | Periodization builder | Plans the phases, volume and peak for the user, on top of S53. Version 2.0 or later |
+| C8 | Periodization builder | Plans phases of building, loading, peaking and deloading toward a date, on top of S53. See “Mature programs” below. Version 2.0 or later |
 | C9 | Larger library with demos | A nice-to-have after the MVP. Goal: over 5,600 exercises, each with an animation or a picture. Needs a source whose license lets FLEX ship it. |
 | C10 | iCloud sync | Optional. Keeps the user's Apple devices in step through their own iCloud. No FLEX account or server. See “iCloud sync” below. |
 
@@ -226,6 +226,18 @@ The numbers below are starting values, not validated science. They must be easy 
 | Peaking | Ratio 0.6 to below 0.9, with the 28-day load at 90% or more of the user’s 12-week high |
 | Rising | Ratio 1.05 to 1.3 |
 | Building | Everything else |
+
+### Mature programs
+
+The direction for C8, after the simple builder (S53) and ready-made plans (S2). The goal can be a competition, a preseason or a physique contest.
+
+- **Setup:** goal, target date, days a week, and muscles or lifts to emphasize, grow or maintain
+- **Recommended loads:** weight, sets and effort for each phase, worked out from the user's own estimated maxes and history
+- **Adjusting:** optional ratings of joint pain, soreness, pump and volume, together with logged performance, change the next week. FLEX shows each change and its reason, and the user approves it.
+- **Analysis:** sets, volume and estimated max for each muscle and lift by week, planned against done, with the deload marked
+- **Customizing:** every phase, week, day and number can be changed
+
+FLEX takes structure from published methods, not from another app's plans. The research goes in `docs/Program_periodization.md`.
 
 ### Progression rules
 
