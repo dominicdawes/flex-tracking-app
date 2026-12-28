@@ -96,7 +96,7 @@ FIGURES = {
         ),
         views={"front": (58, 4), "back": (128, 4)},
         muscles=dict(quadriceps=P, hamstrings=P, glutes=P, calves=P, abductors=S, adductors=S, abdominals=S,
-                     lowerBack=A, shoulders=A),
+                     hipFlexors=P, tibialis=S, lowerBack=A, shoulders=A),
     ),
     # A jump with both arms up and one knee high.
     "jump": dict(
@@ -108,7 +108,7 @@ FIGURES = {
             rightFoot=dict(at=(-0.095, 0.215, -0.090), knee=(-0.1, 0, 1), toes=(-0.08, -1, 0.22)),
         ),
         views={"front": (24, 0), "back": (156, 0)},
-        muscles=dict(quadriceps=P, glutes=P, calves=P, hamstrings=S, shoulders=S, abdominals=S, lowerBack=A, traps=A),
+        muscles=dict(quadriceps=P, glutes=P, calves=P, hamstrings=S, shoulders=S, abdominals=S, hipFlexors=S, tibialis=A, lowerBack=A, traps=A),
     ),
     # The classical statue: weight on the right leg, hips and shoulders tilted
     # opposite ways, head turned, one hand at the shoulder and one palm out.
@@ -122,8 +122,8 @@ FIGURES = {
         ),
         views={"front": (0, 0), "back": (180, 0)},
         muscles={m: P for m in ("chest", "shoulders", "abdominals", "quadriceps", "lats", "glutes")} | {
-            m: S for m in ("biceps", "triceps", "traps", "middleBack", "hamstrings", "calves")} | {
-            m: A for m in ("forearms", "neck", "lowerBack", "abductors", "adductors")},
+            m: S for m in ("biceps", "serratus", "hipFlexors", "rotatorCuff", "triceps", "traps", "middleBack", "hamstrings", "calves")} | {
+            m: A for m in ("forearms", "tibialis", "neck", "lowerBack", "abductors", "adductors")},
     ),
 }
 
@@ -301,15 +301,15 @@ def leg_press(t):
 
 
 EXERCISES = {
-    "standing-chest-press": (chest_press, (28, 14), dict(chest=P, shoulders=S, triceps=S, abdominals=A)),
-    "diverging-row": (row, (128, 8), dict(middleBack=P, lats=P, biceps=S, shoulders=S, traps=S, forearms=A)),
-    "standing-shoulder-press": (shoulder_press, (14, 4), dict(shoulders=P, triceps=S, traps=A)),
-    "cable-biceps-curl": (biceps_curl, (16, 4), dict(biceps=P, forearms=S)),
+    "standing-chest-press": (chest_press, (28, 14), {"chest": P, "shoulders.frontDelts": S, "triceps": S, "serratus": S, "abdominals": A}),
+    "diverging-row": (row, (128, 8), {"middleBack": P, "lats": P, "biceps": S, "shoulders.rearDelts": S, "traps.lowerTraps": S, "rotatorCuff": A, "forearms": A}),
+    "standing-shoulder-press": (shoulder_press, (14, 4), {"shoulders.frontDelts": P, "shoulders.sideDelts": P, "triceps": S, "traps.upperTraps": A, "serratus": A}),
+    "cable-biceps-curl": (biceps_curl, (16, 4), {"biceps": P, "forearms": S}),
     "triceps-extension": (triceps_extension, (112, 6), dict(triceps=P, forearms=A)),
-    "cable-lunge": (lunge, (64, 6), dict(quadriceps=P, glutes=P, hamstrings=S, adductors=S, calves=A)),
+    "cable-lunge": (lunge, (64, 6), dict(quadriceps=P, glutes=P, hamstrings=S, adductors=S, calves=A, hipFlexors=A)),
     "standing-leg-curl": (leg_curl, (112, 6), dict(hamstrings=P, calves=S, glutes=A)),
-    "torso-rotation": (torso_rotation, (0, 6), dict(abdominals=P, lowerBack=S, shoulders=A)),
+    "torso-rotation": (torso_rotation, (0, 6), {"abdominals.obliques": P, "abdominals": S, "lowerBack": S, "shoulders": A}),
     "cable-crunch": (cable_crunch, (76, 6), dict(abdominals=P)),
-    "smith-bench-press": (smith_bench, (32, 30), dict(chest=P, shoulders=S, triceps=S)),
+    "smith-bench-press": (smith_bench, (32, 30), {"chest": P, "shoulders.frontDelts": S, "triceps": S}),
     "leg-press": (leg_press, (86, 5), dict(quadriceps=P, glutes=P, hamstrings=S, adductors=S, calves=A)),
 }

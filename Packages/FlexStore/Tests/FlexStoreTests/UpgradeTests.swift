@@ -58,6 +58,35 @@ private enum Fixture {
     #expect(try Archive(data: file) == upgraded)
 }
 
+@Test func version4DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v4.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 144)
+    #expect(upgraded.exercises.contains { $0.bar?.kind == .trapBar })
+    let uses = upgraded.exercises.flatMap(\.muscles) + upgraded.sessions.flatMap(\.blocks).flatMap(\.exercises).flatMap(\.muscles)
+    #expect(uses.count > 900 && uses.allSatisfy(\.parts.isEmpty), "Old exercises work the whole muscle")
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v4-export.json"))
+    #expect(try Archive(data: file) == upgraded)
+    let phone = try FlexStore.inMemory()
+    try phone.restore(Archive(data: file))
+    #expect(try phone.exportArchive() == upgraded)
+}
+
+/// History is a copy: editing the exercise later never changes it.
+@Test func sessionsKeepTheirOwnParts() throws {
+    let store = try FlexStore.inMemory()
+    var raise = Exercise(name: "Leg Raise", muscles: [MuscleUse(.abdominals, .primary, parts: [.lowerAbs])])
+    try store.save(raise)
+    let workout = Workout(name: "Core", blocks: [Block(exercises: [BlockExercise(exerciseId: raise.id)])])
+    try store.save(workout)
+    let session = try #require(try store.startSession(workoutId: workout.id, at: start))
+    raise.toggle(.obliques)
+    try store.save(raise)
+    #expect(try store.exercises().first { $0.id == raise.id }?.muscles[0].parts == [.lowerAbs, .obliques])
+    #expect(try store.unfinishedSession()?.blocks[0].exercises[0].muscles == session.blocks[0].exercises[0].muscles)
+    #expect(session.blocks[0].exercises[0].muscles[0].parts == [.lowerAbs])
+}
+
 /// What the app does when it opens after a force-quit in a workout.
 @Test func aRunningWorkoutOpensAsItWas() throws {
     let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
@@ -146,7 +175,7 @@ private enum Fixture {
     #expect(try store.routines().isEmpty)
 }
 
-@Test(arguments: ["v1.sqlite", "v2.sqlite", "v3.sqlite"])
+@Test(arguments: ["v1.sqlite", "v2.sqlite", "v3.sqlite", "v4.sqlite"])
 func upgradedDatabaseMatchesANewOne(from file: String) throws {
     func columns(_ path: String) throws -> [String: Set<String>] {
         let queue = try DatabaseQueue(path: path)

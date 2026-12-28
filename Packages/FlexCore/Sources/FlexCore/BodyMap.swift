@@ -10,6 +10,8 @@ public struct BodyDot: Hashable, Sendable {
     public var y: Double
     /// Nil for parts that are not a muscle, such as the head and hands.
     public var muscle: Muscle?
+    /// Nil for a muscle that FLEX does not divide.
+    public var part: MusclePart?
 }
 
 /// FLEX's own dot-art body. Every shape is a tilted oval, drawn for FLEX and
@@ -55,7 +57,7 @@ public enum BodyMap {
             Shape(x: oval.x, y: oval.y, radiusX: oval.radiusX, radiusY: oval.radiusY, tilt: oval.tilt, muscle: muscle)
         }
         let muscles = side == .front ? frontMuscles : backMuscles
-        return outline.map { shape($0, nil) } + muscles.reversed().map { shape($0.1, $0.0) }
+        return outline.map { shape($0, nil) } + muscles.reversed().map { shape($0.oval, $0.muscle) }
     }
 
     private struct Oval {
@@ -65,12 +67,45 @@ public enum BodyMap {
         /// Degrees. Positive leans the bottom outward.
         var tilt = 0.0
 
-        func contains(_ px: Double, _ py: Double) -> Bool {
+        /// Where a point is inside the oval, from -1 to 1: outward and down. Nil outside it.
+        func place(_ px: Double, _ py: Double) -> (across: Double, along: Double)? {
             let angle = tilt * .pi / 180
             let dx = px - x, dy = py - y
             let across = (dx * cos(angle) - dy * sin(angle)) / radiusX
             let along = (dx * sin(angle) + dy * cos(angle)) / radiusY
-            return across * across + along * along <= 1
+            return across * across + along * along <= 1 ? (across, along) : nil
+        }
+
+        func contains(_ px: Double, _ py: Double) -> Bool { place(px, py) != nil }
+    }
+
+    /// How an oval divides into parts.
+    private enum Split {
+        case none
+        case all(MusclePart)
+        /// The upper part, down to a line across the oval, then the lower part.
+        case along(Double, MusclePart, MusclePart)
+        /// The inner part, out to a line down the oval, then the outer part.
+        case across(Double, MusclePart, MusclePart)
+        /// Inner, middle and outer thirds.
+        case thirds(MusclePart, MusclePart, MusclePart)
+
+        func part(at place: (across: Double, along: Double)) -> MusclePart? {
+            switch self {
+            case .none: nil
+            case .all(let part): part
+            case .along(let line, let upper, let lower): place.along < line ? upper : lower
+            case .across(let line, let inner, let outer): place.across < line ? inner : outer
+            case .thirds(let inner, let middle, let outer): place.across < -0.33 ? inner : place.across < 0.33 ? middle : outer
+            }
+        }
+    }
+
+    private struct Region {
+        let muscle: Muscle, oval: Oval, split: Split
+
+        init(_ muscle: Muscle, _ oval: Oval, _ split: Split = .none) {
+            (self.muscle, self.oval, self.split) = (muscle, oval, split)
         }
     }
 
@@ -91,34 +126,40 @@ public enum BodyMap {
     ]
 
     /// Where shapes overlap, the first one wins.
-    private static let frontMuscles: [(Muscle, Oval)] = [
-        (.neck, Oval(x: 0.012, y: 0.138, radiusX: 0.014, radiusY: 0.022)),
-        (.traps, Oval(x: 0.045, y: 0.163, radiusX: 0.032, radiusY: 0.013, tilt: -25)),
-        (.shoulders, Oval(x: 0.120, y: 0.205, radiusX: 0.031, radiusY: 0.040, tilt: 10)),
-        (.chest, Oval(x: 0.048, y: 0.223, radiusX: 0.043, radiusY: 0.036)),
-        (.biceps, Oval(x: 0.146, y: 0.290, radiusX: 0.021, radiusY: 0.048, tilt: 10)),
-        (.forearms, Oval(x: 0.176, y: 0.400, radiusX: 0.021, radiusY: 0.062, tilt: 12)),
-        (.abdominals, Oval(x: 0.018, y: 0.350, radiusX: 0.026, radiusY: 0.088)),
-        (.abductors, Oval(x: 0.093, y: 0.500, radiusX: 0.014, radiusY: 0.045, tilt: 4)),
-        (.adductors, Oval(x: 0.026, y: 0.560, radiusX: 0.015, radiusY: 0.062, tilt: 8)),
-        (.quadriceps, Oval(x: 0.068, y: 0.605, radiusX: 0.036, radiusY: 0.095)),
-        (.calves, Oval(x: 0.067, y: 0.805, radiusX: 0.025, radiusY: 0.062)),
+    private static let frontMuscles: [Region] = [
+        Region(.neck, Oval(x: 0.012, y: 0.138, radiusX: 0.014, radiusY: 0.022)),
+        Region(.traps, Oval(x: 0.045, y: 0.163, radiusX: 0.032, radiusY: 0.013, tilt: -25), .all(.upperTraps)),
+        Region(.shoulders, Oval(x: 0.120, y: 0.205, radiusX: 0.031, radiusY: 0.040, tilt: 10), .across(0.1, .frontDelts, .sideDelts)),
+        Region(.chest, Oval(x: 0.048, y: 0.223, radiusX: 0.043, radiusY: 0.036), .along(-0.2, .upperChest, .lowerChest)),
+        Region(.biceps, Oval(x: 0.146, y: 0.290, radiusX: 0.021, radiusY: 0.048, tilt: 10)),
+        Region(.forearms, Oval(x: 0.176, y: 0.400, radiusX: 0.021, radiusY: 0.062, tilt: 12), .across(0, .wristFlexors, .wristExtensors)),
+        Region(.abdominals, Oval(x: 0.018, y: 0.350, radiusX: 0.026, radiusY: 0.088), .along(0.05, .upperAbs, .lowerAbs)),
+        Region(.abdominals, Oval(x: 0.066, y: 0.372, radiusX: 0.015, radiusY: 0.054, tilt: -6), .all(.obliques)),
+        Region(.serratus, Oval(x: 0.071, y: 0.288, radiusX: 0.013, radiusY: 0.026, tilt: -20)),
+        Region(.hipFlexors, Oval(x: 0.050, y: 0.476, radiusX: 0.017, radiusY: 0.036, tilt: -35)),
+        Region(.abductors, Oval(x: 0.093, y: 0.500, radiusX: 0.014, radiusY: 0.045, tilt: 4)),
+        Region(.adductors, Oval(x: 0.026, y: 0.560, radiusX: 0.015, radiusY: 0.062, tilt: 8)),
+        Region(.quadriceps, Oval(x: 0.068, y: 0.605, radiusX: 0.036, radiusY: 0.095), .thirds(.innerQuads, .middleQuads, .outerQuads)),
+        Region(.tibialis, Oval(x: 0.074, y: 0.806, radiusX: 0.012, radiusY: 0.072, tilt: -3)),
+        Region(.calves, Oval(x: 0.067, y: 0.805, radiusX: 0.025, radiusY: 0.062), .along(0.25, .upperCalves, .lowerCalves)),
     ]
 
-    private static let backMuscles: [(Muscle, Oval)] = [
-        (.neck, Oval(x: 0.010, y: 0.128, radiusX: 0.014, radiusY: 0.018)),
-        (.traps, Oval(x: 0.022, y: 0.192, radiusX: 0.046, radiusY: 0.042)),
-        (.shoulders, Oval(x: 0.120, y: 0.205, radiusX: 0.031, radiusY: 0.040, tilt: 10)),
-        (.middleBack, Oval(x: 0.022, y: 0.268, radiusX: 0.028, radiusY: 0.045)),
-        (.lats, Oval(x: 0.070, y: 0.295, radiusX: 0.032, radiusY: 0.068, tilt: -14)),
-        (.triceps, Oval(x: 0.146, y: 0.285, radiusX: 0.022, radiusY: 0.052, tilt: 10)),
-        (.forearms, Oval(x: 0.176, y: 0.400, radiusX: 0.021, radiusY: 0.062, tilt: 12)),
-        (.lowerBack, Oval(x: 0.020, y: 0.378, radiusX: 0.030, radiusY: 0.046)),
-        (.abductors, Oval(x: 0.090, y: 0.445, radiusX: 0.016, radiusY: 0.026)),
-        (.glutes, Oval(x: 0.046, y: 0.482, radiusX: 0.044, radiusY: 0.040)),
-        (.adductors, Oval(x: 0.022, y: 0.570, radiusX: 0.012, radiusY: 0.040, tilt: 6)),
-        (.hamstrings, Oval(x: 0.066, y: 0.620, radiusX: 0.037, radiusY: 0.082)),
-        (.calves, Oval(x: 0.067, y: 0.795, radiusX: 0.028, radiusY: 0.066)),
+    private static let backMuscles: [Region] = [
+        Region(.neck, Oval(x: 0.010, y: 0.128, radiusX: 0.014, radiusY: 0.018)),
+        Region(.traps, Oval(x: 0.022, y: 0.192, radiusX: 0.046, radiusY: 0.042), .along(-0.1, .upperTraps, .lowerTraps)),
+        Region(.shoulders, Oval(x: 0.120, y: 0.205, radiusX: 0.031, radiusY: 0.040, tilt: 10), .across(0.1, .rearDelts, .sideDelts)),
+        Region(.rotatorCuff, Oval(x: 0.076, y: 0.226, radiusX: 0.020, radiusY: 0.018, tilt: 15)),
+        Region(.middleBack, Oval(x: 0.022, y: 0.268, radiusX: 0.028, radiusY: 0.045)),
+        Region(.lats, Oval(x: 0.070, y: 0.295, radiusX: 0.032, radiusY: 0.068, tilt: -14)),
+        Region(.triceps, Oval(x: 0.146, y: 0.285, radiusX: 0.022, radiusY: 0.052, tilt: 10), .across(0, .tricepsLongHead, .tricepsOuterHead)),
+        Region(.forearms, Oval(x: 0.176, y: 0.400, radiusX: 0.021, radiusY: 0.062, tilt: 12), .across(0, .wristFlexors, .wristExtensors)),
+        Region(.lowerBack, Oval(x: 0.020, y: 0.378, radiusX: 0.030, radiusY: 0.046)),
+        Region(.abdominals, Oval(x: 0.070, y: 0.388, radiusX: 0.014, radiusY: 0.036, tilt: -6), .all(.obliques)),
+        Region(.abductors, Oval(x: 0.090, y: 0.445, radiusX: 0.016, radiusY: 0.026)),
+        Region(.glutes, Oval(x: 0.046, y: 0.482, radiusX: 0.044, radiusY: 0.040), .along(-0.25, .upperGlutes, .lowerGlutes)),
+        Region(.adductors, Oval(x: 0.022, y: 0.570, radiusX: 0.012, radiusY: 0.040, tilt: 6)),
+        Region(.hamstrings, Oval(x: 0.066, y: 0.620, radiusX: 0.037, radiusY: 0.082), .across(0, .innerHamstrings, .outerHamstrings)),
+        Region(.calves, Oval(x: 0.067, y: 0.795, radiusX: 0.028, radiusY: 0.066), .along(0.25, .upperCalves, .lowerCalves)),
     ]
 
     private static func dots(_ side: BodySide) -> [BodyDot] {
@@ -131,9 +172,14 @@ public enum BodyMap {
             for column in -halfColumns..<halfColumns {
                 let offset = (Double(column) + 0.5) * spacing
                 let fromMidline = abs(offset)
-                let muscle = muscles.first { $0.1.contains(fromMidline, y) }?.0
-                guard muscle != nil || outline.contains(where: { $0.contains(fromMidline, y) }) else { continue }
-                dots.append(BodyDot(x: width / 2 + offset, y: y, muscle: muscle))
+                var dot = BodyDot(x: width / 2 + offset, y: y)
+                for region in muscles {
+                    guard let place = region.oval.place(fromMidline, y) else { continue }
+                    (dot.muscle, dot.part) = (region.muscle, region.split.part(at: place))
+                    break
+                }
+                guard dot.muscle != nil || outline.contains(where: { $0.contains(fromMidline, y) }) else { continue }
+                dots.append(dot)
             }
         }
         return dots

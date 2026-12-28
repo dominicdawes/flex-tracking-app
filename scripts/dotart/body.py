@@ -43,11 +43,26 @@ def frame(along, front):
     return np.column_stack([np.cross(along, front), along, front])
 
 
+# How a muscle divides into parts. Each takes points inside its oval, from -1 to 1 on the oval's own axes.
+
+def by(axis, *steps):
+    """by("y", "low", 0, "high"): the first part up to the first line, and so on."""
+    names, lines = steps[::2], steps[1::2]
+    column = "xyz".index(axis.strip("-"))
+    sign = -1 if axis[0] == "-" else 1
+    return lambda q: [names[int(np.searchsorted(lines, sign * v))] for v in q[:, column]]
+
+
+def outward(side):
+    """The axis that points away from the body's middle, on the left (1) or right (-1)."""
+    return "x" if side > 0 else "-x"
+
+
 class Body:
     """The posed shapes: `skin` for the outline and `muscles` with their names."""
 
     def __init__(self, pose):
-        self.skin, self.muscles = [], []
+        self.skin, self.muscles, self.parts = [], [], []
         p = pose
         pelvis = vec(*p["pelvis"])
         hips = turn(*p.get("hips", (0, 0, 0)))
@@ -70,16 +85,23 @@ class Body:
         for s, name in ((1, "left"), (-1, "right")):
             on = lambda origin, axes, x, y, z: origin + axes @ vec(s * x, y, z)
             # Torso
-            self.oval("chest", on(chest, ribs, 0.043, 0.054, 0.034), ribs @ turn(0, 0, s * 10), (0.047, 0.036, 0.032))
+            self.oval("chest", on(chest, ribs, 0.043, 0.054, 0.034), ribs @ turn(0, 0, s * 10), (0.047, 0.036, 0.032),
+                      by("y", "lowerChest", 0.2, "upperChest"))
             self.oval("lats", on(chest, ribs, 0.058, -0.016, -0.038), ribs @ turn(0, 0, s * 14), (0.034, 0.076, 0.028))
             self.oval("middleBack", on(chest, ribs, 0.024, 0.014, -0.044), ribs, (0.027, 0.045, 0.022))
-            self.oval("traps", on(chest, ribs, 0.024, 0.088, -0.034), ribs @ turn(0, 0, s * -20), (0.042, 0.042, 0.022))
-            self.cone("traps", on(neck, ribs, 0.022, 0.030, -0.010), on(chest, ribs, 0.082, 0.108, -0.010), 0.013, 0.013)
+            self.oval("traps", on(chest, ribs, 0.024, 0.088, -0.034), ribs @ turn(0, 0, s * -20), (0.042, 0.042, 0.022),
+                      by("y", "lowerTraps", 0.1, "upperTraps"))
+            self.oval("rotatorCuff", on(chest, ribs, 0.074, 0.056, -0.036), ribs, (0.022, 0.022, 0.018))
+            self.oval("serratus", on(chest, ribs, 0.078, -0.022, 0.012), ribs @ turn(0, 0, s * 20), (0.012, 0.030, 0.026))
+            self.cone("traps", on(neck, ribs, 0.022, 0.030, -0.010), on(chest, ribs, 0.082, 0.108, -0.010), 0.013, 0.013, "upperTraps")
             self.cone("neck", on(neck, ribs, 0.012, 0.000, 0.010), on(neck, look, 0.018, 0.050, 0.004), 0.013, 0.012)
-            self.oval("abdominals", on(waist, middle, 0.018, 0.024, 0.036), middle, (0.022, 0.082, 0.018))
-            self.oval("abdominals", on(waist, middle, 0.070, 0.002, 0.000), middle, (0.010, 0.046, 0.034))
+            self.oval("abdominals", on(waist, middle, 0.018, 0.024, 0.036), middle, (0.022, 0.082, 0.018),
+                      by("y", "lowerAbs", -0.05, "upperAbs"))
+            self.oval("abdominals", on(waist, middle, 0.070, 0.002, 0.000), middle, (0.010, 0.046, 0.034), "obliques")
             self.oval("lowerBack", on(waist, middle, 0.018, -0.002, -0.034), middle, (0.023, 0.054, 0.020))
-            self.oval("glutes", on(pelvis, hips, 0.044, -0.018, -0.036), hips, (0.043, 0.046, 0.036))
+            self.oval("glutes", on(pelvis, hips, 0.044, -0.018, -0.036), hips, (0.043, 0.046, 0.036),
+                      by("y", "lowerGlutes", 0.25, "upperGlutes"))
+            self.oval("hipFlexors", on(pelvis, hips, 0.050, 0.004, 0.036), hips @ turn(0, 0, s * -35), (0.017, 0.038, 0.022))
             self.oval("abductors", on(pelvis, hips, 0.078, 0.000, 0.004), hips, (0.018, 0.042, 0.028))
 
             # Arm
@@ -91,12 +113,15 @@ class Body:
             elbow, wrist, back = bend(shoulder, goal, UPPER_ARM, FOREARM, vec(*arm["elbow"]))
             upper = frame(elbow - shoulder, -back)
             self.cone(None, shoulder, elbow, 0.027, 0.021)
-            self.oval("shoulders", shoulder + upper[:, 1] * 0.022 + ribs[:, 0] * s * 0.008, upper, (0.033, 0.046, 0.036))
+            self.oval("shoulders", shoulder + upper[:, 1] * 0.022 + ribs[:, 0] * s * 0.008, upper, (0.033, 0.046, 0.036),
+                      by("z", "rearDelts", -0.3, "sideDelts", 0.3, "frontDelts"))
             self.oval("biceps", shoulder + upper @ vec(0, 0.098, 0.011), upper, (0.021, 0.050, 0.020))
-            self.oval("triceps", shoulder + upper @ vec(0, 0.090, -0.012), upper, (0.023, 0.055, 0.020))
+            self.oval("triceps", shoulder + upper @ vec(0, 0.090, -0.012), upper, (0.023, 0.055, 0.020),
+                      by(outward(-s), "tricepsLongHead", 0, "tricepsOuterHead"))
             lower = frame(wrist - elbow, -back)
             self.cone(None, elbow, wrist, 0.021, 0.013)
-            self.oval("forearms", elbow + lower[:, 1] * 0.054, lower, (0.023, 0.058, 0.023))
+            self.oval("forearms", elbow + lower[:, 1] * 0.054, lower, (0.023, 0.058, 0.023),
+                      by("z", "wristExtensors", 0, "wristFlexors"))
             if arm.get("fist"):
                 self.oval(None, wrist + lower[:, 1] * 0.020, lower, (0.019, 0.023, 0.019))
             else:
@@ -115,24 +140,33 @@ class Body:
             # `frame` puts the outside of the left leg at -x, because the leg points down.
             out = -s
             self.cone(None, hip, knee, 0.048, 0.031)
-            self.oval("quadriceps", hip + thigh @ vec(out * 0.008, 0.112, 0.020), thigh, (0.040, 0.094, 0.030))
-            self.oval("hamstrings", hip + thigh @ vec(0, 0.126, -0.020), thigh, (0.036, 0.084, 0.029))
+            self.oval("quadriceps", hip + thigh @ vec(out * 0.008, 0.112, 0.020), thigh, (0.040, 0.094, 0.030),
+                      by(outward(out), "innerQuads", -0.33, "middleQuads", 0.33, "outerQuads"))
+            self.oval("hamstrings", hip + thigh @ vec(0, 0.126, -0.020), thigh, (0.036, 0.084, 0.029),
+                      by(outward(out), "innerHamstrings", 0, "outerHamstrings"))
             self.oval("adductors", hip + thigh @ vec(out * -0.030, 0.070, 0.002), thigh, (0.018, 0.064, 0.026))
             shin = frame(ankle - knee, front)
             self.cone(None, knee, ankle, 0.030, 0.017)
-            self.oval("calves", knee + shin @ vec(0, 0.072, -0.012), shin, (0.029, 0.066, 0.026))
+            self.oval("calves", knee + shin @ vec(0, 0.072, -0.012), shin, (0.029, 0.066, 0.026),
+                      by("y", "upperCalves", 0.25, "lowerCalves"))
+            self.oval("tibialis", knee + shin @ vec(out * 0.009, 0.088, 0.014), shin, (0.012, 0.074, 0.013))
             toes = unit(vec(*leg.get("toes", (s * 0.18, -0.12, 1))))
             self.cone(None, ankle - toes * 0.016 + unit(ankle - knee) * 0.018, ankle + toes * 0.076 + unit(ankle - knee) * 0.022, 0.019, 0.013)
             setattr(self, name + "Ankle", ankle)
             setattr(self, name + "Toes", toes)
 
-    def oval(self, muscle, center, axes, radii):
-        shape = ("oval", center, axes, vec(*radii))
-        (self.skin if muscle is None else self.muscles).append((muscle, shape))
+    def oval(self, muscle, center, axes, radii, part=None):
+        self.add(muscle, ("oval", center, axes, vec(*radii)), part)
 
-    def cone(self, muscle, a, b, r1, r2):
-        shape = ("cone", a, b, (r1, r2))
-        (self.skin if muscle is None else self.muscles).append((muscle, shape))
+    def cone(self, muscle, a, b, r1, r2, part=None):
+        self.add(muscle, ("cone", a, b, (r1, r2)), part)
+
+    def add(self, muscle, shape, part):
+        if muscle is None:
+            self.skin.append((None, shape))
+        else:
+            self.muscles.append((muscle, shape))
+            self.parts.append(part)
 
 
 def distance(points, shape):
@@ -156,7 +190,7 @@ def camera(yaw=0, pitch=0):
 
 
 def look(body, view, spacing):
-    """The dots the camera sees: {(column, row): (muscle, depth)}. Row 0 is centered half a dot above y = 0."""
+    """The dots the camera sees: {(column, row): ("muscle" or "muscle.part", depth)}. Row 0 is centered half a dot above y = 0."""
     shapes = body.skin + body.muscles
     # A box around the figure on screen
     ends = np.array([s[1] for _, s in shapes]) @ view.T
@@ -181,9 +215,18 @@ def look(body, view, spacing):
     points = (start[seen] - np.outer(depth[seen], [0, 0, 1])) @ view
     reach = np.array([distance(points, s) for _, s in body.muscles])
     best = reach.argmin(0)
+    names = np.full(len(seen), None, object)
+    for index, ((muscle, shape), part) in enumerate(zip(body.muscles, body.parts)):
+        mine = np.flatnonzero((best == index) & (reach[index] < 0.006))
+        if callable(part) and len(mine):
+            found = part((points[mine] - shape[1]) @ shape[2] / shape[3])
+        else:
+            found = [part] * len(mine)
+        for i, name in zip(mine, found):
+            names[i] = f"{muscle}.{name}" if name else muscle
     dots = {}
     for i, index in enumerate(seen):
-        muscle = body.muscles[best[i]][0] if reach[best[i], i] < 0.006 else None
+        muscle = names[i]
         dots[tuple(int(v) for v in grid[index])] = (muscle, high[2] - depth[index])
     return dots
 

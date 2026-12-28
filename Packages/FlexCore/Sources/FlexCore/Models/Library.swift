@@ -1,8 +1,9 @@
 import Foundation
 
 public enum Muscle: String, Codable, CaseIterable, Sendable {
-    case abdominals, abductors, adductors, biceps, calves, chest, forearms, glutes, hamstrings
-    case lats, lowerBack, middleBack, neck, quadriceps, shoulders, traps, triceps
+    // In the order that lists show them
+    case abdominals, abductors, adductors, biceps, calves, chest, forearms, glutes, hamstrings, hipFlexors
+    case lats, lowerBack, middleBack, neck, quadriceps, rotatorCuff, serratus, shoulders, tibialis, traps, triceps
 
     /// Large muscles recover more slowly in the fatigue model.
     public var isLarge: Bool {
@@ -13,6 +14,40 @@ public enum Muscle: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// A smaller area of one muscle. It never counts on its own: volume and fatigue go to the whole muscle.
+public enum MusclePart: String, Codable, CaseIterable, Sendable {
+    case upperAbs, lowerAbs, obliques
+    case upperChest, lowerChest
+    case frontDelts, sideDelts, rearDelts
+    case tricepsLongHead, tricepsOuterHead
+    case wristFlexors, wristExtensors
+    case upperTraps, lowerTraps
+    case upperGlutes, lowerGlutes
+    case innerQuads, middleQuads, outerQuads
+    case innerHamstrings, outerHamstrings
+    case upperCalves, lowerCalves
+
+    public var muscle: Muscle {
+        switch self {
+        case .upperAbs, .lowerAbs, .obliques: .abdominals
+        case .upperChest, .lowerChest: .chest
+        case .frontDelts, .sideDelts, .rearDelts: .shoulders
+        case .tricepsLongHead, .tricepsOuterHead: .triceps
+        case .wristFlexors, .wristExtensors: .forearms
+        case .upperTraps, .lowerTraps: .traps
+        case .upperGlutes, .lowerGlutes: .glutes
+        case .innerQuads, .middleQuads, .outerQuads: .quadriceps
+        case .innerHamstrings, .outerHamstrings: .hamstrings
+        case .upperCalves, .lowerCalves: .calves
+        }
+    }
+}
+
+extension Muscle {
+    /// Empty for muscles that FLEX does not divide.
+    public var parts: [MusclePart] { MusclePart.allCases.filter { $0.muscle == self } }
+}
+
 public enum MuscleRole: String, Codable, CaseIterable, Sendable {
     /// Auxiliary muscles hold the body steady.
     case primary, secondary, auxiliary
@@ -21,10 +56,25 @@ public enum MuscleRole: String, Codable, CaseIterable, Sendable {
 public struct MuscleUse: Codable, Hashable, Sendable {
     public var muscle: Muscle
     public var role: MuscleRole
+    /// The parts it works most. Empty means the whole muscle.
+    public var parts: [MusclePart]
 
-    public init(_ muscle: Muscle, _ role: MuscleRole) {
+    public init(_ muscle: Muscle, _ role: MuscleRole, parts: [MusclePart] = []) {
         self.muscle = muscle
         self.role = role
+        self.parts = parts
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        muscle = try values.decode(Muscle.self, forKey: .muscle)
+        role = try values.decode(MuscleRole.self, forKey: .role)
+        parts = try values.decodeIfPresent([MusclePart].self, forKey: .parts) ?? []
+    }
+
+    /// Whether it lights up this part of the map.
+    public func covers(_ part: MusclePart?) -> Bool {
+        parts.isEmpty || part.map(parts.contains) == true
     }
 }
 

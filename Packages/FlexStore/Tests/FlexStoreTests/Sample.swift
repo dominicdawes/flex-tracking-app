@@ -14,7 +14,7 @@ enum Sample {
         )
         let custom = Exercise(
             name: "Grant Rows", pattern: .pull, defaultEquipment: .machine,
-            muscles: [MuscleUse(.lats, .primary), MuscleUse(.forearms, .auxiliary)], alternates: [library[1].id, library[0].id],
+            muscles: [MuscleUse(.lats, .primary), MuscleUse(.forearms, .auxiliary, parts: [.wristFlexors]), MuscleUse(.rotatorCuff, .auxiliary)], alternates: [library[1].id, library[0].id],
             equipmentId: machine.id
         )
         archive.exercises[0].bar = ExerciseBar(.trapBar, weight: Weight(hundredths: 5_500, unit: .lb))

@@ -28,9 +28,9 @@ struct ExerciseDetail: View {
                     }
                     VStack(alignment: .leading, spacing: 16) {
                         BodyPairView(muscles: exercise.muscles)
-                        MuscleText(title: "Primary", muscles: exercise.muscles(.primary))
-                        MuscleText(title: "Secondary", muscles: exercise.muscles(.secondary))
-                        MuscleText(title: "Auxiliary", muscles: exercise.muscles(.auxiliary))
+                        MuscleText(title: "Primary", muscles: exercise.muscleTitles(.primary))
+                        MuscleText(title: "Secondary", muscles: exercise.muscleTitles(.secondary))
+                        MuscleText(title: "Auxiliary", muscles: exercise.muscleTitles(.auxiliary))
                     }
                     .card()
                     VStack(spacing: 12) {
@@ -128,13 +128,13 @@ struct ExerciseDetail: View {
 
 struct MuscleText: View {
     let title: String
-    let muscles: [Muscle]
+    let muscles: [String]
 
     var body: some View {
         if !muscles.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
-                Text(muscles.map(\.title).joined(separator: ", ")).foregroundStyle(Theme.text)
+                Text(muscles.joined(separator: ", ")).foregroundStyle(Theme.text)
             }
             .accessibilityElement(children: .combine)
         }

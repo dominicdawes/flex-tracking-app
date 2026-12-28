@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "dotart"))
 sys.dont_write_bytecode = True
 
 import numpy as np  # noqa: E402
-from PIL import Image, ImageChops, ImageColor, ImageDraw  # noqa: E402
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont  # noqa: E402
 
 from body import Body, camera, look, outlined  # noqa: E402
 from scenes import A, EXERCISES, FIGURES, P, S  # noqa: E402
@@ -58,15 +58,34 @@ def original(side, dots):
         block = re.search(rf"let {name}.*?= \[\n(.*?)\n    \]", source, re.S)[1]
         found = []
         for line in block.splitlines():
-            muscle = re.match(r"\s*\(\.(\w+),", line)
+            muscle = re.match(r"\s*Region\(\.(\w+),", line)
             v = {k: float(n) for k, n in re.findall(r"(\w+): (-?[\d.]+)", line)}
-            found.append((muscle and muscle[1], v["x"], v["y"], v["radiusX"], v["radiusY"], np.radians(v.get("tilt", 0))))
+            split = re.search(r"\), \.(\w+)\(([^)]*)\)\)", line)
+            split = split and (split[1], [w.strip(" .") if w.strip().startswith(".") else float(w) for w in split[2].split(",")])
+            found.append((muscle and muscle[1], v["x"], v["y"], v["radiusX"], v["radiusY"], np.radians(v.get("tilt", 0)), split))
         return found
 
-    def inside(oval, x, y):
-        _, ox, oy, rx, ry, tilt = oval
+    def place(oval, x, y):
+        _, ox, oy, rx, ry, tilt, _ = oval
         dx, dy = x - ox, y - oy
-        return ((dx * np.cos(tilt) - dy * np.sin(tilt)) / rx) ** 2 + ((dx * np.sin(tilt) + dy * np.cos(tilt)) / ry) ** 2 <= 1
+        return (dx * np.cos(tilt) - dy * np.sin(tilt)) / rx, (dx * np.sin(tilt) + dy * np.cos(tilt)) / ry
+
+    def inside(oval, x, y):
+        across, along = place(oval, x, y)
+        return across**2 + along**2 <= 1
+
+    def name(oval, x, y):
+        muscle, split, (across, along) = oval[0], oval[6], place(oval, x, y)
+        if not split:
+            return muscle
+        kind, values = split
+        if kind == "all":
+            part = values[0]
+        elif kind == "thirds":
+            part = values[0 if across < -0.33 else 1 if across < 0.33 else 2]
+        else:
+            part = values[1 if (along if kind == "along" else across) < values[0] else 2]
+        return f"{muscle}.{part}"
 
     width = float(re.search(r"let width = ([\d.]+)", source)[1])
     outline, muscles = ovals("outline"), ovals(side + "Muscles")
@@ -75,7 +94,7 @@ def original(side, dots):
     for row in range(dots):
         for column in range(-half, half):
             x, y = abs(column + 0.5) * step, (row + 0.5) * step
-            muscle = next((m[0] for m in muscles if inside(m, x, y)), None)
+            muscle = next((name(m, x, y) for m in muscles if inside(m, x, y)), None)
             if muscle or any(inside(o, x, y) for o in outline):
                 found[column, dots - 1 - row] = muscle
     return found
@@ -218,7 +237,7 @@ def draw(p, box, device, theme, pixels, palette, uses=None):
         image.putalpha(ImageChops.multiply(image.getchannel("A"), gap))
     pen = ImageDraw.Draw(image)
     for (c, r), muscle in p["dots"].items():
-        level = "body" if muscle is None else uses.get(muscle, "unused")
+        level = "body" if muscle is None else uses.get(muscle, uses.get(muscle.partition(".")[0], "unused"))
         circle(pen, (c + 0.5) / dots, (r + 0.5) / dots, share[level] / dots, color[level])
     if p["front"]:
         image.alpha_composite(equipment(p["front"]))
@@ -265,6 +284,66 @@ def export(job):
     return device, data
 
 
+def chart(file, theme, pixels=1150):
+    """Every muscle and part by name, for telling them apart."""
+    palette, dots = colors()[theme], 84
+    spec = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
+    grey = re.search(r'text-secondary:\s*\["(#\w+)", "(#\w+)"', spec)[1 if theme == "dark" else 2]
+    white = re.search(r'\n  text:\s*\["(#\w+)", "(#\w+)"', spec)[1 if theme == "dark" else 2]
+    labels = (ROOT / "Packages/FlexCore/Sources/FlexCore/Labels.swift").read_text(encoding="utf-8")
+    titles = dict(re.findall(r'case \.(\w+): "([^"]+)"', labels))
+    font = ImageFont.truetype(str(ROOT / "App/Fonts/InstrumentSans-Regular.ttf"), 25)
+    page = Image.new("RGB", (2360, pixels + 120), palette["background"])
+    pen = ImageDraw.Draw(page)
+    shades = [palette[P], palette[S], palette[A]]
+    for middle, side in ((590, "front"), (1770, "back")):
+        found = original(side, dots)
+        names = sorted({m for m in found.values() if m})
+        spots = {}
+        for n in names:
+            # The biggest patch on the viewer's right for half of the labels, and on the left for the others
+            spots[n] = {s: np.mean([(c + 0.5, r + 0.5) for (c, r), m in found.items() if m == n and (c >= 0) == (s > 0)], axis=0)
+                        for s in (-1, 1)}
+        order = sorted(names, key=lambda n: -spots[n][1][1])
+        at = lambda c, r: (middle + c / dots * pixels, 60 + pixels - r / dots * pixels)
+        # Neighbors get different shades, so their edges show.
+        near = {n: {found.get((c + i, r + j)) for (c, r), m in found.items() if m == n
+                    for i in (-1, 0, 1) for j in (-1, 0, 1)} - {n, None} for n in order}
+        random, best = np.random.default_rng(1), None
+        for _ in range(400):
+            shade = {}
+            for n in random.permutation(order):
+                taken = [shade[m] for m in near[n] if m in shade]
+                shade[n] = min(random.permutation(3), key=taken.count)
+            clashes = sum(shade[a] == shade[b] for a in near for b in near[a])
+            if best is None or clashes < best[0]:
+                best = (clashes, shade)
+        shade = best[1]
+        for (c, r), m in found.items():
+            x, y = at(c + 0.5, r + 0.5)
+            radius = pixels / dots * (0.44 if m else 0.16)
+            pen.ellipse((x - radius, y - radius, x + radius, y + radius), fill=shades[shade[m]] if m else palette["body"])
+        for s in (-1, 1):
+            mine = order[::2] if s < 0 else order[1::2]
+            ys, last = [], 0
+            for n in mine:
+                last = max(at(*spots[n][s])[1], last + 46)
+                ys.append(last)
+            over = max(0, ys[-1] - (pixels + 60))
+            for i in range(len(ys) - 1, -1, -1):
+                limit = (ys[i + 1] - 46) if i + 1 < len(ys) else ys[i] - over
+                ys[i] = min(ys[i], limit)
+            for n, y in zip(mine, ys):
+                muscle, _, part = n.partition(".")
+                title = titles.get(part or muscle, (part or muscle).capitalize())
+                x, spot = middle + s * 345, at(*spots[n][s])
+                pen.line([(x - s * 8, y), (x - s * 40, y), spot], fill=grey, width=2)
+                pen.ellipse((spot[0] - 5, spot[1] - 5, spot[0] + 5, spot[1] + 5), fill=palette["background"], outline=white, width=2)
+                pen.text((x, y), title, font=font, fill=white, anchor="lm" if s > 0 else "rm")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    page.save(file, optimize=True)
+
+
 def sheet(all_pictures, theme, device, names, file, across, pixels):
     palette = colors()
     cells = []
@@ -307,6 +386,7 @@ def main():
     figures = [n for n in names if n.rpartition("-")[0] in ["stand", *FIGURES]]
     moves = [n for n in names if n not in figures]
     for theme in ("dark", "light"):
+        chart(ASSETS / "previews" / f"muscles-{theme}.png", theme)
         sheet(made, theme, "iphone", figures, ASSETS / "previews" / f"figures-{theme}.png", 4, 420)
         sheet(made, theme, "iphone", moves, ASSETS / "previews" / f"exercises-{theme}.png", 4, 340)
     sheet(made, "dark", "watch", names, ASSETS / "previews" / "watch.png", 6, 272)

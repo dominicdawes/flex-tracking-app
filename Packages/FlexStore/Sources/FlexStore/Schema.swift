@@ -8,6 +8,7 @@ enum Schema {
         migrator.registerMigration("v2") { db in try db.execute(sql: v2) }
         migrator.registerMigration("v3") { db in try db.execute(sql: v3) }
         migrator.registerMigration("v4") { db in try db.execute(sql: v4) }
+        migrator.registerMigration("v5") { db in try db.execute(sql: v5) }
         return migrator
     }
 
@@ -369,5 +370,11 @@ enum Schema {
         ALTER TABLE exercise ADD COLUMN bar TEXT;
         ALTER TABLE exercise ADD COLUMN bar_weight INTEGER;
         ALTER TABLE exercise ADD COLUMN bar_unit TEXT;
+        """
+
+    /// Parts of muscles, such as the lower abs. Null means the whole muscle.
+    private static let v5 = """
+        ALTER TABLE exercise_muscle ADD COLUMN parts TEXT;
+        ALTER TABLE session_exercise_muscle ADD COLUMN parts TEXT;
         """
 }

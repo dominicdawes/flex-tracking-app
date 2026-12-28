@@ -164,6 +164,8 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 
 **Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. At this size it uses solid shapes instead of dots and drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
 
+**Parts** (S59). 21 muscles, and ten of them divide into parts. When an exercise names parts, only their dots light up, and the rest of that muscle stays `muscle-unused`. In the editor, each picked muscle that has parts shows them as chips below the muscle list. `surface-selected` and a check mark mean picked, and none picked means the whole muscle. [muscles-dark.png](../assets/previews/muscles-dark.png) names them all. The tiny map shows whole muscles only.
+
 **Map modes** (M4, Milestone 6). A segmented control switches between Volume, Recovery and Untrained. Volume uses the limes above. Recovery is the strain map below. Untrained marks muscles with no work in the chosen period with a `text` outline and lists them by name.
 
 **Strain map: how tired each muscle is** (Milestone 6). It uses the same limes while a muscle is within its normal range, then turns warm.

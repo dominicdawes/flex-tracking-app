@@ -30,7 +30,7 @@ struct MuscleMapView: View {
 
     private var spokenMuscles: String {
         let shown = Set(BodyMap.dots(for: side).compactMap(\.muscle))
-        let parts = muscles.filter { shown.contains($0.muscle) }.map { "\($0.muscle.title), \($0.role.title)" }
+        let parts = muscles.filter { shown.contains($0.muscle) }.map { "\($0.title), \($0.role.title)" }
         return parts.isEmpty ? "No muscles" : parts.joined(separator: ". ")
     }
 }
@@ -45,7 +45,7 @@ private struct DotBody: View {
     var body: some View {
         Canvas { context, size in
             let scale = size.height
-            let roles = Dictionary(muscles.map { ($0.muscle, $0.role) }, uniquingKeysWith: { first, _ in first })
+            let uses = Dictionary(muscles.map { ($0.muscle, $0) }, uniquingKeysWith: { first, _ in first })
             var primary = Path(), secondary = Path(), auxiliary = Path(), unused = Path(), outline = Path()
             func add(_ dot: BodyDot, to path: inout Path, share: Double) {
                 let radius = BodyMap.spacing * share * scale
@@ -58,7 +58,8 @@ private struct DotBody: View {
                     add(dot, to: &outline, share: 0.16)
                     continue
                 }
-                switch roles[muscle] {
+                let use = uses[muscle]
+                switch use?.covers(dot.part) == true ? use?.role : nil {
                 case .primary: add(dot, to: &primary, share: 0.44)
                 case .secondary: add(dot, to: &secondary, share: 0.36)
                 case .auxiliary: add(dot, to: &auxiliary, share: 0.28)

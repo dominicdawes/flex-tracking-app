@@ -23,6 +23,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Screens fade out softly above the buttons at the bottom
 - The tab bar, rest timer and minimized workout float over the screen as pills, with START as a round button beside the tabs. In dark mode START has a soft lime glow.
 - On Workouts, Start, exercises, routines and Workout done, the large title shrinks to a small one as you scroll, and the page blurs out underneath it
+- The muscle map has hip flexors, rotator cuff, serratus and tibialis. Narrow an exercise to parts of a muscle, such as lower abs, obliques or wrist flexors, and only those light up. Many library exercises already do.
 - Create a routine step by step: name it, pick days, then choose a workout, a new workout or active rest for each day. Drag days to move them.
 - Every routine has a page with its week, muscles, usual length and gym
 - Workouts have a type, a gym and an Apple Health activity. The type decides which blocks come first.
