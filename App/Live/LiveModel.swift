@@ -234,9 +234,23 @@ final class LiveModel {
         if let gym = session.gymId, let id = exercise.exerciseId {
             try app.remember(machine: machine?.id, for: id, at: gym)
         }
-        let used = machine ?? exercise.exerciseId.flatMap(app.usualMachine)
+        let used = machine ?? exercise.exerciseId.flatMap { app.machine(for: BlockExercise(exerciseId: $0), at: session.gymId) }
         change(savesSession: true) { $0.setMachine(used, for: exercise.id, setup: setup) }
         loadLastTime(exercise.id)
+    }
+
+    /// Moves the workout to another gym. Exercises with no sets yet get that gym's machines.
+    func setGym(_ id: UUID?) {
+        let waiting = workout.exercises.filter { $0.sets.isEmpty && kind($0) == .machine }
+        let setups = waiting.map { setup($0) }
+        change(savesSession: true) { workout in
+            workout.setGym(app.gym(id))
+            for (exercise, setup) in zip(waiting, setups) {
+                let machine = exercise.exerciseId.flatMap { app.machine(for: BlockExercise(exerciseId: $0), at: id) }
+                workout.setMachine(machine, for: exercise.id, setup: setup)
+            }
+        }
+        for exercise in waiting { loadLastTime(exercise.id) }
     }
 
     func swap(_ exerciseId: UUID, for other: Exercise) {

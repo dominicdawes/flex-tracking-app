@@ -203,6 +203,28 @@ func upgradedDatabaseMatchesANewOne(from file: String) throws {
     #expect(try machine(at: college.id, 1) == hammer.id)
 }
 
+/// Shoulder press on a 15 lb Hammer at Gold's, then on a 25 lb Matrix elsewhere.
+@Test func anotherGymsMachineNeverFillsIn() throws {
+    let store = try FlexStore.inMemory()
+    let golds = Gym(name: "Gold's Gym"), planet = Gym(name: "Planet Fitness")
+    for gym in [golds, planet] { try store.save(gym) }
+    let hammer = Equipment(kind: .machine, brand: "Hammer", name: "Shoulder Press", baseWeight: Weight(hundredths: 1_500, unit: .lb), gymId: golds.id)
+    let matrix = Equipment(kind: .machine, brand: "Matrix", name: "Shoulder Press", baseWeight: Weight(hundredths: 2_500, unit: .lb), gymId: planet.id)
+    for machine in [hammer, matrix] { try store.save(machine) }
+    let press = Exercise(name: "Shoulder Press", defaultEquipment: .machine)
+    try store.save(press)
+    let workout = Workout(name: "Push", blocks: [Block(exercises: [BlockExercise(exerciseId: press.id, equipmentId: hammer.id)])])
+    try store.save(workout)
+    func exercise(at gym: Gym, _ day: Double) throws -> SessionExercise? {
+        try store.startSession(workoutId: workout.id, gymId: gym.id, at: start + day * 86_400)?.blocks[0].exercises[0]
+    }
+    #expect(try exercise(at: golds, 0)?.equipmentBaseWeight == hammer.baseWeight)
+    #expect(try exercise(at: planet, 1)?.equipmentId == nil, "The plan's machine stands in another gym")
+    try store.save(GymMachine(gymId: planet.id, exerciseId: press.id, equipmentId: matrix.id))
+    let next = try exercise(at: planet, 2)
+    #expect(next?.name == "Shoulder Press" && next?.equipmentName == "Matrix Shoulder Press" && next?.equipmentBaseWeight == matrix.baseWeight)
+}
+
 @Test func eachGymRemembersItsOwnMachine() throws {
     let store = try FlexStore.inMemory()
     let press = Exercise(name: "Leg Press", muscles: [MuscleUse(.quadriceps, .primary)])

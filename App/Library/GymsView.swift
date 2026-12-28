@@ -13,14 +13,14 @@ struct GymsView: View {
         List {
             Section {
                 ForEach(model.activeGyms) { gym in
-                    let count = model.picks(at: gym.id).count
+                    let count = model.machines(at: gym.id).count
                     NavigationLink(value: GymRoute.gym(gym.id)) {
                         LabeledContent(gym.name, value: "\(count) \(count == 1 ? "machine" : "machines")")
                     }
                 }
                 if model.activeGyms.isEmpty { Text("No gyms yet").foregroundStyle(Theme.textSecondary) }
             } footer: {
-                Text("Each gym keeps the machine you use for each exercise, with its unloaded weight.").foregroundStyle(Theme.textSecondary)
+                Text("Each gym has its own machines, so the same exercise records the right weight wherever you train.").foregroundStyle(Theme.textSecondary)
             }
             .listRowBackground(Theme.surface)
             Section {
@@ -61,10 +61,7 @@ struct GymPage: View {
     @State private var name = ""
     @State private var error: String?
     @State private var asksToRemove = false
-    @State private var picksExercise = false
-    /// Opens the machine sheet once the exercise sheet has closed.
-    @State private var picked: Exercise?
-    @State private var exercise: Exercise?
+    @State private var machine: Equipment?
     let id: UUID
 
     var body: some View {
@@ -74,24 +71,22 @@ struct GymPage: View {
             }
             .listRowBackground(Theme.surface)
             Section {
-                ForEach(model.picks(at: id)) { pick in
-                    Button { exercise = pick.exercise } label: {
+                ForEach(model.machines(at: id)) { item in
+                    Button { machine = item } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(pick.exercise.name).foregroundStyle(Theme.text)
-                            Text(detail(pick.machine)).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                            Text(item.fullName).foregroundStyle(Theme.text)
+                            Text(detail(item)).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .swipeActions { Button("Remove") { forget(pick) }.tint(Theme.errorText) }
-                    .accessibilityAction(named: "Remove") { forget(pick) }
                 }
-                Button("Add a machine", systemImage: "plus") { picksExercise = true }.foregroundStyle(Theme.accentText)
+                Button("Add a machine", systemImage: "plus") { machine = Equipment(kind: .machine, name: "", gymId: id) }.foregroundStyle(Theme.accentText)
             } header: {
                 Text("Machines").foregroundStyle(Theme.textSecondary)
             } footer: {
-                Text("Pick an exercise, then the machine you do it on here.").foregroundStyle(Theme.textSecondary)
+                Text("Tap a machine to change its unloaded weight or the exercises you use it for.").foregroundStyle(Theme.textSecondary)
             }
             .listRowBackground(Theme.surface)
             Section {
@@ -111,18 +106,15 @@ struct GymPage: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if name.isEmpty { name = model.gym(id)?.name ?? "" } }
         .onDisappear(perform: rename)
-        .sheet(isPresented: $picksExercise, onDismiss: {
-            exercise = picked
-            picked = nil
-        }) {
-            ExercisePicker { picked = $0 }
-        }
-        .sheet(item: $exercise) { ExerciseMachinePicker(exercise: $0, gymId: id) }
+        .sheet(item: $machine) { MachineEditor(machine: $0) }
         .errorAlert($error)
     }
 
+    /// "15 lb unloaded · Seated Cable Rows"
     private func detail(_ machine: Equipment) -> String {
-        [machine.fullName, machine.baseWeight.map { "\($0.text) \($0.unit.rawValue) unloaded" }].compactMap(\.self).joined(separator: ", ")
+        let load = machine.baseWeight.map { "\($0.text) \($0.unit.rawValue) unloaded" }
+        let exercises = model.exerciseIds(on: machine.id, at: id).compactMap { model.exercise($0)?.name }
+        return ([load ?? "No weight set"] + exercises).joined(separator: " · ")
     }
 
     /// An empty name goes back to the old one.
@@ -133,10 +125,6 @@ struct GymPage: View {
         guard gym.name != trimmed else { return }
         gym.name = trimmed
         run { try model.save(gym) }
-    }
-
-    private func forget(_ pick: AppModel.GymPick) {
-        run { try model.remember(machine: nil, for: pick.exercise.id, at: id) }
     }
 
     private func remove() {

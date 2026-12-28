@@ -29,7 +29,7 @@ extension FlexStore {
         let gym = Gym(name: "Home Planet Fitness")
         try store.save(gym)
         let rowMachine = Equipment(
-            kind: .machine, brand: "Matrix", name: "Seated Row", baseWeight: Weight(hundredths: 1_500, unit: .lb)
+            kind: .machine, brand: "Matrix", name: "Seated Row", baseWeight: Weight(hundredths: 1_500, unit: .lb), gymId: gym.id
         )
         try store.save(rowMachine)
         if let rows = names["Seated Cable Rows"] {

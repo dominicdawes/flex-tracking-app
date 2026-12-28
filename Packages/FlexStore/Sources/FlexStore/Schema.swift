@@ -357,11 +357,13 @@ enum Schema {
         );
         """
 
-    /// Reps for each side (`reps` holds both, so every total stays right), and the
-    /// usual machine or bar of an exercise.
+    /// Reps for each side (`reps` holds both, so every total stays right), the
+    /// usual machine or bar of an exercise, and the gym a machine stands in.
     private static let v4 = """
         ALTER TABLE set_log ADD COLUMN left_reps INTEGER;
         ALTER TABLE session ADD COLUMN activity TEXT;
+        ALTER TABLE equipment ADD COLUMN gym_id BLOB REFERENCES gym(id) ON DELETE SET NULL;
+        CREATE INDEX equipment_gym ON equipment(gym_id);
         ALTER TABLE exercise ADD COLUMN equipment_id BLOB REFERENCES equipment(id) ON DELETE SET NULL;
         CREATE INDEX exercise_equipment ON exercise(equipment_id);
         ALTER TABLE exercise ADD COLUMN bar TEXT;

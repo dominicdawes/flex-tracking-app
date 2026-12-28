@@ -90,21 +90,29 @@ public struct Equipment: Codable, Hashable, Identifiable, Sendable {
     public var name: String
     /// A machine's starting weight, or a bar's weight.
     public var baseWeight: Weight?
+    /// The gym a machine stands in. Nil when the user has not said.
+    public var gymId: UUID?
     public var archivedAt: Date?
 
     public init(
         id: UUID = UUID(), kind: EquipmentKind, brand: String? = nil, name: String,
-        baseWeight: Weight? = nil, archivedAt: Date? = nil
+        baseWeight: Weight? = nil, gymId: UUID? = nil, archivedAt: Date? = nil
     ) {
         self.id = id
         self.kind = kind
         self.brand = brand
         self.name = name
         self.baseWeight = baseWeight
+        self.gymId = gymId
         self.archivedAt = archivedAt
     }
 
     /// "Hammer Strength Leg Press"
+    /// Another gym's machine never fills in by itself, because its weight would be wrong.
+    public func canFillIn(at gym: UUID?) -> Bool {
+        gymId == nil || gym == nil || gymId == gym
+    }
+
     public var fullName: String {
         [brand, name].compactMap { $0 }.joined(separator: " ")
     }

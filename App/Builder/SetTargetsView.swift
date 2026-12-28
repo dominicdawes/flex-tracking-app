@@ -52,7 +52,7 @@ struct SetTargetsView: View {
             .sheet(isPresented: $picksMachine) {
                 MachinePicker(
                     exerciseName: model.exercise(exercise.exerciseId)?.name ?? "",
-                    gymName: model.gym(workout.gymId)?.name,
+                    gymId: $workout.gymId,
                     selected: model.machine(for: exercise, at: workout.gymId)?.id,
                     usual: model.usualMachine(for: exercise.exerciseId)
                 ) { machine in

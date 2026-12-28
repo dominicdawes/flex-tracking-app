@@ -8,8 +8,9 @@ enum Sample {
         var random = Generator(state: 42)
         var archive = try store.exportArchive()
         let library = Array(archive.exercises.prefix(40))
+        let gym = Gym(name: "Home Planet Fitness")
         let machine = Equipment(
-            kind: .machine, brand: "Life Fitness", name: "Leg Press", baseWeight: Weight(hundredths: 5_250, unit: .kg)
+            kind: .machine, brand: "Life Fitness", name: "Leg Press", baseWeight: Weight(hundredths: 5_250, unit: .kg), gymId: gym.id
         )
         let custom = Exercise(
             name: "Grant Rows", pattern: .pull, defaultEquipment: .machine,
@@ -23,7 +24,6 @@ enum Sample {
         options.shuffle = .everyRound
         (options.roundRestSeconds, options.warmUpSeconds) = (75, 300)
         (options.coolDownSeconds, options.startDelaySeconds) = (240, 10)
-        let gym = Gym(name: "Home Planet Fitness")
         let workout = Workout(name: "Pull", notes: "Slow", type: .circuit, activity: .rowing, gymId: gym.id, visibility: .shareable, blocks: [
             Block(type: .superset, rounds: 3, workSeconds: 40, restSeconds: 90, options: options, exercises: [
                 BlockExercise(exerciseId: custom.id, equipmentId: machine.id, backupExerciseId: library[3].id, goal: "350 watts", targets: [

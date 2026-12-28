@@ -58,7 +58,7 @@ extension Database {
         try upsert("equipment", [
             "id": equipment.id, "kind": equipment.kind.rawValue, "brand": equipment.brand, "name": equipment.name,
             "base_weight": equipment.baseWeight?.hundredths, "unit": equipment.baseWeight?.unit.rawValue,
-            "archived_at": equipment.archivedAt?.milliseconds,
+            "gym_id": equipment.gymId, "archived_at": equipment.archivedAt?.milliseconds,
         ])
     }
 
@@ -66,7 +66,7 @@ extension Database {
         try Row.fetchAll(self, sql: "SELECT * FROM equipment ORDER BY name COLLATE NOCASE, brand, id").map { row in
             Equipment(
                 id: row["id"], kind: try row.value("kind"), brand: row["brand"], name: row["name"],
-                baseWeight: try row.weight("base_weight"), archivedAt: row.date("archived_at")
+                baseWeight: try row.weight("base_weight"), gymId: row["gym_id"], archivedAt: row.date("archived_at")
             )
         }
     }

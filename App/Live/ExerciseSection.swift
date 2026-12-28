@@ -89,7 +89,7 @@ struct ExerciseSection: View {
                         Text(block.type.title).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
                     }
                     Text(exercise.name).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-                    if let machine = exercise.equipmentName { Text(machine).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
+                    if live.kind(exercise) == .machine { machineButton }
                     if let lastText { Text(lastText).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
                     if !exercise.goal.isEmpty { Text("Target: \(exercise.goal)").font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
                     if !exercise.note.isEmpty { Text(exercise.note).font(.flexFootnote).foregroundStyle(Theme.text) }
@@ -129,12 +129,31 @@ struct ExerciseSection: View {
         }
     }
 
+    /// Which machine is in use now, and where. The exercise itself stays the same.
+    private var machineButton: some View {
+        let load = exercise.equipmentBaseWeight.map { "\($0.text) \($0.unit.rawValue)" }
+        let machine = [exercise.equipmentName, load].compactMap(\.self).joined(separator: ", ")
+        let text = [live.session.gymName, machine.isEmpty ? "Set machine" : machine].compactMap(\.self).joined(separator: " · ")
+        return Button { onPage(.machine(exercise)) } label: {
+            HStack(spacing: 4) {
+                Text(text).multilineTextAlignment(.leading)
+                Image(systemName: "chevron.up.chevron.down").accessibilityHidden(true)
+            }
+            .font(.flexFootnote)
+            .foregroundStyle(Theme.accentText)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Machine: \(text)")
+        .accessibilityHint("Changes the machine or gym")
+    }
+
     @ViewBuilder
     private var actions: some View {
         if backup != nil { Button("Pick another exercise", systemImage: "arrow.triangle.2.circlepath") { onPage(.swap(exercise)) } }
         Button("Note", systemImage: "note.text") { onPage(.note(exercise)) }
         Button("Last time", systemImage: "clock.arrow.circlepath") { onPage(.history(exercise)) }
-        if live.kind(exercise) == .machine { Button("Machine", systemImage: "gearshape") { onPage(.machine(exercise)) } }
         Button("Move up", systemImage: "arrow.up") { live.move(exercise.id, by: -1) }
         Button("Move down", systemImage: "arrow.down") { live.move(exercise.id, by: 1) }
         Button("Remove exercise", systemImage: "trash", role: .destructive) { onPage(.remove(exercise)) }
@@ -198,11 +217,14 @@ struct LivePageView: View {
         case .history(let exercise):
             LastTimeSheet(name: exercise.name, last: live.workout.lastTimes[exercise.id])
         case .machine(let exercise):
+            // The gym can change under the sheet, so read the exercise again.
+            let current = live.workout.exercises.first { $0.id == exercise.id } ?? exercise
             MachinePicker(
-                exerciseName: exercise.name, gymName: live.session.gymName, selected: exercise.equipmentId,
-                usual: exercise.exerciseId.flatMap(app.usualMachine)
+                exerciseName: exercise.name, gymId: Binding(get: { live.session.gymId }, set: { live.setGym($0) }),
+                selected: current.equipmentId,
+                usual: exercise.exerciseId.flatMap { app.usualMachine(for: $0) }
             ) {
-                try live.setMachine($0, for: exercise)
+                try live.setMachine($0, for: current)
             }
         case .setNote(let id):
             NoteSheet(title: "Set note", text: live.entry(id).note) { note in live.edit(id) { $0.note = note } }

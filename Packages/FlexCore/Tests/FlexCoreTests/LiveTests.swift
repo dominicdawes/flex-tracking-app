@@ -411,6 +411,17 @@ private func finish(_ live: inout LiveWorkout, _ id: UUID, _ change: (inout SetE
     #expect(third?.selected == pounds(120) && third?.total == pounds(195))
 }
 
+@Test func changingTheGymKeepsTheExerciseAndWhatWasLogged() throws {
+    var live = LiveWorkout(Session(name: "Push", start: noon, blocks: [lifting([SetTarget(reps: 8)], name: "Shoulder Press")]))
+    let id = live.order[0], planet = Gym(name: "Planet Fitness")
+    live.apply(try #require(live.finished(id, entry: SetEntry(reps: 8), at: noon)))
+    live.setGym(planet)
+    #expect(live.session.gymId == planet.id && live.session.gymName == "Planet Fitness")
+    #expect(live.exercises[0].name == "Shoulder Press" && live.log(id)?.reps == 8)
+    live.setGym(nil)
+    #expect(live.session.gymId == nil && live.session.gymName == nil)
+}
+
 @Test func oneDumbbellCountsOnce() throws {
     var live = LiveWorkout(Session(name: "Pull", start: noon, blocks: [lifting([SetTarget(reps: 10)])]))
     var setup = LoadSetup(kind: .dumbbell, unit: .lb)

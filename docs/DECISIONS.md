@@ -25,6 +25,8 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | If saving fails when a timer ends, FLEX tries again after 20 seconds | Trying at once would never stop on a full phone |
 | A session copies its Apple Health activity from the workout | Deleting the workout must not lose it |
 | An exercise has a usual machine and a bar. A machine picked at the current gym comes first, then the plan's, then the usual one. | Set it once, and change it only where a gym differs |
+| A machine belongs to a gym, and an exercise belongs to none. Another gym's machine never fills in by itself. | The same exercise can be a 15 lb Hammer at one gym and a 25 lb Matrix at the next, and both must be logged right |
+| Changing the gym during a workout only changes machines for exercises with no sets yet | What was logged stays as it was |
 | The bar set on an exercise wins over the bar used last time | The user's setting should not be undone by one odd day |
 | A training barbell starts at 35 lb or 15 kg, and a hex bar at 60 lb or 25 kg. Both can be typed. | Common weights, but bars vary |
 | **Left for later:** search in notes (Milestone 4), bar weights for each gym and alternates that know your equipment (Milestone 7), and planned effort | They need the Logs tab or gym equipment |

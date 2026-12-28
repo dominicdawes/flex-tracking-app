@@ -444,6 +444,12 @@ public struct LiveWorkout: Equatable, Sendable {
         edit(exercise: exerciseId) { $0.note = note }
     }
 
+    /// Where the user turned out to train. What was logged stays as it is.
+    public mutating func setGym(_ gym: Gym?) {
+        session.gymId = gym?.id
+        session.gymName = gym?.name
+    }
+
     public mutating func setNotes(_ notes: String) { session.notes = notes }
 
     // MARK: Interval blocks

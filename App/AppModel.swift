@@ -223,7 +223,8 @@ final class AppModel {
     /// The machine for an exercise at a gym, or the one planned when the gym has none.
     func machine(for exercise: BlockExercise, at gymId: UUID?) -> Equipment? {
         let picked = machines.first { $0.gymId == gymId && $0.exerciseId == exercise.exerciseId }?.equipmentId
-        return machine(picked ?? exercise.equipmentId) ?? usualMachine(for: exercise.exerciseId)
+        return machine(picked)
+            ?? [machine(exercise.equipmentId), usualMachine(for: exercise.exerciseId)].compactMap(\.self).first { $0.canFillIn(at: gymId) }
     }
 
     func machine(_ id: UUID?) -> Equipment? {
@@ -250,21 +251,33 @@ final class AppModel {
 
     var activeGyms: [Gym] { gyms.filter { $0.archivedAt == nil } }
 
-    struct GymPick: Identifiable {
-        let exercise: Exercise, machine: Equipment
-        var id: UUID { exercise.id }
+    var activeMachines: [Equipment] { equipment.filter { $0.kind == .machine && $0.archivedAt == nil } }
+
+    /// The machines that stand in a gym, or were picked there.
+    func machines(at gymId: UUID) -> [Equipment] {
+        let picked = Set(machines.filter { $0.gymId == gymId }.map(\.equipmentId))
+        return activeMachines.filter { $0.gymId == gymId || ($0.gymId == nil && picked.contains($0.id)) }
     }
 
-    func picks(at gymId: UUID) -> [GymPick] {
-        machines.filter { $0.gymId == gymId }.compactMap { pick in
-            guard let exercise = exercise(pick.exerciseId), let machine = machine(pick.equipmentId) else { return nil }
-            return GymPick(exercise: exercise, machine: machine)
-        }.sorted { $0.exercise.name.localizedCaseInsensitiveCompare($1.exercise.name) == .orderedAscending }
+    func exerciseIds(on machineId: UUID, at gymId: UUID?) -> [UUID] {
+        machines.filter { $0.gymId == gymId && $0.equipmentId == machineId }.map(\.exerciseId)
     }
 
     func save(_ machine: Equipment) throws {
         try store.save(machine)
         equipment = try store.equipment()
+    }
+
+    /// Saves a machine and the exercises it is used for at its gym. `old` is the gym it stood in before.
+    func save(_ machine: Equipment, usedFor exerciseIds: [UUID], before old: UUID?) throws {
+        try save(machine)
+        if let old {
+            for id in self.exerciseIds(on: machine.id, at: old) where machine.gymId != old || !exerciseIds.contains(id) {
+                try remember(machine: nil, for: id, at: old)
+            }
+        }
+        guard let gymId = machine.gymId else { return }
+        for id in exerciseIds { try remember(machine: machine.id, for: id, at: gymId) }
     }
 
     var bands: [Equipment] { equipment.filter { $0.kind == .band && $0.archivedAt == nil } }

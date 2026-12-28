@@ -31,12 +31,34 @@ final class GearTests: XCTestCase {
         tap(app.buttons["Add gym"])
         tap(button("College Gym"))
         tap(button("Add a machine"))
+        tap(app.textFields["Machine name"])
+        app.textFields["Machine name"].typeText("Shoulder Press\n")
+        tap(button("Add an exercise"))
         tap(app.searchFields.firstMatch)
         app.searchFields.firstMatch.typeText("leg press")
         tap(button("Leg Press"))
-        tap(button("Matrix Seated Row"))
-        XCTAssertTrue(button("Leg Press").waitForExistence(timeout: 10), app.debugDescription)
-        shoot("3-gym")
+        shoot("3-machine")
+        tap(app.navigationBars["New machine"].buttons["Save"])
+        XCTAssertTrue(button("Shoulder Press").waitForExistence(timeout: 10), app.debugDescription)
+        shoot("4-gym")
+    }
+
+    /// The exercise stays the same, and only the machine under it changes.
+    func testTheMachineChangesDuringAWorkout() throws {
+        launch("live-list")
+        XCTAssertTrue(button("Swap Barbell Bench Press").waitForExistence(timeout: 60), app.debugDescription)
+        let machine = button("Machine: Home Planet Fitness")
+        for _ in 0..<8 where !(machine.exists && machine.isHittable) { app.swipeUp(velocity: .slow) }
+        tap(machine)
+        tap(app.textFields["Brand"])
+        app.textFields["Brand"].typeText("Hammer\n")
+        shoot("5-pick")
+        let add = app.buttons["Add machine"]
+        for _ in 0..<4 where !(add.exists && add.isHittable) { app.swipeUp(velocity: .slow) }
+        tap(add)
+        let changed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Machine:' AND label CONTAINS 'Hammer'")).firstMatch
+        XCTAssertTrue(changed.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("6-live")
     }
 
     // MARK: Helpers

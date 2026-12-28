@@ -15,8 +15,8 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Alt swaps in your backup exercise in one tap, or offers others for the same muscles
 - Effort as RPE, reps in reserve or hidden, reps for each side, added load for bodyweight work, and your own bands
 - Set the machine or bar of an exercise on its own page: a standard, training, hex or EZ bar, or any weight you type
-- My gyms, in Profile: rename your gyms, and set the machine for each exercise there
-- Correct a machine's brand, name or unloaded weight
+- My gyms, in Profile: every gym with its machines, their unloaded weights and the exercises you use them for
+- Set a machine and its gym while editing an exercise, or tap it during a workout to switch. The exercise stays the same, and each session keeps the gym, machine and weight you used.
 - One or two dumbbells, a mute button on the ring timer, and swipe to remove a band
 - Copy or delete a set with a swipe, with Undo. Notes on the workout, each exercise and each set.
 - Settings for timer sounds, spoken names, vibration, a warning before each change, and a flash when rest ends

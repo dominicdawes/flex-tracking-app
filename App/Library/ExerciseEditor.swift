@@ -11,6 +11,9 @@ struct ExerciseEditor: View {
     @State private var error: String?
     @State private var asksToDiscard = false
     @State private var picksGear = false
+    /// Machines picked here, by gym. Saved with the exercise.
+    @State private var picks: [UUID: UUID?] = [:]
+    @State private var gymId: UUID?
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
     private let original: Exercise
     private let onSave: (Exercise) -> Void
@@ -45,9 +48,13 @@ struct ExerciseEditor: View {
                         ForEach(EquipmentKind.allCases, id: \.self) { Text($0.title) }
                     }
                     if draft.defaultEquipment == .machine {
-                        gear("Usual machine", model.machine(draft.equipmentId)?.fullName ?? "Not set")
+                        if let usual = model.machine(draft.equipmentId) { gear("Any gym", usual.summary) { gymId = nil } }
+                        ForEach(model.activeGyms) { gym in
+                            if let machine = model.machine(machineId(at: gym.id)) { gear(gym.name, machine.summary) { gymId = gym.id } }
+                        }
+                        gear("Set machine weight", "") { gymId = (model.activeGyms.first { machineId(at: $0.id) == nil } ?? model.activeGyms.first)?.id }
                     } else if draft.defaultEquipment == .barbell {
-                        gear("Bar", (draft.bar ?? ExerciseBar()).summary(in: unit))
+                        gear("Set barbell weight", (draft.bar ?? ExerciseBar()).summary(in: unit)) {}
                     }
                     Picker("Movement", selection: $draft.pattern) {
                         Text("Not set").tag(MovementPattern?.none)
@@ -63,7 +70,7 @@ struct ExerciseEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { if draft == original { dismiss() } else { asksToDiscard = true } }
+                    Button("Cancel") { if !hasChanges { dismiss() } else { asksToDiscard = true } }
                         .confirmationDialog("Discard your changes?", isPresented: $asksToDiscard, titleVisibility: .visible) {
                             Button("Discard changes", role: .destructive) { dismiss() }
                         }
@@ -74,22 +81,32 @@ struct ExerciseEditor: View {
             }
         }
         .flexStyle()
-        .interactiveDismissDisabled(draft != original)
+        .interactiveDismissDisabled(hasChanges)
         .sheet(isPresented: $picksGear) {
             if draft.defaultEquipment == .barbell {
                 BarPicker(exercise: draft) { draft.bar = $0 }
             } else {
-                // For one gym, the exercise's own page or My gyms.
                 MachinePicker(
-                    exerciseName: trimmedName, gymName: nil, selected: draft.equipmentId, isUsual: true
-                ) { draft.equipmentId = $0?.id }
+                    exerciseName: trimmedName, gymId: $gymId, noGym: "Any gym", selected: machineId(at: gymId),
+                    usual: gymId == nil ? nil : model.machine(draft.equipmentId)
+                ) { machine in
+                    if let gymId { picks.updateValue(machine?.id, forKey: gymId) } else { draft.equipmentId = machine?.id }
+                }
             }
         }
         .errorAlert($error)
     }
 
-    private func gear(_ title: String, _ value: String) -> some View {
-        Button { picksGear = true } label: {
+    private func machineId(at gym: UUID?) -> UUID? {
+        guard let gym else { return draft.equipmentId }
+        return picks[gym] ?? model.pickedMachine(for: draft.id, at: gym)?.id
+    }
+
+    private func gear(_ title: String, _ value: String, before: @escaping () -> Void) -> some View {
+        Button {
+            before()
+            picksGear = true
+        } label: {
             LabeledContent {
                 Text(value).foregroundStyle(Theme.accentText)
             } label: {
@@ -181,6 +198,8 @@ struct ExerciseEditor: View {
         }
     }
 
+    private var hasChanges: Bool { draft != original || !picks.isEmpty }
+
     private var trimmedName: String {
         draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -196,6 +215,9 @@ struct ExerciseEditor: View {
         draft.dropUnusedGear()
         do {
             try model.save(draft)
+            if draft.defaultEquipment == .machine {
+                for (gym, machine) in picks { try model.remember(machine: machine, for: draft.id, at: gym) }
+            }
             onSave(draft)
             dismiss()
         } catch {

@@ -26,13 +26,16 @@ struct ExerciseGear: View {
                 row("Set barbell weight", (exercise.bar ?? ExerciseBar()).summary(in: unit)) { page = .bar }
             case .machine:
                 let usual = model.usualMachine(for: exercise.id)
-                if let usual { row("Usual machine", text(usual)) { page = .machine(nil) } }
+                if let usual { row("Usual machine", usual.summary) { page = .machine(nil) } }
                 ForEach(model.activeGyms) { gym in
                     if let machine = model.pickedMachine(for: exercise.id, at: gym.id) {
-                        row(gym.name, text(machine)) { page = .machine(gym.id) }
+                        row(gym.name, machine.summary) { page = .machine(gym.id) }
                     }
                 }
-                if usual == nil { row("Set machine", "Used at any gym") { page = .machine(nil) } }
+                let open = model.activeGyms.first { model.pickedMachine(for: exercise.id, at: $0.id) == nil }
+                if usual == nil || open != nil {
+                    row("Set machine weight", open.map { "Pick a machine at \($0.name)" } ?? "Pick a machine") { page = .machine(open?.id) }
+                }
             default:
                 EmptyView()
             }
@@ -47,10 +50,6 @@ struct ExerciseGear: View {
             if LaunchOptions.current.detail == .bar { page = .bar }
             if LaunchOptions.current.detail == .exerciseMachine { page = .machine(model.activeGyms.first?.id) }
         }
-    }
-
-    private func text(_ machine: Equipment) -> String {
-        [machine.fullName, machine.baseWeight.map { "\($0.text) \($0.unit.rawValue)" }].compactMap(\.self).joined(separator: ", ")
     }
 
     private func row(_ title: String, _ value: String, action: @escaping () -> Void) -> some View {
@@ -80,9 +79,9 @@ struct ExerciseMachinePicker: View {
 
     var body: some View {
         MachinePicker(
-            exerciseName: exercise.name, gymName: model.gym(gymId)?.name,
+            exerciseName: exercise.name, gymId: $gymId, noGym: "Any gym",
             selected: model.pickedMachine(for: exercise.id, at: gymId)?.id,
-            usual: gymId == nil ? nil : model.usualMachine(for: exercise.id), gymId: $gymId
+            usual: gymId == nil ? nil : model.usualMachine(for: exercise.id)
         ) { try model.setMachine($0?.id, for: exercise.id, at: gymId) }
     }
 }
