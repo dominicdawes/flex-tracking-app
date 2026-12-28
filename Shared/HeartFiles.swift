@@ -32,7 +32,7 @@ actor HeartFiles {
 
     /// Deletes the files of workouts that are gone. The files are listed first,
     /// so one that starts in the meantime keeps its own.
-    func clean(keeping ids: () throws -> Set<UUID>) {
+    func clean(keeping ids: @Sendable () throws -> Set<UUID>) {
         guard let folder = try? folder(),
               let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil), !files.isEmpty,
               let kept = try? ids()
