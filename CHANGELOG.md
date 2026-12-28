@@ -21,6 +21,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Copy or delete a set with a swipe, with Undo. Notes on the workout, each exercise and each set.
 - Settings for timer sounds, spoken names, vibration, a warning before each change, and a flash when rest ends
 - Screens fade out softly above the buttons at the bottom
+- The tab bar, rest timer and minimized workout float over the screen as pills, with START as a round button beside the tabs
 - Create a routine step by step: name it, pick days, then choose a workout, a new workout or active rest for each day. Drag days to move them.
 - Every routine has a page with its week, muscles, usual length and gym
 - Workouts have a type, a gym and an Apple Health activity. The type decides which blocks come first.

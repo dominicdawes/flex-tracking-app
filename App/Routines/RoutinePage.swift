@@ -29,7 +29,7 @@ struct RoutinePage: View {
                 }
                 .padding(16)
             }
-            .screenBackground { mainButton(routine) }
+            .screenBackground(inTab: true) { mainButton(routine) }
             .navigationTitle("Routine")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

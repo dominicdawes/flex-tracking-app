@@ -83,5 +83,6 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case gymPage = "gym"
     case liveList = "live-list"
     case livePlates = "live-plates"
+    case liveMinimized = "live-minimized"
     case liveRest = "live-rest"
 }

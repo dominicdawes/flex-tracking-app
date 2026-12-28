@@ -5,10 +5,11 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @State private var selection = LaunchOptions.current.initialTab
+    @State private var barHeight: CGFloat = 0
 
     var body: some View {
         @Bindable var model = model
-        VStack(spacing: 0) {
+        ZStack(alignment: .bottom) {
             TabView(selection: $selection) {
                 ForEach(AppTab.allCases, id: \.self) { tab in
                     Tab(tab.title, systemImage: tab.symbol, value: tab) {
@@ -23,8 +24,15 @@ struct RootView: View {
                     }
                 }
             }
-            if let live = model.running { LiveBanner(live: live).padding(.bottom, 20) }
-            FlexTabBar(selection: $selection)
+            .environment(\.tabBarHeight, barHeight)
+            VStack(spacing: 8) {
+                if let live = model.running { LiveBanner(live: live) }
+                FlexTabBar(selection: $selection)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
         }
         .background(ScreenBackground())
         .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -37,7 +45,7 @@ struct RootView: View {
 
     /// Opens the live screen named in the launch arguments, for screenshots.
     private func openLiveDetail() async {
-        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveRest, .interval, .finish].contains(detail),
+        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveRest, .liveMinimized, .interval, .finish].contains(detail),
               model.live == nil
         else { return }
         let name = detail == .interval ? "Engine circuit" : "Push and pull"
@@ -53,41 +61,40 @@ struct RootView: View {
         if detail != .liveRest { live.skipRest() }
         if detail == .livePlates { live.usePlates(true, for: first, set: first.targets[2].id) }
         if detail == .finish { live.showsFinish = true }
+        if detail == .liveMinimized { model.showsLive = false }
     }
 }
 
-/// Five tabs with a large START in the middle, which the system bar cannot show.
+/// Four tabs in a floating pill, with START as a round button beside it.
 private struct FlexTabBar: View {
     @Binding var selection: AppTab
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(AppTab.allCases, id: \.self) { tab in
-                Button { selection = tab } label: {
-                    if tab == .start { startLabel } else { label(for: tab) }
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(tab.title)
-                .accessibilityAddTraits(selection == tab ? .isSelected : [])
-                .accessibilityShowsLargeContentViewer {
-                    Label(tab.title, systemImage: tab.symbol)
+        HStack(spacing: 8) {
+            HStack(spacing: 0) {
+                ForEach(AppTab.allCases.filter { $0 != .start }, id: \.self) { tab in
+                    button(tab) { label(for: tab) }
                 }
             }
+            .padding(4)
+            .floating()
+            button(.start) { startLabel }
         }
-        .padding(.top, 6)
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .background(alignment: .top) {
-            // Behind the buttons, so the line does not cross START.
-            Rectangle().fill(Theme.border).frame(height: 0.5)
-        }
-        .background(Theme.surface.ignoresSafeArea(edges: .bottom))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Tab bar")
     }
 
+    private func button(_ tab: AppTab, @ViewBuilder label: () -> some View) -> some View {
+        Button { selection = tab } label: { label() }
+            .buttonStyle(.plain)
+            .accessibilityLabel(tab.title)
+            .accessibilityAddTraits(selection == tab ? .isSelected : [])
+            .accessibilityShowsLargeContentViewer { Label(tab.title, systemImage: tab.symbol) }
+    }
+
     private func label(for tab: AppTab) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 2) {
             Image(systemName: tab.symbol)
                 .symbolVariant(selection == tab ? .fill : .none)
                 .font(.title3)
@@ -95,7 +102,8 @@ private struct FlexTabBar: View {
             Text(tab.title).font(.flexTab)
         }
         .foregroundStyle(selection == tab ? Theme.text : Theme.textSecondary)
-        .frame(maxWidth: .infinity, minHeight: 50)
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(selection == tab ? Theme.surfaceSelected : .clear, in: .capsule)
         .contentShape(.rect)
     }
 
@@ -103,10 +111,10 @@ private struct FlexTabBar: View {
         Text("START")
             .font(.flexStart)
             .foregroundStyle(Theme.onAccent)
-            .frame(width: 66, height: 66)
-            .background(Theme.accent, in: .circle)
+            .frame(width: 64, height: 64)
+            .background { Circle().fill(Theme.accent).shadow(color: .black.opacity(0.3), radius: 12, y: 4) }
             .overlay { Circle().strokeBorder(Theme.text, lineWidth: selection == .start ? 3 : 0) }
-            .padding(.top, -22)
+            .contentShape(.circle)
     }
 }
 
@@ -130,6 +138,7 @@ private struct EmptyTabView: View {
             }
             .padding(16)
         }
+        .tabBarRoom()
         .background(ScreenBackground())
     }
 }

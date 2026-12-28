@@ -34,6 +34,7 @@ struct StartView: View {
             }
             .padding(16)
         }
+        .tabBarRoom()
         .background(ScreenBackground())
         .sheet(isPresented: $picksGym) {
             GymPicker(gymId: $gymId, noneTitle: Self.ownGym)
