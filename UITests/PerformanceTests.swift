@@ -177,7 +177,8 @@ final class PerformanceTests: XCTestCase {
     private func measure(_ name: String, in folder: URL) throws -> (megabytes: Double, leaks: Int) {
         try Data().write(to: folder.appending(path: "\(name).ask"))
         let answer = folder.appending(path: "\(name).done")
-        for _ in 0..<90 {
+        // A busy Mac has taken over 90 seconds.
+        for _ in 0..<240 {
             if let text = try? String(contentsOf: answer, encoding: .utf8) {
                 let parts = text.split(whereSeparator: \.isWhitespace)
                 return (Double(parts.first ?? "") ?? 0, Int(parts.last ?? "") ?? 0)
