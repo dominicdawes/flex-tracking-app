@@ -20,6 +20,7 @@ Milestone 4 is built in three parts, each with its own pull request: 4A is the i
 | The iPhone app asks for no app icon until there is one | A picture catalog makes Xcode look for an icon named AppIcon, and the build fails without it. Found on the first Mac build of 4A. |
 | FLEX supports Apple Watch Series 6 and later, and Ultra 1 and later. The minimum stays watchOS 26. | Dominic has an Ultra 2 and asked for these. watchOS 27 drops Series 6 to 8, SE 2 and the first Ultra, so nothing in FLEX may need watchOS 27. |
 | Watch screens are checked at 40 mm and at 49 mm | 40 mm is the smallest supported screen (Series 6 and SE), and 49 mm is the Ultra. No simulator is needed for each model. |
+| AlarmKit rest alarms (S60) join Milestone 5, next to the Live Activity | Dominic agreed. Notifications stay quiet on silent, and [Apple says an alarm overrides silent mode and Focus](https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit). It needs its own permission. AlarmKit shows countdowns in a Live Activity of its own, so Milestone 5 must first test that this does not double up with S5. |
 | Workouts from Reels and TikToks are tracked as C11, with no release | Dominic's idea for a mature product. It needs an AI model that FLEX does not host. |
 
 ## Milestone 3C: the live workout (December 27, 2026)
@@ -60,7 +61,7 @@ Milestone 4 is built in three parts, each with its own pull request: 4A is the i
 - **No ding for a change that happened over 3 seconds ago,** because the phone's own alert told the user then.
 - **A rest ends when no sets are left,** and resuming a rest resumes a paused workout.
 - **Checked against Apple's documentation.** `TimelineView` draws from dates. `UNTimeIntervalNotificationTrigger` is the one Apple names for timers. `ContinuousClock` runs on during sleep, but only counts within one launch, so it is never saved. FLEX saves and stops its own timer when it goes to the background, and listens for `NSSystemClockDidChange`.
-- **Later:** the Live Activity (S5, Milestone 5) shows the countdown on the Lock Screen with `Text(timerInterval:)`. AlarmKit could sound the end of a rest on silent and in a Focus, and is not decided.
+- **Later:** the Live Activity (S5, Milestone 5) shows the countdown on the Lock Screen with `Text(timerInterval:)`. AlarmKit sounds the end of a rest on silent and in a Focus (S60, also Milestone 5).
 - Demo data uses silent alerts, so UI tests never run the sound player.
 
 ## Milestone 3B: creating workouts and routines (December 27, 2026)
