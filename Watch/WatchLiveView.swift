@@ -129,11 +129,12 @@ private struct NumberCell: View {
                     .foregroundStyle(isPicked ? Theme.accentText : Theme.text)
                     .contentTransition(reduceMotion ? .identity : .numericText())
                     .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: value)
-                    .frame(height: 44)
-                Text(unit).font(.flexCaption).foregroundStyle(Theme.textSecondary)
+                    .minimumScaleFactor(0.5)
+                    .fixedSize(horizontal: false, vertical: true) // shrinks for the width only
+                    .frame(height: 38)
+                Text(unit).font(.flexCaption).foregroundStyle(Theme.textSecondary).minimumScaleFactor(0.8).frame(height: 16)
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.5)
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .padding(.horizontal, 4)
             .padding(.vertical, 2)
@@ -194,12 +195,7 @@ private struct RestPage: View {
                 let color = isEnding ? Theme.warningText : Theme.infoText
                 ZStack {
                     DrainingFill(part: left.map { $0 / Double(max(rest.seconds ?? 1, 1)) } ?? 0, color: color)
-                    VStack(spacing: 0) {
-                        Text(rest.isPaused ? "Rest, paused" : "Rest").font(.flexHeadline).foregroundStyle(color)
-                        SteadyNumber(text: clockText(seconds)).minimumScaleFactor(0.5)
-                        // Holds the room of the lines below, which must not redraw every second.
-                        Color.clear.frame(height: 56)
-                    }
+                    BigClock(title: rest.isPaused ? "Rest, paused" : "Rest", text: clockText(seconds), titleColor: color, room: 56)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(rest.isPaused ? "Rest time, paused" : "Rest time")
                     .accessibilityValue(clockText(seconds))
@@ -264,11 +260,10 @@ private struct IntervalPage: View {
                     let color = left.map { $0 <= 3 } ?? false ? Theme.warningText : phase.kind.color
                     ZStack {
                         DrainingFill(part: left.map { $0 / Double(max(phase.seconds ?? 1, 1)) } ?? 0, color: color)
-                        VStack(spacing: 0) {
-                            Text(run.isPaused ? "Paused" : phase.kind.title).font(.flexHeadline).foregroundStyle(color)
-                            SteadyNumber(text: clockText(seconds), color: color).minimumScaleFactor(0.5)
-                            Color.clear.frame(height: button == nil ? 56 : 84)
-                        }
+                        BigClock(
+                            title: run.isPaused ? "Paused" : phase.kind.title, text: clockText(seconds), titleColor: color, color: color,
+                            room: button == nil ? 48 : 90
+                        )
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(run.isPaused ? "Paused, \(phase.kind.title)" : phase.kind.title)
                         .accessibilityValue(clockText(seconds))
@@ -453,7 +448,7 @@ private struct WatchFinishView: View {
                 if done > 0, scale != .hidden {
                     HStack(spacing: 8) {
                         step("minus", "Easier", by: -1)
-                        EffortChip(scale: .rpe, rpe: rpe, empty: "How hard?").frame(maxWidth: .infinity)
+                        EffortChip(scale: .rpe, rpe: rpe, empty: "Effort").frame(maxWidth: .infinity)
                         step("plus", "Harder", by: 1)
                     }
                 }
@@ -470,6 +465,7 @@ private struct WatchFinishView: View {
             .padding(.horizontal, 4)
         }
         .flexStyle()
+        .tint(Theme.surfaceRaised) // a grey close button, so Save stays the only lime one
         .confirmationDialog("Discard this workout?", isPresented: $asksToDiscard, titleVisibility: .visible) {
             Button("Discard for good", role: .destructive) { live.discard() }
         } message: {
@@ -521,5 +517,6 @@ private struct ExtraRepsView: View {
             .buttonStyle(WatchPrimaryStyle())
         }
         .flexStyle()
+        .tint(Theme.surfaceRaised)
     }
 }
