@@ -233,7 +233,7 @@ struct LiveSettings: View {
         } header: {
             Text("Timers").foregroundStyle(Theme.textSecondary)
         } footer: {
-            Text("The flash is one slow fade. With Reduce Motion on, it is a still banner.").foregroundStyle(Theme.textSecondary)
+            Text("Beeps and the ding play even when your iPhone is on silent. The flash is one slow fade. With Reduce Motion on, it is a still banner.").foregroundStyle(Theme.textSecondary)
         }
         .listRowBackground(Theme.surface)
     }

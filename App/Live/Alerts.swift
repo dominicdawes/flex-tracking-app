@@ -1,4 +1,3 @@
-import AudioToolbox
 import AVFoundation
 import FlexCore
 import UIKit
@@ -39,13 +38,35 @@ struct SilentAlerts: WorkoutAlerts {
     func beep(isMuted: Bool) {}
 }
 
+/// Plays FLEX's own tones, even when the iPhone is on silent, and lets music
+/// play on. iOS silences its system sounds on silent. Not on the main thread,
+/// because starting audio can take a moment.
+private actor TonePlayer {
+    private var players: [Tone: AVAudioPlayer] = [:]
+
+    func prepare() {
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
+        for tone in Tone.allCases where players[tone] == nil {
+            players[tone] = try? AVAudioPlayer(data: tone.wav())
+            players[tone]?.prepareToPlay()
+        }
+    }
+
+    func play(_ tone: Tone) {
+        if players.isEmpty { prepare() }
+        // Again each time, because a phone call stops it.
+        try? AVAudioSession.sharedInstance().setActive(true)
+        players[tone]?.currentTime = 0
+        players[tone]?.play()
+    }
+}
+
 @MainActor
 final class SystemAlerts: WorkoutAlerts {
     private let voice = AVSpeechSynthesizer()
     private let haptics = UINotificationFeedbackGenerator()
     private let tap = UIImpactFeedbackGenerator(style: .medium)
-    /// The iPhone's own sounds. Apple does not publish a list of these numbers.
-    private static let ding: SystemSoundID = 1_013, shortBeep: SystemSoundID = 1_052
+    private let tones = TonePlayer()
     private var work: Task<Void, Never>?
     private nonisolated static let prefix = "timer-"
 
@@ -84,10 +105,11 @@ final class SystemAlerts: WorkoutAlerts {
     init() {
         // iOS then makes music quieter while FLEX speaks, and brings it back after.
         voice.usesApplicationAudioSession = false
+        Task { [tones] in await tones.prepare() }
     }
 
     func change(spoken: String, isMuted: Bool) {
-        if !isMuted, isOn(AlertSetting.sound) { AudioServicesPlaySystemSound(Self.ding) }
+        if !isMuted, isOn(AlertSetting.sound) { play(.ding) }
         if isOn(AlertSetting.haptics) { haptics.notificationOccurred(.success) }
         if !isMuted, isOn(AlertSetting.speech) {
             voice.stopSpeaking(at: .immediate)
@@ -97,8 +119,12 @@ final class SystemAlerts: WorkoutAlerts {
         }
     }
 
+    private func play(_ tone: Tone) {
+        Task { [tones] in await tones.play(tone) }
+    }
+
     func beep(isMuted: Bool) {
-        if !isMuted, isOn(AlertSetting.sound) { AudioServicesPlaySystemSound(Self.shortBeep) }
+        if !isMuted, isOn(AlertSetting.sound) { play(.beep) }
         if isOn(AlertSetting.haptics) { tap.impactOccurred() }
     }
 }

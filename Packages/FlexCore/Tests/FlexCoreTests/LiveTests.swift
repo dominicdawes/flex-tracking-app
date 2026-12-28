@@ -561,3 +561,14 @@ private func finish(_ live: inout LiveWorkout, _ id: UUID, _ change: (inout SetE
     #expect(Countdown.beeps(before: now + 2.5, after: now) == [now + 0.5, now + 1.5])
     #expect(Countdown.beeps(before: now, after: now).isEmpty)
 }
+
+@Test(arguments: Tone.allCases)
+func tonesAreCleanSoundFiles(tone: Tone) {
+    let file = tone.wav()
+    let samples = stride(from: 44, to: file.count, by: 2).map { Int(Int16(bitPattern: UInt16(file[$0]) | UInt16(file[$0 + 1]) << 8)) }
+    #expect(file.prefix(4) == Data("RIFF".utf8) && samples.count == Int(tone.seconds * Double(Tone.rate)))
+    // Loud enough for a gym, never cut off at the top, and no click at either end.
+    let loudest = samples.map(abs).max() ?? 0
+    #expect(loudest > 12_000 && loudest < 32_000)
+    #expect(abs(samples[0]) < 500 && abs(samples[samples.count - 1]) < 500)
+}
