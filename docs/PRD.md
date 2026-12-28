@@ -34,7 +34,7 @@ The brief left these points open, or a platform limit forced a choice. Each row 
 | Periodized plans | Ready-made plans ship in 1.1. A simple program builder (S53) is in 1.0. The periodization wizard waits for 2.0. | The brief lists the first as should-have and the second as version 2. |
 | Community exercise library | Shared exercise packs are files in the public GitHub repository, imported by hand. | A central library would need a server. |
 | Backup | Export and restore is added as a must-have. | With no cloud, a lost phone would otherwise mean lost history. |
-| Minimum versions | iOS 26 and watchOS 26. | iOS 26 brings [live workout sessions to iPhone](https://developer.apple.com/videos/play/wwdc2025/322) and [Apple’s on-device model](https://deployedwork.com/writing/apple-foundation-models-primer). |
+| Minimum versions | iOS 26 and watchOS 26. That covers Apple Watch Series 6 and later, every Ultra, and SE 2 and later. | iOS 26 brings [live workout sessions to iPhone](https://developer.apple.com/videos/play/wwdc2025/322) and [Apple’s on-device model](https://deployedwork.com/writing/apple-foundation-models-primer). |
 
 ## Releases
 
@@ -334,7 +334,7 @@ It needs the paid Apple Developer Program, and the question below about Apple's 
 - [ ] **Exercise demos (C9), after the MVP:** use pictures or animations? Buy a licensed set, commission one, or have FLEX animate its own dot-art body for the most-used exercises?
 - [ ] Which open-source license should FLEX use? This decides whether openGym code could ever be reused.
 - [ ] Will you pay for the Apple Developer Program ($99 a year)? TestFlight and the App Store need it. The Mac mini can install FLEX on your own iPhone without it, for 7 days at a time.
-- [ ] Which Apple Watch model do you have, if any? It sets the smallest screen to design for.
+- [x] Which Apple Watch? Dominic has an Ultra 2. FLEX supports Series 6 and later, Ultra and later, and SE 2 and later. The smallest screen is 40 mm.
 - [ ] Do you have a real Hevy, Strong or Ladder export to test imports with?
 - [ ] Do ordinary workout logs count as “personal health information” under Apple’s iCloud rule? [A developer asked a similar question](https://developer.apple.com/forums/thread/844159) and Apple had not replied. Decide before adding any iCloud feature.
 - [ ] Has Apple approved the Family Controls permission that focus mode (S4) needs? [Distribution requires a request](https://developer.apple.com/documentation/xcode/configuring-family-controls.md), so send it early.

@@ -18,6 +18,8 @@ Milestone 4 is built in three parts, each with its own pull request: 4A is the i
 | The first day of the week starts as the iPhone's region has it. Regions that start on Saturday get Sunday. | S29 offers Monday or Sunday |
 | A workout page for programs waits for S53 (Milestone 7) | There are no program pages yet |
 | The iPhone app asks for no app icon until there is one | A picture catalog makes Xcode look for an icon named AppIcon, and the build fails without it. Found on the first Mac build of 4A. |
+| FLEX supports Apple Watch Series 6 and later, and Ultra 1 and later. The minimum stays watchOS 26. | Dominic has an Ultra 2 and asked for these. watchOS 27 drops Series 6 to 8, SE 2 and the first Ultra, so nothing in FLEX may need watchOS 27. |
+| Watch screens are checked at 40 mm and at 49 mm | 40 mm is the smallest supported screen (Series 6 and SE), and 49 mm is the Ultra. No simulator is needed for each model. |
 | Workouts from Reels and TikToks are tracked as C11, with no release | Dominic's idea for a mature product. It needs an AI model that FLEX does not host. |
 
 ## Milestone 3C: the live workout (December 27, 2026)
