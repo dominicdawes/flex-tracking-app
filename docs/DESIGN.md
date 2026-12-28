@@ -94,6 +94,8 @@ Two families, both free under the SIL Open Font License. The files are in `App/F
 
 Sizes grow with Dynamic Type. Numbers in tables and set rows use `monospacedDigit`. Instrument Serif has no fixed-width digits, so a running timer must give each digit its own equal-width slot, or it will jitter.
 
+**Weight in a live set:** the selected weight is a display number in `text`. The combined resistance sits under it as `flexFootnote` in `text-secondary`: "220 lb with the machine".
+
 ## Calendar and tracker
 
 - **Trained day:** filled `accent` circle or square, with the date in `on-accent`. In the light-mode grid, use `accent-text`.

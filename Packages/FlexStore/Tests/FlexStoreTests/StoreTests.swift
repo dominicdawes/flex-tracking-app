@@ -16,7 +16,7 @@ private func temporaryPath() -> String {
     let store = try FlexStore.inMemory()
     let all = try store.exercises()
     #expect(all.count > 800)
-    #expect(all.allSatisfy { !$0.muscles.isEmpty && !$0.isCustom && !$0.name.isEmpty })
+    #expect(all.allSatisfy { !$0.muscles.isEmpty && $0.createdBy == .flex && !$0.name.isEmpty })
 }
 
 @Test func searchAndFiltersCombine() throws {
@@ -145,7 +145,7 @@ private func temporaryPath() -> String {
 
     let queue = try DatabaseQueue()
     try Schema.migrator.migrate(queue)
-    let insert = "INSERT INTO routine VALUES (?, 'x', 1, NULL, 0)"
+    let insert = "INSERT INTO routine (id, name, is_active, is_adjusted) VALUES (?, 'x', 1, 0)"
     try queue.write { try $0.execute(sql: insert, arguments: [UUID()]) }
     #expect(throws: DatabaseError.self) {
         try queue.write { try $0.execute(sql: insert, arguments: [UUID()]) }

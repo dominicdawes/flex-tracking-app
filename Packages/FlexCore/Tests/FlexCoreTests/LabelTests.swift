@@ -5,6 +5,7 @@ import Testing
     let groups = [
         Muscle.allCases.map(\.title), ExerciseCategory.allCases.map(\.title), EquipmentKind.allCases.map(\.title),
         BlockType.allCases.map(\.title), SetType.allCases.map(\.title), MovementPattern.allCases.map(\.title),
+        MuscleRole.allCases.map(\.title), WorkoutType.allCases.map(\.title), Goal.allCases.map(\.title),
     ]
     for titles in groups {
         #expect(Set(titles).count == titles.count)
@@ -25,6 +26,8 @@ import Testing
     #expect(exercise.role(of: .lats) == .primary)
     exercise.cycle(.lats)
     #expect(exercise.muscles(.secondary) == [.lats])
+    exercise.cycle(.lats)
+    #expect(exercise.muscles(.auxiliary) == [.lats])
     exercise.cycle(.lats)
     #expect(exercise.muscles.isEmpty)
 }

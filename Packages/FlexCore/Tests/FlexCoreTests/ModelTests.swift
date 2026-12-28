@@ -33,7 +33,7 @@ import Testing
     var archive = Archive()
     archive.formatVersion = 2
     let data = try archive.encoded()
-    #expect(throws: Archive.ReadError.tooNew(2)) { try Archive(data: data) }
+    #expect(throws: Archive.ReadError.tooNew(Archive.currentVersion + 1)) { try Archive(data: data) }
 }
 
 @Test(arguments: ["", "hello", "[]", "{}", "{\"formatVersion\":0}"])

@@ -2,6 +2,15 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 3
+
+| Decision | Reason |
+| --- | --- |
+| The machine picked at the current gym wins over the one in the plan | The same workout then works at any gym (S26). |
+| A database rule blocks two active schedules across routines and programs | Streaks and alerts need one clear answer. |
+| Version 1 exports are upgraded before they are read | A test checks that upgrading the file and upgrading the database give identical data. |
+| Deleting a workout removes its days from routines | An empty day means active rest, which the user did not choose. |
+
 ## Milestone 2
 
 | Decision | Reason |

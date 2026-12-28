@@ -44,6 +44,8 @@ public struct SessionExercise: Codable, Hashable, Identifiable, Sendable {
     public var exerciseId: UUID?
     public var name: String
     public var muscles: [MuscleUse]
+    /// Finds earlier work on the same machine. The name and weight are copies.
+    public var equipmentId: UUID?
     public var equipmentName: String?
     public var equipmentBaseWeight: Weight?
     public var targets: [SetTarget]
@@ -52,13 +54,14 @@ public struct SessionExercise: Codable, Hashable, Identifiable, Sendable {
 
     public init(
         id: UUID = UUID(), exerciseId: UUID? = nil, name: String, muscles: [MuscleUse] = [],
-        equipmentName: String? = nil, equipmentBaseWeight: Weight? = nil,
+        equipmentId: UUID? = nil, equipmentName: String? = nil, equipmentBaseWeight: Weight? = nil,
         targets: [SetTarget] = [], note: String = "", sets: [SetLog] = []
     ) {
         self.id = id
         self.exerciseId = exerciseId
         self.name = name
         self.muscles = muscles
+        self.equipmentId = equipmentId
         self.equipmentName = equipmentName
         self.equipmentBaseWeight = equipmentBaseWeight
         self.targets = targets
@@ -110,6 +113,9 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
     /// Where the workout happened, so it keeps its calendar day after travel.
     public var timeZone: String
     public var owner: Device
+    public var gymId: UUID?
+    /// A copy, so renaming a gym leaves history alone.
+    public var gymName: String?
     public var rpe: Double?
     public var notes: String
     public var revision: Int
@@ -118,7 +124,7 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
     public init(
         id: UUID = UUID(), workoutId: UUID? = nil, name: String, start: Date, end: Date? = nil,
         pauses: [Pause] = [], timeZone: String = TimeZone.current.identifier, owner: Device = .iPhone,
-        rpe: Double? = nil, notes: String = "", revision: Int = 1, blocks: [SessionBlock] = []
+        gymId: UUID? = nil, gymName: String? = nil, rpe: Double? = nil, notes: String = "", revision: Int = 1, blocks: [SessionBlock] = []
     ) {
         self.id = id
         self.workoutId = workoutId
@@ -128,6 +134,8 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
         self.pauses = pauses
         self.timeZone = timeZone
         self.owner = owner
+        self.gymId = gymId
+        self.gymName = gymName
         self.rpe = rpe
         self.notes = notes
         self.revision = revision
@@ -135,23 +143,29 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
     }
 
     /// Starts a workout by copying its plan. An exercise missing from `exercises`
-    /// is left out, because there is no name to copy.
+    /// is left out, because there is no name to copy. The machine used for an
+    /// exercise at this gym wins over the one in the plan.
     public init(
         starting workout: Workout, exercises: [UUID: Exercise], equipment: [UUID: Equipment],
-        at start: Date, timeZone: String = TimeZone.current.identifier, owner: Device = .iPhone
+        gym: Gym? = nil, machines: [GymMachine] = [], at start: Date, timeZone: String = TimeZone.current.identifier, owner: Device = .iPhone
     ) {
+        let machineIds = Dictionary(
+            machines.filter { $0.gymId == gym?.id }.map { ($0.exerciseId, $0.equipmentId) },
+            uniquingKeysWith: { _, last in last }
+        )
         self.init(
             workoutId: workout.id, name: workout.name, start: start, timeZone: timeZone, owner: owner,
+            gymId: gym?.id, gymName: gym?.name,
             blocks: workout.blocks.map { block in
                 SessionBlock(
                     type: block.type, rounds: block.rounds,
                     workSeconds: block.workSeconds, restSeconds: block.restSeconds,
                     exercises: block.exercises.compactMap { planned in
                         guard let exercise = exercises[planned.exerciseId] else { return nil }
-                        let machine = planned.equipmentId.flatMap { equipment[$0] }
+                        let machine = (machineIds[exercise.id] ?? planned.equipmentId).flatMap { equipment[$0] }
                         return SessionExercise(
                             exerciseId: exercise.id, name: exercise.name, muscles: exercise.muscles,
-                            equipmentName: machine?.fullName, equipmentBaseWeight: machine?.baseWeight,
+                            equipmentId: machine?.id, equipmentName: machine?.fullName, equipmentBaseWeight: machine?.baseWeight,
                             targets: planned.targets.map { target in
                                 var copy = target
                                 copy.id = UUID()
@@ -179,5 +193,21 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
 
     public var allSets: [SetLog] {
         blocks.flatMap(\.exercises).flatMap(\.sets)
+    }
+}
+
+/// What the user did last time, for "previous weight".
+public struct LastPerformance: Equatable, Sendable {
+    public var date: Date
+    public var gymName: String?
+    public var exercise: SessionExercise
+    /// False when it was on another machine, so the weight may not compare.
+    public var isSameMachine: Bool
+
+    public init(date: Date, gymName: String?, exercise: SessionExercise, isSameMachine: Bool) {
+        self.date = date
+        self.gymName = gymName
+        self.exercise = exercise
+        self.isSameMachine = isSameMachine
     }
 }

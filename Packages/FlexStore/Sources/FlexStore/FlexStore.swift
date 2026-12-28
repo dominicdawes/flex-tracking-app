@@ -104,6 +104,44 @@ public final class FlexStore: Sendable {
         try writer.read { try $0.bodyWeights() }
     }
 
+    // MARK: The user
+
+    public func save(_ bodyFat: BodyFat) throws {
+        try writer.write { try $0.write(bodyFat) }
+    }
+
+    public func bodyFats() throws -> [BodyFat] {
+        try writer.read { try $0.bodyFats() }
+    }
+
+    public func save(_ profile: Profile) throws {
+        try writer.write { try $0.write(profile) }
+    }
+
+    public func profile() throws -> Profile {
+        try writer.read { try $0.profile() }
+    }
+
+    // MARK: Gyms
+
+    public func save(_ gym: Gym) throws {
+        try writer.write { try $0.write(gym) }
+    }
+
+    public func gyms() throws -> [Gym] {
+        try writer.read { try $0.gyms(where: "archived_at IS NULL") }
+    }
+
+    /// Remembers the machine for an exercise at a gym, replacing the last pick.
+    public func save(_ machine: GymMachine) throws {
+        try writer.write { try $0.write(machine) }
+    }
+
+    /// The machines picked so far at a gym.
+    public func machines(at gymId: UUID) throws -> [GymMachine] {
+        try writer.read { try $0.gymMachines().filter { $0.gymId == gymId } }
+    }
+
     // MARK: Plans
 
     public func save(_ workout: Workout) throws {
@@ -138,17 +176,19 @@ public final class FlexStore: Sendable {
     // MARK: Sessions
 
     /// Starts a workout from a saved template. Everything is copied in one
-    /// transaction, so later edits to the plan never reach this session.
+    /// transaction, so later edits to the plan never reach this session. Pass a
+    /// gym when training somewhere other than the workout's usual one.
     public func startSession(
-        workoutId: UUID, at start: Date, timeZone: String = TimeZone.current.identifier, owner: Device = .iPhone
+        workoutId: UUID, gymId: UUID? = nil, at start: Date, timeZone: String = TimeZone.current.identifier, owner: Device = .iPhone
     ) throws -> Session? {
         try writer.write { db in
             guard let workout = try db.workouts().first(where: { $0.id == workoutId }) else { return nil }
             let exercises = Dictionary(uniqueKeysWithValues: try db.exercises().map { ($0.id, $0) })
             let equipment = Dictionary(uniqueKeysWithValues: try db.equipment().map { ($0.id, $0) })
+            let gym = try (gymId ?? workout.gymId).flatMap { try db.gyms(where: "id = ?", [$0]).first }
             let session = Session(
                 starting: workout, exercises: exercises, equipment: equipment,
-                at: start, timeZone: timeZone, owner: owner
+                gym: gym, machines: gym == nil ? [] : try db.gymMachines(), at: start, timeZone: timeZone, owner: owner
             )
             try db.write(session)
             return session
@@ -175,6 +215,36 @@ public final class FlexStore: Sendable {
         try writer.read { try $0.sessions(where: "id = ?", [id]).first }
     }
 
+    /// The newest finished sets of an exercise, from history. Looks for the same
+    /// machine first, because the same weight feels different on another one.
+    public func lastPerformance(
+        of exerciseId: UUID, on equipmentId: UUID? = nil, before date: Date = .distantFuture
+    ) throws -> LastPerformance? {
+        try writer.read { db in
+            func newest(_ condition: String, _ arguments: StatementArguments) throws -> LastPerformance? {
+                guard let row = try Row.fetchOne(db, sql: """
+                    SELECT session_exercise.id, session_exercise.equipment_id, session.id AS session_id
+                    FROM session_exercise
+                    JOIN session_block ON session_block.id = session_exercise.block_id
+                    JOIN session ON session.id = session_block.session_id
+                    WHERE session_exercise.exercise_id = ? AND session.start < ? AND \(condition)
+                        AND EXISTS (SELECT 1 FROM set_log WHERE session_exercise_id = session_exercise.id)
+                    ORDER BY session.start DESC LIMIT 1
+                    """, arguments: [exerciseId, date.milliseconds] + arguments)
+                else { return nil }
+                let id: UUID = row["id"], sessionId: UUID = row["session_id"], used: UUID? = row["equipment_id"]
+                guard let session = try db.sessions(where: "id = ?", [sessionId]).first,
+                      let exercise = session.blocks.flatMap(\.exercises).first(where: { $0.id == id })
+                else { return nil }
+                return LastPerformance(
+                    date: session.start, gymName: session.gymName, exercise: exercise, isSameMachine: used == equipmentId
+                )
+            }
+            if let equipmentId, let same = try newest("session_exercise.equipment_id = ?", [equipmentId]) { return same }
+            return try newest("TRUE", [])
+        }
+    }
+
     /// Sessions on these days, oldest first.
     public func sessions(from first: LocalDay, through last: LocalDay) throws -> [Session] {
         try writer.read { try $0.sessions(where: "local_day BETWEEN ? AND ?", [first.number, last.number]) }
@@ -194,7 +264,7 @@ public final class FlexStore: Sendable {
             let rows = try Row.fetchAll(db, sql: """
                 SELECT muscle, SUM(
                     set_log.load / 100.0 * CASE set_log.unit WHEN 'lb' THEN ? ELSE 1 END * reps
-                    * CASE role WHEN 'primary' THEN 1 ELSE ? END
+                    * CASE role WHEN 'primary' THEN 1 WHEN 'secondary' THEN ? ELSE ? END
                 ) AS volume
                 FROM session
                 JOIN session_block ON session_block.session_id = session.id
@@ -205,7 +275,7 @@ public final class FlexStore: Sendable {
                 GROUP BY muscle
                 """, arguments: [
                     Weight(hundredths: 100, unit: .lb).kilograms, settings.secondaryMuscleShare,
-                    first.number, last.number,
+                    settings.auxiliaryMuscleShare, first.number, last.number,
                 ])
             return Dictionary(uniqueKeysWithValues: try rows.map { (try $0.value("muscle"), $0["volume"]) })
         }
@@ -251,6 +321,10 @@ public final class FlexStore: Sendable {
             archive.programs = try db.programs()
             archive.sessions = try db.sessions()
             archive.bodyWeights = try db.bodyWeights()
+            archive.bodyFats = try db.bodyFats()
+            archive.gyms = try db.gyms()
+            archive.gymMachines = try db.gymMachines()
+            archive.profile = try db.profile()
             return archive
         }
     }
@@ -260,16 +334,23 @@ public final class FlexStore: Sendable {
     public func restore(_ archive: Archive) throws {
         try writer.write { db in
             try db.execute(sql: "PRAGMA user_version = 0") // so missing starters are added back
-            for table in ["session", "program", "routine", "workout", "exercise", "equipment", "body_weight"] {
+            for table in [
+                "session", "program", "routine", "workout", "exercise", "equipment", "gym",
+                "body_weight", "body_fat", "profile",
+            ] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
             try archive.exercises.forEach(db.write)
             try archive.equipment.forEach(db.write)
+            try archive.gyms.forEach(db.write)
+            try archive.gymMachines.forEach(db.write)
             try archive.workouts.forEach(db.write)
             try archive.routines.forEach(db.write)
             try archive.programs.forEach(db.write)
             try archive.sessions.forEach(db.write)
             try archive.bodyWeights.forEach(db.write)
+            try archive.bodyFats.forEach(db.write)
+            try db.write(archive.profile)
         }
         try addStarterLibrary()
     }

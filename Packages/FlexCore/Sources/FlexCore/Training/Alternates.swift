@@ -18,6 +18,7 @@ extension Exercise {
                 case (.secondary, true, _): score += 1
                 case (.secondary, _, true): score += 2
                 case (.primary, _, true): score += 1
+                case (.auxiliary, _, _): break
                 default: score -= 1
                 }
             }

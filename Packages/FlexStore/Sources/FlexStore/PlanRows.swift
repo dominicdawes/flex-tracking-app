@@ -7,7 +7,11 @@ import GRDB
 
 extension Database {
     func write(_ workout: Workout) throws {
-        try upsert("workout", ["id": workout.id, "name": workout.name, "notes": workout.notes])
+        try upsert("workout", [
+            "id": workout.id, "name": workout.name, "notes": workout.notes, "type": workout.type.rawValue,
+            "gym_id": workout.gymId, "created_by": workout.createdBy.rawValue,
+            "visibility": workout.visibility.rawValue,
+        ])
         try execute(sql: "DELETE FROM block WHERE workout_id = ?", arguments: [workout.id])
         for (index, block) in workout.blocks.enumerated() {
             try insert("block", [
@@ -53,17 +57,23 @@ extension Database {
             )
         }
         return try Row.fetchAll(self, sql: "SELECT * FROM workout ORDER BY name COLLATE NOCASE, id").map { row in
-            Workout(id: row["id"], name: row["name"], notes: row["notes"], blocks: blocks[row["id"]] ?? [])
+            Workout(
+                id: row["id"], name: row["name"], notes: row["notes"], type: try row.value("type"),
+                gymId: row["gym_id"], createdBy: try row.value("created_by"),
+                visibility: try row.value("visibility"), blocks: blocks[row["id"]] ?? []
+            )
         }
     }
 
     func write(_ routine: Routine) throws {
         if routine.isActive {
-            try execute(sql: "UPDATE routine SET is_active = 0 WHERE is_active AND id <> ?", arguments: [routine.id])
+            try deactivateSchedules(except: routine.id)
         }
         try upsert("routine", [
             "id": routine.id, "name": routine.name, "is_active": routine.isActive,
             "source_preset": routine.sourcePreset, "is_adjusted": routine.isAdjusted,
+            "details": routine.details, "created_by": routine.createdBy.rawValue,
+            "visibility": routine.visibility.rawValue,
         ])
         try execute(sql: "DELETE FROM routine_day WHERE routine_id = ?", arguments: [routine.id])
         for (index, day) in routine.days.enumerated() {
@@ -81,14 +91,28 @@ extension Database {
         return try Row.fetchAll(self, sql: "SELECT * FROM routine ORDER BY name COLLATE NOCASE, id").map { row in
             Routine(
                 id: row["id"], name: row["name"], isActive: row["is_active"], sourcePreset: row["source_preset"],
-                isAdjusted: row["is_adjusted"], days: days[row["id"]] ?? []
+                isAdjusted: row["is_adjusted"], details: row["details"], createdBy: try row.value("created_by"),
+                visibility: try row.value("visibility"), days: days[row["id"]] ?? []
             )
         }
     }
 
+    /// Only one routine or program is active at a time.
+    private func deactivateSchedules(except id: UUID) throws {
+        for table in ["routine", "program"] {
+            try execute(sql: "UPDATE \(table) SET is_active = 0 WHERE is_active AND id <> ?", arguments: [id])
+        }
+    }
+
     func write(_ program: Program) throws {
+        if program.isActive {
+            try deactivateSchedules(except: program.id)
+        }
         try upsert("program", [
-            "id": program.id, "name": program.name, "target_date": program.targetDate?.milliseconds,
+            "id": program.id, "name": program.name, "details": program.details, "is_active": program.isActive,
+            "source_preset": program.sourcePreset, "created_by": program.createdBy.rawValue,
+            "visibility": program.visibility.rawValue, "start_date": program.startDate?.milliseconds,
+            "target_date": program.targetDate?.milliseconds,
         ])
         try execute(sql: "DELETE FROM program_phase WHERE program_id = ?", arguments: [program.id])
         for (index, phase) in program.phases.enumerated() {
@@ -113,7 +137,10 @@ extension Database {
         }
         return try Row.fetchAll(self, sql: "SELECT * FROM program ORDER BY name COLLATE NOCASE, id").map { row in
             Program(
-                id: row["id"], name: row["name"], targetDate: row.date("target_date"), phases: phases[row["id"]] ?? []
+                id: row["id"], name: row["name"], details: row["details"], isActive: row["is_active"],
+                sourcePreset: row["source_preset"], createdBy: try row.value("created_by"),
+                visibility: try row.value("visibility"), startDate: row.date("start_date"),
+                targetDate: row.date("target_date"), phases: phases[row["id"]] ?? []
             )
         }
     }

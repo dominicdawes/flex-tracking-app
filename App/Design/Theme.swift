@@ -18,6 +18,7 @@ enum Theme {
     static let accentText = color(Palette.accentText)
     static let musclePrimary = color(Palette.musclePrimary)
     static let muscleSecondary = color(Palette.muscleSecondary)
+    static let muscleAuxiliary = color(Palette.muscleAuxiliary)
     static let warningText = color(Palette.warningText)
     static let errorText = color(Palette.errorText)
 

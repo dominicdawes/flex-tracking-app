@@ -20,6 +20,7 @@ struct ExerciseDetail: View {
                         BodyPairView(muscles: exercise.muscles)
                         MuscleText(title: "Primary", muscles: exercise.muscles(.primary))
                         MuscleText(title: "Secondary", muscles: exercise.muscles(.secondary))
+                        MuscleText(title: "Auxiliary", muscles: exercise.muscles(.auxiliary))
                     }
                     .card()
                     VStack(spacing: 12) {

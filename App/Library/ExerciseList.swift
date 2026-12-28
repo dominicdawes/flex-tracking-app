@@ -122,7 +122,7 @@ struct ExerciseLabel: View {
 
     private var detail: String {
         let muscles = exercise.muscles(.primary).map(\.title).joined(separator: ", ")
-        return [muscles, exercise.defaultEquipment.title, exercise.isCustom ? "Yours" : ""]
+        return [muscles, exercise.defaultEquipment.title, exercise.createdBy == .user ? "Yours" : ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }

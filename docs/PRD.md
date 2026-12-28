@@ -42,7 +42,7 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 
 | Release | Contents |
 | --- | --- |
-| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows |
+| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display |
 | 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S8 history import, C2 PR medals, C3 split sharing |
 | 1.2 | C1 exercise packs, C4 Strava workout upload, C5 readiness score |
 | 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
@@ -135,6 +135,9 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S22 | Welcome flow | Name, height, weight, body fat, goals and Apple Health, one step at a time. Each step can be skipped, and FLEX then opens to Dash. |
 | S23 | Workout creation flow | The user names a workout, picks a type (lifting, HIIT, sprints or circuit), and adds blocks, exercises and optional rest. With no set rest, a clock counts up. |
 | S24 | Routine creation flow | The user names a routine, picks weekdays, and fills each day with a saved or new workout, or leaves it as active rest. Saving a new workout moves on to the next day. Days can be rearranged by dragging. |
+| S25 | Plates | In a live set, the user can switch from weight to plates and tap − or + for each plate size. FLEX does the math in lb or kg. |
+| S26 | Gyms that learn | Each workout can have a gym. FLEX remembers which machine the user picks for each exercise at each gym, with its unloaded weight, and fills it in next time. Progress for an exercise covers all its machines. |
+| S27 | Large weight display | A live set shows the selected weight large, and the combined resistance with the machine's own weight small and grey. |
 
 ### Could-have
 
@@ -162,6 +165,7 @@ Plans and logs are separate. Starting a workout copies the plan into a session, 
 | Block | One or more exercises done together | Has a type (superset, pyramid, EMOM and so on) and its own timing |
 | Exercise | A single movement | Has muscles, category, equipment and alternates |
 | Equipment | A bar, machine, dumbbell or band | Machines store brand and starting weight |
+| Gym | A place the user trains | Remembers the machine picked for each exercise there |
 | Session | A workout that was done | Has start, end, pauses, notes and source device |
 | Set log | One completed set | Stores weight, unit, reps or time or distance, RPE, set type and rest |
 
@@ -174,7 +178,7 @@ Exercises, workouts, routines and programs record who created them: FLEX or the 
 The numbers below are starting values, not validated science. They must be easy to change, explained in the app, and never described as medical advice.
 
 - **Estimated one-rep max:** Epley, weight × (1 + reps ÷ 30), for sets of 1–12 reps. A single counts as its own weight.
-- **Volume:** total weight × reps, excluding warm-ups. Primary muscles get full credit and secondary muscles get half.
+- **Volume:** total weight × reps, excluding warm-ups. Primary muscles get full credit, secondary muscles get half and auxiliary muscles get a quarter.
 - **Muscle fatigue:** each working set adds load based on RPE, from 0.5 at RPE 6 to 1.3 at RPE 10. Sets with no RPE count as 0.75. Load fades by half every 48 hours for large muscles and every 36 hours for small ones.
 - **Session load:** minutes × session RPE. If the user skips session RPE, FLEX uses the average set RPE.
 - **Streaks:** weekly by default, counted when the planned number of sessions is met, so rest days do not break them.

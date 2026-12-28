@@ -4,13 +4,13 @@ From Dominic's addendum of December 27, 2026. Requirement IDs are in [PRD.md](PR
 
 | Part | Builds | Covers | Done when |
 | --- | --- | --- | --- |
-| 3A | Full data model, welcome flow | S18, S19, S22 | A real version 1 database upgrades with nothing lost. A UI test finishes the welcome, and another skips it. |
-| 3B | Workout and routine creation flows | S23, S24 | A UI test builds "Planet Fitness PPL6", creating a workout on the way, and drags a day to another weekday |
-| 3C | Live workout with both timer modes | M5–M7, M12, M13, N2, S7, S9, S14 | A workout survives a force-quit, and every block type runs correctly |
+| 3A | Full data model, including gyms, and the welcome flow | S18, S19, S22 | A real version 1 database upgrades with nothing lost. A UI test finishes the welcome, and another skips it. |
+| 3B | Workout and routine creation flows, with gym and machine picking | S23, S24, S26 | A UI test builds "Planet Fitness PPL6", creating a workout on the way, and drags a day to another weekday |
+| 3C | Live workout with both timer modes, plates and the large weight display | M5–M7, M12, M13, N2, S7, S9, S14, S25, S27 | A workout survives a force-quit, and every block type runs correctly |
 
 ## 1. Data model
 
-**New** marks what version 1 of the database lacks. It arrives in one forward-only migration, tested from a real version 1 file.
+**New** marks what version 1 of the database lacked. It arrives in one forward-only migration, tested from a real version 1 file.
 
 ### Shared by exercises, workouts, routines and programs
 
@@ -24,18 +24,37 @@ From Dominic's addendum of December 27, 2026. Requirement IDs are in [PRD.md](PR
 
 | Field | Notes |
 | --- | --- |
-| muscles | Join table with primary or secondary role |
+| muscles | Join table with a primary, secondary or auxiliary role (auxiliary is **new**). Auxiliary muscles count for a quarter of the volume, a starting value. |
 | alternates | Join table of exercise IDs, best first |
 | category, movement, default equipment, archived date | |
-| previous weight used | **Looked up, not stored:** the newest logged set of this exercise. A stored copy could disagree with history after an edit or a past workout. |
+| previous weight used | **Looked up, not stored:** the newest logged sets of this exercise in history, on the same machine if there are any. A stored copy could disagree with history after an edit or a past workout. |
 
 ### Workout
 
 | Field | Notes |
 | --- | --- |
 | type (**new**) | Lifting, HIIT, sprints or circuit. Sets the suggested blocks and the timer mode. |
+| gym (**new**) | Where it is usually done. Can be changed when starting. |
 | notes | |
 | blocks → exercises → planned sets | Exercises live inside blocks, so "exercises included" is read from them |
+
+### Gym and machines (**new**)
+
+| Object | Fields | Notes |
+| --- | --- | --- |
+| Gym | name | Such as "Home Planet Fitness" or "College Gym" |
+| Machine | brand, name, unloaded weight | Entered once by the user, such as "Matrix Leg Press, 75 lb" |
+| Gym machine | gym, exercise, machine | Which machine the user picks for this exercise at this gym |
+
+### History
+
+Every finished set is its own row, and rows are never replaced by plan edits.
+
+| Table | Holds |
+| --- | --- |
+| Session | Workout, start, end, pauses, time zone, gym, session RPE, notes |
+| Session exercise | Exercise, machine and its unloaded weight that day, muscles, targets, note |
+| Set | Weight, unit, how it was entered (plates, bar, machine), reps or time or distance, RPE, set type, rest, time finished, note |
 
 ### Routine: a fixed weekly split
 
@@ -82,10 +101,11 @@ There is no login. Each step has Skip, and every answer can be changed in Profil
 ### Create a workout (S23)
 
 1. **Name,** such as "Planet Fitness Upper (version A)"
-2. **Type:** lifting, HIIT, sprints or circuit
-3. **Blocks:** Add block, with a menu of block types. The workout type decides which ones come first.
-4. **Exercises:** Add exercise, inside each block
-5. **Rest,** optional for each block. Off by default for lifting, which counts up from the last set. HIIT, sprint and circuit blocks start with a set rest.
+2. **Gym,** optional. Picks from saved gyms or adds one.
+3. **Type:** lifting, HIIT, sprints or circuit
+4. **Blocks:** Add block, with a menu of block types. The workout type decides which ones come first.
+5. **Exercises:** Add exercise, inside each block
+6. **Rest,** optional for each block. Off by default for lifting, which counts up from the last set. HIIT, sprint and circuit blocks start with a set rest.
 
 ### Create a routine (S24)
 
@@ -109,6 +129,32 @@ The draft is saved after every step, so quitting never loses it. Generated plans
 - A circuit with no work time counts up, and the user taps when each station is done.
 - Both modes store dates, not ticks. They stay right through a locked screen, a force-quit or a call.
 - One engine in FlexCore drives both, tested without a screen.
+
+## 4. Gyms that learn (S26)
+
+1. A workout has a usual gym. START offers to change it for the day.
+2. The first time the user does a machine exercise at a gym, FLEX asks which machine it is, and its unloaded weight if they know it. They can skip this.
+3. Next time at that gym, the machine and its unloaded weight are already filled in. At another gym, that gym's machine comes up instead.
+4. "Last time" shows the same machine first. If there is none, it shows the newest from any machine and says which.
+5. **Progress over time** covers the exercise on every machine, using combined resistance (selected weight plus unloaded weight), with a filter for one machine.
+
+Combined resistance makes machines easier to compare, but not equal: pulleys, levers and sled angles differ between brands. Charts mark each change of machine, and a new machine never counts as a record by itself.
+
+## 5. Weight entry in a live workout
+
+### Large weight (S27)
+
+- **Large:** what the user set, such as **145 lb** on the pin or the plates loaded
+- **Small and grey, underneath:** the combined resistance, such as "220 lb with the machine". Hidden when the unloaded weight is unknown or zero.
+- For a barbell, the large number includes the bar, because that is how lifters say it. The small text shows the bar and plates.
+
+### Plates (S25)
+
+- A **Weight ↔ Plates** switch on the set row. FLEX remembers the choice for each exercise.
+- Plates mode has − and + for each size, and does the math. Both sides load together, with an option for one side.
+- **lb:** 45, 35, 25, 10, 5 and 2.5. **kg:** 20, 15, 10 and 5, plus 25, 2.5 and 1.25, which most kg gyms also have.
+- Switching from weight to plates fills in the fewest plates that fit, and says so when the exact weight cannot be made.
+- Offered for barbells and plate-loaded machines, not for dumbbells or pin machines.
 
 ## Open questions for Dominic
 

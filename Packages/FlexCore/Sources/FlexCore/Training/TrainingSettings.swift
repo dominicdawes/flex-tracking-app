@@ -5,6 +5,7 @@ import Foundation
 public struct TrainingSettings: Sendable {
     public var maxRepsForOneRepMax = 12
     public var secondaryMuscleShare = 0.5
+    public var auxiliaryMuscleShare = 0.25
 
     public var fatigueAtRPE6 = 0.5
     public var fatigueAtRPE10 = 1.3
@@ -31,6 +32,10 @@ public struct TrainingSettings: Sendable {
     public init() {}
 
     func share(of role: MuscleRole) -> Double {
-        role == .primary ? 1 : secondaryMuscleShare
+        switch role {
+        case .primary: 1
+        case .secondary: secondaryMuscleShare
+        case .auxiliary: auxiliaryMuscleShare
+        }
     }
 }
