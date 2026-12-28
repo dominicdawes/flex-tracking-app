@@ -5,8 +5,47 @@ extension Muscle {
         switch self {
         case .lowerBack: "Lower back"
         case .middleBack: "Middle back"
+        case .hipFlexors: "Hip flexors"
+        case .rotatorCuff: "Rotator cuff"
         default: rawValue.capitalized
         }
+    }
+}
+
+extension MusclePart {
+    public var title: String {
+        switch self {
+        case .upperAbs: "Upper abs"
+        case .lowerAbs: "Lower abs"
+        case .obliques: "Obliques"
+        case .upperChest: "Upper chest"
+        case .lowerChest: "Lower chest"
+        case .frontDelts: "Front delts"
+        case .sideDelts: "Side delts"
+        case .rearDelts: "Rear delts"
+        case .tricepsLongHead: "Triceps long head"
+        case .tricepsOuterHead: "Triceps outer head"
+        case .wristFlexors: "Wrist flexors"
+        case .wristExtensors: "Wrist extensors"
+        case .upperTraps: "Upper traps"
+        case .lowerTraps: "Lower traps"
+        case .upperGlutes: "Upper glutes"
+        case .lowerGlutes: "Lower glutes"
+        case .innerQuads: "Inner quads"
+        case .middleQuads: "Middle quads"
+        case .outerQuads: "Outer quads"
+        case .innerHamstrings: "Inner hamstrings"
+        case .outerHamstrings: "Outer hamstrings"
+        case .upperCalves: "Upper calves"
+        case .lowerCalves: "Lower calves"
+        }
+    }
+}
+
+extension MuscleUse {
+    /// "Quadriceps", or "Lower abs, Obliques" when only parts work.
+    public var title: String {
+        parts.isEmpty ? muscle.title : parts.map(\.title).joined(separator: ", ")
     }
 }
 
@@ -94,6 +133,11 @@ extension Exercise {
         muscles.filter { $0.role == role }.map(\.muscle)
     }
 
+    /// The same muscles in words, down to their parts.
+    public func muscleTitles(_ role: MuscleRole) -> [String] {
+        muscles.filter { $0.role == role }.map(\.title)
+    }
+
     public func role(of muscle: Muscle) -> MuscleRole? {
         muscles.first { $0.muscle == muscle }?.role
     }
@@ -109,6 +153,18 @@ extension Exercise {
         case .secondary: muscles[index].role = .auxiliary
         case .auxiliary: muscles.remove(at: index)
         }
+    }
+
+    /// Picks or drops one part of a muscle. All of the parts, or none, is the whole muscle.
+    public mutating func toggle(_ part: MusclePart) {
+        guard let index = muscles.firstIndex(where: { $0.muscle == part.muscle }) else {
+            muscles.append(MuscleUse(part.muscle, .primary, parts: [part]))
+            return
+        }
+        var picked = Set(muscles[index].parts)
+        if picked.remove(part) == nil { picked.insert(part) }
+        let all = part.muscle.parts
+        muscles[index].parts = picked.count == all.count ? [] : all.filter(picked.contains)
     }
 }
 

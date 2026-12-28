@@ -2,7 +2,7 @@ import Foundation
 
 /// Everything FLEX stores, in one JSON file.
 public struct Archive: Codable, Equatable, Sendable {
-    public static let currentVersion = 4
+    public static let currentVersion = 5
 
     public var formatVersion = Archive.currentVersion
     public var exercises: [Exercise] = []
@@ -50,7 +50,7 @@ public struct Archive: Codable, Equatable, Sendable {
         var current = data
         if header.formatVersion < 2 { current = try Self.upgradedFromVersion1(current) }
         if header.formatVersion < 3 { current = try Self.upgradedFromVersion2(current) }
-        // Version 4 only added optional fields, which older files leave out.
+        // Versions 4 and 5 only added optional fields and new muscles, which older files leave out.
         self = try decoder.decode(Archive.self, from: current)
         formatVersion = Self.currentVersion
     }

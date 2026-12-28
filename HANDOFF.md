@@ -190,7 +190,7 @@ connector/       MCP connector (release 1.1)
 | Table | Main fields |
 | --- | --- |
 | `exercise` | id, name, category, movement pattern, default equipment, custom flag, archived date |
-| `exercise_muscle` | exercise, muscle, role (primary or secondary) |
+| `exercise_muscle` | exercise, muscle, role (primary, secondary or auxiliary), parts (none means the whole muscle) |
 | `exercise_alternate` | exercise, alternate, rank |
 | `equipment` | id, kind (barbell, machine, dumbbell, band, bodyweight, other), brand, name, base weight, unit |
 | `program`, `program_phase`, `program_week` | name, target date, phase type, week number, routine for that week |
@@ -664,7 +664,7 @@ Finish each milestone before starting the next. Milestones 0–3 can be done in 
 | 2 | Tab bar, theme, exercise library, custom exercises, muscle map, workout builder | M7 (building), M11, M14, S1, S6 | A UI test builds a superset workout with "Grant Rows", and screenshots show each step |
 | 3 | Full data model and welcome flow (3A), workout and routine creation (3B), then the live workout on iPhone (3C): timer, set rows, rest timer, notes, Alt, interval engine. Details in docs/MILESTONE-3.md. | M5–M7, M12, M13, N2, S7, S9, S14, S18, S19, S22–S28, S32–S36, S47–S51 | Each part passes its check in docs/MILESTONE-3.md. A workout survives a force-quit, and every block type runs correctly. |
 | Mini | Phase 2 setup from section 2, at any point after January 4 | | Both simulators run live from Windows, the project is committed as JSON, Dominic has tried Milestones 0–3 by hand, and Instruments shows no hangs, hitches or leaks on his iPhone |
-| 4 | Workout details page, dot-art dumbbell in the welcome flow, activity grid in Logs, then the Watch app and sync, first on paired simulators, then on Dominic's devices | M15, S15, S29, S55, S57 | A finished workout opens on its own page. A Watch-only workout reaches the iPhone once and fills in its day on the grid |
+| 4 | Workout details page, dot-art poses across the app, muscle parts, dot-art dumbbell in the welcome flow, activity grid in Logs, then the Watch app and sync, first on paired simulators, then on Dominic's devices | M15, S15, S29, S55, S57, S58, S59 | A finished workout opens on its own page. A Watch-only workout reaches the iPhone once and fills in its day on the grid |
 | 5 | Apple Health, Live Activity and grid widget | M8, M9, S5, S45 | One workout appears in Health, and the Lock Screen stays correct on a real phone |
 | 6 | Dash, Logs, charts, calendar, fatigue, training load, streak-in-danger widget, log a past workout | M3, M4, N1, N3, N4, S16, S40, S41, S46, S52, S54 | Totals match across every screen |
 | 7 | Presets, generated routines, simple program builder, Adjusted copies, equipment checklist, camera and photo sharing, music, profile | N5–N7, S10–S13, S17, S20, S21, S30, S31, S37, S44, S53, S56 | An 8-week program shows every week in the plan calendar, and Dominic posts a workout photo to an Instagram Story from his own iPhone |

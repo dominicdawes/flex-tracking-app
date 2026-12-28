@@ -1,11 +1,12 @@
 import FlexCore
+import Foundation
 import Testing
 
 @Test func titlesAreUniqueAndReadable() {
     let groups = [
         Muscle.allCases.map(\.title), ExerciseCategory.allCases.map(\.title), EquipmentKind.allCases.map(\.title),
         BlockType.allCases.map(\.title), SetType.allCases.map(\.title), MovementPattern.allCases.map(\.title),
-        MuscleRole.allCases.map(\.title), WorkoutType.allCases.map(\.title), Goal.allCases.map(\.title),
+        MuscleRole.allCases.map(\.title), MusclePart.allCases.map(\.title), WorkoutType.allCases.map(\.title), Goal.allCases.map(\.title),
     ]
     for titles in groups {
         #expect(Set(titles).count == titles.count)
@@ -30,6 +31,24 @@ import Testing
     #expect(exercise.muscles(.auxiliary) == [.lats])
     exercise.cycle(.lats)
     #expect(exercise.muscles.isEmpty)
+}
+
+@Test func partsNarrowAMuscle() throws {
+    var exercise = Exercise(name: "Leg Raise")
+    exercise.toggle(.lowerAbs)
+    #expect(exercise.muscles == [MuscleUse(.abdominals, .primary, parts: [.lowerAbs])])
+    exercise.toggle(.upperAbs)
+    #expect(exercise.muscleTitles(.primary) == ["Upper abs, Lower abs"])
+    exercise.cycle(.abdominals)
+    #expect(exercise.muscles == [MuscleUse(.abdominals, .secondary, parts: [.upperAbs, .lowerAbs])], "A new role keeps the parts")
+    #expect(exercise.muscles[0].covers(.lowerAbs) && !exercise.muscles[0].covers(.obliques) && !exercise.muscles[0].covers(nil))
+    exercise.toggle(.obliques)
+    #expect(exercise.muscles[0].parts.isEmpty, "Every part is the whole muscle")
+    #expect(exercise.muscles[0].covers(.obliques) && exercise.muscles[0].covers(nil))
+
+    // Files from before parts have no such field.
+    let old = try JSONDecoder().decode(MuscleUse.self, from: Data(#"{"muscle":"lats","role":"primary"}"#.utf8))
+    #expect(old == MuscleUse(.lats, .primary))
 }
 
 @Test func durationsAndSummariesReadWell() {

@@ -125,13 +125,44 @@ struct ExerciseEditor: View {
                 ForEach(Muscle.allCases, id: \.self, content: chip)
             }
             .padding(.vertical, 4)
+            ForEach(draft.muscles.filter { !$0.muscle.parts.isEmpty }, id: \.muscle, content: parts)
         } header: {
             Text("Muscles").foregroundStyle(Theme.textSecondary)
         } footer: {
-            Text("Each tap steps through primary, secondary and auxiliary (muscles that hold you steady). Pick at least one to save.")
+            Text("Each tap steps through primary, secondary and auxiliary (muscles that hold you steady). Pick at least one to save. Then narrow it to a part, such as lower abs, if you like.")
                 .foregroundStyle(Theme.textSecondary)
         }
         .listRowBackground(Theme.surface)
+    }
+
+    /// The parts of a muscle in use. None picked means all of it.
+    private func parts(of use: MuscleUse) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(use.muscle.title).font(.flexSubheadlineMedium).foregroundStyle(Theme.text)
+                Spacer()
+                Text(use.parts.isEmpty ? "Whole muscle" : "Only these").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: 8)], spacing: 8) {
+                ForEach(use.muscle.parts, id: \.self) { part in
+                    let isPicked = use.parts.contains(part)
+                    Button { draft.toggle(part) } label: {
+                        HStack(spacing: 4) {
+                            if isPicked { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
+                            Text(part.title).font(.flexSubheadline)
+                        }
+                        .foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(isPicked ? Theme.surfaceSelected : Theme.surfaceRaised, in: .rect(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(part.title)
+                    .accessibilityAddTraits(isPicked ? .isSelected : [])
+                }
+            }
+        }
+        .padding(.vertical, 4)
     }
 
     private func chip(for muscle: Muscle) -> some View {

@@ -18,6 +18,7 @@ extension Database {
             try insert("exercise_muscle", [
                 "exercise_id": exercise.id, "position": position(index),
                 "muscle": use.muscle.rawValue, "role": use.role.rawValue,
+                "parts": try use.parts.isEmpty ? nil : JSONColumn.text(use.parts),
             ])
         }
         try execute(sql: "DELETE FROM exercise_alternate WHERE exercise_id = ?", arguments: [exercise.id])
@@ -34,7 +35,12 @@ extension Database {
         let muscles = try children(
             "SELECT * FROM exercise_muscle WHERE exercise_id IN (\(ids)) ORDER BY position",
             arguments, of: "exercise_id"
-        ) { MuscleUse(try $0.value("muscle"), try $0.value("role")) }
+        ) { row in
+            MuscleUse(
+                try row.value("muscle"), try row.value("role"),
+                parts: try (row["parts"] as String?).map { try JSONColumn.value($0) } ?? []
+            )
+        }
         let alternates = try children(
             "SELECT * FROM exercise_alternate WHERE exercise_id IN (\(ids)) ORDER BY position",
             arguments, of: "exercise_id"

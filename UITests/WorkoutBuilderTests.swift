@@ -73,8 +73,12 @@ final class WorkoutBuilderTests: XCTestCase {
         tap(app.buttons["Create exercise"], timeout: 60)
         // Return closes the keyboard, which would cover the muscles.
         type(name + "\n", into: app.textFields["Exercise name"])
+        tap(reveal(app.buttons["Abdominals"]))
         tap(reveal(app.buttons["Lats"]))
         XCTAssertEqual(app.buttons["Lats"].value as? String, "Primary")
+        tap(reveal(app.buttons["Lower abs"]))
+        XCTAssertTrue(app.buttons["Lower abs"].isSelected)
+        shoot("muscle-parts-1-editor")
         tap(app.buttons["Save"])
         XCTAssertTrue(app.textFields["Exercise name"].waitForNonExistence(timeout: 10))
 
@@ -82,7 +86,9 @@ final class WorkoutBuilderTests: XCTestCase {
         app.launchArguments = ["-FLEXScreen", "library"]
         app.launch()
         type(name, into: app.searchFields.firstMatch)
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.waitForExistence(timeout: 10))
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Lower abs'")).firstMatch.waitForExistence(timeout: 10))
+        shoot("muscle-parts-2-saved")
     }
 
     // MARK: Helpers

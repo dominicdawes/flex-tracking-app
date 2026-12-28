@@ -7,6 +7,25 @@ import Testing
     #expect(shown == Set(Muscle.allCases))
 }
 
+@Test func everyPartIsOnTheBodyInItsMuscle() {
+    let dots = BodyMap.front + BodyMap.back
+    for part in MusclePart.allCases {
+        #expect(dots.count { $0.part == part } >= 6, "\(part) is too small to see")
+    }
+    #expect(dots.allSatisfy { $0.part == nil ? $0.muscle?.parts.isEmpty != false : $0.part?.muscle == $0.muscle })
+    // Upper is above lower, and inner is nearer the middle than outer.
+    func mean(_ part: MusclePart, _ value: (BodyDot) -> Double) -> Double {
+        let found = dots.filter { $0.part == part }
+        return found.map(value).reduce(0, +) / Double(found.count)
+    }
+    for (upper, lower) in [(MusclePart.upperAbs, MusclePart.lowerAbs), (.upperChest, .lowerChest), (.upperCalves, .lowerCalves), (.upperTraps, .lowerTraps)] {
+        #expect(mean(upper, \.y) < mean(lower, \.y))
+    }
+    for (inner, outer) in [(MusclePart.innerQuads, MusclePart.outerQuads), (.frontDelts, .sideDelts), (.innerHamstrings, .outerHamstrings)] {
+        #expect(mean(inner) { abs($0.x - BodyMap.width / 2) } < mean(outer) { abs($0.x - BodyMap.width / 2) })
+    }
+}
+
 @Test(arguments: BodySide.allCases)
 func bodyIsSymmetricAndInsideItsFrame(side: BodySide) {
     let dots = BodyMap.dots(for: side)
@@ -19,6 +38,8 @@ func bodyIsSymmetricAndInsideItsFrame(side: BodySide) {
     let middle = BodyMap.width / 2
     #expect(BodyMap.muscle(atX: middle + 0.05, y: 0.225, on: .front) == .chest)
     #expect(BodyMap.muscle(atX: middle - 0.05, y: 0.485, on: .back) == .glutes)
+    #expect(BodyMap.muscle(atX: middle + 0.05, y: 0.476, on: .front) == .hipFlexors)
+    #expect(BodyMap.muscle(atX: middle + 0.078, y: 0.80, on: .front) == .tibialis)
     #expect(BodyMap.muscle(atX: middle, y: 0.05, on: .front) == nil)
     #expect(BodyMap.muscle(atX: 0, y: 0.9, on: .front) == nil)
 }

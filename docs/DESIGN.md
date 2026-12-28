@@ -18,6 +18,8 @@ colors:            # [dark, light]
   muscle-secondary: ["#8FB03A", "#67851C"]
   muscle-auxiliary: ["#5C7326", "#87A83A"]
   muscle-unused:    ["#504F52", "#A9A6AE"]
+  equipment:        ["#D9D6DC", "#ECEAEE"]
+  equipment-edge:   ["#A9A7AC", "#5C5A5E"]
   strain-high:      ["#FF9F43", "#C25700"]
   strain-over:      ["#FF4D3D", "#C81E1E"]
   warning:          ["#FFB340", "#FFB340"]
@@ -162,6 +164,8 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 
 **Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. At this size it uses solid shapes instead of dots and drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
 
+**Parts** (S59). 21 muscles, and ten of them divide into parts. When an exercise names parts, only their dots light up, and the rest of that muscle stays `muscle-unused`. In the editor, each picked muscle that has parts shows them as chips below the muscle list. `surface-selected` and a check mark mean picked, and none picked means the whole muscle. [muscles-dark.png](../assets/previews/muscles-dark.png) names them all. The tiny map shows whole muscles only.
+
 **Map modes** (M4, Milestone 6). A segmented control switches between Volume, Recovery and Untrained. Volume uses the limes above. Recovery is the strain map below. Untrained marks muscles with no work in the chosen period with a `text` outline and lists them by name.
 
 **Strain map: how tired each muscle is** (Milestone 6). It uses the same limes while a muscle is within its normal range, then turns warm.
@@ -199,6 +203,19 @@ For S54, in Milestone 6. Seven upright capsules in one row, each with a small we
 - Two sessions on one day split the outline in half.
 - Each capsule is at least 44 points wide, or the row scrolls at the largest text sizes.
 - The month view uses the same marks, plus a workout type icon for each day. Color is never the only signal, so VoiceOver reads "Monday 3, Push day, done".
+
+## Dot-art poses
+
+For S58. Four figures, each from the front and back, in the muscle map's dots and colors. The files and how to make more are in [assets/README.md](../assets/README.md). Screens start using them in Milestone 4.
+
+| Figure | Use |
+| --- | --- |
+| Standing | Every muscle map and the tiny map, because it shows the most muscle |
+| Running | Cardio, circuits and intervals |
+| Jumping | Personal records, streaks, a finished workout |
+| Classical statue: weight on one leg, one hand at the shoulder, the other palm out | Welcome, Profile, routines and programs, empty screens |
+
+**Equipment** is solid, never dots, so the body stands out. It uses `equipment` with a thin `equipment-edge` line. In dark mode it is a whisper: the fill at 14% and the line and cables at 42%. In light mode both are full strength. A small gap keeps the body's dots off it.
 
 ## Dot-art dumbbell
 
