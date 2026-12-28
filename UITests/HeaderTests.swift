@@ -1,6 +1,6 @@
 import XCTest
 
-/// The large title on Workouts that gives way to a small one.
+/// Large titles that give way to a small one as the page scrolls.
 @MainActor
 final class HeaderTests: XCTestCase {
     private let app = XCUIApplication()
@@ -10,34 +10,46 @@ final class HeaderTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testTheWorkoutsTitleShrinks() throws {
-        for (name, options) in [("dark", []), ("light", ["-appearance", "light"]), ("largest-text", Self.largestText)] {
-            open("workouts", options)
-            XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60), app.debugDescription)
-            let small = app.navigationBars.staticTexts["Workouts"]
-            XCTAssertFalse(small.exists, "The small title must wait until the large one is gone")
-            shoot("1-top-\(name)")
-            app.swipeUp()
-            XCTAssertTrue(small.waitForExistence(timeout: 10), app.debugDescription)
-            shoot("2-scrolled-\(name)")
-            for _ in 0..<3 { app.swipeDown(velocity: .fast) }
-            XCTAssertTrue(small.waitForNonExistence(timeout: 10), app.debugDescription)
-        }
-        app.buttons["Profile and settings"].tap()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), app.debugDescription)
+    func testWorkouts() { check("workouts", title: "Workouts") }
+    func testStart() { check("start", title: "Train") }
+    func testExercise() { check("exercise", title: "Seated Cable Rows") }
+    func testRoutine() { check("routine", title: "Upper lower 4") }
+
+    func testWorkoutDone() {
+        // The page is short, so its large title may never leave the screen at normal text size.
+        check("finish", title: "Done", mayFit: true)
     }
 
-    /// Pictures of other pages part way down, to choose which get the same header.
-    func testOtherPagesPartWayDown() throws {
-        for screen in ["start", "exercise", "routine", "finish", "library", "workout", "live-list", "profile"] {
+    func testProfileOpensFromTheBar() {
+        for screen in ["workouts", "start"] {
             open(screen, [])
-            XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 60), app.debugDescription)
-            app.swipeUp()
-            shoot("other-\(screen)")
+            let profile = app.buttons["Profile and settings"]
+            XCTAssertTrue(profile.waitForExistence(timeout: 60), app.debugDescription)
+            profile.tap()
+            XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), app.debugDescription)
         }
     }
 
     // MARK: Helpers
+
+    /// The small title waits for the large one to leave, and goes when it comes back.
+    private func check(_ screen: String, title: String, mayFit: Bool = false) {
+        for (name, options) in [("dark", []), ("light", ["-appearance", "light"]), ("largest-text", Self.largestText)] {
+            open(screen, options)
+            let bar = app.navigationBars.firstMatch
+            XCTAssertTrue(bar.waitForExistence(timeout: 60), app.debugDescription)
+            let small = bar.staticTexts[title]
+            XCTAssertFalse(small.exists, "The small title must wait until the large one is gone")
+            shoot("\(screen)-1-top-\(name)")
+            for _ in 0..<5 where !small.exists { app.swipeUp() }
+            shoot("\(screen)-2-scrolled-\(name)")
+            if mayFit, name != "largest-text", !small.exists { continue }
+            XCTAssertTrue(small.exists, app.debugDescription)
+            if screen == "finish" { continue } // a swipe down could close the sheet
+            for _ in 0..<5 where small.exists { app.swipeDown(velocity: .fast) }
+            XCTAssertTrue(small.waitForNonExistence(timeout: 10), app.debugDescription)
+        }
+    }
 
     private func open(_ screen: String, _ options: [String]) {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", screen] + options

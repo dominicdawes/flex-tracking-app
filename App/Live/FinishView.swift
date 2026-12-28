@@ -10,6 +10,7 @@ struct FinishView: View {
     @State private var rpe: Double?
     @State private var notes: String
     @State private var asksToDiscard = false
+    @State private var titleBottom: CGFloat = 0
     private let opened = Date()
 
     init(live: LiveModel) {
@@ -22,7 +23,7 @@ struct FinishView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    DisplayTitle(lead: "Workout", accent: progress.done == 0 ? "empty" : "done")
+                    DisplayTitle(lead: "Workout", accent: progress.done == 0 ? "empty" : "done").largeTitle(bottom: $titleBottom)
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .top, spacing: 32) { facts(progress.done) }
                         VStack(alignment: .leading, spacing: 12) { facts(progress.done) }
@@ -54,7 +55,9 @@ struct FinishView: View {
                         }
                 }
                 .padding(16)
+                .headerPage()
             }
+            .collapsingHeader(progress.done == 0 ? "Empty" : "Done", start: live.session.name, below: titleBottom)
             .scrollDismissesKeyboard(.interactively)
             .screenBackground {
                 Button("Save workout") { live.finish(rpe: rpe, notes: notes.trimmingCharacters(in: .whitespacesAndNewlines)) }
@@ -65,7 +68,6 @@ struct FinishView: View {
                     .padding(.vertical, 8)
             }
             .navigationTitle(live.session.name)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Keep training") { dismiss() } }
             }

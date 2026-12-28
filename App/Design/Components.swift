@@ -31,11 +31,22 @@ extension View {
     }
 
     /// A small sans title that fades in at the top once the large serif one has
-    /// scrolled away. What scrolls under it blurs and fades out. The profile
-    /// button stays in place. Put it on the scroll view of a tab's first screen.
-    func collapsingHeader(_ title: String, after height: CGFloat) -> some View {
-        modifier(CollapsingHeader(title: title, height: height))
+    /// scrolled away. What scrolls under it blurs and fades out. Put this on the
+    /// scroll view, `headerPage()` on what is inside it, and `largeTitle` on the
+    /// large title. `start` shows in the same place until then.
+    func collapsingHeader(_ title: String, start: String = "", below bottom: CGFloat) -> some View {
+        modifier(CollapsingHeader(title: title, start: start, bottom: bottom))
     }
+
+    func headerPage() -> some View { coordinateSpace(.named(CollapsingHeader.space)) }
+
+    /// Measures where the large title ends on its page.
+    func largeTitle(bottom: Binding<CGFloat>) -> some View {
+        onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(CollapsingHeader.space)).maxY } action: { bottom.wrappedValue = $0 }
+    }
+
+    /// The profile button of a tab's first screen. It stays in place as the page scrolls.
+    func profileButton() -> some View { modifier(ProfileButton()) }
 
     /// A pill that floats over the screen. Mostly solid, so what scrolls behind
     /// it never makes its text hard to read.
@@ -124,17 +135,19 @@ private struct BarFade: View {
 }
 
 private struct CollapsingHeader: ViewModifier {
+    nonisolated static let space = "header page"
+
     let title: String
-    let height: CGFloat
+    let start: String
+    let bottom: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @State private var isCollapsed = false
-    @State private var showsProfile = TabHeader.opensProfile
 
     func body(content: Content) -> some View {
         content
             // Reports only when the answer changes, not on every scrolled frame.
-            .onScrollGeometryChange(for: Bool.self) { [height] in
-                height > 0 && $0.contentOffset.y + $0.contentInsets.top > height
+            .onScrollGeometryChange(for: Bool.self) { [bottom] in
+                bottom > 0 && $0.contentOffset.y + $0.contentInsets.top > bottom
             } action: { _, isPast in
                 withAnimation(reducesMotion ? nil : .easeOut(duration: 0.2)) { isCollapsed = isPast }
             }
@@ -142,14 +155,32 @@ private struct CollapsingHeader: ViewModifier {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text(title)
-                        .font(.flexHeadline)
-                        .foregroundStyle(Theme.text)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                        .opacity(isCollapsed ? 1 : 0)
-                        .accessibilityHidden(!isCollapsed)
-                        .accessibilityAddTraits(.isHeader)
+                    ZStack {
+                        if !start.isEmpty { label(start, isShown: !isCollapsed) }
+                        label(title, isShown: isCollapsed)
+                    }
                 }
+            }
+    }
+
+    private func label(_ text: String, isShown: Bool) -> some View {
+        Text(text)
+            .font(.flexHeadline)
+            .foregroundStyle(Theme.text)
+            .lineLimit(1)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .opacity(isShown ? 1 : 0)
+            .accessibilityHidden(!isShown)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private struct ProfileButton: ViewModifier {
+    @State private var showsProfile = TabHeader.opensProfile
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button { showsProfile = true } label: {
                         Image(systemName: "person.fill").foregroundStyle(Theme.text)

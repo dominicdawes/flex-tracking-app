@@ -10,7 +10,7 @@ struct WorkoutsView: View {
     @State private var asksAboutWorkout = false
     @State private var asksAboutRoutine = false
     @State private var hasOpenedDetail = false
-    @State private var titleHeight: CGFloat = 0
+    @State private var titleBottom: CGFloat = 0
 
     enum Route: Hashable { case library, routine(UUID) }
 
@@ -26,7 +26,7 @@ struct WorkoutsView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     DisplayTitle(lead: "Your", accent: "workouts")
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
+                        .largeTitle(bottom: $titleBottom)
                         .padding(.bottom, 12)
                     createButtons
                     unfinished
@@ -52,8 +52,10 @@ struct WorkoutsView: View {
                     }
                 }
                 .padding(16)
+                .headerPage()
             }
-            .collapsingHeader("Workouts", after: titleHeight)
+            .collapsingHeader("Workouts", below: titleBottom)
+            .profileButton()
             .tabBarRoom()
             .background(ScreenBackground())
             .navigationDestination(for: Route.self) { route in
