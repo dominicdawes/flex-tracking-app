@@ -208,7 +208,7 @@ struct MachineEditor: View {
                                 .swipeActions { Button("Remove") { exerciseIds = used.filter { $0 != id } }.tint(Theme.errorText) }
                                 .accessibilityAction(named: "Remove") { exerciseIds = used.filter { $0 != id } }
                         }
-                        Button("Add an exercise", systemImage: "plus") { picksExercise = true }.foregroundStyle(Theme.accentText)
+                        Button("Add an exercise", systemImage: "plus") { picksExercise = true }.labelStyle(.wrapping).foregroundStyle(Theme.accentText)
                     } header: {
                         Text("Used for").foregroundStyle(Theme.textSecondary)
                     } footer: {

@@ -31,7 +31,9 @@ measure() {
   done
 }
 measure & MEASURE=$!
-trap 'kill "$MEASURE" 2>/dev/null || true' EXIT
+# How busy the Mac is, to tell its stalls from the app's.
+while sleep 5; do echo "$(date +%s) $(sysctl -n vm.loadavg)"; done > "$PERF/load.txt" & LOAD=$!
+trap 'kill "$MEASURE" "$LOAD" 2>/dev/null || true' EXIT
 
 # xcodebuild passes TEST_RUNNER_ variables to the tests without the prefix.
 run() {

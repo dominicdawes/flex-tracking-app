@@ -93,7 +93,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | UI tests use demo data. One test uses the real database. | Each run starts the same, and saving to disk is still checked. |
 | Screenshots add a pass at the largest text size | CLAUDE.md asks for this check, and nobody has a Mac to do it by hand. |
 | The Watch simulator starts only after all iPhone checks | Stopping it early put a "Simulator Sync Stalled" alert over every iPhone picture. The iPhone checks also get the whole Mac. |
-| The speed test fails on 3 freezes over 1 second in 5 rounds, or any over 4 seconds | One run had two single freezes, in different places. A freeze in FLEX comes back every round. The report still counts every one, and records where the app spends its time. |
+| The speed test fails when the longest freeze of a typical round (the middle of 5) reaches 1.5 seconds | A freeze in FLEX comes back every round. In one run a step that took 4.5 seconds in six rounds took 42 in the other, which was the Mac. The report still shows every round, where the app spends its time, and how busy the Mac was. This replaces "3 freezes over 1 second, or any over 4". |
 | FLEX draws its own dot-art body | It matches the reference style and needs no dependency. |
 
 - Blank launch pictures come from an overloaded Mac, not a freeze in FLEX. During one, the Mac's load was 194 and FLEX's main thread was idle.

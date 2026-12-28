@@ -82,7 +82,7 @@ struct GymPage: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Button("Add a machine", systemImage: "plus") { machine = Equipment(kind: .machine, name: "", gymId: id) }.foregroundStyle(Theme.accentText)
+                Button("Add a machine", systemImage: "plus") { machine = Equipment(kind: .machine, name: "", gymId: id) }.labelStyle(.wrapping).foregroundStyle(Theme.accentText)
             } header: {
                 Text("Machines").foregroundStyle(Theme.textSecondary)
             } footer: {
