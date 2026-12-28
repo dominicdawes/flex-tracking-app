@@ -20,9 +20,11 @@ struct WatchLiveView: View {
             .tabViewStyle(.page)
             .toolbar { ToolbarItem(placement: .topBarLeading) { PulseLabel() } }
         }
-        .sheet(isPresented: $live.showsFinish) { WatchFinishView(live: live) }
+        .sheet(isPresented: $live.showsFinish) { WatchSheet(close: "Keep training") { WatchFinishView(live: live) } }
         .sheet(isPresented: Binding(get: { live.askedForExtraReps != nil }, set: { if !$0 { live.askedForExtraReps = nil } })) {
-            ExtraRepsView { reps in if let id = live.askedForExtraReps { live.addExtraReps(reps, to: id) } }
+            WatchSheet(close: "Close") {
+                ExtraRepsView { reps in if let id = live.askedForExtraReps { live.addExtraReps(reps, to: id) } }
+            }
         }
         .errorAlert($live.error)
         .onChange(of: live.workout.state.rest?.setId) { if live.workout.state.rest != nil { page = .main } }
@@ -132,6 +134,7 @@ private struct NumberCell: View {
                     .minimumScaleFactor(0.5)
                     .fixedSize(horizontal: false, vertical: true) // shrinks for the width only
                     .frame(height: 38)
+                    .offset(y: 2)
                 Text(unit).font(.flexCaption).foregroundStyle(Theme.textSecondary).minimumScaleFactor(0.8).frame(height: 16)
             }
             .lineLimit(1)
@@ -465,7 +468,6 @@ private struct WatchFinishView: View {
             .padding(.horizontal, 4)
         }
         .flexStyle()
-        .tint(Theme.surfaceRaised) // a grey close button, so Save stays the only lime one
         .confirmationDialog("Discard this workout?", isPresented: $asksToDiscard, titleVisibility: .visible) {
             Button("Discard for good", role: .destructive) { live.discard() }
         } message: {
@@ -517,6 +519,5 @@ private struct ExtraRepsView: View {
             .buttonStyle(WatchPrimaryStyle())
         }
         .flexStyle()
-        .tint(Theme.surfaceRaised)
     }
 }

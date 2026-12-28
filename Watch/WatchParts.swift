@@ -121,6 +121,27 @@ struct DrainingFill: View {
     }
 }
 
+/// A sheet with a grey close button. The one from watchOS is lime, like the main
+/// button of the screen.
+struct WatchSheet<Content: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    let close: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        NavigationStack {
+            content.toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(close, systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(Theme.text)
+                        .tint(Theme.surfaceRaised)
+                }
+            }
+        }
+    }
+}
+
 /// A countdown as large as the screen allows. `room` keeps space for the lines
 /// below it, which must not redraw every second. The size comes from the
 /// height, because the digits of SteadyNumber cannot shrink on their own.
