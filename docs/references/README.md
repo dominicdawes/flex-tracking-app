@@ -80,6 +80,11 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 | `74-oura-timeline.png` | Oura: a day as a timeline, with activities from Apple Health | Logs (N4), Apple Health (M8) |
 | `75-opengym-line-dumbbell.png` | A video about openGym, showing a 3D dumbbell drawn in lines. For the idea only: its artwork is licensed for openGym. | Welcome flow (S55) |
 | `76-apple-fitness-month.jpg` | Apple Fitness: a month with a ring for each day | Month view (S54), Logs (N4) |
+| `77-precor-cable-upper-body.jpg` | Precor cable station placard: chest press, row, shoulder press, curl and triceps extension, each at start and stop, with front and back muscle maps | Dot-art poses (S58), exercise demos (C9) |
+| `78-precor-cable-legs-core.jpg` | The same placard: lunge, leg curl, torso rotation and cable crunch | Dot-art poses (S58), exercise demos (C9) |
+| `79-precor-muscle-names.jpg` | The same placard's labeled muscles, back and front | Muscle map (S1) |
+| `80-smith-bench-press-label.jpg` | Smith machine label: 25 lb when empty, and a runner with the worked muscles in orange | Dot-art poses (S58), machine starting weight (S25) |
+| `81-leg-press-label.jpg` | Leg press label: a runner from behind, and the press at start and stop | Dot-art poses (S58), exercise demos (C9) |
 
 ## What Dominic wants to take
 

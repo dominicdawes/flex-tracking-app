@@ -30,6 +30,10 @@ public enum Palette {
     public static let muscleAuxiliary = Pair(dark: 0x5C7326, light: 0x87A83A)
     /// The dots of the body itself and of muscles that are not used.
     public static let muscleUnused = Pair(dark: 0x504F52, light: 0xA9A6AE)
+    /// Machines, cables and weights drawn beside the body: the fill, then its thin outline.
+    public static let equipment = Pair(dark: 0xD9D6DC, light: 0xECEAEE)
+    /// In dark mode, draw the fill at 14% and the outline at 42%.
+    public static let equipmentEdge = Pair(dark: 0xA9A7AC, light: 0x5C5A5E)
     /// Strain map: muscles that need rest. Fresh ones use the limes above.
     public static let strainHigh = Pair(dark: 0xFF9F43, light: 0xC25700)
     public static let strainOver = Pair(dark: 0xFF4D3D, light: 0xC81E1E)

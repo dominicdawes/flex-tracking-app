@@ -18,6 +18,8 @@ colors:            # [dark, light]
   muscle-secondary: ["#8FB03A", "#67851C"]
   muscle-auxiliary: ["#5C7326", "#87A83A"]
   muscle-unused:    ["#504F52", "#A9A6AE"]
+  equipment:        ["#D9D6DC", "#ECEAEE"]
+  equipment-edge:   ["#A9A7AC", "#5C5A5E"]
   strain-high:      ["#FF9F43", "#C25700"]
   strain-over:      ["#FF4D3D", "#C81E1E"]
   warning:          ["#FFB340", "#FFB340"]
@@ -199,6 +201,19 @@ For S54, in Milestone 6. Seven upright capsules in one row, each with a small we
 - Two sessions on one day split the outline in half.
 - Each capsule is at least 44 points wide, or the row scrolls at the largest text sizes.
 - The month view uses the same marks, plus a workout type icon for each day. Color is never the only signal, so VoiceOver reads "Monday 3, Push day, done".
+
+## Dot-art poses
+
+For S58. Four figures, each from the front and back, in the muscle map's dots and colors. The files and how to make more are in [assets/README.md](../assets/README.md). Screens start using them in Milestone 4.
+
+| Figure | Use |
+| --- | --- |
+| Standing | Every muscle map and the tiny map, because it shows the most muscle |
+| Running | Cardio, circuits and intervals |
+| Jumping | Personal records, streaks, a finished workout |
+| Classical statue: weight on one leg, one hand at the shoulder, the other palm out | Welcome, Profile, routines and programs, empty screens |
+
+**Equipment** is solid, never dots, so the body stands out. It uses `equipment` with a thin `equipment-edge` line. In dark mode it is a whisper: the fill at 14% and the line and cables at 42%. In light mode both are full strength. A small gap keeps the body's dots off it.
 
 ## Dot-art dumbbell
 

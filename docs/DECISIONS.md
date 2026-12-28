@@ -98,6 +98,8 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The Watch simulator starts only after all iPhone checks | Stopping it early put a "Simulator Sync Stalled" alert over every iPhone picture. The iPhone checks also get the whole Mac. |
 | The speed test fails when the longest freeze of a typical round (the middle of 5) reaches 1.5 seconds | A freeze in FLEX comes back every round. In one run a step that took 4.5 seconds in six rounds took 42 in the other, which was the Mac. The report still shows every round, where the app spends its time, and how busy the Mac was. This replaces "3 freezes over 1 second, or any over 4". |
 | FLEX draws its own dot-art body | It matches the reference style and needs no dependency. |
+| New poses come from a small 3D body in `scripts/dotart`, not from drawings | Any pose and angle then gets the right muscles, with no other artist's work. It could also make moving demos (C9). |
+| Equipment is a faint solid behind the body in dark mode | Dominic: solid with a thin outline, then more see-through, so the muscles lead. |
 
 - Until December 28, 2026 the freeze monitor cut every wait off at 5 seconds, so reports of a "5 second" freeze were too low. Joined up, some lasted 10 to 24 seconds. They hit a different step in each build while the Mac's load was climbing to between 80 and 180, and the steps compared took their usual time in other rounds. The monitor now records waits of up to 2 minutes in full.
 - Blank launch pictures come from an overloaded Mac, not a freeze in FLEX. During one, the Mac's load was 194 and FLEX's main thread was idle.
