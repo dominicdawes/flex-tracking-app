@@ -15,8 +15,9 @@ colors:            # [dark, light]
   on-accent:        ["#0B0A0C", "#0B0A0C"]
   accent-text:      ["#C5EC5D", "#4B6600"]
   muscle-primary:   ["#C5EC5D", "#4B6600"]
-  muscle-secondary: ["#8FB03A", "#7A9A2B"]
-  muscle-auxiliary: ["#5C7326", "#A9C46A"]
+  muscle-secondary: ["#8FB03A", "#67851C"]
+  muscle-auxiliary: ["#5C7326", "#87A83A"]
+  muscle-unused:    ["#504F52", "#A9A6AE"]
   strain-high:      ["#FF9F43", "#C25700"]
   strain-over:      ["#FF4D3D", "#C81E1E"]
   warning:          ["#FFB340", "#FFB340"]
@@ -149,9 +150,9 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 | Level | Token | Dark | Light | Dot size |
 | --- | --- | --- | --- | --- |
 | Primary | `muscle-primary` | `#C5EC5D` | `#4B6600` | Large |
-| Secondary | `muscle-secondary` | `#8FB03A` | `#7A9A2B` | Medium |
-| Auxiliary (stabilizers) | `muscle-auxiliary` | `#5C7326` | `#A9C46A` | Small |
-| Not used | `surface-selected` | `#504F52` | `#D9D6DC` | Tiny |
+| Secondary | `muscle-secondary` | `#8FB03A` | `#67851C` | Medium |
+| Auxiliary (stabilizers) | `muscle-auxiliary` | `#5C7326` | `#87A83A` | Small |
+| Not used | `muscle-unused` | `#504F52` | `#A9A6AE` | Tiny |
 
 **Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. At this size it uses solid shapes instead of dots and drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
 
