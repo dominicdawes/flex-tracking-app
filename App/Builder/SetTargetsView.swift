@@ -196,7 +196,7 @@ private struct SetTargetRow: View {
             }
             .accessibilityLabel("Rest after \(name)")
         }
-        LabeledContent("Weight (\(shownUnit.rawValue))") {
+        FieldRow(title: "Weight (\(shownUnit.rawValue))") {
             TextField("Optional", text: $weight)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)

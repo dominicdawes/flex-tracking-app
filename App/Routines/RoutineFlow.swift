@@ -267,6 +267,7 @@ private struct RoutineWeek: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(Weekday.name(slot.weekday)).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1).minimumScaleFactor(0.5) // never "Monda-y"
                             Text(title(slot))
                                 .font(.flexHeadline)
                                 .foregroundStyle(slot.isFullRest ? Theme.textSecondary : Theme.text)

@@ -130,7 +130,7 @@ struct MachinePicker: View {
                 Section {
                     TextField("Brand, such as Matrix", text: $brand).accessibilityLabel("Brand")
                     TextField("Machine name", text: $name)
-                    LabeledContent("Unloaded weight (\(unit.rawValue))") {
+                    FieldRow(title: "Unloaded weight (\(unit.rawValue))") {
                         TextField("Optional", text: $weight)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)

@@ -22,6 +22,21 @@ struct ValueStepper: View {
     }
 }
 
+/// A name with a text field beside it. A tap anywhere on the row starts typing,
+/// because the field itself is only as wide as its text.
+struct FieldRow<Field: View>: View {
+    let title: String
+    @ViewBuilder let field: Field
+    @FocusState private var isTyping: Bool
+
+    var body: some View {
+        LabeledContent(title) { field.focused($isTyping) }
+            .frame(minHeight: 28)
+            .contentShape(.rect)
+            .simultaneousGesture(TapGesture().onEnded { isTyping = true })
+    }
+}
+
 /// A menu of choices whose picked value wraps. The system one cuts off long
 /// choices at large text sizes.
 struct MenuPicker<Value: Hashable, Choices: View>: View {
