@@ -13,6 +13,8 @@ final class HeaderTests: XCTestCase {
     func testWorkouts() { check("workouts", title: "Workouts") }
     func testStart() { check("start", title: "Train") }
     func testExercise() { check("exercise", title: "Seated Cable Rows") }
+    func testLogs() { check("logs", title: "Logs") }
+    func testFinishedWorkout() { check("session", title: "Leg day") }
     func testRoutine() { check("routine", title: "Upper lower 4") }
 
     func testWorkoutDone() {
@@ -38,6 +40,8 @@ final class HeaderTests: XCTestCase {
             open(screen, options)
             let bar = app.navigationBars.firstMatch
             XCTAssertTrue(bar.waitForExistence(timeout: 60), app.debugDescription)
+            // The page opens over the live workout, so wait for it before the first picture.
+            if screen == "finish" { XCTAssertTrue(app.buttons["Save workout"].waitForExistence(timeout: 30), app.debugDescription) }
             // Any bar: a sheet's bar is not the first one, because the screen under it has one too.
             let small = app.navigationBars.staticTexts[title].firstMatch
             XCTAssertFalse(small.exists, "The small title must wait until the large one is gone")

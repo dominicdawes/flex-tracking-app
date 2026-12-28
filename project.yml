@@ -5,7 +5,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.4.0"
+    MARKETING_VERSION: "0.5.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   FlexCore: { path: Packages/FlexCore }
@@ -14,7 +14,7 @@ targets:
   FLEX:
     type: application
     platform: iOS
-    sources: [App, Shared]
+    sources: [App, Shared, assets/MuscleMaps.xcassets]
     settings:
       base: { PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex, TARGETED_DEVICE_FAMILY: "1" }
     info:

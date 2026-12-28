@@ -1,0 +1,89 @@
+import FlexCore
+import SwiftUI
+
+/// A saved workout: what it works and what is planned (S57). Start is one tap away.
+struct WorkoutPage: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var edits: Editing?
+    @State private var usual: Int?
+    @State private var error: String?
+    @State private var titleBottom: CGFloat = 0
+    let id: UUID
+
+    private struct Editing: Identifiable {
+        let workout: Workout, draft: Workout?
+        var id: UUID { workout.id }
+    }
+
+    var body: some View {
+        Group {
+            if let workout = model.workout(id) { content(workout) } else { ScreenBackground() }
+        }
+        .fullScreenCover(item: $edits, onDismiss: { if model.workout(id) == nil { dismiss() } }) { editing in
+            WorkoutBuilder(workout: editing.workout, draft: editing.draft) { model.keepWorkout($0, of: editing.id) }
+        }
+    }
+
+    private func content(_ workout: Workout) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                DetailHeader(
+                    pose: workout.pose, label: "\(workout.type.title) workout", title: workout.name,
+                    muscles: model.workoutMuscles[id] ?? [], titleBottom: $titleBottom
+                )
+                FactRow(facts: facts(workout))
+                if let gym = model.gym(workout.gymId) { Text("At \(gym.name)").foregroundStyle(Theme.textSecondary) }
+                DetailNotes(notes: workout.notes)
+                ForEach(workout.blocks) { block($0) }
+            }
+            .padding(16)
+            .headerPage()
+        }
+        .collapsingHeader(workout.name, below: titleBottom)
+        .screenBackground(inTab: true) {
+            Button(model.running == nil ? "Start workout" : "Continue workout") { start(workout) }
+                .buttonStyle(PrimaryButtonStyle())
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+        }
+        .navigationTitle("Workout")
+        .toolbar { Button("Edit") { edits = Editing(workout: workout, draft: model.unfinished(workout)) } }
+        .errorAlert($error)
+        .task(id: model.running == nil) { usual = await model.usualSeconds()[id] }
+    }
+
+    private func facts(_ workout: Workout) -> [FactRow.Fact] {
+        let planned = workout.length.seconds, minutes = max(1, Int((Double(usual ?? planned) / 60).rounded()))
+        var facts = [
+            FactRow.Fact(name: "Exercises", value: "\(workout.blocks.reduce(0) { $0 + $1.exercises.count })"),
+            FactRow.Fact(name: "Sets", value: "\(workout.blocks.flatMap(\.exercises).reduce(0) { $0 + $1.targets.count })"),
+        ]
+        if (usual ?? planned) > 0 { facts.append(FactRow.Fact(name: usual == nil ? "About" : "Usually", value: "\(minutes) min")) }
+        return facts
+    }
+
+    private func block(_ block: Block) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(block.type.title).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+            ForEach(block.exercises) { planned in
+                if let exercise = model.exercise(planned.exerciseId) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(exercise.name).foregroundStyle(Theme.text)
+                        Text([planned.summary, planned.goal].filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .card()
+    }
+
+    private func start(_ workout: Workout) {
+        Task {
+            do { try await model.start(workout.id) } catch { self.error = error.localizedDescription }
+        }
+    }
+}

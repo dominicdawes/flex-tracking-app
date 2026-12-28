@@ -301,7 +301,7 @@ private struct LastTimeSheet: View {
                     Section {
                         ForEach(last.exercise.sets) { set in
                             LabeledContent {
-                                Text(numbers(set)).monospacedDigit().foregroundStyle(Theme.text)
+                                Text(set.text).monospacedDigit().foregroundStyle(Theme.text)
                             } label: {
                                 Text(set.type.title).foregroundStyle(Theme.textSecondary)
                             }
@@ -326,11 +326,5 @@ private struct LastTimeSheet: View {
         }
         .flexStyle()
         .presentationDetents([.medium, .large])
-    }
-
-    private func numbers(_ set: SetLog) -> String {
-        let weight = set.load.map { "\($0.selected.text) \($0.selected.unit.rawValue)" }
-        let amount = set.reps.map { "\($0) reps" } ?? set.seconds.map(durationText) ?? set.meters.map { "\(Int($0)) m" }
-        return [weight, amount].compactMap(\.self).joined(separator: " × ")
     }
 }

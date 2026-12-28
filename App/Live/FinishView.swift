@@ -12,9 +12,11 @@ struct FinishView: View {
     @State private var asksToDiscard = false
     @State private var titleBottom: CGFloat = 0
     private let opened = Date()
+    private let muscles: [MuscleUse]
 
     init(live: LiveModel) {
         self.live = live
+        muscles = Training.muscleShares(of: live.session).uses()
         _notes = State(initialValue: live.session.notes)
     }
 
@@ -23,6 +25,7 @@ struct FinishView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    if progress.done > 0 { PoseView(pose: .jump, muscles: muscles).frame(height: 240).frame(maxWidth: .infinity) }
                     DisplayTitle(lead: "Workout", accent: progress.done == 0 ? "empty" : "done").largeTitle(bottom: $titleBottom)
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .top, spacing: 32) { facts(progress.done) }

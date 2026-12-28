@@ -2,6 +2,23 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 4A: history and dot art (December 28, 2026)
+
+Milestone 4 is built in three parts, each with its own pull request: 4A is the iPhone pages and art, 4B the Watch app, 4C the sync.
+
+| Decision | Reason |
+| --- | --- |
+| Tapping a saved workout opens its page, not the editor. Edit is a button there. | S57. Looking at a plan and starting it are more common than changing it. |
+| Tapping a day in the grid opens its workout, or a list when there are several. Empty days do nothing. | S15 says a tap opens the day |
+| Squares in the grid are smaller than 44 points. The list below has a full-size row for every workout. | A year does not fit otherwise. Opening the wrong day costs one tap back. |
+| The runner shows for cardio, intervals, circuits and Hyrox, the statue for everything else, and the jump on Workout done | Follows "Dot-art poses" in DESIGN.md |
+| Poses are drawn from data, so they light up the muscles of that workout. Exercise pictures are image files. | The first change with each workout, and the second never do |
+| Exercise pictures are matched by the library's exact names, and only where the picture really shows the exercise | A near match could teach the wrong movement. The diverging row, cable lunge and torso rotation have no library exercise yet, so their pictures wait. |
+| Demo history is made relative to today | The grid would otherwise look emptier in every later build |
+| The first day of the week starts as the iPhone's region has it. Regions that start on Saturday get Sunday. | S29 offers Monday or Sunday |
+| A workout page for programs waits for S53 (Milestone 7) | There are no program pages yet |
+| Workouts from Reels and TikToks are tracked as C11, with no release | Dominic's idea for a mature product. It needs an AI model that FLEX does not host. |
+
 ## Milestone 3C: the live workout (December 27, 2026)
 
 | Decision | Reason |

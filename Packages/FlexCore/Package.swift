@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.iOS(.v18), .watchOS(.v11), .macOS(.v15)],
     products: [.library(name: "FlexCore", targets: ["FlexCore"])],
     targets: [
-        .target(name: "FlexCore"),
+        .target(name: "FlexCore", resources: [.process("Resources")]),
         .testTarget(name: "FlexCoreTests", dependencies: ["FlexCore"]),
     ]
 )

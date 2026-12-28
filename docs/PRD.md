@@ -46,6 +46,7 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 | 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing |
 | 1.2 | S8 history import (Milestone 10), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
 | 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
+| Someday | C11 workout from a Reel or TikTok |
 
 **Not planned:** fitness instructors, celebrity routines, 90-day or 6-week transformation plans, running or marathon plans, an Android app, a social feed, accounts, an admin dashboard, any server that Dominic hosts or pays for, or an AI assistant that FLEX hosts or pays for.
 
@@ -185,6 +186,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | C8 | Periodization builder | Plans phases of building, loading, peaking and deloading toward a date, on top of S53. See “Mature programs” below. Version 2.0 or later |
 | C9 | Larger library with demos | A nice-to-have after the MVP. Goal: over 5,600 exercises, each with an animation or a picture. Needs a source whose license lets FLEX ship it. |
 | C10 | iCloud sync | Optional. Keeps the user's Apple devices in step through their own iCloud. No FLEX account or server. See “iCloud sync” below. |
+| C11 | Workout from a Reel or TikTok | Pie in the sky, for a mature product, with no release yet. From Instagram or TikTok, the user shares a workout video or a vlog to FLEX. A multimodal AI model reads the captions, speech and movements, and drafts a workout with exercises, sets, reps and rests. The user checks and edits it before it is saved. **To settle first:** the share usually passes only a link, not the video, and the apps' rules on reading the video. The AI must run on the iPhone or on the user's own Claude or ChatGPT, because FLEX hosts none. |
 
 ## Data model
 

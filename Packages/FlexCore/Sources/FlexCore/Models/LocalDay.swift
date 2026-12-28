@@ -14,6 +14,9 @@ public struct LocalDay: Codable, Hashable, Comparable, Sendable {
         number = Int((local / 86_400).rounded(.down))
     }
 
+    /// Midnight in UTC on this date. Only for showing the date, with a UTC format.
+    public var utcDate: Date { Date(timeIntervalSince1970: Double(number) * 86_400) }
+
     /// 1 is Sunday and 7 is Saturday. Day 0 was a Thursday.
     public var weekday: Int {
         let offset = (number + 4) % 7

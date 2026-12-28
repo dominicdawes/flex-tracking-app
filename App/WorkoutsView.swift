@@ -12,7 +12,7 @@ struct WorkoutsView: View {
     @State private var hasOpenedDetail = false
     @State private var titleBottom: CGFloat = 0
 
-    enum Route: Hashable { case library, routine(UUID) }
+    enum Route: Hashable { case library, routine(UUID), workout(UUID) }
 
     /// A workout to build, with unfinished changes from last time.
     private struct Building: Identifiable {
@@ -46,9 +46,8 @@ struct WorkoutsView: View {
                     heading("Saved workouts").padding(.top, 12)
                     if model.workouts.isEmpty { note("Workouts you create will appear here.") }
                     ForEach(model.workouts) { workout in
-                        Button { builder = Building(workout: workout, draft: model.unfinished(workout)) } label: { row { WorkoutLabel(workout: workout) } }
+                        NavigationLink(value: Route.workout(workout.id)) { row { WorkoutLabel(workout: workout) } }
                             .buttonStyle(.plain)
-                            .accessibilityHint("Opens the workout to edit it")
                     }
                 }
                 .padding(16)
@@ -62,6 +61,7 @@ struct WorkoutsView: View {
                 switch route {
                 case .library: LibraryView()
                 case .routine(let id): RoutinePage(id: id)
+                case .workout(let id): WorkoutPage(id: id)
                 }
             }
             .navigationDestination(for: UUID.self) { ExerciseDetail(id: $0) }
@@ -143,8 +143,9 @@ struct WorkoutsView: View {
         func open(_ name: String) { builder = model.workouts.first { $0.name == name }.map { Building(workout: $0) } }
         switch detail {
         case .library: path.append(Route.library)
-        case .exercise, .quickAdd, .exerciseMachine, .exerciseBar, .bar:
-            let name = [.exerciseBar, .bar].contains(detail) ? "Barbell Bench Press - Medium Grip" : "Seated Cable Rows"
+        case .workoutPage: if let legs = model.workouts.first(where: { $0.name == "Leg day" }) { path.append(Route.workout(legs.id)) }
+        case .exercise, .quickAdd, .exerciseMachine, .exerciseBar, .bar, .exerciseArt:
+            let name = detail == .exerciseArt ? "Standing Cable Chest Press" : [.exerciseBar, .bar].contains(detail) ? "Barbell Bench Press - Medium Grip" : "Seated Cable Rows"
             if let exercise = model.exercises.first(where: { $0.name == name }) { path.append(exercise.id) }
         case .newExercise:
             newExercise = Exercise(

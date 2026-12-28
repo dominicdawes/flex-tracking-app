@@ -7,10 +7,15 @@ struct ProfileView: View {
     @State private var path = NavigationPath()
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
+    @AppStorage("weekStart") private var weekStart = WeekStart.local
 
     var body: some View {
         NavigationStack(path: $path) {
             Form {
+                Section {
+                    PoseView(pose: .classic, muscles: .statue).frame(height: 160).frame(maxWidth: .infinity)
+                }
+                .listRowBackground(Color.clear)
                 Section {
                     ForEach(WelcomeStep.allCases, id: \.self) { step in
                         NavigationLink(value: step) {
@@ -34,6 +39,9 @@ struct ProfileView: View {
                     Picker("Weight unit", selection: $unit) {
                         Text("Pounds (lb)").tag(WeightUnit.lb)
                         Text("Kilograms (kg)").tag(WeightUnit.kg)
+                    }
+                    Picker("First day of the week", selection: $weekStart) {
+                        ForEach(WeekStart.allCases, id: \.self) { Text($0.title) }
                     }
                 } footer: {
                     Text("System follows your iPhone. Weights you already typed keep their unit.")

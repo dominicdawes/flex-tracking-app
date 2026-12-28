@@ -9,9 +9,11 @@ extension FlexStore {
         return store
     }
 
-    public func fillWithDemoData() throws {
+    /// The history ends six days before `now`, so the activity grid always has recent days.
+    public func fillWithDemoData(now: Date = .now) throws {
         let store = self
-        let names = Dictionary(try store.exercises().map { ($0.name, $0.id) }, uniquingKeysWith: { first, _ in first })
+        let library = try store.exercises()
+        let names = Dictionary(library.map { ($0.name, $0.id) }, uniquingKeysWith: { first, _ in first })
         func block(_ type: BlockType, _ exercises: String...) throws -> Block {
             var block = Block(new: type)
             for name in exercises {
@@ -22,7 +24,7 @@ extension FlexStore {
         }
 
         try store.save(Self.demoExercise)
-        let date = Date(timeIntervalSince1970: 1_798_000_000)
+        let date = Calendar.current.startOfDay(for: now) - 6 * 86_400 + 12 * 3_600
         try store.save(Profile(name: "Alex", height: Height(tenths: 700, unit: .inches), goals: [.getStronger, .buildMuscle]))
         try store.save(BodyWeight(date: date, weight: Weight(hundredths: 17_850, unit: .lb)))
         try store.save(BodyFat(date: date, percent: 15))
@@ -73,7 +75,9 @@ extension FlexStore {
                 RoutineDay(weekday: 6, workoutId: legs.id), RoutineDay(weekday: 7, workoutId: circuit.id),
             ]
         ))
-        // One past session, so "last time" has something to show.
+        let known = Dictionary(uniqueKeysWithValues: library.map { ($0.id, $0) })
+        try store.save(Self.history(before: date, plans: [legs, circuit, upper], exercises: known, gym: gym))
+        // The newest session, so "last time" has something to show.
         if var past = try store.startSession(workoutId: upper.id, at: date) {
             past.end = date + 3_300
             for (index, reps) in [10, 9, 8].enumerated() {
@@ -84,6 +88,37 @@ extension FlexStore {
             }
             try store.save(past)
         }
+    }
+
+    /// About four workouts a week for 26 weeks, with a week off now and then.
+    private static func history(before end: Date, plans: [Workout], exercises: [UUID: Exercise], gym: Gym) -> [Session] {
+        var sessions: [Session] = []
+        for daysAgo in 1...182 where [1, 3, 4, 6].contains(daysAgo % 7) && daysAgo / 7 % 9 != 5 && daysAgo % 11 != 0 {
+            let start = end - Double(daysAgo) * 86_400
+            var session = Session(starting: plans[sessions.count % plans.count], exercises: exercises, equipment: [:], gym: gym, at: start)
+            var finished = start + 300
+            for block in session.blocks.indices {
+                for index in session.blocks[block].exercises.indices {
+                    let exercise = session.blocks[block].exercises[index]
+                    // The bench press stays new, so the live workout starts without a "last time".
+                    guard exercise.name != "Barbell Bench Press - Medium Grip" else { continue }
+                    session.blocks[block].exercises[index].sets = exercise.targets.enumerated().map { place, target in
+                        finished += 120
+                        let isWeighted = exercises[exercise.exerciseId ?? UUID()]?.defaultEquipment != .bodyweight && target.reps != nil
+                        let pounds = 6_000 + (exercise.name.contains("Squat") ? 12_500 : 0) + place * 1_000 - daysAgo / 14 * 500
+                        return SetLog(
+                            load: isWeighted ? Load(Weight(hundredths: max(2_000, pounds), unit: .lb)) : nil,
+                            reps: target.reps, seconds: target.seconds, meters: target.meters,
+                            rpe: place == exercise.targets.count - 1 ? 9 : nil, completedAt: finished
+                        )
+                    }
+                }
+            }
+            session.end = finished + 240
+            session.rpe = 8
+            sessions.append(session)
+        }
+        return sessions
     }
 
     /// Not a real library entry, so tests can tell it apart.

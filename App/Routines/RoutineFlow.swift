@@ -231,11 +231,12 @@ struct RoutineFlow: View {
 
 /// S M T W Th F Sa.
 private struct DayPicker: View {
+    @AppStorage("weekStart") private var weekStart = WeekStart.local
     @Binding var draft: RoutineDraft
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 12)], spacing: 12) {
-            ForEach(1...7, id: \.self) { weekday in
+            ForEach(weekStart.weekdays, id: \.self) { weekday in
                 let isOn = draft.routine.days.contains { $0.weekday == weekday }
                 Button { draft.toggle(weekday: weekday) } label: {
                     Text(Weekday.letter(weekday))
@@ -257,13 +258,14 @@ private struct DayPicker: View {
 /// The week, with three-bar handles to move a workout to another weekday.
 private struct RoutineWeek: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("weekStart") private var weekStart = WeekStart.local
     @Binding var draft: RoutineDraft
     let onOpen: (Int) -> Void
 
     var body: some View {
         List {
             Section {
-                ForEach(draft.routine.week) { slot in
+                ForEach(draft.routine.week(from: weekStart)) { slot in
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(Weekday.name(slot.weekday)).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
@@ -283,7 +285,7 @@ private struct RoutineWeek: View {
                     .deleteDisabled(true)
                 }
                 .onMove { from, to in
-                    if let index = from.first { draft.routine.moveWeekday(at: index, toOffset: to) }
+                    if let index = from.first { draft.routine.moveWeekday(at: index, toOffset: to, from: weekStart) }
                 }
             } header: {
                 VStack(alignment: .leading, spacing: 8) {

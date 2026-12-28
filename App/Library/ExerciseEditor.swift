@@ -150,8 +150,9 @@ struct ExerciseEditor: View {
                     Button { draft.toggle(part) } label: {
                         HStack(spacing: 4) {
                             if isPicked { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
-                            Text(part.title).font(.flexSubheadline)
+                            Text(part.title).font(.flexSubheadline).multilineTextAlignment(.center)
                         }
+                        .padding(.horizontal, 8)
                         .foregroundStyle(Theme.text)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(isPicked ? Theme.surfaceSelected : Theme.surfaceRaised, in: .rect(cornerRadius: 8))

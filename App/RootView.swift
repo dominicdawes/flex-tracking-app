@@ -17,6 +17,7 @@ struct RootView: View {
                             switch tab {
                             case .workouts: WorkoutsView()
                             case .start: StartView()
+                            case .logs: LogsView()
                             default: EmptyTabView(tab: tab)
                             }
                         }
@@ -44,6 +45,7 @@ struct RootView: View {
             if phase == .background { model.live?.enterBackground() }
         }
         .task { await openLiveDetail() }
+        .task(priority: .utility) { await Task.detached { _ = DotFigure.all }.value } // ready before a page needs it
         .task { await followClock() }
     }
 
@@ -148,10 +150,7 @@ private struct EmptyTabView: View {
             VStack(alignment: .leading, spacing: 24) {
                 TabHeader(lead: tab.titleLead, accent: tab.titleAccent)
                 VStack(alignment: .leading, spacing: 12) {
-                    Image(systemName: tab.symbol)
-                        .font(.title)
-                        .foregroundStyle(Theme.textSecondary)
-                        .accessibilityHidden(true)
+                    PoseView(pose: .classic, muscles: .statue).frame(height: 220).frame(maxWidth: .infinity)
                     Text(tab.emptyTitle).font(.flexTitle).foregroundStyle(Theme.text)
                     Text(tab.emptyMessage).foregroundStyle(Theme.textSecondary)
                 }

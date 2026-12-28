@@ -83,27 +83,30 @@ private struct GoalPicker: View {
     @Binding var goals: Set<Goal>
 
     var body: some View {
-        VStack(spacing: 8) {
-            ForEach(Goal.allCases, id: \.self) { goal in
-                let isPicked = goals.contains(goal)
-                Button { goals.formSymmetricDifference([goal]) } label: {
-                    HStack {
-                        Text(goal.title).font(.flexHeadline).multilineTextAlignment(.leading)
-                        Spacer()
-                        Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundStyle(isPicked ? Theme.accentText : Theme.textSecondary)
-                            .accessibilityHidden(true)
-                    }
-                    .foregroundStyle(Theme.text)
-                    .padding(16)
-                    .frame(minHeight: 56)
-                    .background(isPicked ? Theme.surfaceSelected : Theme.surfaceRaised, in: .rect(cornerRadius: 16))
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isPicked ? .isSelected : [])
+        VStack(spacing: 24) {
+            DumbbellView().frame(maxWidth: .infinity, maxHeight: 220)
+            FlowLayout(spacing: 12) {
+                ForEach(Goal.allCases, id: \.self) { pill($0) }
             }
         }
+    }
+
+    private func pill(_ goal: Goal) -> some View {
+        let isPicked = goals.contains(goal)
+        return Button { goals.formSymmetricDifference([goal]) } label: {
+            HStack(spacing: 8) {
+                // Color is never the only signal.
+                if isPicked { Image(systemName: "checkmark").font(.flexSubheadlineMedium).accessibilityHidden(true) }
+                Text(goal.title).font(.flexHeadline).multilineTextAlignment(.leading)
+            }
+            .foregroundStyle(isPicked ? Theme.background : Theme.text)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .frame(minHeight: 48)
+            .background(isPicked ? Theme.text : Theme.surfaceRaised, in: .rect(cornerRadius: 24))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 }

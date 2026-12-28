@@ -25,6 +25,8 @@ final class AppModel {
     /// Whether the running workout fills the screen.
     var showsLive = false
     private var isStarting = false
+    /// Changes when a workout is finished, so Logs knows to load again.
+    private(set) var historyVersion = 0
     private(set) var profile: Profile
     /// The newest entries, or nil when the user has none.
     private(set) var bodyWeight: BodyWeight?
@@ -181,6 +183,7 @@ final class AppModel {
     func closeLive() {
         if showsLive { showsLive = false } else { live = nil } // `forgetLive` runs once the screen is gone
         lastKilograms = nil
+        historyVersion += 1
         refreshMuscles()
     }
 
@@ -206,6 +209,48 @@ final class AppModel {
                 recent: (try? store.recentWorkouts()) ?? [],
                 doneToday: Set(done.filter { $0.end != nil }.compactMap(\.workoutId))
             )
+        }.value
+    }
+
+    // MARK: History
+
+    struct History: Equatable, Sendable {
+        var today = LocalDay(.now, in: .current)
+        var days: Set<LocalDay> = []
+        /// The newest ones. The rest load as the user scrolls.
+        var sessions: [SessionSummary] = []
+    }
+
+    struct SessionDetails: Sendable {
+        let session: Session
+        let muscles: [MuscleUse]
+    }
+
+    /// `count` is how many workouts the list already shows, so loading again never shortens it.
+    func history(count: Int) async -> History {
+        let store = store
+        return await Task.detached {
+            History(
+                days: Set(((try? store.trainedDays()) ?? [:]).keys),
+                sessions: (try? store.sessionSummaries(limit: max(count, 50))) ?? []
+            )
+        }.value
+    }
+
+    func olderSessions(skip: Int) async -> [SessionSummary] {
+        let store = store
+        return await Task.detached { (try? store.sessionSummaries(skip: skip)) ?? [] }.value
+    }
+
+    func sessions(on day: LocalDay) async -> [SessionSummary] {
+        let store = store
+        return await Task.detached { (try? store.sessionSummaries(on: day)) ?? [] }.value
+    }
+
+    func sessionDetails(_ id: UUID) async -> SessionDetails? {
+        let store = store
+        return await Task.detached {
+            (try? store.session(id)).map { SessionDetails(session: $0, muscles: Training.muscleShares(of: $0).uses()) }
         }.value
     }
 

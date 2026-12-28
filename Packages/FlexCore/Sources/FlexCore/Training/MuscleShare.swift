@@ -14,15 +14,30 @@ extension Training {
         of blocks: [Block], exercises: [UUID: Exercise], lastKilograms: [UUID: Double] = [:],
         settings: TrainingSettings = .init()
     ) -> [MuscleShare] {
-        var sets: [(volume: Double?, muscles: [MuscleUse])] = []
+        var sets: [WorkedSet] = []
         for planned in blocks.flatMap(\.exercises) {
             guard let exercise = exercises[planned.exerciseId] else { continue }
             for target in planned.targets where target.type != .warmUp {
                 let kilograms = target.load?.kilograms ?? lastKilograms[exercise.id] ?? 0
                 let volume = kilograms * Double(target.reps ?? 0)
-                sets.append((volume > 0 ? volume : nil, exercise.muscles))
+                sets.append(WorkedSet(volume: volume > 0 ? volume : nil, muscles: exercise.muscles))
             }
         }
+        return shares(of: sets, settings)
+    }
+
+    /// The same for a finished workout, from the sets that were done.
+    public static func muscleShares(of session: Session, settings: TrainingSettings = .init()) -> [MuscleShare] {
+        shares(of: session.workingSets.map { WorkedSet(volume: $0.volume > 0 ? $0.volume : nil, muscles: $0.muscles) }, settings)
+    }
+
+    private struct WorkedSet {
+        /// Nil when no weight is known.
+        var volume: Double?
+        var muscles: [MuscleUse]
+    }
+
+    private static func shares(of sets: [WorkedSet], _ settings: TrainingSettings) -> [MuscleShare] {
         let known = sets.compactMap(\.volume)
         let average = known.isEmpty ? 1 : known.reduce(0, +) / Double(known.count)
         var totals: [Muscle: Double] = [:]

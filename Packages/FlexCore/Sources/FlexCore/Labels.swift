@@ -31,13 +31,13 @@ extension MusclePart {
         case .lowerTraps: "Lower traps"
         case .upperGlutes: "Upper glutes"
         case .lowerGlutes: "Lower glutes"
-        case .innerQuads: "Inner quads"
+        case .innerQuads: "Inner quads (VMO)"
         case .middleQuads: "Middle quads"
         case .outerQuads: "Outer quads"
         case .innerHamstrings: "Inner hamstrings"
         case .outerHamstrings: "Outer hamstrings"
-        case .upperCalves: "Upper calves"
-        case .lowerCalves: "Lower calves"
+        case .upperCalves: "Upper calves (gastrocnemius)"
+        case .lowerCalves: "Lower calves (soleus)"
         }
     }
 }
@@ -46,6 +46,15 @@ extension MuscleUse {
     /// "Quadriceps", or "Lower abs, Obliques" when only parts work.
     public var title: String {
         parts.isEmpty ? muscle.title : parts.map(\.title).joined(separator: ", ")
+    }
+}
+
+extension SetLog {
+    /// "155 lb × 8 reps", "45 s" or "400 m". The weight is the one the user picked.
+    public var text: String {
+        let weight = load.flatMap { $0.selected.hundredths == 0 ? nil : "\($0.selected.text) \($0.selected.unit.rawValue)" }
+        let amount = reps.map { "\($0) \($0 == 1 ? "rep" : "reps")" } ?? seconds.map(durationText) ?? meters.map { "\(Int($0)) m" }
+        return [weight, amount].compactMap(\.self).joined(separator: " × ")
     }
 }
 

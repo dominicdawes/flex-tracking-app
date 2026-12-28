@@ -2,6 +2,16 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.5.0 (Milestone 4, unreleased)
+
+- Logs shows a year of training as a grid. Tap a day to open its workout. Every finished workout is listed below it.
+- A finished workout has its own page: dot art, the muscles it worked, time, sets and volume, then every set
+- A saved workout has the same page with its plan, plus Start and Edit. Tapping a workout used to open the editor.
+- Pick Monday or Sunday as the first day of the week in Profile. The grid and your routines follow it.
+- Running, jumping and statue figures across the app, and pictures of the start and finish of eight machine and cable exercises
+- A turning dot-art dumbbell when you pick your goals, which are now pills
+- Muscle parts also show their anatomical names: lower calves (soleus), upper calves (gastrocnemius) and inner quads (VMO)
+
 ## 0.4.0 (Milestone 3, unreleased)
 
 - Welcome screens for name, height, body weight, body fat and goals. Every one can be skipped, and FLEX picks up where you left off.
