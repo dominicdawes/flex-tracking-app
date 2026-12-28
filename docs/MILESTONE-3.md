@@ -6,7 +6,7 @@ From Dominic's addendum of December 27, 2026. Requirement IDs are in [PRD.md](PR
 | --- | --- | --- | --- |
 | 3A | Full data model, including gyms, and the welcome flow | S18, S19, S22 | A real version 1 database upgrades with nothing lost. A UI test finishes the welcome, and another skips it. |
 | 3B | Workout and routine creation flows, with gym and machine picking | S23, S24, S26, S28, S47, S49, S51 | A UI test builds "Planet Fitness PPL6", creating a workout on the way, and drags a day to another weekday |
-| 3C | Live workout with both timer modes, plates and the large weight display | M5–M7, M12, M13, N2, S7, S9, S14, S25, S27, S32–S36, S48, S50 | A workout survives a force-quit, and every block type runs correctly |
+| 3C | Live workout with both timer modes, plates and the large weight display | M5–M7, M12, M13, N2, S7, S9, S14, S25, S27, S32–S36, S48, S50 | A workout survives a force-quit, every block type runs correctly, and the [smoke test](smoke_test.md) passes with its pictures sent |
 
 ## 1. Data model
 
