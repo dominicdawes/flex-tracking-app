@@ -41,6 +41,7 @@ struct QuickAddSheet: View {
                         onNew(draft)
                         dismiss()
                     }
+                    .labelStyle(.wrapping)
                     .foregroundStyle(Theme.text)
                     ForEach(model.workouts) { workout in
                         Button { add(to: workout) } label: { WorkoutLabel(workout: workout).contentShape(.rect) }

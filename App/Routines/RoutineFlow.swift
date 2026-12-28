@@ -294,7 +294,8 @@ private struct RoutineWeek: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .textCase(nil)
-                .padding(.bottom, 12)
+                // Lines up with the titles of the other steps.
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
             }
             .listRowBackground(Theme.surface)
         }

@@ -30,6 +30,7 @@ struct BlockSection: View {
             .onDelete { block.exercises.remove(atOffsets: $0) }
             if block.canAddExercise {
                 Button(action: onAdd) { Label("Add exercise", systemImage: "plus") }
+                    .labelStyle(.wrapping)
                     .foregroundStyle(Theme.text)
                     .frame(minHeight: 44)
                     .accessibilityLabel("Add exercise to \(block.type.title)")
