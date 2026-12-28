@@ -1,4 +1,5 @@
 import FlexCore
+import Foundation
 import Testing
 @testable import FlexStore
 
@@ -13,4 +14,21 @@ import Testing
     print("speed: search \(search), suggestions \(suggest)")
     #expect(search < .milliseconds(100))
     #expect(suggest < .milliseconds(100))
+}
+
+/// Every launch after the first must not read the starter file again.
+@Test func laterLaunchesOpenQuickly() throws {
+    let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
+    let clock = ContinuousClock()
+    let first = try clock.measure { _ = try FlexStore(path: path) }
+    let later = try clock.measure { _ = try FlexStore(path: path) }
+    print("speed: first open \(first), later opens \(later)")
+    #expect(later < .milliseconds(300))
+    #expect(try FlexStore(path: path).exercises().count == FlexStore.starterLibrary().count)
+}
+
+@Test func restoringAnEmptyArchiveBringsStartersBack() throws {
+    let store = try FlexStore.inMemory()
+    try store.restore(Archive())
+    #expect(try store.exercises().count == FlexStore.starterLibrary().count)
 }

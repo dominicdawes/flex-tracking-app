@@ -96,13 +96,13 @@ private struct SetTargetRow: View {
         }
         if let reps = target.reps {
             Stepper(value: Binding(get: { target.reps ?? reps }, set: { target.reps = $0 }), in: 1...200) {
-                LabeledContent("Reps", value: "\(reps)").monospacedDigit()
+                LabeledContent("Reps") { Text("\(reps)").foregroundStyle(Theme.text) }.monospacedDigit()
             }
             .accessibilityLabel("\(name) reps")
             .accessibilityValue("\(reps)")
         } else if let seconds = target.seconds {
             Stepper(value: Binding(get: { target.seconds ?? seconds }, set: { target.seconds = $0 }), in: 5...3600, step: 5) {
-                LabeledContent("Time", value: durationText(seconds)).monospacedDigit()
+                LabeledContent("Time") { Text(durationText(seconds)).foregroundStyle(Theme.text) }.monospacedDigit()
             }
             .accessibilityLabel("\(name) time")
             .accessibilityValue(durationText(seconds))

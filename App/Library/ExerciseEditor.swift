@@ -52,7 +52,7 @@ struct ExerciseEditor: View {
             }
             .flexList()
             .scrollDismissesKeyboard(.immediately)
-            .navigationTitle(original.name.isEmpty ? "New exercise" : "Edit exercise")
+            .navigationTitle(model.exercise(original.id) == nil ? "New exercise" : "Edit exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

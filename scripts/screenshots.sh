@@ -19,6 +19,15 @@ open_app() { # device, bundle, screen
 shoot() { # device, bundle, screen, file
   open_app "$1" "$2" "$3"
   xcrun simctl io "$1" screenshot "$OUT/$4.png"
+  [ "$1" = "$PHONE" ] || return 0
+  # A blank launch screen is about 70 KB and a drawn one is over 200 KB.
+  for _ in 1 2 3 4 5; do
+    [ "$(wc -c < "$OUT/$4.png")" -lt 120000 ] || return 0
+    sleep 3
+    xcrun simctl io "$1" screenshot "$OUT/$4.png"
+  done
+  echo "error: $4 is still blank" >&2
+  return 1
 }
 phone_pass() { # name, appearance, text size, screens
   xcrun simctl ui "$PHONE" appearance "$2"

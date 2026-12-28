@@ -29,7 +29,8 @@ final class WorkoutBuilderTests: XCTestCase {
         XCTAssertEqual(app.buttons["Lats"].value as? String, "Primary")
         XCTAssertEqual(app.buttons["Biceps"].value as? String, "Secondary")
         shoot("2-create-grant-rows")
-        tap(app.buttons["Save"])
+        // The workout behind this sheet has a Save button too.
+        tap(app.navigationBars["New exercise"].buttons["Save"])
 
         XCTAssertTrue(app.staticTexts["Grant Rows"].waitForExistence(timeout: 10))
         tap(app.buttons["Add exercise to Superset"])

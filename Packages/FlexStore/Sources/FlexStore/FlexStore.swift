@@ -25,21 +25,31 @@ public final class FlexStore: Sendable {
     // MARK: Library
 
     static func starterLibrary() throws -> [Exercise] {
+        try JSONDecoder().decode([Exercise].self, from: starterFile())
+    }
+
+    private static func starterFile() throws -> Data {
         guard let url = Bundle.module.url(forResource: "exercises", withExtension: "json") else {
             throw CocoaError(.fileNoSuchFile)
         }
-        return try JSONDecoder().decode([Exercise].self, from: Data(contentsOf: url))
+        return try Data(contentsOf: url)
     }
 
     /// Adds starter exercises that are missing. Never touches one that exists,
-    /// so the user's edits survive app updates.
+    /// so the user's edits survive app updates. A fingerprint of the file kept
+    /// in the database skips all of this when nothing changed since last time.
     private func addStarterLibrary() throws {
-        let starters = try Self.starterLibrary()
+        let file = try Self.starterFile()
+        let hash = file.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }
+        let fingerprint = Int(hash & 0x7FFF_FFFF)
+        guard try writer.read({ try Int.fetchOne($0, sql: "PRAGMA user_version") }) != fingerprint else { return }
+        let starters = try JSONDecoder().decode([Exercise].self, from: file)
         try writer.write { db in
             let existing = try Set(UUID.fetchAll(db, sql: "SELECT id FROM exercise"))
             for exercise in starters where !existing.contains(exercise.id) {
                 try db.write(exercise)
             }
+            try db.execute(sql: "PRAGMA user_version = \(fingerprint)")
         }
     }
 
@@ -249,6 +259,7 @@ public final class FlexStore: Sendable {
     /// nothing changes.
     public func restore(_ archive: Archive) throws {
         try writer.write { db in
+            try db.execute(sql: "PRAGMA user_version = 0") // so missing starters are added back
             for table in ["session", "program", "routine", "workout", "exercise", "equipment", "body_weight"] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }

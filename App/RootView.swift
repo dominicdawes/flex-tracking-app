@@ -44,8 +44,11 @@ private struct FlexTabBar: View {
         }
         .padding(.top, 6)
         .dynamicTypeSize(...DynamicTypeSize.large)
+        .background(alignment: .top) {
+            // Behind the buttons, so the line does not cross START.
+            Rectangle().fill(Theme.border).frame(height: 0.5)
+        }
         .background(Theme.surface.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(Theme.border).frame(height: 0.5) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Tab bar")
     }
