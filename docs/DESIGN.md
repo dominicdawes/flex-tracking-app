@@ -68,7 +68,7 @@ Buttons are pills at least 50 points tall. Every other tap target is at least 44
 
 **Floating bars.** The tab bar, the rest timer and the minimized workout are pills that float over the screen (`floating()`): `surface-raised` at 98%, a `border` line and a soft shadow, or solid with Reduce Transparency on. Screens in a tab use `tabBarRoom()` so their last row can scroll clear of the bar.
 
-**Collapsing header.** On Workouts, Start, Exercise, Routine and Workout done, the large serif title scrolls away with the page. A small sans title then fades in at the top (`collapsingHeader()`): one word, or the name of the exercise or routine. What scrolls under it blurs and fades out, using the system's soft scroll edge effect. The buttons beside it stay in place. With Reduce Motion on, the small title appears at once.
+**Collapsing header.** On Workouts, Start, Exercise, Routine and Workout done, the large serif title scrolls away with the page. A small sans title then fades in at the top (`collapsingHeader()`): one word, or the name of the exercise or routine. What scrolls under it blurs and fades out, using the system's soft scroll edge effect with a fade to `background`. The buttons beside it stay in place. With Reduce Motion on, the small title appears at once.
 
 ## Messages
 

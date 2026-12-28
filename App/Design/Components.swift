@@ -152,26 +152,45 @@ private struct CollapsingHeader: ViewModifier {
                 withAnimation(reducesMotion ? nil : .easeOut(duration: 0.2)) { isCollapsed = isPast }
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
+            .overlay { fade }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
+                    // Not just clear: VoiceOver still reads a clear title in a bar.
                     ZStack {
-                        if !start.isEmpty { label(start, isShown: !isCollapsed) }
-                        label(title, isShown: isCollapsed)
+                        if isCollapsed { label(title) } else if !start.isEmpty { label(start) }
                     }
                 }
             }
     }
 
-    private func label(_ text: String, isShown: Bool) -> some View {
+    /// The system blurs what is under the bar. This also darkens it, or lightens
+    /// it in light mode, so it never shows through the small title.
+    private var fade: some View {
+        GeometryReader { page in
+            let bar = page.safeAreaInsets.top
+            LinearGradient(
+                stops: [
+                    .init(color: Theme.background.opacity(0.9), location: 0), .init(color: Theme.background.opacity(0.8), location: 0.7),
+                    .init(color: Theme.background.opacity(0), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: bar)
+            .offset(y: -bar)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func label(_ text: String) -> some View {
         Text(text)
             .font(.flexHeadline)
             .foregroundStyle(Theme.text)
             .lineLimit(1)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .opacity(isShown ? 1 : 0)
-            .accessibilityHidden(!isShown)
             .accessibilityAddTraits(.isHeader)
+            .transition(.opacity)
     }
 }
 
