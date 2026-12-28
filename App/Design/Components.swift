@@ -30,6 +30,24 @@ extension View {
         modifier(TabBarRoom())
     }
 
+    /// A small sans title that fades in at the top once the large serif one has
+    /// scrolled away. What scrolls under it blurs and fades out. Put this on the
+    /// scroll view, `headerPage()` on what is inside it, and `largeTitle` on the
+    /// large title. `start` shows in the same place until then.
+    func collapsingHeader(_ title: String, start: String = "", below bottom: CGFloat) -> some View {
+        modifier(CollapsingHeader(title: title, start: start, bottom: bottom))
+    }
+
+    func headerPage() -> some View { coordinateSpace(.named(CollapsingHeader.space)) }
+
+    /// Measures where the large title ends on its page.
+    func largeTitle(bottom: Binding<CGFloat>) -> some View {
+        onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(CollapsingHeader.space)).maxY } action: { bottom.wrappedValue = $0 }
+    }
+
+    /// The profile button of a tab's first screen. It stays in place as the page scrolls.
+    func profileButton() -> some View { modifier(ProfileButton()) }
+
     /// A pill that floats over the screen. Mostly solid, so what scrolls behind
     /// it never makes its text hard to read.
     func floating(cornerRadius: CGFloat = 32) -> some View {
@@ -116,6 +134,85 @@ private struct BarFade: View {
     }
 }
 
+private struct CollapsingHeader: ViewModifier {
+    nonisolated static let space = "header page"
+
+    let title: String
+    let start: String
+    let bottom: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @State private var isCollapsed = false
+
+    func body(content: Content) -> some View {
+        content
+            // Reports only when the answer changes, not on every scrolled frame.
+            .onScrollGeometryChange(for: Bool.self) { [bottom] in
+                bottom > 0 && $0.contentOffset.y + $0.contentInsets.top > bottom
+            } action: { _, isPast in
+                withAnimation(reducesMotion ? nil : .easeOut(duration: 0.2)) { isCollapsed = isPast }
+            }
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .overlay { fade }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    // Not just clear: VoiceOver still reads a clear title in a bar.
+                    ZStack {
+                        // Holds the place: a bar drops an item that starts out empty, and never shows it again.
+                        Color.clear.frame(width: 160, height: 28).accessibilityHidden(true)
+                        if isCollapsed { label(title) } else if !start.isEmpty { label(start) }
+                    }
+                }
+            }
+    }
+
+    /// The system blurs what is under the bar. This also darkens it, or lightens
+    /// it in light mode, so it never shows through the small title.
+    private var fade: some View {
+        GeometryReader { page in
+            let bar = page.safeAreaInsets.top
+            LinearGradient(
+                stops: [
+                    .init(color: Theme.background.opacity(0.9), location: 0), .init(color: Theme.background.opacity(0.8), location: 0.7),
+                    .init(color: Theme.background.opacity(0), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: bar)
+            .offset(y: -bar)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text)
+            .font(.flexHeadline)
+            .foregroundStyle(Theme.text)
+            .lineLimit(1)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .accessibilityAddTraits(.isHeader)
+            .transition(.opacity)
+    }
+}
+
+private struct ProfileButton: ViewModifier {
+    @State private var showsProfile = TabHeader.opensProfile
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showsProfile = true } label: {
+                        Image(systemName: "person.fill").foregroundStyle(Theme.text)
+                    }
+                    .accessibilityLabel("Profile and settings")
+                }
+            }
+            .sheet(isPresented: $showsProfile) { ProfileView() }
+    }
+}
+
 /// A screen title in Instrument Serif, ending in italics.
 struct DisplayTitle: View {
     let lead: String
@@ -133,7 +230,10 @@ struct DisplayTitle: View {
 struct TabHeader: View {
     let lead: String
     let accent: String
-    @State private var showsProfile = [.profile, .myGyms, .gymPage].contains(LaunchOptions.current.detail)
+    @State private var showsProfile = TabHeader.opensProfile
+
+    /// For screenshots of Profile and its pages.
+    static var opensProfile: Bool { [.profile, .myGyms, .gymPage].contains(LaunchOptions.current.detail) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {

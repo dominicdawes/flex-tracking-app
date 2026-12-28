@@ -67,6 +67,7 @@ struct RootView: View {
 
 /// Four tabs in a floating pill, with START as a round button beside it.
 private struct FlexTabBar: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Binding var selection: AppTab
 
     var body: some View {
@@ -78,7 +79,7 @@ private struct FlexTabBar: View {
             }
             .padding(4)
             .floating()
-            button(.start) { startLabel }
+            button(.start) { startLabel }.zIndex(-1) // so its glow stays behind the pill
         }
         .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityElement(children: .contain)
@@ -112,9 +113,19 @@ private struct FlexTabBar: View {
             .font(.flexStart)
             .foregroundStyle(Theme.onAccent)
             .frame(width: 64, height: 64)
-            .background { Circle().fill(Theme.accent).shadow(color: .black.opacity(0.3), radius: 12, y: 4) }
+            .background { startCircle }
             .overlay { Circle().strokeBorder(Theme.text, lineWidth: selection == .start ? 3 : 0) }
             .contentShape(.circle)
+    }
+
+    /// Glows softly in dark mode. Light mode keeps the same shadow as the pill.
+    @ViewBuilder
+    private var startCircle: some View {
+        if colorScheme == .dark {
+            Circle().fill(Theme.accent).shadow(color: Theme.accent.opacity(0.4), radius: 14)
+        } else {
+            Circle().fill(Theme.accent).shadow(color: .black.opacity(0.3), radius: 12, y: 4)
+        }
     }
 }
 

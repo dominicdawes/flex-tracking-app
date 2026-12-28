@@ -89,6 +89,8 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The Apple Health step of the welcome waits for Milestone 5 | FLEX cannot use the permission before then, and Apple expects apps to ask only for what they use. |
 | The starter library is read again only when its file changes | Later launches open the database in about 0.03 s instead of about 0.7 s for a first launch, measured on the laptop. |
 | FLEX has its own tab bar: a floating pill with START as a round button beside it | Dominic: floating menus are very important, with Robinhood as the example. The system bar cannot show START this way. The rest timer and the minimized workout float the same way. The pills are nearly solid, and fully solid with Reduce Transparency, so text stays readable. |
+| On Workouts, Start, Exercise, Routine and Workout done, the large title gives way to a small one, and content blurs out under it | Dominic asked for it, because buttons ran into the clock, and chose the pages. It uses the system's own scroll edge effect. Pages with only a small title stay as they are. Dash, Logs and Music get it when they have content to scroll. |
+| The workout details page (S57) and dot-art dumbbell (S55) are in Milestone 4, the week strip (S54) in 6 and the two-part Profile (S56) in 7 | Dominic asked for the details page in Milestone 4 or 5. The strip shares its data with the plan calendar in 6, and program weeks reach it with the builder in 7. Profile gets its tabs when it has settings to fill them. |
 | "Change order" shows blocks first, then each block's exercises | iOS lists cannot drag whole sections, and one place for every handle is easier to find. |
 | UI tests use demo data. One test uses the real database. | Each run starts the same, and saving to disk is still checked. |
 | Screenshots add a pass at the largest text size | CLAUDE.md asks for this check, and nobody has a Mac to do it by hand. |
@@ -96,6 +98,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The speed test fails when the longest freeze of a typical round (the middle of 5) reaches 1.5 seconds | A freeze in FLEX comes back every round. In one run a step that took 4.5 seconds in six rounds took 42 in the other, which was the Mac. The report still shows every round, where the app spends its time, and how busy the Mac was. This replaces "3 freezes over 1 second, or any over 4". |
 | FLEX draws its own dot-art body | It matches the reference style and needs no dependency. |
 
+- Until December 28, 2026 the freeze monitor cut every wait off at 5 seconds, so reports of a "5 second" freeze were too low. Joined up, some lasted 10 to 24 seconds. They hit a different step in each build while the Mac's load was climbing to between 80 and 180, and the steps compared took their usual time in other rounds. The monitor now records waits of up to 2 minutes in full.
 - Blank launch pictures come from an overloaded Mac, not a freeze in FLEX. During one, the Mac's load was 194 and FLEX's main thread was idle.
 
 ## Milestone 1

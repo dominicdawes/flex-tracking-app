@@ -11,6 +11,7 @@ struct ExerciseDetail: View {
     /// A new workout to open once the sheet has closed.
     @State private var pendingWorkout: Workout?
     @State private var newWorkout: Workout?
+    @State private var titleBottom: CGFloat = 0
     let id: UUID
 
     var body: some View {
@@ -22,6 +23,7 @@ struct ExerciseDetail: View {
                             .font(.flexDisplay)
                             .foregroundStyle(Theme.text)
                             .accessibilityAddTraits(.isHeader)
+                            .largeTitle(bottom: $titleBottom)
                         ExerciseGear(exercise: exercise)
                     }
                     VStack(alignment: .leading, spacing: 16) {
@@ -47,7 +49,9 @@ struct ExerciseDetail: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .padding(16)
+                .headerPage()
             }
+            .collapsingHeader(exercise.name, below: titleBottom)
             .undoBanner($undo)
             .screenBackground(inTab: true) {
                 Button("Add to workout") { adds = true }
@@ -69,7 +73,6 @@ struct ExerciseDetail: View {
             }
             .onAppear { if LaunchOptions.current.detail == .quickAdd, undo == nil { adds = true } }
             .navigationTitle("Exercise")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Edit") { edits = true } }
             .sheet(isPresented: $edits) { ExerciseEditor(exercise: exercise) }
             .errorAlert($error)

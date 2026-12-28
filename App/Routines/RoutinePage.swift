@@ -10,6 +10,7 @@ struct RoutinePage: View {
     @State private var edits: RoutineDraft?
     @State private var asksToDelete = false
     @State private var error: String?
+    @State private var titleBottom: CGFloat = 0
 
     var body: some View {
         if let routine = model.routines.first(where: { $0.id == id }) {
@@ -21,6 +22,7 @@ struct RoutinePage: View {
                             .font(.flexDisplay)
                             .foregroundStyle(Theme.text)
                             .accessibilityAddTraits(.isHeader)
+                            .largeTitle(bottom: $titleBottom)
                         if !routine.details.isEmpty { Text(routine.details).foregroundStyle(Theme.textSecondary) }
                     }
                     RoutineFacts(routine: routine)
@@ -28,10 +30,11 @@ struct RoutinePage: View {
                     workouts(routine)
                 }
                 .padding(16)
+                .headerPage()
             }
+            .collapsingHeader(routine.name, below: titleBottom)
             .screenBackground(inTab: true) { mainButton(routine) }
             .navigationTitle("Routine")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) { Button("Edit") { edits = unfinished(routine) ?? RoutineDraft(editing: routine) } }
                 ToolbarItem(placement: .secondaryAction) {

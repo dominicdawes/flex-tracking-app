@@ -67,6 +67,19 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 | `61-rp-templates.jpg` | RP Strength: templates with filters for focus and days a week | Presets (N7), ready-made plans (S2) |
 | `62-jump-weekly-schedule.png` | Jump training app: week strip, a card for each day, and missed, in-progress and empty days | Plan calendar (S52) |
 | `63-thp-day-timeline.png` | THP Strength: a day as a timeline with checks, and letters that mark supersets | Plan calendar (S52), live workout list view (S32) |
+| `64-macrofactor-dashboard-stats.jpg` | MacroFactor: weigh-in grid, scale weight line, and lifetime stat cards | Dash (N1), lifting totals (S41) |
+| `65-equinox-program-page.jpg` | Equinox+: program page with art fading into black, the name, start and end dates, then sessions | Workout details page (S57), S51 |
+| `66-lifetime-progress-cards.jpg` | Life Time: cards with one large number, a small unit and a row of dots or bars | Dash (N1), stat cards |
+| `67-lifetime-goals-dot-orb.jpg` | Life Time: a dot-art sphere above goal pills | Welcome flow (S55) |
+| `68-macrofactor-motion-blur.jpg` | MacroFactor Workouts: motion-blurred training photo with bold text | App Store pictures |
+| `69-macrofactor-week-strip.jpg` | MacroFactor Workouts: upright day capsules above the active program. Dominic boxed this in red. | Week strip (S54) |
+| `70-oura-profile.png` | Oura: serif title over a soft gradient, with Overview and Records tabs | Profile (S56) |
+| `71-oura-my-health.png` | Oura: large serif title fading out under a small sans one, floating pill | Collapsing header, floating bars |
+| `72-oura-vitals-cards.jpg` | Oura: two-across cards that say how much data they still need. The red arrows mark a shimmer on the bar and button. | Stat cards. The shimmer is parked. |
+| `73-oura-today.png` | Oura: gradient cards, serif headline with sans text | Dash (N1) |
+| `74-oura-timeline.png` | Oura: a day as a timeline, with activities from Apple Health | Logs (N4), Apple Health (M8) |
+| `75-opengym-line-dumbbell.png` | A video about openGym, showing a 3D dumbbell drawn in lines. For the idea only: its artwork is licensed for openGym. | Welcome flow (S55) |
+| `76-apple-fitness-month.jpg` | Apple Fitness: a month with a ring for each day | Month view (S54), Logs (N4) |
 
 ## What Dominic wants to take
 
@@ -76,6 +89,7 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 - **Theme:** grey-black with white text and Sensia's pale lime. The rules are in [DESIGN.md](../DESIGN.md).
 - **From files 41–54:** bands, a gamified streak page, quick add, ring timers, swipes on a set, a home page for each routine and program, and Watch timers. For the circuit builder (52, 53), take only the fields, not the look.
 - **From files 55–63, for multi-week programs (late milestone):** a system of building, loading, peaking and deloading, for a competition, a preseason or a physique contest. Take the structure, not the athletes or their plans: FLEX has no celebrity routines.
+- **From files 64–76:** day capsules with a month view, a dot-art dumbbell in the welcome flow, a two-part Profile, a details page for workouts, and Oura's mix of serif titles and sans text.
 - **Circled details:** digits that roll into place (16), and the increase over last time shown on the set row (30).
 
 ### By image

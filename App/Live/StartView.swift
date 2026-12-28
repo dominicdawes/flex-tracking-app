@@ -10,32 +10,38 @@ struct StartView: View {
     @State private var gymId: UUID?
     @State private var picksGym = false
     @State private var error: String?
+    @State private var titleBottom: CGFloat = 0
 
     private static let ownGym = "Each workout’s own"
 
     private struct Reload: Equatable { let isLive: Bool, isActive: Bool }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
-                TabHeader(lead: "Ready to", accent: "train").padding(.bottom, 12)
-                if let live = model.running {
-                    running(live)
-                } else {
-                    today
-                    if model.workouts.isEmpty {
-                        note("Create a workout in the Workouts tab, then start it here.")
+        NavigationStack {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    DisplayTitle(lead: "Ready to", accent: "train").largeTitle(bottom: $titleBottom).padding(.bottom, 12)
+                    if let live = model.running {
+                        running(live)
                     } else {
-                        gymRow
-                        section("Recent", workouts(list.recent))
-                        section(list.recent.isEmpty ? "Your workouts" : "Other workouts", model.workouts.filter { !list.recent.contains($0.id) })
+                        today
+                        if model.workouts.isEmpty {
+                            note("Create a workout in the Workouts tab, then start it here.")
+                        } else {
+                            gymRow
+                            section("Recent", workouts(list.recent))
+                            section(list.recent.isEmpty ? "Your workouts" : "Other workouts", model.workouts.filter { !list.recent.contains($0.id) })
+                        }
                     }
                 }
+                .padding(16)
+                .headerPage()
             }
-            .padding(16)
+            .collapsingHeader("Train", below: titleBottom)
+            .profileButton()
+            .tabBarRoom()
+            .background(ScreenBackground())
         }
-        .tabBarRoom()
-        .background(ScreenBackground())
         .sheet(isPresented: $picksGym) {
             GymPicker(gymId: $gymId, noneTitle: Self.ownGym)
         }
