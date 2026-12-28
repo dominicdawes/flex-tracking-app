@@ -29,8 +29,7 @@ struct RoutinePage: View {
                 }
                 .padding(16)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { mainButton(routine) }
-            .background(ScreenBackground())
+            .screenBackground { mainButton(routine) }
             .navigationTitle("Routine")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -102,7 +101,6 @@ struct RoutinePage: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(Theme.backgroundEnd)
     }
 
     private func setActive(_ routine: Routine, _ isActive: Bool) {

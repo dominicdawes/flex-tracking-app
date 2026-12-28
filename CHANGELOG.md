@@ -6,6 +6,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 
 - Welcome screens for name, height, body weight, body fat and goals. Every one can be skipped, and FLEX picks up where you left off.
 - The same answers can be changed at any time in Profile
+- Screens fade out softly above the buttons at the bottom
 - Create a routine step by step: name it, pick days, then choose a workout, a new workout or active rest for each day. Drag days to move them.
 - Every routine has a page with its week, muscles, usual length and gym
 - Workouts have a type, a gym and an Apple Health activity. The type decides which blocks come first.

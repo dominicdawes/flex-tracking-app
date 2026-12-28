@@ -23,8 +23,7 @@ struct RoutineFlow: View {
             .id(stepId)
             .transition(.opacity)
             .safeAreaInset(edge: .top, spacing: 0) { header }
-            .safeAreaInset(edge: .bottom, spacing: 0) { bottomButton }
-            .background(ScreenBackground())
+            .screenBackground { bottomButton }
             .flexStyle()
             .fullScreenCover(item: $builder) { workout in
                 WorkoutBuilder(workout: Workout(id: workout.id, name: ""), draft: workout) { kept in
@@ -186,7 +185,6 @@ struct RoutineFlow: View {
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .background(Theme.backgroundEnd.ignoresSafeArea(edges: .bottom))
         }
     }
 
