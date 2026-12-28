@@ -38,7 +38,8 @@ final class HeaderTests: XCTestCase {
             open(screen, options)
             let bar = app.navigationBars.firstMatch
             XCTAssertTrue(bar.waitForExistence(timeout: 60), app.debugDescription)
-            let small = bar.staticTexts[title]
+            // Any bar: a sheet's bar is not the first one, because the screen under it has one too.
+            let small = app.navigationBars.staticTexts[title].firstMatch
             XCTAssertFalse(small.exists, "The small title must wait until the large one is gone")
             shoot("\(screen)-1-top-\(name)")
             for _ in 0..<5 where !small.exists { app.swipeUp() }

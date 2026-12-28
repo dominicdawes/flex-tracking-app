@@ -158,6 +158,8 @@ private struct CollapsingHeader: ViewModifier {
                 ToolbarItem(placement: .principal) {
                     // Not just clear: VoiceOver still reads a clear title in a bar.
                     ZStack {
+                        // Holds the place: a bar drops an item that starts out empty, and never shows it again.
+                        Color.clear.frame(width: 160, height: 28).accessibilityHidden(true)
                         if isCollapsed { label(title) } else if !start.isEmpty { label(start) }
                     }
                 }
