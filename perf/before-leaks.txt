@@ -1,0 +1,26 @@
+Process:         FLEX [27927]
+Path:            /Users/runner/Library/Developer/CoreSimulator/Devices/40CBF080-421D-4271-AADC-15EEA576714F/data/Containers/Bundle/Application/F860A781-F922-4DAF-A524-147066269F10/FLEX.app/FLEX
+Load Address:    0x1009e4000
+Identifier:      com.dominicdawes.flex
+Version:         0.3.0 (1)
+Code Type:       ARM64
+Platform:        iOS Simulator
+Parent Process:  launchd_sim [2167]
+Target Type:     corpse
+
+Date/Time:       2026-12-28 03:00:57.132 +0000
+Launch Time:     2026-12-28 02:58:37.078 +0000
+OS Version:      macOS 26.7.3 (25G342)
+Report Version:  7
+Analysis Tool:   /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/bin/leaks
+Analysis Tool Version:  iOS Simulator 26.5 (23F77)
+
+Physical footprint:         83.5M
+Physical footprint (peak):  88.6M
+Idle exit:                  untracked
+----
+
+leaks Report Version: 4.0
+Process 27927: 195657 nodes malloced for 28968 KB
+Process 27927: 0 leaks for 0 total leaked bytes.
+
