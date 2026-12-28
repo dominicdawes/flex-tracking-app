@@ -447,8 +447,8 @@ public final class FlexStore: Sendable {
             ] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
+            try archive.equipment.forEach(db.write) // before exercises, which point to their usual machine
             try archive.exercises.forEach(db.write)
-            try archive.equipment.forEach(db.write)
             try archive.gyms.forEach(db.write)
             try archive.gymMachines.forEach(db.write)
             try archive.workouts.forEach(db.write)

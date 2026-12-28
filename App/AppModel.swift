@@ -223,7 +223,43 @@ final class AppModel {
     /// The machine for an exercise at a gym, or the one planned when the gym has none.
     func machine(for exercise: BlockExercise, at gymId: UUID?) -> Equipment? {
         let picked = machines.first { $0.gymId == gymId && $0.exerciseId == exercise.exerciseId }?.equipmentId
-        return (picked ?? exercise.equipmentId).flatMap { id in equipment.first { $0.id == id } }
+        return machine(picked ?? exercise.equipmentId) ?? usualMachine(for: exercise.exerciseId)
+    }
+
+    func machine(_ id: UUID?) -> Equipment? {
+        id.flatMap { id in equipment.first { $0.id == id } }
+    }
+
+    /// The machine for any gym that has no pick of its own.
+    func usualMachine(for exerciseId: UUID) -> Equipment? {
+        machine(exercise(exerciseId)?.equipmentId)
+    }
+
+    /// The machine picked at one gym, or the usual one when there is no gym.
+    func pickedMachine(for exerciseId: UUID, at gymId: UUID?) -> Equipment? {
+        guard let gymId else { return usualMachine(for: exerciseId) }
+        return machine(machines.first { $0.gymId == gymId && $0.exerciseId == exerciseId }?.equipmentId)
+    }
+
+    func setMachine(_ id: UUID?, for exerciseId: UUID, at gymId: UUID?) throws {
+        if let gymId { return try remember(machine: id, for: exerciseId, at: gymId) }
+        guard var changed = exercise(exerciseId) else { return }
+        changed.equipmentId = id
+        try save(changed)
+    }
+
+    var activeGyms: [Gym] { gyms.filter { $0.archivedAt == nil } }
+
+    struct GymPick: Identifiable {
+        let exercise: Exercise, machine: Equipment
+        var id: UUID { exercise.id }
+    }
+
+    func picks(at gymId: UUID) -> [GymPick] {
+        machines.filter { $0.gymId == gymId }.compactMap { pick in
+            guard let exercise = exercise(pick.exerciseId), let machine = machine(pick.equipmentId) else { return nil }
+            return GymPick(exercise: exercise, machine: machine)
+        }.sorted { $0.exercise.name.localizedCaseInsensitiveCompare($1.exercise.name) == .orderedAscending }
     }
 
     func save(_ machine: Equipment) throws {

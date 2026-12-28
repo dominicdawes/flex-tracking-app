@@ -10,6 +10,8 @@ struct ExerciseEditor: View {
     @State private var suggestions: [Exercise] = []
     @State private var error: String?
     @State private var asksToDiscard = false
+    @State private var picksGear = false
+    @AppStorage("weightUnit") private var unit = WeightUnit.lb
     private let original: Exercise
     private let onSave: (Exercise) -> Void
 
@@ -42,6 +44,11 @@ struct ExerciseEditor: View {
                     Picker("Equipment", selection: $draft.defaultEquipment) {
                         ForEach(EquipmentKind.allCases, id: \.self) { Text($0.title) }
                     }
+                    if draft.defaultEquipment == .machine {
+                        gear("Usual machine", model.machine(draft.equipmentId)?.fullName ?? "Not set")
+                    } else if draft.defaultEquipment == .barbell {
+                        gear("Bar", (draft.bar ?? ExerciseBar()).summary(in: unit))
+                    }
                     Picker("Movement", selection: $draft.pattern) {
                         Text("Not set").tag(MovementPattern?.none)
                         ForEach(MovementPattern.allCases, id: \.self) { Text($0.title).tag(MovementPattern?.some($0)) }
@@ -68,7 +75,29 @@ struct ExerciseEditor: View {
         }
         .flexStyle()
         .interactiveDismissDisabled(draft != original)
+        .sheet(isPresented: $picksGear) {
+            if draft.defaultEquipment == .barbell {
+                BarPicker(exercise: draft) { draft.bar = $0 }
+            } else {
+                // For one gym, the exercise's own page or My gyms.
+                MachinePicker(
+                    exerciseName: trimmedName, gymName: nil, selected: draft.equipmentId, isUsual: true
+                ) { draft.equipmentId = $0?.id }
+            }
+        }
         .errorAlert($error)
+    }
+
+    private func gear(_ title: String, _ value: String) -> some View {
+        Button { picksGear = true } label: {
+            LabeledContent {
+                Text(value).foregroundStyle(Theme.accentText)
+            } label: {
+                Text(title).foregroundStyle(Theme.text)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private var musclesSection: some View {
@@ -164,6 +193,7 @@ struct ExerciseEditor: View {
 
     private func save() {
         draft.name = trimmedName
+        draft.dropUnusedGear()
         do {
             try model.save(draft)
             onSave(draft)

@@ -76,6 +76,11 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case routineWeek = "routine-week"
     case routineFinish = "routine-finish"
     case live, interval, finish
+    case bar
+    case exerciseBar = "exercise-bar"
+    case exerciseMachine = "exercise-machine"
+    case myGyms = "my-gyms"
+    case gymPage = "gym"
     case liveList = "live-list"
     case livePlates = "live-plates"
     case liveRest = "live-rest"

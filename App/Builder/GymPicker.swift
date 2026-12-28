@@ -101,16 +101,30 @@ struct MachinePicker: View {
     let exerciseName: String
     let gymName: String?
     let selected: UUID?
+    /// The exercise's usual machine, which is used when nothing is picked here.
+    let usual: Equipment?
+    /// Lets the user change which gym the pick is for.
+    let gymId: Binding<UUID?>?
+    /// The pick is for the exercise itself, at any gym.
+    let isUsual: Bool
     let onPick: (Equipment?) throws -> Void
     @State private var brand = ""
     @State private var name: String
     @State private var weight = ""
     @State private var error: String?
 
-    init(exerciseName: String, gymName: String?, selected: UUID?, onPick: @escaping (Equipment?) throws -> Void) {
+    @State private var editing: Equipment?
+
+    init(
+        exerciseName: String, gymName: String?, selected: UUID?, usual: Equipment? = nil, gymId: Binding<UUID?>? = nil,
+        isUsual: Bool = false, onPick: @escaping (Equipment?) throws -> Void
+    ) {
         self.exerciseName = exerciseName
         self.gymName = gymName
         self.selected = selected
+        self.usual = usual
+        self.gymId = gymId
+        self.isUsual = isUsual
         self.onPick = onPick
         _name = State(initialValue: exerciseName)
     }
@@ -118,31 +132,48 @@ struct MachinePicker: View {
     var body: some View {
         NavigationStack {
             List {
+                if let gymId, !model.activeGyms.isEmpty {
+                    Section {
+                        MenuPicker(title: "Gym", picked: gymName ?? "Any gym", selection: gymId) {
+                            Text("Any gym").tag(UUID?.none)
+                            ForEach(model.activeGyms) { Text($0.name).tag(UUID?.some($0.id)) }
+                        }
+                    }
+                    .listRowBackground(Theme.surface)
+                }
                 Section {
-                    row("Not sure", detail: nil, id: nil) { pick(nil) }
+                    row(usual.map { "Usual: \($0.fullName)" } ?? "Not sure", detail: nil, id: nil) { pick(nil) }
                     ForEach(machines) { machine in
-                        row(machine.fullName, detail: machine.baseWeight, id: machine.id) { pick(machine) }
+                        HStack(spacing: 0) {
+                            row(machine.fullName, detail: machine.baseWeight, id: machine.id) { pick(machine) }
+                            Button { edit(machine) } label: {
+                                Image(systemName: "pencil").foregroundStyle(Theme.textSecondary).frame(width: 44, height: 44).contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Edit \(machine.fullName)")
+                        }
                     }
                 } footer: {
-                    Text(gymName.map { "FLEX fills this in next time at \($0)." } ?? "Pick a gym for the workout, and FLEX remembers its machines.")
+                    Text(footer)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .listRowBackground(Theme.surface)
                 Section {
                     TextField("Brand, such as Matrix", text: $brand).accessibilityLabel("Brand")
                     TextField("Machine name", text: $name)
-                    LabeledContent("Unloaded weight (\(unit.rawValue))") {
+                    LabeledContent("Unloaded weight (\(fieldUnit.rawValue))") {
                         TextField("Optional", text: $weight)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .monospacedDigit()
-                            .accessibilityLabel("Unloaded weight in \(unit.rawValue)")
+                            .accessibilityLabel("Unloaded weight in \(fieldUnit.rawValue)")
                     }
-                    Button("Add machine", action: add)
+                    Button(editing == nil ? "Add machine" : "Save machine", action: add)
                         .foregroundStyle(canAdd ? Theme.accentText : Theme.textSecondary)
                         .disabled(!canAdd)
+                    if editing != nil { Button("Stop editing") { edit(nil) }.foregroundStyle(Theme.textSecondary) }
                 } header: {
-                    Text("New machine").foregroundStyle(Theme.textSecondary)
+                    Text(editing == nil ? "New machine" : "Edit machine").foregroundStyle(Theme.textSecondary)
                 } footer: {
                     Text("The unloaded weight is what the machine weighs with no plates or pin. It is often on a sticker.")
                         .foregroundStyle(Theme.textSecondary)
@@ -161,12 +192,29 @@ struct MachinePicker: View {
         .errorAlert($error)
     }
 
+    private var footer: String {
+        if let gymName { return "FLEX fills this in next time at \(gymName)." }
+        return gymId == nil && !isUsual
+            ? "Pick a gym for the workout, and FLEX remembers its machines."
+            : "Used at any gym where you have not picked one."
+    }
+
+    private var fieldUnit: WeightUnit { editing?.baseWeight?.unit ?? unit }
+
+    /// Fills in the form with a machine, or clears it. Past sets keep the weight they had.
+    private func edit(_ machine: Equipment?) {
+        editing = machine
+        brand = machine?.brand ?? ""
+        name = machine?.name ?? exerciseName
+        weight = machine?.baseWeight?.text ?? ""
+    }
+
     private var machines: [Equipment] {
         model.equipment.filter { $0.kind == .machine && $0.archivedAt == nil }
     }
 
     private var typedWeight: Weight? {
-        Weight(text: weight.replacingOccurrences(of: ",", with: "."), unit: unit).flatMap { $0.hundredths >= 0 ? $0 : nil }
+        Weight(text: weight.replacingOccurrences(of: ",", with: "."), unit: fieldUnit).flatMap { $0.hundredths >= 0 ? $0 : nil }
     }
 
     private var canAdd: Bool {
@@ -197,13 +245,13 @@ struct MachinePicker: View {
 
     private func add() {
         let brand = brand.trimmingCharacters(in: .whitespacesAndNewlines)
-        let machine = Equipment(
-            kind: .machine, brand: brand.isEmpty ? nil : brand,
-            name: name.trimmingCharacters(in: .whitespacesAndNewlines), baseWeight: typedWeight
-        )
+        var machine = editing ?? Equipment(kind: .machine, name: "")
+        machine.brand = brand.isEmpty ? nil : brand
+        machine.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        machine.baseWeight = typedWeight
         do {
             try model.save(machine)
-            pick(machine)
+            if editing == nil { pick(machine) } else { edit(nil) }
         } catch {
             self.error = error.localizedDescription
         }

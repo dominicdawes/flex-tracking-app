@@ -176,7 +176,7 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
                     workSeconds: block.workSeconds, restSeconds: block.restSeconds, options: block.options,
                     exercises: block.exercises.compactMap { planned in
                         guard let exercise = exercises[planned.exerciseId] else { return nil }
-                        let machine = (machineIds[exercise.id] ?? planned.equipmentId).flatMap { equipment[$0] }
+                        let machine = (machineIds[exercise.id] ?? planned.equipmentId ?? exercise.equipmentId).flatMap { equipment[$0] }
                         return SessionExercise(
                             exerciseId: exercise.id, name: exercise.name, muscles: exercise.muscles,
                             equipmentId: machine?.id, equipmentName: machine?.fullName, equipmentBaseWeight: machine?.baseWeight,

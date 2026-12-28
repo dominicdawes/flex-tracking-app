@@ -160,7 +160,8 @@ public struct LiveWorkout: Equatable, Sendable {
 
     // MARK: Entering a set
 
-    public func setup(_ exercise: SessionExercise, kind: EquipmentKind, unit: WeightUnit) -> LoadSetup {
+    /// `bar` is the one set for the exercise. It wins over the bar used last time.
+    public func setup(_ exercise: SessionExercise, kind: EquipmentKind, unit: WeightUnit, bar: ExerciseBar? = nil) -> LoadSetup {
         if let setup = state.setups[exercise.id] { return setup }
         let planned = exercise.targets.lazy.compactMap(\.load).first?.unit
         var setup = LoadSetup(
@@ -168,6 +169,7 @@ public struct LiveWorkout: Equatable, Sendable {
             last: lastTimes[exercise.id]?.exercise.sets.last?.load
         )
         if let planned { setup.unit = planned }
+        if kind == .barbell, let bar { setup.bar = bar.weight(in: setup.unit).converted(to: setup.unit) }
         return setup
     }
 

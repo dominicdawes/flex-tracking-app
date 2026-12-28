@@ -185,6 +185,24 @@ func upgradedDatabaseMatchesANewOne(from file: String) throws {
 }
 
 /// Dominic's example: the same leg press, two gyms, two sled weights.
+@Test func theUsualMachineFillsInAtOtherGyms() throws {
+    let store = try FlexStore.inMemory()
+    let matrix = Equipment(kind: .machine, brand: "Matrix", name: "Leg Press"), hammer = Equipment(kind: .machine, name: "Hammer")
+    let home = Gym(name: "Home"), college = Gym(name: "College")
+    for machine in [matrix, hammer] { try store.save(machine) }
+    for gym in [home, college] { try store.save(gym) }
+    let press = Exercise(name: "Leg Press", defaultEquipment: .machine, equipmentId: matrix.id)
+    try store.save(press)
+    let workout = Workout(name: "Legs", blocks: [Block(exercises: [BlockExercise(exerciseId: press.id)])])
+    try store.save(workout)
+    try store.save(GymMachine(gymId: college.id, exerciseId: press.id, equipmentId: hammer.id))
+    func machine(at gym: UUID, _ day: Double) throws -> UUID? {
+        try store.startSession(workoutId: workout.id, gymId: gym, at: start + day * 86_400)?.blocks[0].exercises[0].equipmentId
+    }
+    #expect(try machine(at: home.id, 0) == matrix.id)
+    #expect(try machine(at: college.id, 1) == hammer.id)
+}
+
 @Test func eachGymRemembersItsOwnMachine() throws {
     let store = try FlexStore.inMemory()
     let press = Exercise(name: "Leg Press", muscles: [MuscleUse(.quadriceps, .primary)])

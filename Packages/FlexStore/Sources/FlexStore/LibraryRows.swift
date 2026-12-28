@@ -10,6 +10,8 @@ extension Database {
             "id": exercise.id, "name": exercise.name, "category": exercise.category.rawValue,
             "pattern": exercise.pattern?.rawValue, "default_equipment": exercise.defaultEquipment.rawValue,
             "created_by": exercise.createdBy.rawValue, "archived_at": exercise.archivedAt?.milliseconds,
+            "equipment_id": exercise.equipmentId, "bar": exercise.bar?.kind.rawValue,
+            "bar_weight": exercise.bar?.weight?.hundredths, "bar_unit": exercise.bar?.weight?.unit.rawValue,
         ])
         try execute(sql: "DELETE FROM exercise_muscle WHERE exercise_id = ?", arguments: [exercise.id])
         for (index, use) in exercise.muscles.enumerated() {
@@ -41,11 +43,13 @@ extension Database {
             self, sql: "SELECT * FROM exercise WHERE \(condition) ORDER BY name COLLATE NOCASE, id", arguments: arguments
         ).map { row in
             let id: UUID = row["id"]
+            let barWeight = try (row["bar_weight"] as Int?).map { Weight(hundredths: $0, unit: try row.value("bar_unit")) }
             return Exercise(
                 id: id, name: row["name"], category: try row.value("category"),
                 pattern: (row["pattern"] as String?) == nil ? nil : try row.value("pattern"),
                 defaultEquipment: try row.value("default_equipment"), createdBy: try row.value("created_by"),
-                archivedAt: row.date("archived_at"), muscles: muscles[id] ?? [], alternates: alternates[id] ?? []
+                archivedAt: row.date("archived_at"), muscles: muscles[id] ?? [], alternates: alternates[id] ?? [],
+                equipmentId: row["equipment_id"], bar: try row.optional("bar").map { ExerciseBar($0, weight: barWeight) }
             )
         }
     }

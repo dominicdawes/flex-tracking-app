@@ -216,6 +216,31 @@ func everyIntervalBlockFinishes(type: BlockType) throws {
     #expect(!LoadSetup(kind: .barbell, unit: .lb, base: nil, last: Load(pounds(100))).usesPlates)
 }
 
+@Test func theExerciseDecidesTheBar() {
+    let hex = ExerciseBar(.trapBar, weight: pounds(55))
+    #expect(hex.summary(in: .kg) == "Hex bar, 55 lb")
+    #expect(ExerciseBar().summary(in: .lb) == "Standard barbell, 45 lb" && ExerciseBar(.training).summary(in: .kg) == "Training barbell, 15 kg")
+    var live = LiveWorkout(Session(name: "Pull", start: noon, blocks: [lifting([SetTarget(reps: 5)], name: "Deadlift")]))
+    let exercise = live.exercises[0]
+    #expect(live.setup(exercise, kind: .barbell, unit: .lb).bar == pounds(45))
+    var last = exercise
+    last.sets = [SetLog(load: bar.load(plates: [4_500]), reps: 5, completedAt: noon)]
+    live.lastTimes = [exercise.id: LastPerformance(date: noon, gymName: nil, exercise: last, isSameMachine: true)]
+    let setup = live.setup(exercise, kind: .barbell, unit: .lb, bar: hex)
+    #expect(setup.usesPlates && setup.bar == pounds(55))
+    #expect(live.entry(for: live.order[0], setup: setup).load?.total == pounds(145), "The same plates on the new bar")
+    #expect(live.setup(exercise, kind: .machine, unit: .lb, bar: hex).bar == nil)
+}
+
+@Test func changingTheEquipmentDropsItsGear() {
+    var exercise = Exercise(name: "Row", defaultEquipment: .barbell, equipmentId: UUID(), bar: ExerciseBar(.ezBar))
+    exercise.dropUnusedGear()
+    #expect(exercise.equipmentId == nil && exercise.bar?.kind == .ezBar)
+    exercise.defaultEquipment = .machine
+    exercise.dropUnusedGear()
+    #expect(exercise.bar == nil)
+}
+
 @Test func bandsHelpOrResist() {
     let red = Equipment(kind: .band, name: "Red", baseWeight: pounds(20)), black = Equipment(kind: .band, name: "Black", baseWeight: pounds(30))
     let pullUp = LoadSetup(kind: .bodyweight, unit: .lb).load(selected: pounds(0))

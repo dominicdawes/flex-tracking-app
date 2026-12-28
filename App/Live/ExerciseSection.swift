@@ -185,6 +185,7 @@ enum LivePage: Identifiable {
 }
 
 struct LivePageView: View {
+    @Environment(AppModel.self) private var app
     let live: LiveModel
     let page: LivePage
 
@@ -197,7 +198,10 @@ struct LivePageView: View {
         case .history(let exercise):
             LastTimeSheet(name: exercise.name, last: live.workout.lastTimes[exercise.id])
         case .machine(let exercise):
-            MachinePicker(exerciseName: exercise.name, gymName: live.session.gymName, selected: exercise.equipmentId) {
+            MachinePicker(
+                exerciseName: exercise.name, gymName: live.session.gymName, selected: exercise.equipmentId,
+                usual: exercise.exerciseId.flatMap(app.usualMachine)
+            ) {
                 try live.setMachine($0, for: exercise)
             }
         case .setNote(let id):

@@ -9,6 +9,7 @@ struct SetTargetsView: View {
     @Binding var workout: Workout
     @State private var picksMachine = false
     @State private var picksBackup = false
+    @State private var picksBar = false
 
     var body: some View {
         if let place {
@@ -52,13 +53,17 @@ struct SetTargetsView: View {
                 MachinePicker(
                     exerciseName: model.exercise(exercise.exerciseId)?.name ?? "",
                     gymName: model.gym(workout.gymId)?.name,
-                    selected: model.machine(for: exercise, at: workout.gymId)?.id
+                    selected: model.machine(for: exercise, at: workout.gymId)?.id,
+                    usual: model.usualMachine(for: exercise.exerciseId)
                 ) { machine in
                     if let gymId = workout.gymId {
                         try model.remember(machine: machine?.id, for: exercise.exerciseId, at: gymId)
                     }
                     editExercise { $0.equipmentId = machine?.id }
                 }
+            }
+            .sheet(isPresented: $picksBar) {
+                if let done = model.exercise(exercise.exerciseId) { BarPicker(exercise: done) }
             }
             .sheet(isPresented: $picksBackup) {
                 ExercisePicker { picked in editExercise { $0.backupExerciseId = picked.id } }
@@ -87,6 +92,10 @@ struct SetTargetsView: View {
                     fact("Machine", machine?.fullName ?? "Not set")
                 }
                 .buttonStyle(.plain)
+            }
+            if let exercise, exercise.defaultEquipment == .barbell {
+                Button { picksBar = true } label: { fact("Bar", (exercise.bar ?? ExerciseBar()).summary(in: unit)) }
+                    .buttonStyle(.plain)
             }
             Button { picksBackup = true } label: {
                 fact("Backup exercise", planned.backupExerciseId.flatMap(model.exercise)?.name ?? "None")

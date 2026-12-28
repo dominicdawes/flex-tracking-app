@@ -17,13 +17,14 @@ public enum PlateLoading: String, Codable, CaseIterable, Sendable {
 }
 
 public enum Bar: String, Codable, CaseIterable, Sendable {
-    case barbell, ezBar, trapBar, none
+    case barbell, training, trapBar, ezBar, none
 
     public var title: String {
         switch self {
-        case .barbell: "Barbell"
+        case .barbell: "Standard barbell"
+        case .training: "Training barbell"
+        case .trapBar: "Hex bar"
         case .ezBar: "EZ bar"
-        case .trapBar: "Trap bar"
         case .none: "No bar"
         }
     }
@@ -33,11 +34,32 @@ public enum Bar: String, Codable, CaseIterable, Sendable {
         let pounds = unit == .lb
         let whole = switch self {
         case .barbell: pounds ? 45 : 20
+        case .training: pounds ? 35 : 15
         case .ezBar: pounds ? 25 : 10
         case .trapBar: pounds ? 60 : 25
         case .none: 0
         }
         return Weight(hundredths: whole * 100, unit: unit)
+    }
+}
+
+/// The bar an exercise is done with. No weight means the usual one for that bar.
+public struct ExerciseBar: Codable, Hashable, Sendable {
+    public var kind: Bar
+    public var weight: Weight?
+
+    public init(_ kind: Bar = .barbell, weight: Weight? = nil) {
+        self.kind = kind
+        self.weight = weight
+    }
+
+    /// A custom weight keeps the unit it was typed in.
+    public func weight(in unit: WeightUnit) -> Weight { weight ?? kind.usualWeight(unit) }
+
+    /// "Hex bar, 55 lb".
+    public func summary(in unit: WeightUnit) -> String {
+        let weight = weight(in: unit)
+        return kind == .none ? kind.title : "\(kind.title), \(weight.text) \(weight.unit.rawValue)"
     }
 }
 
@@ -106,7 +128,7 @@ public struct LoadSetup: Codable, Hashable, Sendable {
         guard parts.stack != nil, canUsePlates else { return }
         usesPlates = true
         loading = parts.loading ?? .bothSides
-        bar = parts.bar.map { Weight(hundredths: $0, unit: last.total.unit) }
+        if kind == .barbell { bar = parts.bar.map { Weight(hundredths: $0, unit: last.total.unit) } }
     }
 
     /// Dumbbells and pin machines have no plates to add. A pin machine looks the

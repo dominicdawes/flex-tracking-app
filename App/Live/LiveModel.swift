@@ -64,7 +64,7 @@ final class LiveModel {
     }
 
     func setup(_ exercise: SessionExercise) -> LoadSetup {
-        workout.setup(exercise, kind: kind(exercise), unit: unit)
+        workout.setup(exercise, kind: kind(exercise), unit: unit, bar: exercise.exerciseId.flatMap(app.exercise)?.bar)
     }
 
     func entry(_ setId: UUID) -> SetEntry {
@@ -234,7 +234,8 @@ final class LiveModel {
         if let gym = session.gymId, let id = exercise.exerciseId {
             try app.remember(machine: machine?.id, for: id, at: gym)
         }
-        change(savesSession: true) { $0.setMachine(machine, for: exercise.id, setup: setup) }
+        let used = machine ?? exercise.exerciseId.flatMap(app.usualMachine)
+        change(savesSession: true) { $0.setMachine(used, for: exercise.id, setup: setup) }
         loadLastTime(exercise.id)
     }
 

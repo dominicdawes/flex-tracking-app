@@ -77,6 +77,10 @@ final class PerformanceTests: XCTestCase {
             }
             tap(page.buttons.firstMatch)
         }
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'My gyms'")).firstMatch)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Home Planet Fitness'")).firstMatch)
+        XCTAssertTrue(app.textFields["Gym name"].waitForExistence(timeout: 10))
+        for _ in 0..<2 { tap(app.navigationBars.buttons.firstMatch) }
         tap(app.buttons["Done"])
 
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Exercise library'")).firstMatch)
@@ -87,6 +91,8 @@ final class PerformanceTests: XCTestCase {
         app.searchFields.firstMatch.typeText("cable row")
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seated Cable Rows'")).firstMatch)
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 10))
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Set machine'")).firstMatch)
+        tap(app.navigationBars["Machine"].buttons["Cancel"])
         tap(app.buttons["Add to workout"])
         tap(app.navigationBars["Add to workout"].buttons["Cancel"])
         tap(app.navigationBars.buttons.firstMatch)
