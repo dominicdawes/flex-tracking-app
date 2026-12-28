@@ -442,13 +442,15 @@ final class LiveModel {
             waiting.append(TimerAlert(date: end, title: "Rest is over", body: set.map { "Next: \($0)" } ?? session.name))
         }
         alerts.schedule(waiting, isMuted: isMuted)
-        let warns = UserDefaults.standard.bool(forKey: AlertSetting.warning) && next.timeIntervalSince(now) > 3.5
+        let beeps = UserDefaults.standard.bool(forKey: AlertSetting.warning) ? Countdown.beeps(before: next, after: now) : []
         wake = Task { [weak self] in
-            if warns {
-                try? await Task.sleep(for: .seconds(next.timeIntervalSinceNow - 3))
+            for beep in beeps {
+                try? await Task.sleep(for: .seconds(max(0, beep.timeIntervalSinceNow)))
                 guard !Task.isCancelled else { return }
                 guard let self else { return }
-                alerts.warn(isMuted: isMuted)
+                // FLEX was asleep, so this beep is too late to mean anything.
+                guard beep.timeIntervalSinceNow > -0.5 else { continue }
+                alerts.beep(isMuted: isMuted)
             }
             try? await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow)))
             guard !Task.isCancelled else { return }

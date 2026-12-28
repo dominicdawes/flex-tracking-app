@@ -553,3 +553,11 @@ private func finish(_ live: inout LiveWorkout, _ id: UUID, _ change: (inout SetE
     #expect(EffortScale.rpe.text(8.5) == "RPE 8.5" && EffortScale.rir.text(8.5) == "1.5 RIR" && EffortScale.rir.short(10) == "0")
     #expect(Effort.sentence(9) == "One more rep possible" && Effort.sentence(6) == "Easy, many reps left")
 }
+
+@Test func threeBeepsComeBeforeAChange() {
+    let now = Date(timeIntervalSinceReferenceDate: 0)
+    #expect(Countdown.beeps(before: now + 20, after: now) == [now + 17, now + 18, now + 19])
+    // A rest cut to 2.5 seconds has two beeps left, and one that is over has none.
+    #expect(Countdown.beeps(before: now + 2.5, after: now) == [now + 0.5, now + 1.5])
+    #expect(Countdown.beeps(before: now, after: now).isEmpty)
+}

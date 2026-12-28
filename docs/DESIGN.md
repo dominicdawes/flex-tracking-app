@@ -124,6 +124,8 @@ Sizes grow with Dynamic Type. Numbers in tables and set rows use `monospacedDigi
 
 The screen itself stays grey-black instead of filling with color, so lime still means "go". The timeline uses the same colors. With Reduce Motion on, the ring steps once a second.
 
+**Timer sounds.** Three short beeps, 3, 2 and 1 seconds before each change. Then a ding, and a voice says the exercise or "Rest". They are the iPhone's own sounds and voice for now. Each part has a switch in Profile, and Mute on the ring stops them all for one workout. A tap or vibration goes with each, so nothing depends on hearing.
+
 **Effort scale.** The number and sentence always show with the color.
 
 | RPE | RIR | Token | Sentence |

@@ -12,7 +12,7 @@ enum AlertSetting {
     static let warning = "alertWarning"
     static let flash = "restFlash"
 
-    static let defaults: [String: Bool] = [sound: true, speech: false, haptics: true, warning: true, flash: false]
+    static let defaults: [String: Bool] = [sound: true, speech: true, haptics: true, warning: true, flash: false]
 }
 
 struct TimerAlert: Equatable, Sendable {
@@ -29,19 +29,23 @@ protocol WorkoutAlerts {
     func schedule(_ alerts: [TimerAlert], isMuted: Bool)
     /// Now, while FLEX is open. `spoken` is read aloud if the user wants that.
     func change(spoken: String, isMuted: Bool)
-    func warn(isMuted: Bool)
+    /// One of the three beeps before a change.
+    func beep(isMuted: Bool)
 }
 
 struct SilentAlerts: WorkoutAlerts {
     func schedule(_ alerts: [TimerAlert], isMuted: Bool) {}
     func change(spoken: String, isMuted: Bool) {}
-    func warn(isMuted: Bool) {}
+    func beep(isMuted: Bool) {}
 }
 
 @MainActor
 final class SystemAlerts: WorkoutAlerts {
     private let voice = AVSpeechSynthesizer()
     private let haptics = UINotificationFeedbackGenerator()
+    private let tap = UIImpactFeedbackGenerator(style: .medium)
+    /// The iPhone's own sounds. Apple does not publish a list of these numbers.
+    private static let ding: SystemSoundID = 1_013, shortBeep: SystemSoundID = 1_052
     private var work: Task<Void, Never>?
     private nonisolated static let prefix = "timer-"
 
@@ -83,16 +87,18 @@ final class SystemAlerts: WorkoutAlerts {
     }
 
     func change(spoken: String, isMuted: Bool) {
-        if !isMuted, isOn(AlertSetting.sound) { AudioServicesPlaySystemSound(1_025) }
+        if !isMuted, isOn(AlertSetting.sound) { AudioServicesPlaySystemSound(Self.ding) }
         if isOn(AlertSetting.haptics) { haptics.notificationOccurred(.success) }
         if !isMuted, isOn(AlertSetting.speech) {
             voice.stopSpeaking(at: .immediate)
-            voice.speak(AVSpeechUtterance(string: spoken))
+            let words = AVSpeechUtterance(string: spoken)
+            if isOn(AlertSetting.sound) { words.preUtteranceDelay = 0.5 } // after the ding
+            voice.speak(words)
         }
     }
 
-    func warn(isMuted: Bool) {
-        if !isMuted, isOn(AlertSetting.sound) { AudioServicesPlaySystemSound(1_103) }
-        if isOn(AlertSetting.haptics) { haptics.notificationOccurred(.warning) }
+    func beep(isMuted: Bool) {
+        if !isMuted, isOn(AlertSetting.sound) { AudioServicesPlaySystemSound(Self.shortBeep) }
+        if isOn(AlertSetting.haptics) { tap.impactOccurred() }
     }
 }
