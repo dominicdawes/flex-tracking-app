@@ -37,14 +37,21 @@ final class PerformanceTests: XCTestCase {
             let range = Int(start.timeIntervalSince1970) + 1...max(Int(start.timeIntervalSince1970) + 1, Int(end.timeIntervalSince1970) - 1)
             return range.contains(parts[0]) ? parts[1] : nil
         }
+        // One more round, not measured, while scripts/ui-test.sh records what the app spends its time on.
+        try Data().write(to: perf.appending(path: "profile.ask"))
+        useEveryScreen()
+
+        // GitHub's shared Macs sometimes stall for a second. A freeze in FLEX comes back every round.
+        let long = freezes.filter { $0 >= 1000 }
         let summary = """
-            Main thread waits over 100 ms: \(freezes.count) in \(Int(seconds)) s. Longest: \(freezes.max() ?? 0) ms
+            Main thread waits over 100 ms: \(freezes.count) in \(Int(seconds)) s. Longest: \(freezes.max() ?? 0) ms. Over 1 s: \(long.count)
             Memory: \(before.megabytes) MB, then \(after.megabytes) MB after 5 more rounds of every screen
             Leaks in FLEX code: \(after.leaks)
             """
         try summary.write(to: perf.appending(path: "summary.txt"), atomically: true, encoding: .utf8)
         XCTAssertGreaterThan(before.megabytes, 0, "Memory was not measured")
-        XCTAssertLessThan(freezes.max() ?? 0, 1000, summary)
+        XCTAssertLessThan(freezes.max() ?? 0, 4000, summary)
+        XCTAssertLessThan(long.count, 3, summary)
         XCTAssertLessThan(after.megabytes - before.megabytes, 40, summary)
         XCTAssertEqual(after.leaks, 0, summary)
     }

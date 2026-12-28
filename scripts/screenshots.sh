@@ -1,14 +1,15 @@
 #!/bin/bash
 # Mac only. Run after scripts/sim.sh. Saves one picture per screen and theme,
 # then the detail screens again at the largest text size.
+# Set PHONE_SCREENS, LARGE_SCREENS or WATCH_SCREENS to "" to skip that part.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:-build/results}/screenshots"
 TABS="dash workouts start logs music"
 DETAILS="library exercise new-exercise workout workout-order block-types targets profile"
-PHONE_SCREENS="${PHONE_SCREENS:-$TABS $DETAILS}"
-LARGE_SCREENS="${LARGE_SCREENS:-workouts $DETAILS}"
-WATCH_SCREENS="${WATCH_SCREENS:-today}"
+PHONE_SCREENS="${PHONE_SCREENS-$TABS $DETAILS}"
+LARGE_SCREENS="${LARGE_SCREENS-workouts $DETAILS}"
+WATCH_SCREENS="${WATCH_SCREENS-today}"
 WAIT="${WAIT:-4}"
 source build/devices.env
 mkdir -p "$OUT"
@@ -37,6 +38,7 @@ shoot() { # device, bundle, screen, file
   FAILED=1
 }
 phone_pass() { # name, appearance, text size, screens
+  [ -n "$4" ] || return 0
   xcrun simctl ui "$PHONE" appearance "$2"
   xcrun simctl ui "$PHONE" content_size "$3"
   # The first launch after a change is slow and once left the Home Screen in the picture.
@@ -44,10 +46,8 @@ phone_pass() { # name, appearance, text size, screens
   for s in $4; do shoot "$PHONE" com.dominicdawes.flex "$s" "iphone-$s-$1"; done
 }
 for s in $WATCH_SCREENS; do shoot "$WATCH" com.dominicdawes.flex.watchkitapp "$s" "watch-$s"; done
-# GitHub's Macs are slow with two simulators running, and the phone is next.
-[ -z "${CI:-}" ] || xcrun simctl shutdown "$WATCH" || true
 phone_pass light light large "$PHONE_SCREENS"
 phone_pass dark dark large "$PHONE_SCREENS"
 phone_pass largest-text dark accessibility-extra-extra-extra-large "$LARGE_SCREENS"
-xcrun simctl ui "$PHONE" content_size large
+[ -z "$PHONE_SCREENS$LARGE_SCREENS" ] || xcrun simctl ui "$PHONE" content_size large
 exit "$FAILED"

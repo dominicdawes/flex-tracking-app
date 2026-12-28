@@ -14,12 +14,15 @@ struct WorkoutBuilder: View {
     @State private var asksToDiscard = false
     @State private var asksToDelete = false
     @State private var error: String?
+    @FocusState private var typingIn: Field?
     private let original: Workout
 
     init(workout: Workout) {
         original = workout
         _draft = State(initialValue: workout)
     }
+
+    private enum Field { case name, notes }
 
     private struct PickTarget: Identifiable { let id: UUID }
 
@@ -59,16 +62,25 @@ struct WorkoutBuilder: View {
             TextField("Workout name", text: $draft.name)
                 .font(.flexTitle)
                 .submitLabel(.done)
+                .focused($typingIn, equals: .name)
             TextField("Notes", text: $draft.notes, axis: .vertical)
+                .focused($typingIn, equals: .notes)
         }
         .listRowBackground(Theme.surface)
         ForEach($draft.blocks) { $block in
-            BlockSection(block: $block) { pickingFor = PickTarget(id: block.id) } onDelete: {
+            BlockSection(block: $block) {
+                // Otherwise the keyboard comes back when the sheet closes.
+                typingIn = nil
+                pickingFor = PickTarget(id: block.id)
+            } onDelete: {
                 draft.blocks.removeAll { $0.id == block.id }
             }
         }
         Section {
-            Button("Add block") { picksBlock = true }
+            Button("Add block") {
+                typingIn = nil
+                picksBlock = true
+            }
                 .buttonStyle(SecondaryButtonStyle())
         } footer: {
             if let hint { Text(hint).foregroundStyle(Theme.textSecondary) }
@@ -149,7 +161,10 @@ struct WorkoutBuilder: View {
                     }
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("Change order", systemImage: "line.3.horizontal") { withAnimation { editMode = .active } }
+                Button("Change order", systemImage: "line.3.horizontal") {
+                    typingIn = nil
+                    withAnimation { editMode = .active }
+                }
                     .disabled(draft.blocks.isEmpty)
             }
             ToolbarItem(placement: .confirmationAction) {
