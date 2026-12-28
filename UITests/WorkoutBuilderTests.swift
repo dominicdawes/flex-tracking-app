@@ -88,7 +88,7 @@ final class WorkoutBuilderTests: XCTestCase {
     // MARK: Helpers
 
     private func tap(_ element: XCUIElement, timeout: TimeInterval = 15) {
-        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)")
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)\n\(app.debugDescription)")
         element.tap()
     }
 

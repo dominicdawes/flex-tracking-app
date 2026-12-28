@@ -37,7 +37,8 @@ final class RoutineTests: XCTestCase {
         tap(reveal(row))
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Machine'")).firstMatch)
         type("Matrix", into: app.textFields["Brand"])
-        type("75", into: app.textFields["Unloaded weight in lb"])
+        // The keyboard can cover this row, and iOS may join the row's text to the field's name.
+        type("75", into: reveal(app.textFields.matching(NSPredicate(format: "label CONTAINS 'nloaded weight'")).firstMatch))
         shoot("3-machine")
         tap(reveal(app.buttons["Add machine"]))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Matrix'")).firstMatch.waitForExistence(timeout: 10))
@@ -124,7 +125,7 @@ final class RoutineTests: XCTestCase {
     }
 
     private func tap(_ element: XCUIElement, timeout: TimeInterval = 15) {
-        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)")
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)\n\(app.debugDescription)")
         element.tap()
     }
 
