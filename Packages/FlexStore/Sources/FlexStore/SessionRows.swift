@@ -7,11 +7,11 @@ import GRDB
 extension Database {
     func write(_ session: Session) throws {
         try upsert("session", [
-            "id": session.id, "workout_id": session.workoutId, "name": session.name,
+            "id": session.id, "workout_id": try known(session.workoutId, in: "workout"), "name": session.name,
             "start": session.start.milliseconds, "end": session.end?.milliseconds,
             "pauses": try JSONColumn.listText(session.pauses), "time_zone": session.timeZone,
             "local_day": session.localDay.number, "owner": session.owner.rawValue,
-            "gym_id": session.gymId, "gym_name": session.gymName, "rpe": session.rpe, "activity": session.activity?.rawValue,
+            "gym_id": try known(session.gymId, in: "gym"), "gym_name": session.gymName, "rpe": session.rpe, "activity": session.activity?.rawValue,
             "notes": session.notes, "revision": session.revision,
         ])
         try execute(sql: "DELETE FROM session_block WHERE session_id = ?", arguments: [session.id])
@@ -25,11 +25,11 @@ extension Database {
             for (index, exercise) in block.exercises.enumerated() {
                 try insert("session_exercise", [
                     "id": exercise.id, "block_id": block.id, "position": position(index),
-                    "exercise_id": exercise.exerciseId, "name": exercise.name,
-                    "equipment_id": exercise.equipmentId, "equipment_name": exercise.equipmentName,
+                    "exercise_id": try known(exercise.exerciseId, in: "exercise"), "name": exercise.name,
+                    "equipment_id": try known(exercise.equipmentId, in: "equipment"), "equipment_name": exercise.equipmentName,
                     "base_weight": exercise.equipmentBaseWeight?.hundredths,
                     "unit": exercise.equipmentBaseWeight?.unit.rawValue,
-                    "backup_exercise_id": exercise.backupExerciseId, "goal": exercise.goal,
+                    "backup_exercise_id": try known(exercise.backupExerciseId, in: "exercise"), "goal": exercise.goal,
                     "targets": try JSONColumn.listText(exercise.targets), "note": exercise.note,
                 ])
                 for (index, use) in exercise.muscles.enumerated() {
@@ -44,6 +44,14 @@ extension Database {
                 }
             }
         }
+    }
+
+    /// The id if this device has it. A session may point at something that was
+    /// deleted while it ran, or that the other device never had. Its copies of
+    /// names, muscles and weights stay either way.
+    private func known(_ id: UUID?, in table: String) throws -> UUID? {
+        guard let id else { return nil }
+        return try Bool.fetchOne(cachedStatement(sql: "SELECT 1 FROM \(table) WHERE id = ?"), arguments: [id]) == nil ? nil : id
     }
 
     func write(_ set: SetLog, in sessionExerciseId: UUID, at position: Int) throws {

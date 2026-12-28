@@ -45,6 +45,13 @@ public struct HeartLog: Codable, Equatable, Sendable {
         self.sessionId = sessionId
     }
 
+    /// Only the results, to keep on the iPhone.
+    public var withoutReadings: HeartLog {
+        var copy = self
+        copy.readings = []
+        return copy
+    }
+
     /// Readings that are out of order or cannot be a heart rate are left out.
     public mutating func add(_ reading: HeartReading) {
         guard (20...260).contains(reading.bpm), reading.date > readings.last?.date ?? .distantPast else { return }

@@ -72,6 +72,16 @@ private enum Fixture {
     #expect(try phone.exportArchive() == upgraded)
 }
 
+@Test func version5DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v5.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 144)
+    #expect(upgraded.exercises.flatMap(\.muscles).contains { !$0.parts.isEmpty })
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v5-export.json"))
+    #expect(try Archive(data: file) == upgraded)
+    #expect(try store.waitingSessions().count == 2, "Nothing from the Watch was confirmed before version 6")
+}
+
 /// History is a copy: editing the exercise later never changes it.
 @Test func sessionsKeepTheirOwnParts() throws {
     let store = try FlexStore.inMemory()
@@ -175,7 +185,7 @@ private enum Fixture {
     #expect(try store.routines().isEmpty)
 }
 
-@Test(arguments: ["v1.sqlite", "v2.sqlite", "v3.sqlite", "v4.sqlite"])
+@Test(arguments: ["v1.sqlite", "v2.sqlite", "v3.sqlite", "v4.sqlite", "v5.sqlite"])
 func upgradedDatabaseMatchesANewOne(from file: String) throws {
     func columns(_ path: String) throws -> [String: Set<String>] {
         let queue = try DatabaseQueue(path: path)

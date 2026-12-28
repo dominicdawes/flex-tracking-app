@@ -39,7 +39,8 @@ check() { # device, size
     xcrun simctl io "$1" screenshot "$SHOTS/watch-$2-$s.png" >/dev/null 2>&1
   done
   TEST_RUNNER_SHOTS_DIR="$SHOTS" TEST_RUNNER_SIZE="$2" xcodebuild test-without-building -project FLEX.xcodeproj -scheme FLEXWatch \
-    -derivedDataPath build -destination "id=$1" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO || FAILED=1
+    -derivedDataPath build -destination "id=$1" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+    -skip-testing:FLEXWatchUITests/WatchSyncTests || FAILED=1 # that one needs an iPhone: scripts/sync-check.sh
   xcrun simctl shutdown "$1" || true
 }
 check "$SMALL" 40mm

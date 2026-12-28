@@ -10,6 +10,7 @@ struct FLEXWatchApp: App {
         let settings = UserDefaults.standard
         settings.register(defaults: ["weightUnit": Locale.current.measurementSystem == .us ? "lb" : "kg"])
         settings.register(defaults: AlertSetting.defaults)
+        _ = WatchSync.shared // connects, also when watchOS starts FLEX without a screen
     }
 
     var body: some Scene {
@@ -25,21 +26,19 @@ struct FLEXWatchApp: App {
             .flexStyle()
             .task { await load() }
         }
+        .backgroundTask(.watchConnectivity) { await WatchSync.shared?.finishPending() }
     }
 
     private func load() async {
         guard case .loading = phase else { return }
         do {
-            let options = LaunchOptions.current
-            let loaded = try await Task.detached {
-                let store = if let file = options.demoFile {
-                    try FlexStore.demo(in: file)
-                } else {
-                    try options.usesDemoData ? FlexStore.demo() : FlexStore.onDevice(addsLibrary: false)
-                }
-                return try WatchModel.Loaded(store: store)
-            }.value
-            phase = .ready(WatchModel(loaded, sensor: options.usesDemoData ? FakeSensor() : HealthSensor()))
+            let loaded = try await Task.detached { try WatchModel.Loaded(store: SharedStore.shared.open()) }.value
+            let model = WatchModel(loaded, sensor: LaunchOptions.current.usesDemoData ? FakeSensor() : HealthSensor())
+            phase = .ready(model)
+            if let sync = WatchSync.shared {
+                sync.model = model
+                await model.refresh() // a plan may have come while FLEX opened
+            }
         } catch {
             phase = .failed(error.localizedDescription)
         }
@@ -78,6 +77,7 @@ private struct WatchRoot: View {
             guard scenePhase == .active else { return }
             model.live?.catchUp()
             if model.plan.today != LocalDay(.now, in: .current) { Task { await model.refresh() } }
+            Task { await WatchSync.shared?.sendWaiting() }
         }
     }
 
