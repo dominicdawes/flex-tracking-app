@@ -29,9 +29,11 @@ PAIR="$(xcrun simctl pair "$WATCH" "$PHONE")"
 xcrun simctl boot "$PHONE"; xcrun simctl boot "$WATCH"
 xcrun simctl pair_activate "$PAIR" 2>/dev/null || true
 
-xcodebuild build -project FLEX.xcodeproj -scheme FLEX -destination "id=$PHONE" "${SIGN[@]}"
-xcodebuild build-for-testing -project FLEX.xcodeproj -scheme FLEXWatch -destination "id=$WATCH" "${SIGN[@]}"
+# For any simulator: Xcode does not always know a new one yet.
+xcodebuild build -project FLEX.xcodeproj -scheme FLEX -destination "generic/platform=iOS Simulator" "${SIGN[@]}"
+xcodebuild build-for-testing -project FLEX.xcodeproj -scheme FLEXWatch -destination "generic/platform=watchOS Simulator" "${SIGN[@]}"
 xcrun simctl bootstatus "$PHONE" -b; xcrun simctl bootstatus "$WATCH" -b
+xcrun simctl list pairs; xcrun simctl list devices | grep -E '^--|FLEX Sync'
 xcrun simctl install "$PHONE" build/Build/Products/Debug-iphonesimulator/FLEX.app
 xcrun simctl install "$WATCH" build/Build/Products/Debug-watchsimulator/FLEXWatch.app
 
@@ -55,7 +57,7 @@ expect() { # what, wanted, seconds
 }
 watch_test() {
   TEST_RUNNER_SHOTS_DIR="$SHOTS" xcodebuild test-without-building -project FLEX.xcodeproj -scheme FLEXWatch \
-    -destination "id=$WATCH" "${SIGN[@]}" -only-testing:"FLEXWatchUITests/WatchSyncTests/$1" || FAILED=1
+    -destination "id=$WATCH" -destination-timeout 180 "${SIGN[@]}" -only-testing:"FLEXWatchUITests/WatchSyncTests/$1" || FAILED=1
 }
 START="$(count)" # the demo has none
 [ "$START" = 0 ] || { echo "error: the check must start with no Watch workouts, not $START"; exit 1; }
