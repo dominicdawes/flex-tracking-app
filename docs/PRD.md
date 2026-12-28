@@ -119,7 +119,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S5 | Lock Screen Live Activity | Time, set number, weight, reps and rest are correct while the phone is locked. The user can log a set, skip the rest or go to the next exercise without opening FLEX. |
 | S6 | Dark and light themes | Every screen works in both and follows the system by default. |
 | S7 | Number animation | Weight and rep digits roll like a combination lock, and stay still when Reduce Motion is on. |
-| S8 | History import | Files from Hevy and Strong import first, then FitNotes, Anneal, Fitbod, JEFIT and StrongLifts, plus any CSV with a date, an exercise and a weight or reps. The user sees a preview, checks the unit, fixes exercise matches, and can undo. Importing the same file twice adds nothing. |
+| S8 | History import | Files from Hevy and Strong import first, then FitNotes, Anneal, Fitbod, JEFIT and StrongLifts, plus any CSV with a date, an exercise and a weight or reps. The user sees a preview, checks the unit, fixes exercise matches, and can undo. Importing the same file twice adds nothing. The way in is Profile picture > scroll down > “Import from another app”. |
 | S9 | Alt button | In a live workout, one tap swaps in the backup exercise planned for that slot and keeps its sets and reps. With no backup planned, FLEX offers alternates for the same muscles and pattern, using available equipment. |
 | S10 | “Adjusted” presets | A modified preset is saved as a copy, such as “PPL Adjusted”, and the original is unchanged. |
 | S11 | Generated routines | The routine flow (S24) also offers a split and builds a full plan from it, which the user can change before finishing. |
@@ -269,7 +269,8 @@ Full Spotify control can be built for your own phone behind a developer switch. 
 - **openGym:** the project you described is [openGym](https://github.com/DuarteSantos8/openGym). Its [import guide](https://github.com/DuarteSantos8/openGym/blob/main/docs/DATA_IMPORTS.md) covers Strong, Hevy (file or paid API key), FitNotes, Fitbod, JEFIT, StrongLifts, Gravl, Liftosaur, Liftoff, Anneal, Strava activities and Apple Health body weight. It does not mention Ladder.
 - **License:** openGym’s code is AGPL-3.0, and its exercise media is licensed for openGym only. FLEX writes its own importers and copies neither.
 - **What to learn from it:** detect the app from the file, turn unknown names into the user's own exercises so nothing is lost, remember each match for next time, skip days that already have a workout, and refuse a damaged file instead of importing half of it. Write FLEX's version from sample files, never from openGym's code.
-- **Hevy API key:** an optional second way in for Hevy Pro users, after the CSV works. It would be FLEX’s only network call of its own, so confirm it with Dominic before building. The key goes only to Hevy, is used once and is never saved.
+- **Hevy API key:** a second way in for Hevy Pro users, approved by Dominic. It is FLEX’s only network call of its own, and runs only when the user pastes a key. The key goes only to Hevy, is used once and is never saved.
+- **Import flow (S8):** Profile picture > scroll down > **Import from another app**. Then: pick the old app, see how to export from it, choose a CSV file, a JSON file or an API key (only the ways that app supports), check the preview, unit and exercise matches, import, and see a summary with Undo.
 - **Body weight:** read straight from Apple Health (M8), so no Health export file is needed.
 - **Ladder:** no export format was found. FLEX offers a general CSV template instead until a real Ladder file is available.
 - **Starting library:** [free-exercise-db](https://github.com/yuhonas/free-exercise-db) has more than 800 exercises with muscles under the public-domain Unlicense. FLEX uses its text and draws its own muscle maps. FLEX has 897 exercises today, with no pictures or animations. C9 needs another source, because openGym’s demos are licensed for openGym only.
@@ -289,7 +290,7 @@ Passkeys need a server and a web domain. If the real need is only a second Apple
 
 ## Privacy and quality
 
-- FLEX has no accounts, analytics, ads or tracking, and makes no network calls of its own. C10 and the Hevy key would change this, only for people who turn them on.
+- FLEX has no accounts, analytics, ads or tracking, and makes no network calls of its own. The one exception is a Hevy import with an API key (S8), which the user starts. C10 would add another, only for people who turn it on.
 - Location is asked for only if the user turns on gym detection or the gym reminder (S38), and it never leaves the phone or enters an export by default.
 - Apple Health values are read when needed. Any local copy is kept out of device backups, because [Apple’s rule 5.1.3](https://developer.apple.com/APP-store/review/guidelines/) bars storing personal health information in iCloud.
 - FLEX never writes to iCloud by itself. The user chooses where an export goes.
@@ -303,7 +304,6 @@ Passkeys need a server and a web domain. If the real need is only a second Apple
 
 - [ ] **Accounts and sync (C10):** should FLEX ever have an optional server? Or is iCloud sync enough? Until this is answered, the no-server rule stands.
 - [ ] **Exercise demos (C9), after the MVP:** use pictures or animations? Buy a licensed set, commission one, or have FLEX animate its own dot-art body for the most-used exercises?
-- [ ] **Hevy API key (S8):** is one network call to Hevy acceptable, only when the user pastes a key?
 - [ ] Which open-source license should FLEX use? This decides whether openGym code could ever be reused.
 - [ ] Will you pay for the Apple Developer Program ($99 a year)? TestFlight and the App Store need it. The Mac mini can install FLEX on your own iPhone without it, for 7 days at a time.
 - [ ] Which Apple Watch model do you have, if any? It sets the smallest screen to design for.
