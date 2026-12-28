@@ -1,0 +1,152 @@
+import FlexCore
+import SwiftUI
+
+/// Asks one question at a time (S22). Each answer is saved before the next
+/// question, so quitting halfway loses nothing and returns to the same step.
+struct WelcomeView: View {
+    static let doneKey = "welcomeDone"
+    static let stepKey = "welcomeStep"
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("weightUnit") private var unit = WeightUnit.lb
+    @State private var step: WelcomeStep
+    @State private var answers: Answers
+    @State private var error: String?
+    private let model: AppModel
+    private let onDone: () -> Void
+
+    init(model: AppModel, onDone: @escaping () -> Void) {
+        self.model = model
+        self.onDone = onDone
+        let saved = UserDefaults.standard.string(forKey: Self.stepKey).flatMap(WelcomeStep.init)
+        _step = State(initialValue: LaunchOptions.current.welcomeStep ?? saved ?? .name)
+        _answers = State(initialValue: Answers(model))
+    }
+
+    var body: some View {
+        ScrollView {
+            AnswerForm(step: step, answers: $answers)
+                .padding(16)
+                .id(step)
+                .transition(.opacity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .top, spacing: 0) { header }
+        .safeAreaInset(edge: .bottom, spacing: 0) { buttons }
+        .background(ScreenBackground())
+        .errorAlert($error)
+    }
+
+    private var header: some View {
+        VStack(spacing: 4) {
+            HStack {
+                Button { if let previous = step.previous { go(to: previous) } } label: {
+                    Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Back")
+                .opacity(step.previous == nil ? 0 : 1)
+                .disabled(step.previous == nil)
+                Spacer()
+                Button("Set up later", action: finish).frame(minHeight: 44)
+            }
+            .foregroundStyle(Theme.text)
+            ProgressView(value: Double(step.number), total: Double(WelcomeStep.allCases.count))
+                .accessibilityLabel("Step \(step.number) of \(WelcomeStep.allCases.count)")
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .background(Theme.background)
+    }
+
+    private var buttons: some View {
+        VStack(spacing: 4) {
+            if let missing = answers.missing(step) {
+                Text(missing)
+                    .font(.flexFootnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+            Button(step.next == nil ? "Finish" : "Continue", action: save)
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(!answers.isReady(step))
+            Button("Skip", action: advance)
+                .font(.flexHeadline)
+                .foregroundStyle(Theme.text)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .background(Theme.backgroundEnd.ignoresSafeArea(edges: .bottom))
+    }
+
+    private func save() {
+        do {
+            try answers.save(step, to: model)
+            if step == .weight { unit = answers.weight.unit }
+            advance()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func advance() {
+        if let next = step.next { go(to: next) } else { finish() }
+    }
+
+    private func go(to next: WelcomeStep) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { step = next }
+        if !LaunchOptions.current.usesDemoData {
+            UserDefaults.standard.set(next.rawValue, forKey: Self.stepKey)
+        }
+    }
+
+    private func finish() {
+        if !LaunchOptions.current.usesDemoData {
+            UserDefaults.standard.set(true, forKey: Self.doneKey)
+        }
+        onDone()
+    }
+}
+
+/// Changes one answer from Profile.
+struct AnswerPage: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var answers: Answers
+    @State private var error: String?
+    private let step: WelcomeStep
+    private let model: AppModel
+
+    init(step: WelcomeStep, model: AppModel) {
+        self.step = step
+        self.model = model
+        _answers = State(initialValue: Answers(model))
+    }
+
+    var body: some View {
+        ScrollView {
+            AnswerForm(step: step, answers: $answers).padding(16)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(ScreenBackground())
+        .navigationTitle(step.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save", action: save).disabled(!answers.isReady(step))
+            }
+        }
+        .errorAlert($error)
+    }
+
+    private func save() {
+        do {
+            try answers.save(step, to: model)
+            dismiss()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}

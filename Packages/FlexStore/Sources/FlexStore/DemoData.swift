@@ -16,6 +16,10 @@ extension FlexStore {
         }
 
         try store.save(demoExercise)
+        let date = Date(timeIntervalSince1970: 1_798_000_000)
+        try store.save(Profile(name: "Alex", height: Height(tenths: 700, unit: .inches), goals: [.getStronger, .buildMuscle]))
+        try store.save(BodyWeight(date: date, weight: Weight(hundredths: 17_850, unit: .lb)))
+        try store.save(BodyFat(date: date, percent: 15))
         var press = try block(.straight, "Barbell Bench Press - Medium Grip")
         for index in press.exercises[0].targets.indices {
             press.exercises[0].targets[index].load = Weight(hundredths: 18_500, unit: .lb)

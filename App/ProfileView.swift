@@ -3,12 +3,25 @@ import SwiftUI
 
 struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    ForEach(WelcomeStep.allCases, id: \.self) { step in
+                        NavigationLink(value: step) {
+                            LabeledContent(step.title, value: Answers(model).summary(of: step))
+                        }
+                    }
+                } header: {
+                    Text("You").foregroundStyle(Theme.textSecondary)
+                } footer: {
+                    Text("Body fat is a rough estimate, not medical advice.").foregroundStyle(Theme.textSecondary)
+                }
+                .listRowBackground(Theme.surface)
                 Section {
                     Picker("Theme", selection: $appearance) {
                         ForEach(Appearance.allCases, id: \.self) { Text($0.title) }
@@ -28,6 +41,7 @@ struct ProfileView: View {
                 .listRowBackground(Theme.surface)
             }
             .flexList()
+            .navigationDestination(for: WelcomeStep.self) { AnswerPage(step: $0, model: model) }
             .navigationTitle("Profile and settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

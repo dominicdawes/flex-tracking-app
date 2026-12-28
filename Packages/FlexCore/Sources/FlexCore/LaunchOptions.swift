@@ -7,12 +7,15 @@ public struct LaunchOptions: Equatable, Sendable {
     public var usesDemoData = false
     /// The screen to open, or nil for the normal first screen.
     public var screen: String?
+    /// Show the welcome flow from its first step, for UI tests: `-FLEXWelcome restart`.
+    public var restartsWelcome = false
 
     public init() {}
 
     public init(arguments: [String]) {
         usesDemoData = Self.value(after: "-FLEXDemo", in: arguments)?.uppercased() == "YES"
         screen = Self.value(after: "-FLEXScreen", in: arguments)
+        restartsWelcome = Self.value(after: "-FLEXWelcome", in: arguments) == "restart"
     }
 
     /// The tab to open first. An unknown name falls back to Dash.
@@ -24,6 +27,18 @@ public struct LaunchOptions: Equatable, Sendable {
     /// The screen to open on top of the first tab, if any.
     public var detail: DetailScreen? {
         screen.flatMap(DetailScreen.init(rawValue:))
+    }
+
+    /// The welcome step to open directly, such as `welcome-height`.
+    public var welcomeStep: WelcomeStep? {
+        guard let screen, screen.hasPrefix("welcome-") else { return nil }
+        return WelcomeStep(rawValue: String(screen.dropFirst("welcome-".count)))
+    }
+
+    /// Whether to welcome the user first. Demo data and screenshots go straight to their screen.
+    public func showsWelcome(isDone: Bool) -> Bool {
+        if restartsWelcome || welcomeStep != nil { return true }
+        return !isDone && !usesDemoData && screen == nil
     }
 
     private static func value(after flag: String, in arguments: [String]) -> String? {

@@ -10,8 +10,10 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | A database rule blocks two active schedules across routines and programs | Streaks and alerts need one clear answer. |
 | Version 1 exports are upgraded before they are read | A test checks that upgrading the file and upgrading the database give identical data. |
 | History import (S8) moves to Milestone 10, after 1.0 | Dominic asked for it far off. It needs real export files from each app to test with. |
-| Dominic's second feature list became S28–S45 and C9–C11, and extended M2, M4, M6–M8, M12, M15, N2, N3, N7, S1, S5, S8, S9, S25, C2 and C7 | Bullets that matched a requirement were merged into it. Milestones are a first proposal. |
-| Accounts, sync and the admin dashboard are written down as undecided (C10, C11) | They conflict with the no-account, no-server rule, which stands until Dominic decides. |
+| Dominic's second feature list became S28–S45, C9 and C10, and extended M2, M4, M6–M8, M12, M15, N2, N3, N7, S1, S5, S8, S9, S25, C2 and C7 | Bullets that matched a requirement were merged into it. Milestones are a first proposal. |
+| No server that Dominic hosts or pays for. iCloud, iCloud Keychain and the user's own Claude or ChatGPT are fine. | Dominic will not pay for hosting a free app. Sync becomes iCloud sync (C10). Passkeys and the admin dashboard are dropped, because both need a server. |
+| The welcome can be left at any step with "Set up later" | One tap to Dash keeps M1 true. |
+| Body fat pictures use one neutral figure, with ranges for men and women | The same look sits about eight points higher for women. A starting value. |
 | Exercise demos, animated or pictures, wait until after the MVP (C9) | Dominic: a good feature, but only nice to have. |
 | Import may call Hevy with a key the user pastes (S8, Milestone 10) | Dominic approved CSV, JSON and API key as the three ways in. |
 | Health Connect and the Android notification shade are left out | FLEX has no Android app. Apple Health and the Live Activity do the same jobs. |

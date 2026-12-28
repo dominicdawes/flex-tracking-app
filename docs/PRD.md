@@ -44,11 +44,10 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 | --- | --- |
 | 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch |
 | 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing |
-| 1.2 | S8 history import (Milestone 10), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score |
+| 1.2 | S8 history import (Milestone 10), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
 | 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
-| Undecided | C10 accounts and sync, C11 admin dashboard. Neither starts until Dominic answers the open question on accounts. |
 
-**Not planned:** fitness instructors, celebrity routines, 90-day or 6-week transformation plans, running or marathon plans, an Android app, a social feed, or an AI assistant that FLEX hosts or pays for.
+**Not planned:** fitness instructors, celebrity routines, 90-day or 6-week transformation plans, running or marathon plans, an Android app, a social feed, accounts, an admin dashboard, any server that Dominic hosts or pays for, or an AI assistant that FLEX hosts or pays for.
 
 ## Screens
 
@@ -171,8 +170,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | C7 | Progress pictures | Physique, dunk progress and sprint times on a timeline, with a before-and-after slider. Version 2.0 or later |
 | C8 | Periodization builder | Version 2.0 or later |
 | C9 | Larger library with demos | A nice-to-have after the MVP. Goal: over 5,600 exercises, each with an animation or a picture. Needs a source whose license lets FLEX ship it. |
-| C10 | Accounts and sync | Optional. FLEX always works fully without it. See “Accounts and sync” below. |
-| C11 | Admin dashboard | Invite-only signup and an activity log. Only if C10 is built. |
+| C10 | iCloud sync | Optional. Keeps the user's Apple devices in step through their own iCloud. No FLEX account or server. See “iCloud sync” below. |
 
 ## Data model
 
@@ -275,25 +273,27 @@ Full Spotify control can be built for your own phone behind a developer switch. 
 - **Ladder:** no export format was found. FLEX offers a general CSV template instead until a real Ladder file is available.
 - **Starting library:** [free-exercise-db](https://github.com/yuhonas/free-exercise-db) has more than 800 exercises with muscles under the public-domain Unlicense. FLEX uses its text and draws its own muscle maps. FLEX has 897 exercises today, with no pictures or animations. C9 needs another source, because openGym’s demos are licensed for openGym only.
 
-## Accounts and sync
+## iCloud sync
 
-**Not part of 1.0, and not yet approved.** Dominic’s feature list of December 27, 2026 includes accounts, but FLEX is built on having no account and no server. C10 would be an optional extra, on a server the user runs, for people who want their data on several devices.
+**For a release after 1.0.** FLEX never needs a server that Dominic runs or pays for. Sync uses the user's own iCloud account instead (C10).
 
 | Piece | Spec |
 | --- | --- |
-| Sign-in | Passkeys with Face ID or Touch ID. Whoever runs the server can also allow passwords. |
-| New device | A one-time code or QR code |
-| Sync | Each person’s data stays separate. When two devices edit at once, changes merge field by field, and neither overwrites the other. |
-| Without it | Everything else in FLEX works the same. iPhone and Watch already sync directly (M15). |
+| Sign-in | None. The iPhone is already signed in to iCloud, so FLEX needs no passkey, password or account. |
+| Where data lives | On each device, and in the user's private iCloud storage. Dominic cannot see it, and it counts against the user's storage, not his. |
+| Turning it on | Off until the user turns it on in Profile. Everything works without it. |
+| Two devices editing at once | Changes merge field by field, and neither overwrites the other |
+| Keys the user saves | iCloud Keychain, such as a key for their own Claude or ChatGPT |
+| iPhone and Watch | Already sync directly, without iCloud (M15) |
 
-Passkeys need a server and a web domain. If the real need is only a second Apple device or a backup, iCloud sync might cover it with no FLEX account or server, once the iCloud question below is settled.
+It needs the paid Apple Developer Program, and the question below about Apple's iCloud health rule must be settled first.
 
 ## Privacy and quality
 
-- FLEX has no accounts, analytics, ads or tracking, and makes no network calls of its own. The one exception is a Hevy import with an API key (S8), which the user starts. C10 would add another, only for people who turn it on.
+- FLEX has no accounts, analytics, ads or tracking, and makes no network calls of its own. The one exception is a Hevy import with an API key (S8), which the user starts. iCloud sync (C10) runs through Apple, only for people who turn it on.
 - Location is asked for only if the user turns on gym detection or the gym reminder (S38), and it never leaves the phone or enters an export by default.
 - Apple Health values are read when needed. Any local copy is kept out of device backups, because [Apple’s rule 5.1.3](https://developer.apple.com/APP-store/review/guidelines/) bars storing personal health information in iCloud.
-- FLEX never writes to iCloud by itself. The user chooses where an export goes.
+- FLEX never writes to iCloud unless the user turns on sync (C10). The user chooses where an export goes.
 - Sending data to an outside AI needs a clear consent screen, under Apple’s rule 5.1.2.
 - Logged sets are saved the moment they are tapped, and a relaunch returns to the live workout.
 - **FLEX feels seamless.** Tabs switch and screens open without a visible wait, and lists scroll without stutter. No freeze lasts over 250 ms on a real iPhone, and memory does not keep growing with use. Each milestone is checked for freezes, endless loops and leaks.
@@ -302,7 +302,6 @@ Passkeys need a server and a web domain. If the real need is only a second Apple
 
 ## Open questions
 
-- [ ] **Accounts and sync (C10):** should FLEX ever have an optional server? Or is iCloud sync enough? Until this is answered, the no-server rule stands.
 - [ ] **Exercise demos (C9), after the MVP:** use pictures or animations? Buy a licensed set, commission one, or have FLEX animate its own dot-art body for the most-used exercises?
 - [ ] Which open-source license should FLEX use? This decides whether openGym code could ever be reused.
 - [ ] Will you pay for the Apple Developer Program ($99 a year)? TestFlight and the App Store need it. The Mac mini can install FLEX on your own iPhone without it, for 7 days at a time.
