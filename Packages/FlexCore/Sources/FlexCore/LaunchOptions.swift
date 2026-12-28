@@ -58,4 +58,12 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case workout
     case workoutOrder = "workout-order"
     case blockTypes = "block-types"
+    case blockOptions = "block-options"
+    case gyms, machine, routine
+    case quickAdd = "quick-add"
+    case routineName = "routine-name"
+    case routineDays = "routine-days"
+    case routineFill = "routine-fill"
+    case routineWeek = "routine-week"
+    case routineFinish = "routine-finish"
 }

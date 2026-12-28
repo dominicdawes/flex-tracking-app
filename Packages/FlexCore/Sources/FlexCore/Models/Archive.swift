@@ -2,7 +2,7 @@ import Foundation
 
 /// Everything FLEX stores, in one JSON file.
 public struct Archive: Codable, Equatable, Sendable {
-    public static let currentVersion = 2
+    public static let currentVersion = 3
 
     public var formatVersion = Archive.currentVersion
     public var exercises: [Exercise] = []
@@ -47,7 +47,9 @@ public struct Archive: Codable, Equatable, Sendable {
         decoder.dateDecodingStrategy = .custom { decoder in
             Date(milliseconds: try decoder.singleValueContainer().decode(Int64.self))
         }
-        let current = header.formatVersion == 1 ? try Self.upgradedFromVersion1(data) : data
+        var current = data
+        if header.formatVersion < 2 { current = try Self.upgradedFromVersion1(current) }
+        if header.formatVersion < 3 { current = try Self.upgradedFromVersion2(current) }
         self = try decoder.decode(Archive.self, from: current)
     }
 
@@ -72,6 +74,28 @@ public struct Archive: Codable, Equatable, Sendable {
         for key in ["bodyFats", "gyms", "gymMachines"] { file[key] = [Object]() }
         file["profile"] = ["name": "", "goals": [String]()] as Object
         file["formatVersion"] = 2
+        return try JSONSerialization.data(withJSONObject: file)
+    }
+
+    /// Version 3 added block options and a target in words.
+    private static func upgradedFromVersion2(_ data: Data) throws -> Data {
+        typealias Object = [String: Any]
+        guard var file = try JSONSerialization.jsonObject(with: data) as? Object else { throw ReadError.notAnArchive }
+        func map(_ parent: Object, _ key: String, _ change: (Object) -> Object) -> Object {
+            var parent = parent
+            parent[key] = (parent[key] as? [Object] ?? []).map(change)
+            return parent
+        }
+        for key in ["workouts", "sessions"] {
+            file = map(file, key) { plan in
+                map(plan, "blocks") { block in
+                    var block = map(block, "exercises") { $0.merging(["goal": ""]) { old, _ in old } }
+                    block["options"] = ["order": "rotating", "shuffle": "off"]
+                    return block
+                }
+            }
+        }
+        file["formatVersion"] = 3
         return try JSONSerialization.data(withJSONObject: file)
     }
 }

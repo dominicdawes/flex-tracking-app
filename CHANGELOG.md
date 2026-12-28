@@ -6,6 +6,18 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 
 - Welcome screens for name, height, body weight, body fat and goals. Every one can be skipped, and FLEX picks up where you left off.
 - The same answers can be changed at any time in Profile
+- Screens fade out softly above the buttons at the bottom
+- Create a routine step by step: name it, pick days, then choose a workout, a new workout or active rest for each day. Drag days to move them.
+- Every routine has a page with its week, muscles, usual length and gym
+- Workouts have a type, a gym and an Apple Health activity. The type decides which blocks come first.
+- Machines: pick yours once at each gym, with its unloaded weight, and FLEX fills it in next time
+- Circuits and intervals: order, shuffle, rest between rounds, warm-up, cool-down, start delay, and a timeline with the total time
+- Count reps, time or distance, add a target such as "350 watts", set rest for each set, and name a backup exercise
+- Rest-pause sets
+- Add any exercise to a workout from its own page, with last time's sets and Undo
+- A tiny body map on every workout and exercise shows what it works
+- Unfinished workouts and routines are kept when you leave or quit
+- Lifting blocks no longer start with a set rest. A clock will count up instead. Rest you already set stays.
 - Your data from earlier versions moves to a new format that knows gyms, machines at each gym, and rest days in a routine
 
 ## 0.3.0 (Milestone 2, unreleased)

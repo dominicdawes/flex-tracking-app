@@ -124,9 +124,14 @@ struct ExerciseLabel: View {
     let exercise: Exercise
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(exercise.name).foregroundStyle(Theme.text)
-            Text(detail).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(exercise.name).foregroundStyle(Theme.text)
+                Text(detail).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+            }
+            Spacer(minLength: 0)
+            // The text already names the main muscles.
+            TinyBodyMap(muscles: exercise.muscles).accessibilityHidden(true)
         }
         .padding(.vertical, 4)
     }

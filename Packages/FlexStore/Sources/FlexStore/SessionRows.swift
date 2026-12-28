@@ -19,6 +19,7 @@ extension Database {
                 "id": block.id, "session_id": session.id, "position": position(index),
                 "type": block.type.rawValue, "rounds": block.rounds,
                 "work_seconds": block.workSeconds, "rest_seconds": block.restSeconds,
+                "options": try JSONColumn.optionsText(block.options),
             ])
             for (index, exercise) in block.exercises.enumerated() {
                 try insert("session_exercise", [
@@ -27,6 +28,7 @@ extension Database {
                     "equipment_id": exercise.equipmentId, "equipment_name": exercise.equipmentName,
                     "base_weight": exercise.equipmentBaseWeight?.hundredths,
                     "unit": exercise.equipmentBaseWeight?.unit.rawValue,
+                    "backup_exercise_id": exercise.backupExerciseId, "goal": exercise.goal,
                     "targets": try JSONColumn.listText(exercise.targets), "note": exercise.note,
                 ])
                 for (index, use) in exercise.muscles.enumerated() {
@@ -79,6 +81,7 @@ extension Database {
             SessionExercise(
                 id: row["id"], exerciseId: row["exercise_id"], name: row["name"], muscles: muscles[row["id"]] ?? [],
                 equipmentId: row["equipment_id"], equipmentName: row["equipment_name"], equipmentBaseWeight: try row.weight("base_weight"),
+                backupExerciseId: row["backup_exercise_id"], goal: row["goal"],
                 targets: try JSONColumn.list(row["targets"]), note: row["note"], sets: sets[row["id"]] ?? []
             )
         }
@@ -88,7 +91,7 @@ extension Database {
             SessionBlock(
                 id: row["id"], type: try row.value("type"), rounds: row["rounds"],
                 workSeconds: row["work_seconds"], restSeconds: row["rest_seconds"],
-                exercises: exercises[row["id"]] ?? []
+                options: try JSONColumn.options(row["options"]), exercises: exercises[row["id"]] ?? []
             )
         }
         return try Row.fetchAll(

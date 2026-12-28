@@ -6,6 +6,7 @@ enum Schema {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1") { db in try db.execute(sql: v1) }
         migrator.registerMigration("v2") { db in try db.execute(sql: v2) }
+        migrator.registerMigration("v3") { db in try db.execute(sql: v3) }
         return migrator
     }
 
@@ -330,5 +331,28 @@ enum Schema {
             percent REAL NOT NULL CHECK (percent BETWEEN 1 AND 75)
         );
         CREATE INDEX body_fat_date ON body_fat(date);
+        """
+
+    /// Circuit options, rest for each set, backup exercises, targets in words,
+    /// Apple Health activities, and unfinished drafts. `options` is JSON, and
+    /// null means the defaults.
+    private static let v3 = """
+        ALTER TABLE workout ADD COLUMN activity TEXT;
+        ALTER TABLE block ADD COLUMN options TEXT;
+        ALTER TABLE block_exercise ADD COLUMN backup_exercise_id BLOB REFERENCES exercise(id) ON DELETE SET NULL;
+        ALTER TABLE block_exercise ADD COLUMN goal TEXT NOT NULL DEFAULT '';
+        CREATE INDEX block_exercise_backup ON block_exercise(backup_exercise_id);
+        ALTER TABLE set_target ADD COLUMN rest_seconds INTEGER;
+
+        ALTER TABLE session_block ADD COLUMN options TEXT;
+        ALTER TABLE session_exercise ADD COLUMN backup_exercise_id BLOB REFERENCES exercise(id) ON DELETE SET NULL;
+        ALTER TABLE session_exercise ADD COLUMN goal TEXT NOT NULL DEFAULT '';
+        CREATE INDEX session_exercise_backup ON session_exercise(backup_exercise_id);
+
+        -- What the user is still building. Never exported.
+        CREATE TABLE draft (
+            kind TEXT PRIMARY KEY NOT NULL,
+            data TEXT NOT NULL
+        );
         """
 }

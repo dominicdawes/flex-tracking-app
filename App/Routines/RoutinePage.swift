@@ -1,0 +1,162 @@
+import FlexCore
+import SwiftUI
+
+/// A routine's home page (S51).
+struct RoutinePage: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let id: UUID
+    @State private var muscles: [MuscleUse] = []
+    @State private var edits: RoutineDraft?
+    @State private var asksToDelete = false
+    @State private var error: String?
+
+    var body: some View {
+        if let routine = model.routines.first(where: { $0.id == id }) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    BodyPairView(muscles: muscles)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(routine.name)
+                            .font(.flexDisplay)
+                            .foregroundStyle(Theme.text)
+                            .accessibilityAddTraits(.isHeader)
+                        if !routine.details.isEmpty { Text(routine.details).foregroundStyle(Theme.textSecondary) }
+                    }
+                    RoutineFacts(routine: routine)
+                    schedule(routine)
+                    workouts(routine)
+                }
+                .padding(16)
+            }
+            .screenBackground { mainButton(routine) }
+            .navigationTitle("Routine")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) { Button("Edit") { edits = unfinished(routine) ?? RoutineDraft(editing: routine) } }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Delete routine", systemImage: "trash", role: .destructive) { asksToDelete = true }
+                }
+            }
+            .confirmationDialog("Delete this routine?", isPresented: $asksToDelete, titleVisibility: .visible) {
+                Button("Delete routine", role: .destructive, action: delete)
+            } message: {
+                Text("Its workouts and your history stay.")
+            }
+            .fullScreenCover(item: $edits) { RoutineFlow(draft: $0) }
+            .errorAlert($error)
+            .task(id: Contents(routine: routine, workouts: model.workouts)) { muscles = await model.muscles(of: routine) }
+        }
+    }
+
+    private func unfinished(_ routine: Routine) -> RoutineDraft? {
+        model.routineDraft?.id == routine.id ? model.routineDraft : nil
+    }
+
+    private struct Contents: Equatable {
+        let routine: Routine, workouts: [Workout]
+    }
+
+    private func schedule(_ routine: Routine) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Week").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+            ForEach(routine.week) { slot in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(Weekday.name(slot.weekday)).foregroundStyle(Theme.textSecondary)
+                    Spacer(minLength: 0)
+                    Text(plan(slot))
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(slot.isFullRest ? Theme.textSecondary : Theme.text)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .card()
+    }
+
+    private func plan(_ slot: WeekSlot) -> String {
+        guard !slot.isFullRest else { return "Rest" }
+        return slot.days.map { $0.workoutId.flatMap(model.workout)?.name ?? "Active rest" }.joined(separator: ", ")
+    }
+
+    @ViewBuilder
+    private func workouts(_ routine: Routine) -> some View {
+        let workouts = routine.workoutIds.compactMap(model.workout)
+        if !workouts.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Workouts").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                ForEach(workouts) { WorkoutLabel(workout: $0).card().accessibilityElement(children: .combine) }
+            }
+        }
+    }
+
+    private func mainButton(_ routine: Routine) -> some View {
+        Group {
+            if routine.isActive {
+                Button("Stop using this routine") { setActive(routine, false) }.buttonStyle(SecondaryButtonStyle())
+            } else {
+                Button("Make active") { setActive(routine, true) }.buttonStyle(PrimaryButtonStyle())
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private func setActive(_ routine: Routine, _ isActive: Bool) {
+        var changed = routine
+        changed.isActive = isActive
+        do { try model.save(changed) } catch { self.error = error.localizedDescription }
+    }
+
+    private func delete() {
+        do {
+            try model.deleteRoutine(id)
+            dismiss()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}
+
+/// Days a week, usual length and gym. They stack when the text is large.
+private struct RoutineFacts: View {
+    @Environment(AppModel.self) private var model
+    let routine: Routine
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 16) { facts }
+            VStack(alignment: .leading, spacing: 12) { facts }
+        }
+        .card()
+    }
+
+    @ViewBuilder
+    private var facts: some View {
+        fact("Days a week", "\(routine.trainingDays)")
+        fact("Usual length", length)
+        fact("Gym", gym)
+    }
+
+    private func fact(_ name: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+            Text(value).font(.flexHeadline).foregroundStyle(Theme.text)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var plans: [Workout] { routine.workoutIds.compactMap(model.workout) }
+
+    private var length: String {
+        let known = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0) })
+        return routine.usualLength(known)?.text ?? "Not known"
+    }
+
+    private var gym: String {
+        let names = Set(plans.compactMap { model.gym($0.gymId)?.name }).sorted()
+        return names.isEmpty ? "Any" : names.formatted(.list(type: .and))
+    }
+}

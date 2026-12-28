@@ -1,0 +1,49 @@
+import Foundation
+
+/// How hard a muscle works compared with the hardest-worked one, from 0 to 1.
+public struct MuscleShare: Hashable, Sendable {
+    public var muscle: Muscle
+    public var share: Double
+}
+
+extension Training {
+    /// Hardest first. Each muscle gets sets × reps × weight, with less credit for
+    /// secondary and auxiliary muscles. A set without a known weight counts as an
+    /// average set, and if none has one, sets are counted instead (S28).
+    public static func muscleShares(
+        of blocks: [Block], exercises: [UUID: Exercise], lastKilograms: [UUID: Double] = [:],
+        settings: TrainingSettings = .init()
+    ) -> [MuscleShare] {
+        var sets: [(volume: Double?, muscles: [MuscleUse])] = []
+        for planned in blocks.flatMap(\.exercises) {
+            guard let exercise = exercises[planned.exerciseId] else { continue }
+            for target in planned.targets where target.type != .warmUp {
+                let kilograms = target.load?.kilograms ?? lastKilograms[exercise.id] ?? 0
+                let volume = kilograms * Double(target.reps ?? 0)
+                sets.append((volume > 0 ? volume : nil, exercise.muscles))
+            }
+        }
+        let known = sets.compactMap(\.volume)
+        let average = known.isEmpty ? 1 : known.reduce(0, +) / Double(known.count)
+        var totals: [Muscle: Double] = [:]
+        for set in sets {
+            for use in set.muscles {
+                totals[use.muscle, default: 0] += (set.volume ?? average) * settings.share(of: use.role)
+            }
+        }
+        guard let most = totals.values.max(), most > 0 else { return [] }
+        return totals.map { MuscleShare(muscle: $0.key, share: $0.value / most) }
+            .sorted { ($0.share, $1.muscle.rawValue) > ($1.share, $0.muscle.rawValue) }
+    }
+}
+
+extension [MuscleShare] {
+    /// The three levels the muscle map can draw. A trace of work is left out.
+    public func uses(settings: TrainingSettings = .init()) -> [MuscleUse] {
+        compactMap { item in
+            if item.share >= settings.strongMuscleShare { return MuscleUse(item.muscle, .primary) }
+            if item.share >= settings.mediumMuscleShare { return MuscleUse(item.muscle, .secondary) }
+            return item.share >= settings.lightMuscleShare ? MuscleUse(item.muscle, .auxiliary) : nil
+        }
+    }
+}

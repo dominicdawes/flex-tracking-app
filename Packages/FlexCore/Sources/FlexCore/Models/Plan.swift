@@ -6,7 +6,7 @@ public enum BlockType: String, Codable, CaseIterable, Sendable {
 }
 
 public enum SetType: String, Codable, CaseIterable, Sendable {
-    case warmUp, working, drop
+    case warmUp, working, drop, restPause
 }
 
 public struct SetTarget: Codable, Hashable, Identifiable, Sendable {
@@ -17,10 +17,12 @@ public struct SetTarget: Codable, Hashable, Identifiable, Sendable {
     public var rpe: Double?
     public var seconds: Int?
     public var meters: Double?
+    /// Rest after this set. Nil uses the block's rest.
+    public var restSeconds: Int?
 
     public init(
         id: UUID = UUID(), type: SetType = .working, reps: Int? = nil, load: Weight? = nil,
-        rpe: Double? = nil, seconds: Int? = nil, meters: Double? = nil
+        rpe: Double? = nil, seconds: Int? = nil, meters: Double? = nil, restSeconds: Int? = nil
     ) {
         self.id = id
         self.type = type
@@ -29,6 +31,7 @@ public struct SetTarget: Codable, Hashable, Identifiable, Sendable {
         self.rpe = rpe
         self.seconds = seconds
         self.meters = meters
+        self.restSeconds = restSeconds
     }
 }
 
@@ -36,14 +39,47 @@ public struct BlockExercise: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var exerciseId: UUID
     public var equipmentId: UUID?
+    /// Swapped in when the machine is taken.
+    public var backupExerciseId: UUID?
+    /// A target in the user's words, such as "350 watts".
+    public var goal: String
     public var targets: [SetTarget]
 
-    public init(id: UUID = UUID(), exerciseId: UUID, equipmentId: UUID? = nil, targets: [SetTarget] = []) {
+    public init(
+        id: UUID = UUID(), exerciseId: UUID, equipmentId: UUID? = nil, backupExerciseId: UUID? = nil,
+        goal: String = "", targets: [SetTarget] = []
+    ) {
         self.id = id
         self.exerciseId = exerciseId
         self.equipmentId = equipmentId
+        self.backupExerciseId = backupExerciseId
+        self.goal = goal
         self.targets = targets
     }
+}
+
+public enum StationOrder: String, Codable, CaseIterable, Sendable {
+    /// One set of each exercise, then repeat.
+    case rotating
+    /// All sets of one exercise, then the next.
+    case grouped
+}
+
+public enum Shuffle: String, Codable, CaseIterable, Sendable {
+    case off, once, everyRound
+}
+
+/// Extra timing for circuits and intervals. Nil times mean none.
+public struct BlockOptions: Codable, Hashable, Sendable {
+    public var order = StationOrder.rotating
+    public var shuffle = Shuffle.off
+    /// Replaces the rest between stations at the end of a round.
+    public var roundRestSeconds: Int?
+    public var warmUpSeconds: Int?
+    public var coolDownSeconds: Int?
+    public var startDelaySeconds: Int?
+
+    public init() {}
 }
 
 /// One or more exercises done together, with their own timing.
@@ -52,18 +88,22 @@ public struct Block: Codable, Hashable, Identifiable, Sendable {
     public var type: BlockType
     public var rounds: Int
     public var workSeconds: Int?
+    /// Nil means no set rest: a clock counts up instead.
     public var restSeconds: Int?
+    public var options: BlockOptions
     public var exercises: [BlockExercise]
 
     public init(
         id: UUID = UUID(), type: BlockType = .straight, rounds: Int = 1,
-        workSeconds: Int? = nil, restSeconds: Int? = nil, exercises: [BlockExercise] = []
+        workSeconds: Int? = nil, restSeconds: Int? = nil, options: BlockOptions = .init(),
+        exercises: [BlockExercise] = []
     ) {
         self.id = id
         self.type = type
         self.rounds = rounds
         self.workSeconds = workSeconds
         self.restSeconds = restSeconds
+        self.options = options
         self.exercises = exercises
     }
 }
@@ -74,12 +114,20 @@ public enum WorkoutType: String, Codable, CaseIterable, Sendable {
     case lifting, hiit, sprints, circuit
 }
 
+/// The workout type written to Apple Health.
+public enum Activity: String, Codable, CaseIterable, Sendable {
+    case strength, functionalStrength, core, hiit, mixedCardio, crossTraining
+    case running, cycling, rowing, stairClimbing, jumpRope, elliptical
+}
+
 /// A one-day template.
 public struct Workout: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var name: String
     public var notes: String
     public var type: WorkoutType
+    /// Nil follows the workout type.
+    public var activity: Activity?
     /// Where it is usually done. Decides which machines come up.
     public var gymId: UUID?
     public var createdBy: Creator
@@ -87,13 +135,14 @@ public struct Workout: Codable, Hashable, Identifiable, Sendable {
     public var blocks: [Block]
 
     public init(
-        id: UUID = UUID(), name: String, notes: String = "", type: WorkoutType = .lifting, gymId: UUID? = nil,
+        id: UUID = UUID(), name: String, notes: String = "", type: WorkoutType = .lifting, activity: Activity? = nil, gymId: UUID? = nil,
         createdBy: Creator = .user, visibility: Visibility = .onlyMe, blocks: [Block] = []
     ) {
         self.id = id
         self.name = name
         self.notes = notes
         self.type = type
+        self.activity = activity
         self.gymId = gymId
         self.createdBy = createdBy
         self.visibility = visibility

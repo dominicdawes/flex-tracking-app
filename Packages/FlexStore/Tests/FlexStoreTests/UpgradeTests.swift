@@ -6,7 +6,7 @@ import Testing
 
 private let start = Date(milliseconds: 1_798_400_000_123)
 
-/// Files saved by version 1 of the code, before version 2 existed. Never remake them.
+/// Files saved by older versions of the code, before the next one existed. Never remake them.
 private enum Fixture {
     static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
 
@@ -34,7 +34,65 @@ private enum Fixture {
     #expect(try phone.exportArchive() == upgraded)
 }
 
-@Test func upgradedDatabaseMatchesANewOne() throws {
+@Test func version2DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v2.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 144)
+    #expect(upgraded.profile.name == "Sam" && upgraded.gyms.count == 1 && upgraded.gymMachines.count == 1)
+    #expect(upgraded.workouts[0].blocks.allSatisfy { $0.options == BlockOptions() })
+    #expect(upgraded.workouts[0].blocks[0].restSeconds == 90, "Rest the user already had stays")
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v2-export.json"))
+    #expect(try Archive(data: file) == upgraded)
+    let phone = try FlexStore.inMemory()
+    try phone.restore(Archive(data: file))
+    #expect(try phone.exportArchive() == upgraded)
+}
+
+@Test func draftsAreKeptUntilCleared() throws {
+    let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
+    var draft = RoutineDraft()
+    draft.routine.name = "PPL6"
+    draft.advance()
+    try FlexStore(path: path).saveDraft(draft, as: .routine)
+    let store = try FlexStore(path: path)
+    #expect(try store.draft(.routine) == draft)
+    #expect(try store.draft(.workout, as: Workout.self) == nil)
+    #expect(try store.draft(.routine, as: Workout.self) == nil, "An unreadable draft counts as none")
+    try store.saveDraft(RoutineDraft?.none, as: .routine)
+    #expect(try store.draft(.routine, as: RoutineDraft.self) == nil)
+}
+
+@Test func lastWeightsComeFromTheNewestSession() throws {
+    let store = try FlexStore.inMemory()
+    let row = Exercise(name: "Grant Rows")
+    try store.save(row)
+    for (day, weights) in [(0, [200]), (2, [100, 120]), (1, [300])] {
+        try store.save(Session(name: "Pull", start: start + Double(day) * 86_400, blocks: [SessionBlock(exercises: [
+            SessionExercise(exerciseId: row.id, name: "Grant Rows", sets: weights.map {
+                SetLog(load: Load(Weight(hundredths: $0 * 100, unit: .kg)), reps: 8, completedAt: start)
+            }),
+        ])]))
+    }
+    #expect(try store.lastKilograms() == [row.id: 120])
+}
+
+@Test func deletingAWorkoutOrExerciseLeavesPlansWhole() throws {
+    let store = try FlexStore.inMemory()
+    let library = try store.exercises()
+    let workout = Workout(name: "Push", blocks: [Block(exercises: [
+        BlockExercise(exerciseId: library[0].id, backupExerciseId: library[1].id, targets: [SetTarget(reps: 8)]),
+    ])])
+    let routine = Routine(name: "PPL6", days: [RoutineDay(weekday: 2, workoutId: workout.id), RoutineDay(weekday: 3, workoutId: nil)])
+    try store.save(workout)
+    try store.save(routine)
+    try store.deleteWorkout(workout.id)
+    #expect(try store.routines()[0].days.map(\.weekday) == [3])
+    try store.deleteRoutine(routine.id)
+    #expect(try store.routines().isEmpty)
+}
+
+@Test(arguments: ["v1.sqlite", "v2.sqlite"])
+func upgradedDatabaseMatchesANewOne(from file: String) throws {
     func columns(_ path: String) throws -> [String: Set<String>] {
         let queue = try DatabaseQueue(path: path)
         return try queue.write { db in
@@ -44,7 +102,7 @@ private enum Fixture {
             return try Dictionary(uniqueKeysWithValues: tables.map { ($0, Set(try db.columns(in: $0).map(\.name))) })
         }
     }
-    let old = try Fixture.database("v1.sqlite")
+    let old = try Fixture.database(file)
     _ = try FlexStore(path: old)
     let new = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
     _ = try FlexStore(path: new)

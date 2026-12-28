@@ -6,7 +6,7 @@ From Dominic's addendum of December 27, 2026. Requirement IDs are in [PRD.md](PR
 | --- | --- | --- | --- |
 | 3A | Full data model, including gyms, and the welcome flow | S18, S19, S22 | A real version 1 database upgrades with nothing lost. A UI test finishes the welcome, and another skips it. |
 | 3B | Workout and routine creation flows, with gym and machine picking | S23, S24, S26, S28, S47, S49, S51 | A UI test builds "Planet Fitness PPL6", creating a workout on the way, and drags a day to another weekday |
-| 3C | Live workout with both timer modes, plates and the large weight display | M5–M7, M12, M13, N2, S7, S9, S14, S25, S27, S32–S36, S48, S50 | A workout survives a force-quit, and every block type runs correctly |
+| 3C | Live workout with both timer modes, plates and the large weight display | M5–M7, M12, M13, N2, S7, S9, S14, S25, S27, S32–S36, S48, S50 | A workout survives a force-quit, every block type runs correctly, and the [smoke test](smoke_test.md) passes with its pictures sent |
 
 ## 1. Data model
 
@@ -205,7 +205,7 @@ Dominic's references 52 and 53 set the fields, not the look. The builder keeps F
 | Rest between rounds | Time or none. Replaces the station rest there. | **New** |
 | Warm-up, cool-down | Time or none | **New** |
 | Start delay | Off, 3, 5, 10 seconds or the user's own | **New** |
-| Alerts | Sound, spoken names, haptics, and a warning before each change | **New,** one setting for the whole app |
+| Alerts | Sound, spoken names, haptics, and a warning before each change | **New,** one setting for the whole app. Arrives with the timer in 3C. |
 
 New block fields arrive in the 3B database migration. The timeline at the bottom shows every phase in order, with the total time. It says "about" when a station has reps instead of time.
 

@@ -6,6 +6,11 @@ struct ExerciseDetail: View {
     @State private var edits = false
     @State private var error: String?
     @State private var suggestions: [Exercise] = []
+    @State private var adds = false
+    @State private var undo: UndoMessage?
+    /// A new workout to open once the sheet has closed.
+    @State private var pendingWorkout: Workout?
+    @State private var newWorkout: Workout?
     let id: UUID
 
     var body: some View {
@@ -40,7 +45,26 @@ struct ExerciseDetail: View {
                 }
                 .padding(16)
             }
-            .background(ScreenBackground())
+            .undoBanner($undo)
+            .screenBackground {
+                Button("Add to workout") { adds = true }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
+            .sheet(isPresented: $adds, onDismiss: {
+                newWorkout = pendingWorkout
+                pendingWorkout = nil
+            }) {
+                QuickAddSheet(exercise: exercise) { undo = $0 } onNew: { pendingWorkout = $0 }
+            }
+            .fullScreenCover(item: $newWorkout) { draft in
+                WorkoutBuilder(workout: model.workout(draft.id) ?? Workout(id: draft.id, name: ""), draft: draft) {
+                    model.keepWorkout($0, of: draft.id)
+                }
+            }
+            .onAppear { if LaunchOptions.current.detail == .quickAdd, undo == nil { adds = true } }
             .navigationTitle("Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Edit") { edits = true } }

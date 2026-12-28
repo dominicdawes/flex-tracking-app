@@ -26,8 +26,10 @@ public enum Palette {
 
     /// Muscle map: how much an exercise uses each muscle, brightest first.
     public static let musclePrimary = Pair(dark: 0xC5EC5D, light: 0x4B6600)
-    public static let muscleSecondary = Pair(dark: 0x8FB03A, light: 0x7A9A2B)
-    public static let muscleAuxiliary = Pair(dark: 0x5C7326, light: 0xA9C46A)
+    public static let muscleSecondary = Pair(dark: 0x8FB03A, light: 0x67851C)
+    public static let muscleAuxiliary = Pair(dark: 0x5C7326, light: 0x87A83A)
+    /// The dots of the body itself and of muscles that are not used.
+    public static let muscleUnused = Pair(dark: 0x504F52, light: 0xA9A6AE)
     /// Strain map: muscles that need rest. Fresh ones use the limes above.
     public static let strainHigh = Pair(dark: 0xFF9F43, light: 0xC25700)
     public static let strainOver = Pair(dark: 0xFF4D3D, light: 0xC81E1E)

@@ -4,79 +4,185 @@ import SwiftUI
 struct WorkoutsView: View {
     @Environment(AppModel.self) private var model
     @State private var path = NavigationPath()
-    @State private var builder: Workout?
+    @State private var builder: Building?
+    @State private var routineDraft: RoutineDraft?
     @State private var newExercise: Exercise?
+    @State private var asksAboutWorkout = false
+    @State private var asksAboutRoutine = false
     @State private var hasOpenedDetail = false
 
-    enum Route: Hashable { case library }
+    enum Route: Hashable { case library, routine(UUID) }
+
+    /// A workout to build, with unfinished changes from last time.
+    private struct Building: Identifiable {
+        var workout: Workout
+        var draft: Workout?
+        var id: UUID { workout.id }
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    TabHeader(lead: "Your", accent: "workouts")
-                    VStack(spacing: 12) {
-                        Button("Create workout") { builder = Workout(name: "") }
-                            .buttonStyle(PrimaryButtonStyle())
-                        Button("Create exercise") { newExercise = Exercise(name: "") }
-                            .buttonStyle(SecondaryButtonStyle())
-                    }
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    TabHeader(lead: "Your", accent: "workouts").padding(.bottom, 12)
+                    createButtons
+                    unfinished
                     NavigationLink(value: Route.library) {
-                        row("Exercise library", "\(model.activeExercises.count) exercises")
+                        row { titles("Exercise library", "\(model.activeExercises.count) exercises") }
                     }
                     .buttonStyle(.plain)
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Saved workouts")
-                            .font(.flexTitle)
-                            .foregroundStyle(Theme.text)
-                            .accessibilityAddTraits(.isHeader)
-                        if model.workouts.isEmpty {
-                            Text("Workouts you create will appear here.").foregroundStyle(Theme.textSecondary)
+                    .padding(.vertical, 12)
+                    heading("Routines")
+                    if model.routines.isEmpty { note("Plan which workout you do on each day of the week.") }
+                    ForEach(model.routines) { routine in
+                        NavigationLink(value: Route.routine(routine.id)) {
+                            row { titles(routine.name, routine.isActive ? "Active · \(routine.weekSummary)" : routine.weekSummary) }
                         }
-                        ForEach(model.workouts) { workout in
-                            Button { builder = workout } label: { row(workout.name, workout.summary) }
-                                .buttonStyle(.plain)
-                                .accessibilityHint("Opens the workout to edit it")
-                        }
+                        .buttonStyle(.plain)
+                    }
+                    heading("Saved workouts").padding(.top, 12)
+                    if model.workouts.isEmpty { note("Workouts you create will appear here.") }
+                    ForEach(model.workouts) { workout in
+                        Button { builder = Building(workout: workout, draft: model.unfinished(workout)) } label: { row { WorkoutLabel(workout: workout) } }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens the workout to edit it")
                     }
                 }
                 .padding(16)
             }
             .background(ScreenBackground())
             .toolbarVisibility(.hidden, for: .navigationBar)
-            .navigationDestination(for: Route.self) { _ in LibraryView() }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .library: LibraryView()
+                case .routine(let id): RoutinePage(id: id)
+                }
+            }
             .navigationDestination(for: UUID.self) { ExerciseDetail(id: $0) }
         }
-        .fullScreenCover(item: $builder) { WorkoutBuilder(workout: $0) }
+        .fullScreenCover(item: $builder) { building in
+            WorkoutBuilder(workout: building.workout, draft: building.draft) { model.keepWorkout($0, of: building.id) }
+        }
+        .fullScreenCover(item: $routineDraft) { RoutineFlow(draft: $0) }
         .sheet(item: $newExercise) { ExerciseEditor(exercise: $0) }
         .onAppear(perform: openDetail)
+    }
+
+    private var createButtons: some View {
+        VStack(spacing: 12) {
+            Button("Create workout") {
+                if model.workoutDraft == nil { newWorkout() } else { asksAboutWorkout = true }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .confirmationDialog("You have an unfinished workout", isPresented: $asksAboutWorkout, titleVisibility: .visible) {
+                Button("Continue it", action: continueWorkout)
+                Button("Discard it and start over", role: .destructive) {
+                    if let id = model.workoutDraft?.id { model.keepWorkout(nil, of: id) }
+                    newWorkout()
+                }
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { smallButtons }
+                VStack(spacing: 12) { smallButtons }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var smallButtons: some View {
+        Button("Create routine") {
+            if model.routineDraft == nil { routineDraft = RoutineDraft() } else { asksAboutRoutine = true }
+        }
+        .buttonStyle(SecondaryButtonStyle())
+        .confirmationDialog("You have an unfinished routine", isPresented: $asksAboutRoutine, titleVisibility: .visible) {
+            Button("Continue it") { routineDraft = model.routineDraft }
+            Button("Discard it and start over", role: .destructive) {
+                if let id = model.routineDraft?.id { model.keepRoutine(nil, of: id) }
+                routineDraft = RoutineDraft()
+            }
+        }
+        Button("Create exercise") { newExercise = Exercise(name: "") }
+            .buttonStyle(SecondaryButtonStyle())
+    }
+
+    @ViewBuilder
+    private var unfinished: some View {
+        if let draft = model.workoutDraft {
+            Button(action: continueWorkout) {
+                row { titles("Continue \(draft.name.isEmpty ? "new workout" : draft.name)", "Not saved yet · \(draft.summary)") }
+            }
+            .buttonStyle(.plain)
+        }
+        if let draft = model.routineDraft {
+            Button { routineDraft = draft } label: {
+                row { titles("Continue \(draft.routine.name.isEmpty ? "new routine" : draft.routine.name)", "Routine not saved yet") }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func newWorkout() {
+        builder = Building(workout: Workout(name: ""))
+    }
+
+    private func continueWorkout() {
+        guard let draft = model.workoutDraft else { return }
+        builder = Building(workout: model.workout(draft.id) ?? Workout(id: draft.id, name: ""), draft: draft)
     }
 
     /// Opens the screen named in the launch arguments, for screenshots.
     private func openDetail() {
         guard !hasOpenedDetail, let detail = LaunchOptions.current.detail else { return }
         hasOpenedDetail = true
+        func open(_ name: String) { builder = model.workouts.first { $0.name == name }.map { Building(workout: $0) } }
         switch detail {
         case .library: path.append(Route.library)
-        case .exercise:
+        case .exercise, .quickAdd:
             if let exercise = model.exercises.first(where: { $0.name == "Seated Cable Rows" }) { path.append(exercise.id) }
         case .newExercise:
             newExercise = Exercise(
                 name: "Grant Rows", pattern: .pull, defaultEquipment: .machine,
                 muscles: [MuscleUse(.lats, .primary), MuscleUse(.middleBack, .primary), MuscleUse(.biceps, .secondary)]
             )
-        case .workout, .workoutOrder, .blockTypes, .targets:
-            builder = model.workouts.first { $0.name == "Push and pull" }
+        case .workout, .workoutOrder, .blockTypes, .targets, .gyms, .machine: open("Push and pull")
+        case .blockOptions: open("Engine circuit")
+        case .routine: if let first = model.routines.first { path.append(Route.routine(first.id)) }
+        case .routineName, .routineDays, .routineFill, .routineWeek, .routineFinish: openRoutineStep(detail)
         case .profile: break
         }
     }
 
-    private func row(_ title: String, _ detail: String) -> some View {
+    private func openRoutineStep(_ detail: DetailScreen) {
+        guard let routine = model.routines.first else { return }
+        var draft = RoutineDraft(editing: routine)
+        switch detail {
+        case .routineName: draft = RoutineDraft()
+        case .routineDays: draft.goBack()
+        case .routineFill: draft.open(weekday: 2)
+        case .routineFinish: draft.advance()
+        default: break
+        }
+        routineDraft = draft
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(title).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).foregroundStyle(Theme.textSecondary)
+    }
+
+    private func titles(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.flexHeadline).foregroundStyle(Theme.text)
+            Text(detail).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+        }
+    }
+
+    private func row(@ViewBuilder label: () -> some View) -> some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.flexHeadline).foregroundStyle(Theme.text)
-                Text(detail).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
-            }
+            label()
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
         }

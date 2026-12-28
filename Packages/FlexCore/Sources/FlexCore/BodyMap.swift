@@ -38,6 +38,26 @@ public enum BodyMap {
         return best?.muscle
     }
 
+    /// A solid shape for the tiny map, on one side of the body. Mirror it at `width / 2`.
+    public struct Shape: Sendable {
+        /// Center, measured from the body's midline.
+        public let x: Double, y: Double
+        public let radiusX: Double, radiusY: Double
+        /// Degrees. Positive leans the bottom outward.
+        public let tilt: Double
+        /// Nil for the body's outline.
+        public let muscle: Muscle?
+    }
+
+    /// The outline first, then the muscles. Where they overlap, draw in this order.
+    public static func shapes(for side: BodySide) -> [Shape] {
+        func shape(_ oval: Oval, _ muscle: Muscle?) -> Shape {
+            Shape(x: oval.x, y: oval.y, radiusX: oval.radiusX, radiusY: oval.radiusY, tilt: oval.tilt, muscle: muscle)
+        }
+        let muscles = side == .front ? frontMuscles : backMuscles
+        return outline.map { shape($0, nil) } + muscles.reversed().map { shape($0.1, $0.0) }
+    }
+
     private struct Oval {
         /// Center, measured from the body's midline.
         var x: Double, y: Double

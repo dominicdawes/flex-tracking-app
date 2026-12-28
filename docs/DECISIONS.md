@@ -2,6 +2,21 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 3B: creating workouts and routines (December 27, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Creating a workout stays on one page, in the order name, gym, type, blocks, exercises, rest. A routine asks one step at a time. | A workout goes back and forth between its parts. A routine is a list of days, so steps fit. |
+| FCT blocks keep a set rest of 3 minutes. Other lifting blocks start with none. | The long rest is what makes it FCT. |
+| Dragging a day moves the days in between over by one, rest days included | It matches how lists reorder on iPhone, and keeps a split's order |
+| Unfinished work is saved in its own database table, and left out of exports | An export should hold finished plans. One unfinished workout and one routine are kept, and never replaced without asking. |
+| Usual length is a guess: 3 seconds a rep, 40 seconds for a set with no numbers, 90 seconds of rest with no timer. It says "about". | There are no past sessions yet. 3C replaces it with real ones. |
+| Muscle map levels on a workout: 60% of the hardest-worked muscle is strong, 30% medium, 10% light | Starting values, in `TrainingSettings` |
+| Block options are one JSON column | They are only read as a whole |
+| **Moved to 3C:** the alerts setting (sound, spoken names, haptics) and the routine page's Start button | Both need the live workout |
+| **Moved to Milestone 7:** a photo on the routine page | Ready-made plans bring pictures. Until then the header is the week's muscle map. |
+| Database version 3 is tested from real version 1 and version 2 files | "Rules that protect user data" |
+
 ## Milestone 3
 
 | Decision | Reason |
@@ -48,7 +63,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | UI tests use demo data. One test uses the real database. | Each run starts the same, and saving to disk is still checked. |
 | Screenshots add a pass at the largest text size | CLAUDE.md asks for this check, and nobody has a Mac to do it by hand. |
 | The Watch simulator starts only after all iPhone checks | Stopping it early put a "Simulator Sync Stalled" alert over every iPhone picture. The iPhone checks also get the whole Mac. |
-| The speed test fails on 3 freezes over 1 second in 5 rounds, or any over 4 seconds | One run had two single freezes, in different places. A freeze in FLEX comes back every round. The report still counts every one, and records where the app spends its time. |
+| The speed test fails when the longest freeze of a typical round (the middle of 5) reaches 1.5 seconds | A freeze in FLEX comes back every round. In one run a step that took 4.5 seconds in six rounds took 42 in the other, which was the Mac. The report still shows every round, where the app spends its time, and how busy the Mac was. This replaces "3 freezes over 1 second, or any over 4". |
 | FLEX draws its own dot-art body | It matches the reference style and needs no dependency. |
 
 - Blank launch pictures come from an overloaded Mac, not a freeze in FLEX. During one, the Mac's load was 194 and FLEX's main thread was idle.

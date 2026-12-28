@@ -5,6 +5,7 @@ import SwiftUI
 struct BlockSection: View {
     @Environment(AppModel.self) private var model
     @Binding var block: Block
+    let gymId: UUID?
     let onAdd: () -> Void
     let onDelete: () -> Void
 
@@ -22,42 +23,67 @@ struct BlockSection: View {
                     .foregroundStyle(Theme.textSecondary)
                     .frame(minWidth: 44, minHeight: 44)
             }
-            if block.type.usesRounds, block.type != .amrap {
-                stepper("Rounds", value: "\(block.rounds)", range: 1...50, step: 1, amount: Binding(
-                    get: { block.rounds }, set: { block.setRounds($0) }
-                ))
-            }
-            if let work = block.workSeconds {
-                stepper(workTitle, value: durationText(work), range: 5...3600, step: work >= 300 ? 60 : 5, amount: Binding(
-                    get: { block.workSeconds ?? work }, set: { block.setWorkSeconds($0) }
-                ))
-            }
-            if let rest = block.restSeconds {
-                stepper("Rest", value: durationText(rest), range: 0...900, step: rest >= 60 ? 15 : 5, amount: Binding(
-                    get: { block.restSeconds ?? rest }, set: { block.restSeconds = $0 }
-                ))
-            }
             ForEach(block.exercises) { exercise in
-                NavigationLink(value: exercise.id) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(model.exercise(exercise.exerciseId)?.name ?? "Missing exercise")
-                            .foregroundStyle(Theme.text)
-                        Text(exercise.summary)
-                            .font(.flexSubheadline.monospacedDigit())
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                }
-                .accessibilityHint("Edits its sets")
+                NavigationLink(value: WorkoutBuilder.Page.exercise(exercise.id)) { row(exercise) }
+                    .accessibilityHint("Edits its sets")
             }
             .onDelete { block.exercises.remove(atOffsets: $0) }
             if block.canAddExercise {
                 Button(action: onAdd) { Label("Add exercise", systemImage: "plus") }
+                    .labelStyle(.wrapping)
                     .foregroundStyle(Theme.text)
                     .frame(minHeight: 44)
                     .accessibilityLabel("Add exercise to \(block.type.title)")
             }
+            timing
         }
         .listRowBackground(Theme.surface)
+    }
+
+    private func row(_ planned: BlockExercise) -> some View {
+        let exercise = model.exercise(planned.exerciseId)
+        let machine = model.machine(for: planned, at: gymId)
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(exercise?.name ?? "Missing exercise").foregroundStyle(Theme.text)
+                Text([planned.summary, planned.goal, machine?.fullName ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.flexSubheadline.monospacedDigit())
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer(minLength: 0)
+            TinyBodyMap(muscles: exercise?.muscles ?? [])
+        }
+    }
+
+    @ViewBuilder
+    private var timing: some View {
+        if block.type.usesRounds, block.type != .amrap {
+            ValueStepper(title: "Rounds", value: "\(block.rounds)", range: 1...50, step: 1, amount: Binding(
+                get: { block.rounds }, set: { block.setRounds($0) }
+            ))
+        }
+        if let work = block.workSeconds {
+            ValueStepper(title: workTitle, value: durationText(work), range: 5...3600, step: work >= 300 ? 60 : 5, amount: Binding(
+                get: { block.workSeconds ?? work }, set: { block.setWorkSeconds($0) }
+            ))
+        }
+        if block.type != .emom, block.type != .amrap {
+            OptionalTime(title: "Set rest", usual: block.type.usualRestSeconds, range: 0...900, seconds: $block.restSeconds)
+            if block.restSeconds == nil {
+                Text(block.type.isInterval ? "No rest between stations." : "A clock counts up from your last set.")
+                    .font(.flexFootnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        if block.type.isInterval {
+            NavigationLink(value: WorkoutBuilder.Page.options(block.id)) {
+                LabeledContent {
+                    Text(block.length.text ?? "").foregroundStyle(Theme.textSecondary)
+                } label: {
+                    Text("Timing and order").foregroundStyle(Theme.text)
+                }
+            }
+        }
     }
 
     private var workTitle: String {
@@ -67,29 +93,33 @@ struct BlockSection: View {
         default: "Work"
         }
     }
-
-    private func stepper(
-        _ title: String, value: String, range: ClosedRange<Int>, step: Int, amount: Binding<Int>
-    ) -> some View {
-        Stepper(value: amount, in: range, step: step) {
-            LabeledContent {
-                Text(value).monospacedDigit().foregroundStyle(Theme.text)
-            } label: {
-                Text(title).foregroundStyle(Theme.textSecondary)
-            }
-        }
-        .accessibilityLabel(title)
-        .accessibilityValue(value)
-    }
 }
 
 struct BlockTypePicker: View {
     @Environment(\.dismiss) private var dismiss
+    /// Decides which block types come first.
+    let workoutType: WorkoutType
     let onPick: (BlockType) -> Void
 
     var body: some View {
         NavigationStack {
-            List(BlockType.allCases, id: \.self) { type in
+            List {
+                section("For \(workoutType.title)", workoutType.suggestedBlocks)
+                section("Other blocks", workoutType.otherBlocks)
+            }
+            .flexList()
+            .navigationTitle("Add a block")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
+        .flexStyle()
+    }
+
+    private func section(_ title: String, _ types: [BlockType]) -> some View {
+        Section {
+            ForEach(types, id: \.self) { type in
                 Button {
                     onPick(type)
                     dismiss()
@@ -104,15 +134,10 @@ struct BlockTypePicker: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(type.title)
                 .accessibilityHint(type.explanation)
-                .listRowBackground(Theme.surface)
             }
-            .flexList()
-            .navigationTitle("Add a block")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            }
+        } header: {
+            Text(title).foregroundStyle(Theme.textSecondary)
         }
-        .flexStyle()
+        .listRowBackground(Theme.surface)
     }
 }
