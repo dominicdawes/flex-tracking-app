@@ -76,6 +76,7 @@ struct RoutineFlow: View {
 
     private var nameField: some View {
         TextField("Routine name", text: $draft.routine.name, prompt: Text("Such as Push pull legs"))
+            .accessibilityLabel("Routine name") // the prompt would replace it
             .font(.flexTitle)
             .textInputAutocapitalization(.words)
             .submitLabel(.continue)
@@ -134,6 +135,7 @@ struct RoutineFlow: View {
         .card()
         .accessibilityElement(children: .combine)
         TextField("Description", text: $draft.routine.details, prompt: Text("Description, optional"), axis: .vertical)
+            .accessibilityLabel("Description")
             .focused($isTyping)
             .card()
         VStack(alignment: .leading, spacing: 8) {
