@@ -94,7 +94,7 @@ struct RoutinePage: View {
     private func mainButton(_ routine: Routine) -> some View {
         VStack(spacing: 8) {
             if let next = nextWorkout(of: routine) {
-                Button(model.live == nil ? "Start \(next.name)" : "Continue workout") { start(next) }.buttonStyle(PrimaryButtonStyle())
+                Button(model.running == nil ? "Start \(next.name)" : "Continue workout") { start(next) }.buttonStyle(PrimaryButtonStyle())
             }
             if routine.isActive {
                 Button("Stop using this routine") { setActive(routine, false) }.buttonStyle(SecondaryButtonStyle())
@@ -150,7 +150,7 @@ private struct RoutineFacts: View {
             VStack(alignment: .leading, spacing: 12) { facts }
         }
         .card()
-        .task(id: model.live == nil) { past = await model.usualSeconds() }
+        .task(id: model.running == nil) { past = await model.usualSeconds() }
     }
 
     @ViewBuilder

@@ -63,7 +63,7 @@ private enum Fixture {
     let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
     let store = try FlexStore(path: path)
     let row = Exercise(name: "Grant Rows")
-    let workout = Workout(name: "Pull", blocks: [Block(restSeconds: 90, exercises: [
+    let workout = Workout(name: "Pull", activity: .rowing, blocks: [Block(restSeconds: 90, exercises: [
         BlockExercise(exerciseId: row.id, targets: [SetTarget(reps: 8), SetTarget(reps: 8)]),
     ])])
     try store.save(row)
@@ -82,6 +82,7 @@ private enum Fixture {
     let reopened = try FlexStore(path: path)
     let session = try #require(try reopened.unfinishedSession())
     #expect(LiveWorkout(session, state: try reopened.draft(.live)) == live)
+    #expect(session.activity == .rowing)
     #expect(session.allSets[0].reps == 16 && session.allSets[0].leftReps == 9)
 
     try reopened.deleteSet(sets[0])

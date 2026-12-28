@@ -184,14 +184,16 @@ public struct LiveWorkout: Equatable, Sendable {
         let sameKind = exercise.targets.prefix(index).count { ($0.type == .warmUp) == (target.type == .warmUp) }
         let last = lastSets.indices.contains(sameKind) ? lastSets[sameKind] : lastSets.last
 
-        let planned = target.load.map(setup.load(selected:))
-        var load = planned ?? last?.load.map { setup.load(selected: $0.selected) }
         let before = exercise.targets.prefix(index).last { isDone($0.id) && $0.type == target.type }
-        if let before, let done = log(before.id)?.load {
-            let wasChanged = before.load.map { $0 != done.selected } ?? true
-            if planned == nil || (wasChanged && before.load == target.load) { load = done }
+        let done = before.flatMap { log($0.id) }
+        // Bands and sides follow the last set, whatever the plan says about weight.
+        let planned = target.load.map { setup.load(selected: $0).keepingBands(of: done == nil ? last?.load : done?.load) }
+        var load = planned ?? last?.load.map(setup.load(again:))
+        if let before, let lifted = done?.load {
+            let wasChanged = before.load.map { $0 != lifted.selected } ?? true
+            if planned == nil || (wasChanged && before.load == target.load) { load = setup.load(again: lifted) }
         }
-        let isPerSide = last?.leftReps != nil
+        let isPerSide = (done ?? last)?.leftReps != nil
         let reps = target.reps ?? (target.measure == .reps ? last?.leftReps ?? last?.reps ?? 8 : nil)
         return SetEntry(
             type: target.type, load: load, reps: reps, rightReps: isPerSide ? reps : nil,
@@ -393,6 +395,7 @@ public struct LiveWorkout: Equatable, Sendable {
             }
         )
         if doneIds.isEmpty {
+            new.note = old.note
             session.blocks[place].exercises[index] = new
         } else {
             if new.targets.isEmpty { new.targets = [SetTarget(reps: 8)] }
@@ -414,13 +417,25 @@ public struct LiveWorkout: Equatable, Sendable {
         if state.currentSetId == nil { state.currentSetId = order.first { !isDone($0) } }
     }
 
-    public mutating func setMachine(_ machine: Equipment?, for exerciseId: UUID) {
+    /// `setup` is how the exercise is loaded now. Weights that are typed but not
+    /// done are worked out again with the new machine's own weight.
+    public mutating func setMachine(_ machine: Equipment?, for exerciseId: UUID, setup: LoadSetup) {
         edit(exercise: exerciseId) {
             $0.equipmentId = machine?.id
             $0.equipmentName = machine?.fullName
             $0.equipmentBaseWeight = machine?.baseWeight
         }
-        state.setups[exerciseId]?.base = machine?.baseWeight
+        var setup = setup
+        setup.base = setup.kind == .machine ? machine?.baseWeight : nil
+        change(setup, of: exerciseId)
+    }
+
+    /// Changes how an exercise is loaded, and works out its open sets again.
+    public mutating func change(_ setup: LoadSetup, of exerciseId: UUID) {
+        state.setups[exerciseId] = setup
+        for target in exercises.first(where: { $0.id == exerciseId })?.targets ?? [] {
+            if let load = state.entries[target.id]?.load { state.entries[target.id]?.load = setup.load(again: load) }
+        }
     }
 
     public mutating func setNote(_ note: String, for exerciseId: UUID) {
@@ -492,8 +507,10 @@ public struct LiveWorkout: Equatable, Sendable {
 
     public mutating func resume(at now: Date) {
         guard isPaused else { return }
+        let start = session.pauses[session.pauses.count - 1].start
         session.pauses[session.pauses.count - 1].end = now
-        state.rest?.resume(at: now)
+        // A rest the user had paused before that stays paused.
+        if let pausedAt = state.rest?.pausedAt, pausedAt >= start { state.rest?.resume(at: now) }
         state.run?.resume(at: now)
     }
 

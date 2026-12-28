@@ -10,24 +10,10 @@ struct ExerciseSection: View {
     let exercise: SessionExercise
     let showsStart: Bool
     @Binding var undo: UndoMessage?
-    @State private var sheet: Page?
+    /// Sheets belong to the whole screen. On a section, SwiftUI gives one to every row.
+    let onPage: (LivePage) -> Void
     /// Interval sets stay closed until tapped, because the ring logs them.
     @State private var openedId: UUID?
-    @State private var asksToRemove = false
-
-    private enum Page: Identifiable {
-        case swap, note, history, machine, setNote(UUID)
-
-        var id: String {
-            switch self {
-            case .swap: "swap"
-            case .note: "note"
-            case .history: "history"
-            case .machine: "machine"
-            case .setNote(let id): id.uuidString
-            }
-        }
-    }
 
     private var block: SessionBlock? { live.workout.block(of: exercise.id) }
     private var isInterval: Bool { block?.type.isInterval ?? false }
@@ -50,11 +36,18 @@ struct ExerciseSection: View {
                     } onType: { type in
                         live.setType(type, of: item.id)
                     } onSides: {
-                        live.edit(item.id) { $0.rightReps = $0.rightReps == nil ? $0.reps ?? 0 : nil }
+                        live.edit(item.id) { entry in
+                            if let right = entry.rightReps {
+                                entry.reps = (entry.reps ?? 0) + right
+                                entry.rightReps = nil
+                            } else {
+                                entry.rightReps = entry.reps ?? 0
+                            }
+                        }
                     } onCopy: {
                         live.copy(item.id)
                     } onNote: {
-                        sheet = .setNote(item.id)
+                        onPage(.setNote(item.id))
                     } onDelete: {
                         delete(item)
                     }
@@ -74,12 +67,6 @@ struct ExerciseSection: View {
         }
         .listRowBackground(Theme.surface)
         .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 8))
-        .sheet(item: $sheet) { page($0) }
-        .confirmationDialog("Remove \(exercise.name)?", isPresented: $asksToRemove, titleVisibility: .visible) {
-            Button("Remove exercise", role: .destructive) { live.remove(exercise.id) }
-        } message: {
-            Text(exercise.sets.isEmpty ? "Your saved workout stays the same." : "The sets you did are removed too. Your saved workout stays the same.")
-        }
     }
 
     private func open(_ id: UUID) {
@@ -144,13 +131,13 @@ struct ExerciseSection: View {
 
     @ViewBuilder
     private var actions: some View {
-        if backup != nil { Button("Pick another exercise", systemImage: "arrow.triangle.2.circlepath") { sheet = .swap } }
-        Button("Note", systemImage: "note.text") { sheet = .note }
-        Button("Last time", systemImage: "clock.arrow.circlepath") { sheet = .history }
-        if live.kind(exercise) == .machine { Button("Machine", systemImage: "gearshape") { sheet = .machine } }
+        if backup != nil { Button("Pick another exercise", systemImage: "arrow.triangle.2.circlepath") { onPage(.swap(exercise)) } }
+        Button("Note", systemImage: "note.text") { onPage(.note(exercise)) }
+        Button("Last time", systemImage: "clock.arrow.circlepath") { onPage(.history(exercise)) }
+        if live.kind(exercise) == .machine { Button("Machine", systemImage: "gearshape") { onPage(.machine(exercise)) } }
         Button("Move up", systemImage: "arrow.up") { live.move(exercise.id, by: -1) }
         Button("Move down", systemImage: "arrow.down") { live.move(exercise.id, by: 1) }
-        Button("Remove exercise", systemImage: "trash", role: .destructive) { asksToRemove = true }
+        Button("Remove exercise", systemImage: "trash", role: .destructive) { onPage(.remove(exercise)) }
     }
 
     /// "Last time: 10, 9, 8 at 120 lb"
@@ -160,7 +147,8 @@ struct ExerciseSection: View {
             set.reps.map(String.init) ?? set.seconds.map(durationText) ?? "\(Int(set.meters ?? 0)) m"
         }.joined(separator: ", ")
         let top = last.compactMap(\.load).max { $0.total.kilograms < $1.total.kilograms }?.selected
-        return "Last time: \(counts)" + (top.map { $0.hundredths == 0 ? "" : " at \($0.text) \($0.unit.rawValue)" } ?? "")
+        let other = live.workout.lastTimes[exercise.id].flatMap { $0.isSameMachine ? nil : $0.exercise.equipmentName }
+        return "Last time\(other.map { " on \($0)" } ?? ""): \(counts)" + (top.map { $0.hundredths == 0 ? "" : " at \($0.text) \($0.unit.rawValue)" } ?? "")
     }
 
     private func start(_ block: SessionBlock) -> some View {
@@ -175,24 +163,47 @@ struct ExerciseSection: View {
 
     /// One tap when the plan names a backup. Otherwise FLEX offers some.
     private func swap() {
-        if let backup { live.swap(exercise.id, for: backup) } else { sheet = .swap }
+        if let backup { live.swap(exercise.id, for: backup) } else { onPage(.swap(exercise)) }
     }
+}
 
-    @ViewBuilder
-    private func page(_ page: Page) -> some View {
+/// What an exercise's menu opens.
+enum LivePage: Identifiable {
+    case swap(SessionExercise), note(SessionExercise), history(SessionExercise), machine(SessionExercise), remove(SessionExercise)
+    case setNote(UUID)
+
+    var id: String {
+        switch self {
+        case .swap(let exercise): "swap \(exercise.id)"
+        case .note(let exercise): "note \(exercise.id)"
+        case .history(let exercise): "history \(exercise.id)"
+        case .machine(let exercise): "machine \(exercise.id)"
+        case .remove(let exercise): "remove \(exercise.id)"
+        case .setNote(let id): "set \(id)"
+        }
+    }
+}
+
+struct LivePageView: View {
+    let live: LiveModel
+    let page: LivePage
+
+    var body: some View {
         switch page {
-        case .swap:
+        case .swap(let exercise):
             SwapSheet(exercise: exercise) { live.swap(exercise.id, for: $0) }
-        case .note:
+        case .note(let exercise):
             NoteSheet(title: "Exercise note", text: exercise.note) { live.setNote($0, for: exercise.id) }
-        case .history:
+        case .history(let exercise):
             LastTimeSheet(name: exercise.name, last: live.workout.lastTimes[exercise.id])
-        case .machine:
+        case .machine(let exercise):
             MachinePicker(exerciseName: exercise.name, gymName: live.session.gymName, selected: exercise.equipmentId) {
                 try live.setMachine($0, for: exercise)
             }
         case .setNote(let id):
             NoteSheet(title: "Set note", text: live.entry(id).note) { note in live.edit(id) { $0.note = note } }
+        case .remove:
+            EmptyView() // a question, not a sheet
         }
     }
 }

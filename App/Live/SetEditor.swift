@@ -195,7 +195,7 @@ struct SetEditor: View {
         }
         .padding(.vertical, 8)
         .sheet(isPresented: $picksBands) {
-            BandPicker(load: item.entry.load) { picked, isHelping in setBands(picked, isHelping) }
+            BandPicker(load: item.entry.load, kind: item.setup.kind) { picked, isHelping in setBands(picked, isHelping) }
         }
     }
 
@@ -210,6 +210,16 @@ struct SetEditor: View {
                 live.setWeight(weight.hundredths, of: item.id)
             }
             Text(caption).font(.flexFootnote).foregroundStyle(Theme.textSecondary).multilineTextAlignment(.center)
+            if item.setup.kind == .dumbbell {
+                Picker("Dumbbells", selection: Binding(
+                    get: { item.setup.hands }, set: { hands in live.editSetup(exercise) { $0.hands = hands } }
+                )) {
+                    Text("Two dumbbells").tag(2)
+                    Text("One dumbbell").tag(1)
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -218,7 +228,7 @@ struct SetEditor: View {
     private var caption: String {
         let unit = item.setup.unit.rawValue
         let first = switch item.setup.kind {
-        case .dumbbell: "\(unit) each"
+        case .dumbbell: item.setup.hands > 1 ? "\(unit) each" : unit
         case .bodyweight: "\(unit) added"
         default: unit
         }
@@ -452,10 +462,10 @@ struct BandPicker: View {
     @State private var resistance = ""
     @State private var error: String?
 
-    init(load: Load?, onPick: @escaping ([Equipment], Bool) -> Void) {
+    init(load: Load?, kind: EquipmentKind, onPick: @escaping ([Equipment], Bool) -> Void) {
         self.onPick = onPick
         _picked = State(initialValue: Self.names(in: load))
-        _isHelping = State(initialValue: Self.isHelping(load, kind: .bodyweight))
+        _isHelping = State(initialValue: Self.isHelping(load, kind: kind))
     }
 
     static func names(in load: Load?) -> Set<String> {
@@ -464,7 +474,8 @@ struct BandPicker: View {
 
     /// A band helps with bodyweight work, such as a pull-up, unless the user says it does not.
     static func isHelping(_ load: Load?, kind: EquipmentKind) -> Bool {
-        load?.parts?.bandResistance.map { $0 < 0 } ?? (kind == .bodyweight)
+        // Sets saved before the choice was stored only have the resistance.
+        load?.parts?.bandHelps ?? load?.parts?.bandResistance.map { $0 < 0 } ?? (kind == .bodyweight)
     }
 
     /// The color a band is named after.
@@ -503,6 +514,8 @@ struct BandPicker: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(picked.contains(band.name) ? .isSelected : [])
+                        .swipeActions { Button("Remove") { remove(band) }.tint(Theme.error) }
+                        .accessibilityAction(named: "Remove") { remove(band) }
                     }
                 }
                 .listRowBackground(Theme.surface)
@@ -550,6 +563,18 @@ struct BandPicker: View {
     private var canAdd: Bool {
         let isTaken = model.bands.contains { $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame }
         return !trimmed.isEmpty && !isTaken && (resistance.isEmpty || typedWeight != nil)
+    }
+
+    /// Hides the band. Past sets keep its name.
+    private func remove(_ band: Equipment) {
+        var archived = band
+        archived.archivedAt = .now
+        do {
+            try model.save(archived)
+            picked.remove(band.name)
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 
     private func add() {

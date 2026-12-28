@@ -158,7 +158,7 @@ final class AppModel {
 
     /// Copies a workout into a new session and opens it. Only one runs at a time.
     func start(_ workoutId: UUID, at gymId: UUID? = nil) async throws {
-        guard live == nil else {
+        if let live, !live.isClosed {
             showsLive = true
             return
         }
@@ -179,10 +179,17 @@ final class AppModel {
 
     /// Called by the running workout once it is saved or thrown away.
     func closeLive() {
-        showsLive = false
-        live = nil
+        if showsLive { showsLive = false } else { live = nil } // `forgetLive` runs once the screen is gone
         lastKilograms = nil
         refreshMuscles()
+    }
+
+    /// The workout under way. Nil as soon as it is finished or thrown away.
+    var running: LiveModel? { live?.isClosed == false ? live : nil }
+
+    /// The finished workout stays until its screen has closed, so that nothing blanks out.
+    func forgetLive() {
+        if live?.isClosed == true { live = nil }
     }
 
     struct StartList: Sendable {

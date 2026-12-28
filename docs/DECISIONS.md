@@ -19,7 +19,13 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Every machine offers plates | FLEX cannot tell a pin machine from a plate-loaded one yet. The choice is remembered. |
 | Plate math uses the fewest plates, so 60 is 35 + 25. Every size is assumed to be there until S37. | Fewer plates to carry |
 | `-FLEXDemo NEW` and `KEEP` put demo data in a file | The smoke test must force-quit and reopen the same data |
-| Database version 4 adds reps for the left side. It is tested from a real version 3 file. | "Rules that protect user data" |
+| Picking another machine corrects sets that are typed but not done. Done sets stay as logged. | A machine with 75 lb of its own must count, but history must not change by itself |
+| A band keeps whether it helps or adds weight, even with no known resistance | Otherwise an assisted pull-up would read as a harder one |
+| Plates that cannot make a weight exactly leave the weight alone and warn | 187 lb must not silently become 185 |
+| If saving fails when a timer ends, FLEX tries again after 20 seconds | Trying at once would never stop on a full phone |
+| A session copies its Apple Health activity from the workout | Deleting the workout must not lose it |
+| **Left for later:** search in notes (Milestone 4), bar weights for each gym and alternates that know your equipment (Milestone 7), and planned effort | They need the Logs tab or gym equipment |
+| Database version 4 adds reps for the left side and the session's activity. It is tested from a real version 3 file. | "Rules that protect user data" |
 
 ## Milestone 3B: creating workouts and routines (December 27, 2026)
 

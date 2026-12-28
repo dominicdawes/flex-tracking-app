@@ -26,16 +26,16 @@ struct TimerAlert: Equatable, Sendable {
 @MainActor
 protocol WorkoutAlerts {
     /// Replaces every alert that is waiting for a locked phone.
-    func schedule(_ alerts: [TimerAlert])
+    func schedule(_ alerts: [TimerAlert], isMuted: Bool)
     /// Now, while FLEX is open. `spoken` is read aloud if the user wants that.
-    func change(spoken: String)
-    func warn()
+    func change(spoken: String, isMuted: Bool)
+    func warn(isMuted: Bool)
 }
 
 struct SilentAlerts: WorkoutAlerts {
-    func schedule(_ alerts: [TimerAlert]) {}
-    func change(spoken: String) {}
-    func warn() {}
+    func schedule(_ alerts: [TimerAlert], isMuted: Bool) {}
+    func change(spoken: String, isMuted: Bool) {}
+    func warn(isMuted: Bool) {}
 }
 
 @MainActor
@@ -47,20 +47,20 @@ final class SystemAlerts: WorkoutAlerts {
 
     private func isOn(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
 
-    func schedule(_ alerts: [TimerAlert]) {
+    func schedule(_ alerts: [TimerAlert], isMuted: Bool) {
         let earlier = work
         earlier?.cancel()
         work = Task {
             // One at a time, so an old alert is never left behind.
             await earlier?.value
-            await Self.replace(with: Array(alerts.prefix(Self.most)))
+            await Self.replace(with: Array(alerts.prefix(Self.most)), isMuted: isMuted)
         }
     }
 
     /// iOS keeps at most 64 waiting alerts.
     private nonisolated static let most = 60
 
-    private nonisolated static func replace(with alerts: [TimerAlert]) async {
+    private nonisolated static func replace(with alerts: [TimerAlert], isMuted: Bool) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: (0..<most).map { "\(prefix)\($0)" })
         guard !alerts.isEmpty, (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
@@ -71,25 +71,28 @@ final class SystemAlerts: WorkoutAlerts {
             let content = UNMutableNotificationContent()
             content.title = alert.title
             content.body = alert.body
-            content.sound = .default
+            content.sound = isMuted ? nil : .default
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
             try? await center.add(UNNotificationRequest(identifier: "\(prefix)\(index)", content: content, trigger: trigger))
         }
     }
 
-    func change(spoken: String) {
-        if isOn(AlertSetting.sound) { AudioServicesPlaySystemSound(1_025) }
+    init() {
+        // iOS then makes music quieter while FLEX speaks, and brings it back after.
+        voice.usesApplicationAudioSession = false
+    }
+
+    func change(spoken: String, isMuted: Bool) {
+        if !isMuted, isOn(AlertSetting.sound) { AudioServicesPlaySystemSound(1_025) }
         if isOn(AlertSetting.haptics) { haptics.notificationOccurred(.success) }
-        if isOn(AlertSetting.speech) {
-            // Music gets quieter for a moment instead of stopping.
-            try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+        if !isMuted, isOn(AlertSetting.speech) {
             voice.stopSpeaking(at: .immediate)
             voice.speak(AVSpeechUtterance(string: spoken))
         }
     }
 
-    func warn() {
-        if isOn(AlertSetting.sound) { AudioServicesPlaySystemSound(1_103) }
+    func warn(isMuted: Bool) {
+        if !isMuted, isOn(AlertSetting.sound) { AudioServicesPlaySystemSound(1_103) }
         if isOn(AlertSetting.haptics) { haptics.notificationOccurred(.warning) }
     }
 }

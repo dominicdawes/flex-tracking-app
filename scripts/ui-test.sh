@@ -34,5 +34,12 @@ measure & MEASURE=$!
 trap 'kill "$MEASURE" 2>/dev/null || true' EXIT
 
 # xcodebuild passes TEST_RUNNER_ variables to the tests without the prefix.
-TEST_RUNNER_SHOTS_DIR="$SHOTS" TEST_RUNNER_PERF_DIR="$PERF" xcodebuild test -project FLEX.xcodeproj -scheme FLEX \
-  -derivedDataPath build -destination "id=$PHONE" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+run() {
+  TEST_RUNNER_SHOTS_DIR="$SHOTS" TEST_RUNNER_PERF_DIR="$PERF" xcodebuild test -project FLEX.xcodeproj -scheme FLEX \
+    -derivedDataPath build -destination "id=$PHONE" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO "$1"
+}
+# The smoke test comes first, so its pictures are there even if the long speed test is cut off.
+FAILED=0
+run -only-testing:FLEXUITests/SmokeTests || FAILED=1
+run -skip-testing:FLEXUITests/SmokeTests || FAILED=1
+exit "$FAILED"

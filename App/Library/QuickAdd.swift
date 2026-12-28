@@ -23,7 +23,7 @@ struct QuickAddSheet: View {
                     }
                 }
                 .listRowBackground(Theme.surface)
-                if let live = model.live {
+                if let live = model.running {
                     Section {
                         Button("\(live.session.name), now", systemImage: "figure.strengthtraining.traditional") { add(to: live) }
                             .labelStyle(.wrapping)
@@ -87,7 +87,7 @@ struct QuickAddSheet: View {
     private func add(to live: LiveModel) {
         live.add(exercise, block: block)
         if let added = live.workout.exercises.last?.id {
-            onAdd(UndoMessage(text: "Added to \(live.session.name)") { live.remove(added) })
+            onAdd(UndoMessage(text: "Added to \(live.session.name)") { [weak live] in live?.remove(added) })
         }
         dismiss()
     }

@@ -12,6 +12,8 @@ struct LiveView: View {
     @State private var writesNote = false
     @State private var adds = false
     @State private var asksToStop = false
+    @State private var page: LivePage?
+    @State private var removing: SessionExercise?
 
     private var showsList: Bool { keepsList || LaunchOptions.current.detail == .liveList }
 
@@ -42,6 +44,15 @@ struct LiveView: View {
         )) {
             if let block = live.askedForExtraReps { ExtraRepsSheet { live.addExtraReps($0, to: block) } }
         }
+        .sheet(item: $page) { LivePageView(live: live, page: $0) }
+        .confirmationDialog(
+            "Remove \(removing?.name ?? "exercise")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible, presenting: removing
+        ) { exercise in
+            Button("Remove exercise", role: .destructive) { live.remove(exercise.id) }
+        } message: { exercise in
+            Text(exercise.sets.isEmpty ? "Your saved workout stays the same." : "The sets you did are removed too. Your saved workout stays the same.")
+        }
         .confirmationDialog("Stop this block?", isPresented: $asksToStop, titleVisibility: .visible) {
             Button("Stop now", role: .destructive) { live.stopRun() }
         } message: {
@@ -58,8 +69,13 @@ struct LiveView: View {
         let starts = Set(live.session.blocks.compactMap { block in shown.first { shown in block.exercises.contains { $0.id == shown.id } }?.id })
         return ScrollViewReader { scroll in
             List {
+                if let notes = live.session.workoutId.flatMap({ app.workout($0) })?.notes, !notes.isEmpty {
+                    Text(notes).font(.flexSubheadline).foregroundStyle(Theme.textSecondary).listRowBackground(Theme.surface)
+                }
                 ForEach(shown) { exercise in
-                    ExerciseSection(live: live, exercise: exercise, showsStart: starts.contains(exercise.id), undo: $undo)
+                    ExerciseSection(live: live, exercise: exercise, showsStart: starts.contains(exercise.id), undo: $undo) { opened in
+                        if case .remove(let exercise) = opened { removing = exercise } else { page = opened }
+                    }
                 }
                 if live.workout.exercises.isEmpty {
                     Text("No exercises left. Add one, or finish the workout.")

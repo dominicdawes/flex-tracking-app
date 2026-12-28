@@ -14,7 +14,7 @@ final class SmokeTests: XCTestCase {
         launch("NEW")
         tap(starting("Start Push and pull"), timeout: 60)
         XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 15))
-        let clock = app.staticTexts["Workout time"]
+        let clock = app.staticTexts["Workout time"].firstMatch
         XCTAssertTrue(clock.waitForExistence(timeout: 10))
         let first = value(clock)
         XCTAssertTrue(changes(clock, from: first), "The workout clock must run")
@@ -23,7 +23,9 @@ final class SmokeTests: XCTestCase {
         // 2. Type an absolute weight.
         let weight = app.buttons["Warm-up 1 weight"]
         tap(weight)
-        app.textFields["Warm-up 1 weight"].typeText("135")
+        let field = app.textFields["Warm-up 1 weight"]
+        tap(field) // typing needs the keyboard, which may open late
+        field.typeText("135")
         tap(app.buttons["Close keyboard"])
         XCTAssertTrue(weight.waitForExistence(timeout: 10))
         XCTAssertTrue(value(weight).hasPrefix("135"), "Shows \(value(weight))")

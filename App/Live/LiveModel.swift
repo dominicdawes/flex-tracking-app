@@ -17,6 +17,10 @@ final class LiveModel {
     /// AMRAP: the time is up, and the user may have done part of a round.
     var askedForExtraReps: UUID?
     var showsFinish = false
+    /// Saved or thrown away. Nothing changes after this, not even a late Undo.
+    private(set) var isClosed = false
+    /// No sounds or speech for the rest of this workout.
+    var isMuted = false { didSet { schedule() } }
 
     private unowned let app: AppModel
     private let store: FlexStore
@@ -70,8 +74,11 @@ final class LiveModel {
 
     // MARK: Saving
 
-    /// Runs a change on a copy, saves it, and only then shows it.
-    private func change(savesSession: Bool = false, _ edit: (inout LiveWorkout) throws -> Void) {
+    /// Runs a change on a copy, saves it, and only then shows it. Returns
+    /// whether it was saved.
+    @discardableResult
+    private func change(savesSession: Bool = false, _ edit: (inout LiveWorkout) throws -> Void) -> Bool {
+        guard !isClosed else { return false }
         var next = workout
         do {
             try edit(&next)
@@ -80,8 +87,10 @@ final class LiveModel {
             typing?.cancel()
             workout = next
             schedule()
+            return true
         } catch {
             self.error = error.localizedDescription
+            return false
         }
     }
 
@@ -191,7 +200,7 @@ final class LiveModel {
     func editSetup(_ exercise: SessionExercise, _ edit: (inout LoadSetup) -> Void) {
         var setup = setup(exercise)
         edit(&setup)
-        change { $0.state.setups[exercise.id] = setup }
+        change { $0.change(setup, of: exercise.id) }
     }
 
     /// Switches one exercise between a weight and plates. The number carries
@@ -199,8 +208,10 @@ final class LiveModel {
     func usePlates(_ isOn: Bool, for exercise: SessionExercise, set setId: UUID) {
         editSetup(exercise) { $0.usesPlates = isOn }
         guard isOn else { return }
-        let setup = setup(exercise)
-        edit(setId) { $0.load = setup.load(plates: setup.plates(for: $0.load).plates) }
+        let setup = setup(exercise), made = setup.plates(for: entry(setId).load)
+        // A weight that plates cannot make stays, with a warning, until the user changes a plate.
+        guard made.isExact else { return }
+        edit(setId) { $0.load = setup.load(plates: made.plates).keepingBands(of: $0.load) }
     }
 
     /// Changes the bar or where the plates go, and works the weight out again.
@@ -219,10 +230,11 @@ final class LiveModel {
     }
 
     func setMachine(_ machine: Equipment?, for exercise: SessionExercise) throws {
+        let setup = setup(exercise)
         if let gym = session.gymId, let id = exercise.exerciseId {
             try app.remember(machine: machine?.id, for: id, at: gym)
         }
-        change(savesSession: true) { $0.setMachine(machine, for: exercise.id) }
+        change(savesSession: true) { $0.setMachine(machine, for: exercise.id, setup: setup) }
         loadLastTime(exercise.id)
     }
 
@@ -234,7 +246,8 @@ final class LiveModel {
     }
 
     func add(_ exercise: Exercise, block: Block) {
-        let machine = app.machine(for: BlockExercise(exerciseId: exercise.id), at: session.gymId)
+        // The block remembers last time's machine. The one used at this gym comes first.
+        let machine = app.machine(for: block.exercises.first ?? BlockExercise(exerciseId: exercise.id), at: session.gymId)
         change(savesSession: true) { $0.add(exercise, block: block, machine: machine) }
         if let id = workout.exercises.last?.id { loadLastTime(id) }
     }
@@ -335,10 +348,11 @@ final class LiveModel {
     }
 
     /// Saves the phases that ended, then shows what comes next.
-    private func collect(_ ended: [IntervalRun.Ended], _ run: IntervalRun) {
-        guard !ended.isEmpty else { return }
+    @discardableResult
+    private func collect(_ ended: [IntervalRun.Ended], _ run: IntervalRun) -> Bool {
+        guard !ended.isEmpty else { return true }
         let logs = workout.logs(for: ended) { entry($0) }
-        change { workout in
+        let isSaved = change { workout in
             for log in logs {
                 try save(log, in: workout)
                 workout.apply(log)
@@ -346,12 +360,18 @@ final class LiveModel {
             workout.state.run = run.isFinished ? nil : run
             if run.isFinished { workout.state.currentSetId = workout.order.first { !workout.isDone($0) } }
         }
+        guard isSaved else { return false }
         if run.isFinished {
-            alerts.change(spoken: "Block done")
+            tell("Block done")
             if run.type == .amrap { askedForExtraReps = run.blockId }
         } else if let phase = run.current {
-            alerts.change(spoken: name(of: phase))
+            tell(name(of: phase))
         }
+        return true
+    }
+
+    private func tell(_ text: String) {
+        alerts.change(spoken: text, isMuted: isMuted)
     }
 
     /// "Burpees", "Rest" or "Warm-up"
@@ -364,17 +384,28 @@ final class LiveModel {
 
     /// Collects everything that ended while FLEX was closed or asleep.
     func catchUp() {
+        guard !isClosed else { return }
         let now = Date()
         if var run = workout.state.run {
             let ended = run.advance(to: now)
-            collect(ended, run)
+            guard collect(ended, run) else { return tryAgainLater() }
         }
         if let rest = workout.state.rest, rest.isOver(at: now) {
-            change { if let rested = $0.endRest(at: now) { try save(rested, in: $0) } }
+            guard change({ if let rested = $0.endRest(at: now) { try save(rested, in: $0) } }) else { return tryAgainLater() }
             restsEnded += 1
-            alerts.change(spoken: "Rest is over")
+            tell("Rest is over")
         }
         schedule()
+    }
+
+    /// The phone could not save, such as when it is full. Trying again at once
+    /// would never stop.
+    private func tryAgainLater() {
+        wake?.cancel()
+        wake = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            if !Task.isCancelled { self?.catchUp() }
+        }
     }
 
     /// Wakes up at the next change, and leaves alerts for a locked phone.
@@ -385,7 +416,7 @@ final class LiveModel {
         let now = Date()
         let run = workout.state.run, rest = workout.state.rest
         guard let next = [run?.upcoming().first?.date, rest?.end].compactMap(\.self).min() else {
-            alerts.schedule([])
+            alerts.schedule([], isMuted: isMuted)
             return
         }
         var waiting = run?.upcoming().map { date, phase in
@@ -395,13 +426,14 @@ final class LiveModel {
             let set = workout.state.currentSetId.flatMap { workout.exercise(ofSet: $0)?.name }
             waiting.append(TimerAlert(date: end, title: "Rest is over", body: set.map { "Next: \($0)" } ?? session.name))
         }
-        alerts.schedule(waiting)
+        alerts.schedule(waiting, isMuted: isMuted)
         let warns = UserDefaults.standard.bool(forKey: AlertSetting.warning) && next.timeIntervalSince(now) > 3.5
         wake = Task { [weak self] in
             if warns {
                 try? await Task.sleep(for: .seconds(next.timeIntervalSinceNow - 3))
                 guard !Task.isCancelled else { return }
-                self?.alerts.warn()
+                guard let self else { return }
+                alerts.warn(isMuted: isMuted)
             }
             try? await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow)))
             guard !Task.isCancelled else { return }
@@ -439,10 +471,11 @@ final class LiveModel {
     }
 
     private func close() {
+        isClosed = true
         typing?.cancel()
         wake?.cancel()
         UIApplication.shared.isIdleTimerDisabled = false
-        alerts.schedule([])
+        alerts.schedule([], isMuted: isMuted)
         try? store.saveDraft(LiveState?.none, as: .live)
         app.closeLive()
     }

@@ -11,7 +11,8 @@ extension Database {
             "start": session.start.milliseconds, "end": session.end?.milliseconds,
             "pauses": try JSONColumn.listText(session.pauses), "time_zone": session.timeZone,
             "local_day": session.localDay.number, "owner": session.owner.rawValue,
-            "gym_id": session.gymId, "gym_name": session.gymName, "rpe": session.rpe, "notes": session.notes, "revision": session.revision,
+            "gym_id": session.gymId, "gym_name": session.gymName, "rpe": session.rpe, "activity": session.activity?.rawValue,
+            "notes": session.notes, "revision": session.revision,
         ])
         try execute(sql: "DELETE FROM session_block WHERE session_id = ?", arguments: [session.id])
         for (index, block) in session.blocks.enumerated() {
@@ -102,7 +103,8 @@ extension Database {
                 id: row["id"], workoutId: row["workout_id"], name: row["name"],
                 start: Date(milliseconds: row["start"]), end: row.date("end"),
                 pauses: try JSONColumn.list(row["pauses"]), timeZone: row["time_zone"],
-                owner: try row.value("owner"), gymId: row["gym_id"], gymName: row["gym_name"], rpe: row["rpe"], notes: row["notes"],
+                owner: try row.value("owner"), gymId: row["gym_id"], gymName: row["gym_name"], rpe: row["rpe"],
+                activity: try row.optional("activity"), notes: row["notes"],
                 revision: row["revision"], blocks: blocks[row["id"]] ?? []
             )
         }

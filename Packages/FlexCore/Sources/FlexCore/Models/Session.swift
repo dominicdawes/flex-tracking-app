@@ -127,6 +127,8 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
     /// A copy, so renaming a gym leaves history alone.
     public var gymName: String?
     public var rpe: Double?
+    /// What Apple Health should call it. A copy, so deleting the workout does not lose it.
+    public var activity: Activity?
     public var notes: String
     public var revision: Int
     public var blocks: [SessionBlock]
@@ -134,7 +136,8 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
     public init(
         id: UUID = UUID(), workoutId: UUID? = nil, name: String, start: Date, end: Date? = nil,
         pauses: [Pause] = [], timeZone: String = TimeZone.current.identifier, owner: Device = .iPhone,
-        gymId: UUID? = nil, gymName: String? = nil, rpe: Double? = nil, notes: String = "", revision: Int = 1, blocks: [SessionBlock] = []
+        gymId: UUID? = nil, gymName: String? = nil, rpe: Double? = nil, activity: Activity? = nil,
+        notes: String = "", revision: Int = 1, blocks: [SessionBlock] = []
     ) {
         self.id = id
         self.workoutId = workoutId
@@ -147,6 +150,7 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
         self.gymId = gymId
         self.gymName = gymName
         self.rpe = rpe
+        self.activity = activity
         self.notes = notes
         self.revision = revision
         self.blocks = blocks
@@ -165,7 +169,7 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
         )
         self.init(
             workoutId: workout.id, name: workout.name, start: start, timeZone: timeZone, owner: owner,
-            gymId: gym?.id, gymName: gym?.name,
+            gymId: gym?.id, gymName: gym?.name, activity: workout.activity ?? workout.type.usualActivity,
             blocks: workout.blocks.map { block in
                 SessionBlock(
                     type: block.type, rounds: block.rounds,

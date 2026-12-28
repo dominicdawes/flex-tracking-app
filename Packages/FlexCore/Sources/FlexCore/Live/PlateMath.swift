@@ -142,6 +142,17 @@ public struct LoadSetup: Codable, Hashable, Sendable {
         ), unit: unit)
     }
 
+    /// The same weight or plates, worked out again with this setup, such as after
+    /// picking another machine. Bands stay on.
+    public func load(again old: Load) -> Load {
+        let load = if usesPlates, let stack = old.parts?.stack, old.total.unit == unit {
+            load(plates: stack)
+        } else {
+            load(selected: old.selected)
+        }
+        return load.keepingBands(of: old)
+    }
+
     /// The fewest plates for a load, and whether they make it exactly.
     public func plates(for load: Load?) -> (plates: [Int], isExact: Bool) {
         if let stack = load?.parts?.stack, load?.total.unit == unit, load?.parts?.loading == loading { return (stack, true) }
@@ -164,7 +175,7 @@ public struct LoadSetup: Codable, Hashable, Sendable {
         }
         if let base = parts.base, base > 0 { lines.append("\(text(load.total.hundredths)) with the machine") }
         if parts.perHand != nil, parts.hands > 1 { lines.append("\(text(load.total.hundredths)) together") }
-        if let band = parts.band { lines.append((parts.bandResistance ?? 0) < 0 ? "\(band) band helping" : "\(band) band") }
+        if let band = parts.band { lines.append(parts.bandHelps == true ? "\(band) band helping" : "\(band) band") }
         return lines.isEmpty ? nil : lines.joined(separator: " · ")
     }
 }
@@ -175,6 +186,7 @@ extension Load {
         guard let bands = old?.parts, bands.band != nil else { return self }
         var parts = parts ?? LoadParts(plates: total.hundredths)
         parts.band = bands.band
+        parts.bandHelps = bands.bandHelps
         parts.bandResistance = bands.bandResistance.flatMap { resistance in
             old.map { Weight(hundredths: resistance, unit: $0.total.unit).converted(to: total.unit).hundredths }
         }
@@ -189,6 +201,7 @@ extension Load {
         let known = bands.compactMap { $0.baseWeight?.converted(to: total.unit).hundredths }
         let sum = known.reduce(0, +)
         parts.bandResistance = known.isEmpty ? nil : isHelping ? -sum : sum
+        parts.bandHelps = bands.isEmpty ? nil : isHelping
         return Load(parts: parts, unit: total.unit)
     }
 }

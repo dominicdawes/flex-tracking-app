@@ -23,12 +23,12 @@ struct RootView: View {
                     }
                 }
             }
-            if let live = model.live { LiveBanner(live: live).padding(.bottom, 20) }
+            if let live = model.running { LiveBanner(live: live).padding(.bottom, 20) }
             FlexTabBar(selection: $selection)
         }
         .background(ScreenBackground())
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .fullScreenCover(isPresented: $model.showsLive) {
+        .fullScreenCover(isPresented: $model.showsLive, onDismiss: { model.forgetLive() }) {
             if let live = model.live { LiveView(live: live) } else { ScreenBackground() }
         }
         .onChange(of: scenePhase) { _, phase in if phase == .active { model.live?.catchUp() } }

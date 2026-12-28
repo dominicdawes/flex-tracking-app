@@ -73,13 +73,15 @@ public struct LoadParts: Codable, Hashable, Sendable {
     public var bodyweightChange: Int?
     public var band: String?
     public var bandResistance: Int?
+    /// Whether the band helps with the movement. Kept apart, because a band may have no known resistance.
+    public var bandHelps: Bool?
     /// The plates on one side or on the stack, when the user entered plates.
     public var stack: [Int]?
     public var loading: PlateLoading?
 
     public init(
         bar: Int? = nil, plates: Int? = nil, base: Int? = nil, perHand: Int? = nil, hands: Int = 2,
-        bodyweightChange: Int? = nil, band: String? = nil, bandResistance: Int? = nil,
+        bodyweightChange: Int? = nil, band: String? = nil, bandResistance: Int? = nil, bandHelps: Bool? = nil,
         stack: [Int]? = nil, loading: PlateLoading? = nil
     ) {
         self.bar = bar
@@ -90,6 +92,7 @@ public struct LoadParts: Codable, Hashable, Sendable {
         self.bodyweightChange = bodyweightChange
         self.band = band
         self.bandResistance = bandResistance
+        self.bandHelps = bandHelps
         self.stack = stack
         self.loading = loading
     }

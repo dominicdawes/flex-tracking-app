@@ -11,9 +11,22 @@ struct RingTimer: View {
         ScrollView {
             VStack(spacing: 24) {
                 if let phase = run.current {
-                    VStack(spacing: 4) {
-                        Text(run.type.title).foregroundStyle(Theme.textSecondary)
-                        if let progress { Text(progress).font(.flexTitle).monospacedDigit().foregroundStyle(Theme.text) }
+                    ZStack(alignment: .topTrailing) {
+                        VStack(spacing: 4) {
+                            Text(run.type.title).foregroundStyle(Theme.textSecondary)
+                            if let progress { Text(progress).font(.flexTitle).monospacedDigit().foregroundStyle(Theme.text) }
+                        }
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 48)
+                        .frame(maxWidth: .infinity)
+                        Button { live.isMuted.toggle() } label: {
+                            Image(systemName: live.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                                .foregroundStyle(Theme.text)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(live.isMuted ? "Turn sound on" : "Mute")
                     }
                     clock(phase)
                     station(phase)
@@ -24,6 +37,9 @@ struct RingTimer: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { buttons }
     }
+
+    /// UI tests wait for the screen to be still, so demo data moves once a second too.
+    private var isStepped: Bool { reduceMotion || LaunchOptions.current.usesDemoData }
 
     private var progress: String? {
         if run.type == .amrap { return "\(roundsDone) \(roundsDone == 1 ? "round" : "rounds") done" }
@@ -36,8 +52,8 @@ struct RingTimer: View {
 
     /// Only this part is drawn again as time passes.
     private func clock(_ phase: RunPhase) -> some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 0.05, paused: run.isPaused)) { context in
-            RingClock(run: run, phase: phase, isPaused: run.isPaused, now: context.date, isStepped: reduceMotion)
+        TimelineView(.animation(minimumInterval: isStepped ? 1 : 0.05, paused: run.isPaused)) { context in
+            RingClock(run: run, phase: phase, isPaused: run.isPaused, now: context.date, isStepped: isStepped)
         }
         .containerRelativeFrame(.horizontal) { width, _ in min(width * 0.68, 340) }
         .aspectRatio(1, contentMode: .fit)
@@ -83,7 +99,13 @@ struct RingTimer: View {
                     }
                     .frame(maxWidth: 260)
                 } else if let meters = entry.meters {
-                    Text("\(Int(meters)) m").font(.flexTitle).foregroundStyle(Theme.text)
+                    NumberField(name: "\(exercise.name) meters", value: "\(Int(meters))", unit: "meters", font: .flexReps) { change in
+                        live.edit(id) { $0.meters = max(0, meters + Double(change) * 10) }
+                    } onType: { text in
+                        if let typed = Int(text), typed <= 100_000 { live.edit(id) { $0.meters = Double(typed) } }
+                    }
+                    .frame(maxWidth: 260)
+                    Text("meters").font(.flexFootnote).foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
                 }
             }
         }

@@ -14,6 +14,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Each finished set shows its change from last time, such as "+10 lb"
 - Alt swaps in your backup exercise in one tap, or offers others for the same muscles
 - Effort as RPE, reps in reserve or hidden, reps for each side, added load for bodyweight work, and your own bands
+- One or two dumbbells, a mute button on the ring timer, and swipe to remove a band
 - Copy or delete a set with a swipe, with Undo. Notes on the workout, each exercise and each set.
 - Settings for timer sounds, spoken names, vibration, a warning before each change, and a flash when rest ends
 - Create a routine step by step: name it, pick days, then choose a workout, a new workout or active rest for each day. Drag days to move them.

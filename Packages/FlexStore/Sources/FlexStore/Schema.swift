@@ -360,5 +360,6 @@ enum Schema {
     /// Reps for each side. `reps` holds both, so every total stays right.
     private static let v4 = """
         ALTER TABLE set_log ADD COLUMN left_reps INTEGER;
+        ALTER TABLE session ADD COLUMN activity TEXT;
         """
 }

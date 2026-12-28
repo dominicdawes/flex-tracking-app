@@ -19,7 +19,7 @@ struct StartView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 TabHeader(lead: "Ready to", accent: "train").padding(.bottom, 12)
-                if let live = model.live {
+                if let live = model.running {
                     running(live)
                 } else {
                     today
@@ -39,7 +39,7 @@ struct StartView: View {
             GymPicker(gymId: $gymId, noneTitle: Self.ownGym)
         }
         .errorAlert($error)
-        .task(id: Reload(isLive: model.live != nil, isActive: scenePhase == .active)) { list = await model.startList() }
+        .task(id: Reload(isLive: model.running != nil, isActive: scenePhase == .active)) { list = await model.startList() }
     }
 
     private func running(_ live: LiveModel) -> some View {

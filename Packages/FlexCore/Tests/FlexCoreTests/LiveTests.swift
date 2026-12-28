@@ -371,6 +371,57 @@ private func finish(_ live: inout LiveWorkout, _ id: UUID, _ change: (inout SetE
     #expect([0, 45, 725, 3_725, -3].map(clockText) == ["0:00", "0:45", "12:05", "1:02:05", "0:00"])
 }
 
+@Test func pickingAMachineCorrectsOpenSets() throws {
+    var live = LiveWorkout(Session(name: "Legs", start: noon, blocks: [lifting((0..<3).map { _ in SetTarget(reps: 8) }, name: "Leg press")]))
+    let ids = live.order, exercise = live.exercises[0].id
+    let unknown = LoadSetup(kind: .machine, unit: .lb)
+    let first = try #require(live.finished(ids[0], entry: SetEntry(load: unknown.load(selected: pounds(120)), reps: 8), at: noon))
+    live.apply(first)
+    live.state.entries[ids[1]] = SetEntry(load: unknown.load(selected: pounds(130)), reps: 8)
+    live.setMachine(Equipment(kind: .machine, name: "Press", baseWeight: pounds(75)), for: exercise, setup: unknown)
+    let setup = live.setup(live.exercises[0], kind: .machine, unit: .lb)
+    #expect(live.log(ids[0])?.load?.total == pounds(120), "What was done stays as it was logged")
+    #expect(live.entry(for: ids[1], setup: setup).load?.total == pounds(205))
+    let third = live.entry(for: ids[2], setup: setup).load
+    #expect(third?.selected == pounds(120) && third?.total == pounds(195))
+}
+
+@Test func oneDumbbellCountsOnce() throws {
+    var live = LiveWorkout(Session(name: "Pull", start: noon, blocks: [lifting([SetTarget(reps: 10)])]))
+    var setup = LoadSetup(kind: .dumbbell, unit: .lb)
+    let id = live.order[0]
+    live.state.entries[id] = SetEntry(load: setup.load(selected: pounds(50)), reps: 10, rightReps: 10)
+    setup.hands = 1
+    live.change(setup, of: live.exercises[0].id)
+    live.apply(try #require(live.finished(id, entry: live.entry(for: id, setup: setup), at: noon)))
+    #expect(live.volume(in: .lb).rounded() == 1_000)
+}
+
+@Test func bandsAndSidesCarryToTheNextSet() throws {
+    var live = LiveWorkout(Session(name: "Push", start: noon, blocks: [lifting([SetTarget(reps: 8, load: pounds(135)), SetTarget(reps: 8, load: pounds(135))])]))
+    let green = Equipment(kind: .band, name: "Green")
+    try finish(&live, live.order[0]) { $0.load = $0.load?.with(bands: [green], isHelping: false); $0.rightReps = 8 }
+    let next = live.entry(for: live.order[1], setup: bar)
+    #expect(next.load?.parts?.band == "Green" && next.load?.selected == pounds(135) && next.rightReps == 8)
+    #expect(next.load?.parts?.bandHelps == false, "The choice is kept without a known resistance")
+    let past = live.exercises[0]
+    let later = LiveWorkout(
+        Session(name: "Push", start: noon, blocks: [lifting([SetTarget(reps: 8)])])
+    )
+    var again = later
+    again.lastTimes = [later.exercises[0].id: LastPerformance(date: noon, gymName: nil, exercise: past, isSameMachine: true)]
+    #expect(again.entry(for: again.order[0], setup: bar).load?.parts?.band == "Green")
+}
+
+@Test func aRestPausedByHandStaysPaused() throws {
+    var live = LiveWorkout(Session(name: "Push", start: noon, blocks: [lifting([SetTarget(reps: 8), SetTarget(reps: 8)])]))
+    try finish(&live, live.order[0])
+    live.state.rest?.pause(at: noon + 10)
+    live.pause(at: noon + 20)
+    live.resume(at: noon + 50)
+    #expect(live.state.rest?.isPaused == true && live.state.rest?.remaining(at: noon + 500) == 80)
+}
+
 // MARK: Alt (S9)
 
 @Test func swappingKeepsSetsAndReps() throws {
