@@ -159,7 +159,7 @@ struct ExerciseSection: View {
         let counts = last.map { set in
             set.reps.map(String.init) ?? set.seconds.map(durationText) ?? "\(Int(set.meters ?? 0)) m"
         }.joined(separator: ", ")
-        let top = last.compactMap(\.load).max { $0.kilograms < $1.kilograms }?.selected
+        let top = last.compactMap(\.load).max { $0.total.kilograms < $1.total.kilograms }?.selected
         return "Last time: \(counts)" + (top.map { $0.hundredths == 0 ? "" : " at \($0.text) \($0.unit.rawValue)" } ?? "")
     }
 

@@ -56,7 +56,9 @@ final class RoutineTests: XCTestCase {
         let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'"))
         XCTAssertEqual(handles.count, 7)
         // Monday is the second row. Drop it on Wednesday.
-        handles.element(boundBy: 1).press(forDuration: 0.6, thenDragTo: handles.element(boundBy: 3))
+        handles.element(boundBy: 1).press(
+            forDuration: 1, thenDragTo: handles.element(boundBy: 3), withVelocity: .slow, thenHoldForDuration: 0.5
+        )
         XCTAssertTrue(day("Monday", "Leg day").waitForExistence(timeout: 10), "The days in between must move over")
         XCTAssertFalse(day("Monday", "Push A").exists)
         shoot("6-moved")
