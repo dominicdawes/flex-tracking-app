@@ -1,0 +1,183 @@
+import Foundation
+
+/// How plates go on: the same on both sides, on one side, or in a single stack.
+public enum PlateLoading: String, Codable, CaseIterable, Sendable {
+    case bothSides, oneSide, singleStack
+
+    /// How many times each plate the user adds is counted.
+    public var count: Int { self == .bothSides ? 2 : 1 }
+
+    public var title: String {
+        switch self {
+        case .bothSides: "Both sides"
+        case .oneSide: "One side"
+        case .singleStack: "Single stack"
+        }
+    }
+}
+
+public enum Bar: String, Codable, CaseIterable, Sendable {
+    case barbell, ezBar, trapBar, none
+
+    public var title: String {
+        switch self {
+        case .barbell: "Barbell"
+        case .ezBar: "EZ bar"
+        case .trapBar: "Trap bar"
+        case .none: "No bar"
+        }
+    }
+
+    /// The usual weight. Bars vary, so the user can change it.
+    public func usualWeight(_ unit: WeightUnit) -> Weight {
+        let pounds = unit == .lb
+        let whole = switch self {
+        case .barbell: pounds ? 45 : 20
+        case .ezBar: pounds ? 25 : 10
+        case .trapBar: pounds ? 60 : 25
+        case .none: 0
+        }
+        return Weight(hundredths: whole * 100, unit: unit)
+    }
+}
+
+/// Every number is in hundredths of the unit.
+public enum PlateMath {
+    /// Largest first.
+    public static func sizes(_ unit: WeightUnit) -> [Int] {
+        unit == .lb ? [4_500, 3_500, 2_500, 1_000, 500, 250] : [2_500, 2_000, 1_500, 1_000, 500, 250, 125]
+    }
+
+    /// The fewest plates that add up to `amount`, largest first, and what is
+    /// left when no plates can make it exactly.
+    public static func fewest(for amount: Int, unit: WeightUnit) -> (plates: [Int], missing: Int) {
+        let sizes = sizes(unit), step = sizes.last ?? 1
+        guard amount > 0 else { return ([], amount) }
+        let steps = min(amount, 200_000) / step
+        // Taking the largest first is not always fewest: 60 is 35 + 25, not 45 + 10 + 5.
+        var best: [(count: Int, size: Int)] = [(0, 0)]
+        for place in 0..<steps {
+            let total = (place + 1) * step
+            var choice = (count: Int.max, size: 0)
+            for size in sizes where size <= total {
+                let count = best[(total - size) / step].count + 1
+                if count < choice.count { choice = (count, size) }
+            }
+            best.append(choice)
+        }
+        var plates: [Int] = [], place = steps
+        while place > 0 {
+            plates.append(best[place].size)
+            place -= best[place].size / step
+        }
+        return (plates.sorted(by: >), amount - steps * step)
+    }
+
+    /// "45 + 10 + 2.5"
+    public static func text(_ plates: [Int], unit: WeightUnit) -> String {
+        plates.sorted(by: >).map { Weight(hundredths: $0, unit: unit).text }.joined(separator: " + ")
+    }
+}
+
+/// How one exercise is loaded today, and whether the user enters a weight or plates.
+public struct LoadSetup: Codable, Hashable, Sendable {
+    public var kind: EquipmentKind
+    public var unit: WeightUnit
+    /// The machine's own weight.
+    public var base: Weight?
+    public var bar: Weight?
+    /// Dumbbells held at once.
+    public var hands = 2
+    public var usesPlates = false
+    public var loading = PlateLoading.bothSides
+
+    public init(kind: EquipmentKind, unit: WeightUnit, base: Weight? = nil) {
+        self.kind = kind
+        self.unit = unit
+        self.base = kind == .machine ? base : nil
+        bar = kind == .barbell ? Bar.barbell.usualWeight(unit) : nil
+    }
+
+    /// Carries over how the exercise was loaded last time.
+    public init(kind: EquipmentKind, unit: WeightUnit, base: Weight?, last: Load?) {
+        self.init(kind: kind, unit: last?.total.unit ?? unit, base: base)
+        guard let last, let parts = last.parts else { return }
+        if kind == .dumbbell { hands = parts.hands }
+        guard parts.stack != nil, canUsePlates else { return }
+        usesPlates = true
+        loading = parts.loading ?? .bothSides
+        bar = parts.bar.map { Weight(hundredths: $0, unit: last.total.unit) }
+    }
+
+    /// Dumbbells and pin machines have no plates to add. A pin machine looks the
+    /// same as a plate-loaded one here, so every machine offers the choice.
+    public var canUsePlates: Bool { kind == .barbell || kind == .machine }
+
+    private func amount(_ weight: Weight?) -> Int? {
+        weight.map { $0.converted(to: unit).hundredths }
+    }
+
+    /// The load for the number the user reads on the machine, dumbbell or bar.
+    public func load(selected: Weight) -> Load {
+        var setup = self
+        setup.unit = selected.unit
+        switch kind {
+        case .machine:
+            guard let base = setup.amount(base) else { return Load(selected) }
+            return Load(parts: LoadParts(plates: selected.hundredths, base: base), unit: selected.unit)
+        case .dumbbell:
+            return Load(parts: LoadParts(perHand: selected.hundredths, hands: hands), unit: selected.unit)
+        case .bodyweight:
+            return Load(parts: LoadParts(bodyweightChange: selected.hundredths), unit: selected.unit)
+        case .barbell, .band, .other:
+            return Load(selected)
+        }
+    }
+
+    /// The load for the plates on one side, or on the stack.
+    public func load(plates: [Int]) -> Load {
+        Load(parts: LoadParts(
+            bar: amount(bar), plates: plates.reduce(0, +) * loading.count, base: amount(base),
+            stack: plates.sorted(by: >), loading: loading
+        ), unit: unit)
+    }
+
+    /// The fewest plates for a load, and whether they make it exactly.
+    public func plates(for load: Load?) -> (plates: [Int], isExact: Bool) {
+        if let stack = load?.parts?.stack, load?.total.unit == unit, load?.parts?.loading == loading { return (stack, true) }
+        guard let selected = load?.selected.converted(to: unit) else { return ([], true) }
+        let onPlates = selected.hundredths - (amount(bar) ?? 0)
+        let side = PlateMath.fewest(for: max(0, onPlates / loading.count), unit: unit)
+        return (side.plates, side.missing == 0 && onPlates >= 0 && onPlates % loading.count == 0)
+    }
+
+    /// The small line under the large weight: "220 lb with the machine".
+    public func detail(for load: Load?) -> String? {
+        guard let load, let parts = load.parts else { return nil }
+        let unit = load.total.unit
+        func text(_ hundredths: Int) -> String { "\(Weight(hundredths: hundredths, unit: unit).text) \(unit.rawValue)" }
+        var lines: [String] = []
+        if let stack = parts.stack {
+            let plates = stack.isEmpty ? "No plates" : PlateMath.text(stack, unit: unit)
+            lines.append(stack.isEmpty || parts.loading != .bothSides ? plates : "\(plates) per side")
+            if let bar = parts.bar, bar > 0 { lines.append("\(text(bar)) bar") }
+        }
+        if let base = parts.base, base > 0 { lines.append("\(text(load.total.hundredths)) with the machine") }
+        if parts.perHand != nil, parts.hands > 1 { lines.append("\(text(load.total.hundredths)) together") }
+        if let band = parts.band { lines.append((parts.bandResistance ?? 0) < 0 ? "\(band) band helping" : "\(band) band") }
+        return lines.isEmpty ? nil : lines.joined(separator: " · ")
+    }
+}
+
+extension Load {
+    /// Adds bands to a load, or takes them off with none. Helping bands count
+    /// against the weight, as in an assisted pull-up.
+    public func with(bands: [Equipment], isHelping: Bool) -> Load? {
+        var parts = parts ?? LoadParts(plates: total.hundredths)
+        parts.band = bands.isEmpty ? nil : bands.map(\.name).joined(separator: " + ")
+        let known = bands.compactMap { $0.baseWeight?.converted(to: total.unit).hundredths }
+        let sum = known.reduce(0, +)
+        parts.bandResistance = known.isEmpty ? nil : isHelping ? -sum : sum
+        return Load(parts: parts, unit: total.unit)
+    }
+}

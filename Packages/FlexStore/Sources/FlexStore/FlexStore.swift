@@ -249,6 +249,36 @@ public final class FlexStore: Sendable {
         }
     }
 
+    public func deleteSet(_ id: UUID) throws {
+        try writer.write { try $0.execute(sql: "DELETE FROM set_log WHERE id = ?", arguments: [id]) }
+    }
+
+    /// The workout that was running when FLEX closed.
+    public func unfinishedSession() throws -> Session? {
+        try writer.read { try $0.sessions(where: "end IS NULL").last }
+    }
+
+    /// The newest finished session of the same workout, to compare against (S14).
+    public func lastSession(of workoutId: UUID, before date: Date) throws -> Session? {
+        try writer.read { db in
+            guard let id = try UUID.fetchOne(db, sql: """
+                SELECT id FROM session WHERE workout_id = ? AND start < ? AND end IS NOT NULL ORDER BY start DESC LIMIT 1
+                """, arguments: [workoutId, date.milliseconds])
+            else { return nil }
+            return try db.sessions(where: "id = ?", [id]).first
+        }
+    }
+
+    /// The workouts done most recently, newest first, each once.
+    public func recentWorkouts(limit: Int = 5) throws -> [UUID] {
+        try writer.read { db in
+            try UUID.fetchAll(db, sql: """
+                SELECT workout_id FROM session WHERE workout_id IS NOT NULL AND end IS NOT NULL
+                GROUP BY workout_id ORDER BY MAX(start) DESC LIMIT ?
+                """, arguments: [limit])
+        }
+    }
+
     public func session(_ id: UUID) throws -> Session? {
         try writer.read { try $0.sessions(where: "id = ?", [id]).first }
     }
@@ -415,4 +445,6 @@ public final class FlexStore: Sendable {
 /// Things that take several steps to build.
 public enum DraftKind: String, Sendable {
     case workout, routine
+    /// What a running workout needs besides its session.
+    case live
 }

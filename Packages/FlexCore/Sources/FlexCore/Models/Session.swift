@@ -9,7 +9,10 @@ public struct SetLog: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var type: SetType
     public var load: Load?
+    /// Both sides together, for work done one side at a time.
     public var reps: Int?
+    /// Nil when both sides worked at once. The right side did the rest of `reps`.
+    public var leftReps: Int?
     public var seconds: Int?
     public var meters: Double?
     public var rpe: Double?
@@ -19,7 +22,7 @@ public struct SetLog: Codable, Hashable, Identifiable, Sendable {
     public var revision: Int
 
     public init(
-        id: UUID = UUID(), type: SetType = .working, load: Load? = nil, reps: Int? = nil,
+        id: UUID = UUID(), type: SetType = .working, load: Load? = nil, reps: Int? = nil, leftReps: Int? = nil,
         seconds: Int? = nil, meters: Double? = nil, rpe: Double? = nil, restSeconds: Int? = nil,
         completedAt: Date, note: String = "", revision: Int = 1
     ) {
@@ -27,6 +30,7 @@ public struct SetLog: Codable, Hashable, Identifiable, Sendable {
         self.type = type
         self.load = load
         self.reps = reps
+        self.leftReps = leftReps
         self.seconds = seconds
         self.meters = meters
         self.rpe = rpe

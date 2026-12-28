@@ -67,7 +67,7 @@ enum Sample {
                             type: set == 0 ? .warmUp : .working,
                             load: slot == 5 ? Load(Weight(hundredths: plates, unit: unit))
                                 : Load(parts: LoadParts(bar: 4_500, plates: plates), unit: unit),
-                            reps: 5 + Int(random.next() % 8), rpe: set == 3 ? 6 + Double(random.next() % 9) / 2 : nil,
+                            reps: 5 + Int(random.next() % 8), leftReps: slot == 4 ? 3 : nil, rpe: set == 3 ? 6 + Double(random.next() % 9) / 2 : nil,
                             restSeconds: 90, completedAt: at(slot * 600 + set * 120)
                         )
                     }

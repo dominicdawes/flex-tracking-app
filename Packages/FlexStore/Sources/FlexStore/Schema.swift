@@ -7,6 +7,7 @@ enum Schema {
         migrator.registerMigration("v1") { db in try db.execute(sql: v1) }
         migrator.registerMigration("v2") { db in try db.execute(sql: v2) }
         migrator.registerMigration("v3") { db in try db.execute(sql: v3) }
+        migrator.registerMigration("v4") { db in try db.execute(sql: v4) }
         return migrator
     }
 
@@ -354,5 +355,10 @@ enum Schema {
             kind TEXT PRIMARY KEY NOT NULL,
             data TEXT NOT NULL
         );
+        """
+
+    /// Reps for each side. `reps` holds both, so every total stays right.
+    private static let v4 = """
+        ALTER TABLE set_log ADD COLUMN left_reps INTEGER;
         """
 }

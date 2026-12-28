@@ -214,8 +214,10 @@ extension Block {
 }
 
 extension Load {
-    /// What the user set on the machine or bar, without the machine's own weight.
+    /// What the user reads on the machine, dumbbell or bar, without the machine's
+    /// own weight or any bands.
     public var selected: Weight {
-        Weight(hundredths: total.hundredths - (parts?.base ?? 0), unit: total.unit)
+        let shown = parts?.perHand ?? total.hundredths - (parts?.base ?? 0) - (parts?.bandResistance ?? 0)
+        return Weight(hundredths: shown, unit: total.unit)
     }
 }

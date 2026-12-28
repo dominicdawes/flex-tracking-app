@@ -48,6 +48,51 @@ private enum Fixture {
     #expect(try phone.exportArchive() == upgraded)
 }
 
+@Test func version3DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v3.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 144)
+    #expect(upgraded.sessions.flatMap(\.allSets).allSatisfy { $0.leftReps == nil })
+    #expect(upgraded.workouts[0].blocks[0].options.roundRestSeconds == 75)
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v3-export.json"))
+    #expect(try Archive(data: file) == upgraded)
+}
+
+/// What the app does when it opens after a force-quit in a workout.
+@Test func aRunningWorkoutOpensAsItWas() throws {
+    let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
+    let store = try FlexStore(path: path)
+    let row = Exercise(name: "Grant Rows")
+    let workout = Workout(name: "Pull", blocks: [Block(restSeconds: 90, exercises: [
+        BlockExercise(exerciseId: row.id, targets: [SetTarget(reps: 8), SetTarget(reps: 8)]),
+    ])])
+    try store.save(row)
+    try store.save(workout)
+    #expect(try store.unfinishedSession() == nil)
+    var live = LiveWorkout(try #require(try store.startSession(workoutId: workout.id, at: start)))
+    let sets = live.order
+    let load = Load(parts: LoadParts(bar: 4_500, plates: 11_000, stack: [4_500, 1_000], loading: .bothSides), unit: .lb)
+    let log = try #require(live.finished(sets[0], entry: SetEntry(load: load, reps: 9, rightReps: 7), at: start))
+    try store.log(log, in: live.exercises[0].id)
+    live.apply(log)
+    live.moveOn(from: sets[0], at: start)
+    live.state.entries[sets[1]] = SetEntry(reps: 4)
+    try store.saveDraft(live.state, as: .live)
+
+    let reopened = try FlexStore(path: path)
+    let session = try #require(try reopened.unfinishedSession())
+    #expect(LiveWorkout(session, state: try reopened.draft(.live)) == live)
+    #expect(session.allSets[0].reps == 16 && session.allSets[0].leftReps == 9)
+
+    try reopened.deleteSet(sets[0])
+    #expect(try reopened.unfinishedSession()?.allSets.isEmpty == true)
+    try reopened.save(live.finished(at: start + 600, rpe: nil, notes: ""))
+    #expect(try reopened.unfinishedSession() == nil)
+    #expect(try reopened.lastSession(of: workout.id, before: start + 60)?.id == session.id)
+    #expect(try reopened.lastSession(of: workout.id, before: start) == nil)
+    #expect(try reopened.recentWorkouts() == [workout.id])
+}
+
 @Test func draftsAreKeptUntilCleared() throws {
     let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
     var draft = RoutineDraft()
@@ -91,7 +136,7 @@ private enum Fixture {
     #expect(try store.routines().isEmpty)
 }
 
-@Test(arguments: ["v1.sqlite", "v2.sqlite"])
+@Test(arguments: ["v1.sqlite", "v2.sqlite", "v3.sqlite"])
 func upgradedDatabaseMatchesANewOne(from file: String) throws {
     func columns(_ path: String) throws -> [String: Set<String>] {
         let queue = try DatabaseQueue(path: path)
