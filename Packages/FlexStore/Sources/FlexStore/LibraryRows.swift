@@ -9,7 +9,7 @@ extension Database {
         try upsert("exercise", [
             "id": exercise.id, "name": exercise.name, "category": exercise.category.rawValue,
             "pattern": exercise.pattern?.rawValue, "default_equipment": exercise.defaultEquipment.rawValue,
-            "is_custom": exercise.isCustom, "archived_at": exercise.archivedAt?.milliseconds,
+            "created_by": exercise.createdBy.rawValue, "archived_at": exercise.archivedAt?.milliseconds,
         ])
         try execute(sql: "DELETE FROM exercise_muscle WHERE exercise_id = ?", arguments: [exercise.id])
         for (index, use) in exercise.muscles.enumerated() {
@@ -44,7 +44,7 @@ extension Database {
             return Exercise(
                 id: id, name: row["name"], category: try row.value("category"),
                 pattern: (row["pattern"] as String?) == nil ? nil : try row.value("pattern"),
-                defaultEquipment: try row.value("default_equipment"), isCustom: row["is_custom"],
+                defaultEquipment: try row.value("default_equipment"), createdBy: try row.value("created_by"),
                 archivedAt: row.date("archived_at"), muscles: muscles[id] ?? [], alternates: alternates[id] ?? []
             )
         }
@@ -80,6 +80,52 @@ extension Database {
                 id: row["id"], date: Date(milliseconds: row["date"]),
                 weight: Weight(hundredths: row["value"], unit: try row.value("unit"))
             )
+        }
+    }
+
+    func write(_ bodyFat: BodyFat) throws {
+        try upsert("body_fat", ["id": bodyFat.id, "date": bodyFat.date.milliseconds, "percent": bodyFat.percent])
+    }
+
+    func bodyFats() throws -> [BodyFat] {
+        try Row.fetchAll(self, sql: "SELECT * FROM body_fat ORDER BY date, id").map { row in
+            BodyFat(id: row["id"], date: Date(milliseconds: row["date"]), percent: row["percent"])
+        }
+    }
+
+    func write(_ profile: Profile) throws {
+        try upsert("profile", [
+            "id": 1, "name": profile.name, "height": profile.height?.tenths,
+            "height_unit": profile.height?.unit.rawValue, "goals": try JSONColumn.listText(profile.goals),
+        ])
+    }
+
+    func profile() throws -> Profile {
+        guard let row = try Row.fetchOne(self, sql: "SELECT * FROM profile") else { return Profile() }
+        let height: Height? = try (row["height"] as Int?).map { Height(tenths: $0, unit: try row.value("height_unit")) }
+        return Profile(name: row["name"], height: height, goals: try JSONColumn.list(row["goals"]))
+    }
+
+    func write(_ gym: Gym) throws {
+        try upsert("gym", ["id": gym.id, "name": gym.name, "archived_at": gym.archivedAt?.milliseconds])
+    }
+
+    func gyms(where condition: String = "TRUE", _ arguments: StatementArguments = []) throws -> [Gym] {
+        try Row.fetchAll(
+            self, sql: "SELECT * FROM gym WHERE \(condition) ORDER BY name COLLATE NOCASE, id", arguments: arguments
+        ).map { Gym(id: $0["id"], name: $0["name"], archivedAt: $0.date("archived_at")) }
+    }
+
+    func write(_ machine: GymMachine) throws {
+        try execute(
+            sql: "INSERT OR REPLACE INTO gym_machine (gym_id, exercise_id, equipment_id) VALUES (?, ?, ?)",
+            arguments: [machine.gymId, machine.exerciseId, machine.equipmentId]
+        )
+    }
+
+    func gymMachines() throws -> [GymMachine] {
+        try Row.fetchAll(self, sql: "SELECT * FROM gym_machine ORDER BY gym_id, exercise_id").map { row in
+            GymMachine(gymId: row["gym_id"], exerciseId: row["exercise_id"], equipmentId: row["equipment_id"])
         }
     }
 }

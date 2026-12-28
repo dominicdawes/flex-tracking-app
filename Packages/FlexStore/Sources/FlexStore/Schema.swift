@@ -5,6 +5,7 @@ enum Schema {
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1") { db in try db.execute(sql: v1) }
+        migrator.registerMigration("v2") { db in try db.execute(sql: v2) }
         return migrator
     }
 
@@ -217,5 +218,117 @@ enum Schema {
             unit TEXT NOT NULL
         );
         CREATE INDEX body_weight_date ON body_weight(date);
+        """
+
+    /// Creators, visibility, workout types, gyms, active rest, program dates,
+    /// auxiliary muscles, the profile and body fat.
+    private static let v2 = """
+        ALTER TABLE exercise ADD COLUMN created_by TEXT NOT NULL DEFAULT 'user';
+        UPDATE exercise SET created_by = 'flex' WHERE NOT is_custom;
+        ALTER TABLE exercise DROP COLUMN is_custom;
+
+        CREATE TABLE new_exercise_muscle (
+            exercise_id BLOB NOT NULL REFERENCES exercise(id) ON DELETE CASCADE,
+            position INTEGER NOT NULL,
+            muscle TEXT NOT NULL,
+            role TEXT NOT NULL CHECK (role IN ('primary', 'secondary', 'auxiliary')),
+            PRIMARY KEY (exercise_id, muscle)
+        );
+        INSERT INTO new_exercise_muscle SELECT exercise_id, position, muscle, role FROM exercise_muscle;
+        DROP TABLE exercise_muscle;
+        ALTER TABLE new_exercise_muscle RENAME TO exercise_muscle;
+        CREATE INDEX exercise_muscle_muscle ON exercise_muscle(muscle);
+
+        CREATE TABLE new_session_exercise_muscle (
+            session_exercise_id BLOB NOT NULL REFERENCES session_exercise(id) ON DELETE CASCADE,
+            position INTEGER NOT NULL,
+            muscle TEXT NOT NULL,
+            role TEXT NOT NULL CHECK (role IN ('primary', 'secondary', 'auxiliary')),
+            PRIMARY KEY (session_exercise_id, muscle)
+        );
+        INSERT INTO new_session_exercise_muscle
+            SELECT session_exercise_id, position, muscle, role FROM session_exercise_muscle;
+        DROP TABLE session_exercise_muscle;
+        ALTER TABLE new_session_exercise_muscle RENAME TO session_exercise_muscle;
+
+        CREATE TABLE gym (
+            id BLOB PRIMARY KEY NOT NULL,
+            name TEXT NOT NULL,
+            archived_at INTEGER
+        );
+        CREATE TABLE gym_machine (
+            gym_id BLOB NOT NULL REFERENCES gym(id) ON DELETE CASCADE,
+            exercise_id BLOB NOT NULL REFERENCES exercise(id) ON DELETE CASCADE,
+            equipment_id BLOB NOT NULL REFERENCES equipment(id) ON DELETE CASCADE,
+            PRIMARY KEY (gym_id, exercise_id)
+        );
+        CREATE INDEX gym_machine_exercise ON gym_machine(exercise_id);
+        CREATE INDEX gym_machine_equipment ON gym_machine(equipment_id);
+
+        ALTER TABLE workout ADD COLUMN type TEXT NOT NULL DEFAULT 'lifting';
+        ALTER TABLE workout ADD COLUMN gym_id BLOB REFERENCES gym(id) ON DELETE SET NULL;
+        ALTER TABLE workout ADD COLUMN created_by TEXT NOT NULL DEFAULT 'user';
+        ALTER TABLE workout ADD COLUMN visibility TEXT NOT NULL DEFAULT 'private';
+        CREATE INDEX workout_gym ON workout(gym_id);
+
+        ALTER TABLE routine ADD COLUMN details TEXT NOT NULL DEFAULT '';
+        ALTER TABLE routine ADD COLUMN created_by TEXT NOT NULL DEFAULT 'user';
+        ALTER TABLE routine ADD COLUMN visibility TEXT NOT NULL DEFAULT 'private';
+
+        CREATE TABLE new_routine_day (
+            id BLOB PRIMARY KEY NOT NULL,
+            routine_id BLOB NOT NULL REFERENCES routine(id) ON DELETE CASCADE,
+            position INTEGER NOT NULL,
+            weekday INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),
+            workout_id BLOB REFERENCES workout(id) ON DELETE CASCADE
+        );
+        INSERT INTO new_routine_day SELECT id, routine_id, position, weekday, workout_id FROM routine_day;
+        DROP TABLE routine_day;
+        ALTER TABLE new_routine_day RENAME TO routine_day;
+        CREATE INDEX routine_day_routine ON routine_day(routine_id, position);
+        CREATE INDEX routine_day_workout ON routine_day(workout_id);
+
+        ALTER TABLE program ADD COLUMN details TEXT NOT NULL DEFAULT '';
+        ALTER TABLE program ADD COLUMN is_active INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE program ADD COLUMN source_preset TEXT;
+        ALTER TABLE program ADD COLUMN created_by TEXT NOT NULL DEFAULT 'user';
+        ALTER TABLE program ADD COLUMN visibility TEXT NOT NULL DEFAULT 'private';
+        ALTER TABLE program ADD COLUMN start_date INTEGER;
+        CREATE UNIQUE INDEX program_one_active ON program(is_active) WHERE is_active;
+
+        -- Only one schedule is active, across both tables.
+        CREATE TRIGGER routine_active_insert BEFORE INSERT ON routine
+            WHEN NEW.is_active AND EXISTS (SELECT 1 FROM program WHERE is_active)
+            BEGIN SELECT RAISE(ABORT, 'a program is active'); END;
+        CREATE TRIGGER routine_active_update BEFORE UPDATE ON routine
+            WHEN NEW.is_active AND EXISTS (SELECT 1 FROM program WHERE is_active)
+            BEGIN SELECT RAISE(ABORT, 'a program is active'); END;
+        CREATE TRIGGER program_active_insert BEFORE INSERT ON program
+            WHEN NEW.is_active AND EXISTS (SELECT 1 FROM routine WHERE is_active)
+            BEGIN SELECT RAISE(ABORT, 'a routine is active'); END;
+        CREATE TRIGGER program_active_update BEFORE UPDATE ON program
+            WHEN NEW.is_active AND EXISTS (SELECT 1 FROM routine WHERE is_active)
+            BEGIN SELECT RAISE(ABORT, 'a routine is active'); END;
+
+        ALTER TABLE session ADD COLUMN gym_id BLOB REFERENCES gym(id) ON DELETE SET NULL;
+        ALTER TABLE session ADD COLUMN gym_name TEXT;
+        CREATE INDEX session_gym ON session(gym_id);
+        ALTER TABLE session_exercise ADD COLUMN equipment_id BLOB REFERENCES equipment(id) ON DELETE SET NULL;
+        CREATE INDEX session_exercise_equipment ON session_exercise(equipment_id);
+
+        CREATE TABLE profile (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            name TEXT NOT NULL,
+            height INTEGER,
+            height_unit TEXT,
+            goals TEXT NOT NULL,
+            CHECK ((height IS NULL) = (height_unit IS NULL))
+        );
+        CREATE TABLE body_fat (
+            id BLOB PRIMARY KEY NOT NULL,
+            date INTEGER NOT NULL,
+            percent REAL NOT NULL CHECK (percent BETWEEN 1 AND 75)
+        );
+        CREATE INDEX body_fat_date ON body_fat(date);
         """
 }

@@ -94,13 +94,50 @@ Two families, both free under the SIL Open Font License. The files are in `App/F
 
 Sizes grow with Dynamic Type. Numbers in tables and set rows use `monospacedDigit`. Instrument Serif has no fixed-width digits, so a running timer must give each digit its own equal-width slot, or it will jitter.
 
+**Weight in a live set:** the selected weight is a display number in `text`. The combined resistance sits under it as `flexFootnote` in `text-secondary`: "220 lb with the machine".
+
+## Live workout
+
+- **Quiet by default:** a set row shows its number, weight, reps and effort. Everything else is in a menu. The set number is a 44 × 44 button, and looks like one.
+- **Card and list view:** same rows and colors in both, so switching never hides data.
+- **Progress bar:** `accent` on `surface-raised`, with live volume at its right end in `flexFootnote`.
+- **Swipe:** Delete uses `error` with a trash icon. Copy uses `surface-raised`. Undo stays on screen for 5 seconds.
+- **Rest flash:** one slow fade to `accent` and back, at most twice. Never a strobe. With Reduce Motion on, a still `accent` banner replaces it.
+
+**Set row.** Number, weight, reps, effort, then a circle to complete the set. − and + sit inside the weight and reps fields, and tapping the number opens the keypad. The plates for each side are written under the weight: "25 + 2.5 + 1.25 per side". A completed row fades and its circle fills with `accent`.
+
+**Bands.** Chips under the row, each with a colored dot and the color's name. Dot colors are the user's own bands, not theme colors. The picked chip uses `surface-selected` and an `accent-text` border.
+
+**Ring timer.** One ring about two thirds of the screen wide, with `flexNumber` digits in equal slots.
+
+| Phase | Ring | Label |
+| --- | --- | --- |
+| Work | `accent-text` | Work |
+| Rest | `info-text` | Rest |
+| Warm-up, cool-down, get ready | `text-secondary` | Its name |
+| Last 3 seconds | `warning-text` | The phase name |
+
+The screen itself stays grey-black instead of filling with color, so lime still means "go". The timeline uses the same colors. With Reduce Motion on, the ring steps once a second.
+
+**Effort scale.** The number and sentence always show with the color.
+
+| RPE | RIR | Token | Sentence |
+| --- | --- | --- | --- |
+| 6 or less | 4 or more | `text-secondary` | "Easy, many reps left" |
+| 7 | 3 | `muscle-secondary` | "Three more reps possible" |
+| 8 | 2 | `accent-text` | "Two more reps possible" |
+| 9 | 1 | `strain-high` | "One more rep possible" |
+| 10 | 0 | `strain-over` | "Nothing left" |
+
 ## Calendar and tracker
 
 - **Trained day:** filled `accent` circle or square, with the date in `on-accent`. In the light-mode grid, use `accent-text`.
 - **Today:** `accent-text` ring.
-- **Planned day:** dashed ring in `text-secondary`.
+- **Planned day:** dashed ring in `text-secondary`. A moved session leaves no mark on its old day.
+- **First column:** Monday or Sunday, as the user chose.
 - **Rest or empty day:** `surface-raised`.
 - **Week complete:** check mark in an `accent` circle at the end of the row.
+- **Streak page (S46):** a large flame in FLEX's own drawing, the number of weeks in `flexNumber`, and this week's seven days below. Done days are `accent` circles with a check. Freezes use `info-text` and a snowflake, never lime.
 - **Streak in danger:** `warning`, with a graphic. Never only a color change.
 
 ## Muscle map
@@ -116,6 +153,10 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 | Auxiliary (stabilizers) | `muscle-auxiliary` | `#5C7326` | `#A9C46A` | Small |
 | Not used | `surface-selected` | `#504F52` | `#D9D6DC` | Tiny |
 
+**Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. At this size it uses solid shapes instead of dots and drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
+
+**Map modes** (M4, Milestone 6). A segmented control switches between Volume, Recovery and Untrained. Volume uses the limes above. Recovery is the strain map below. Untrained marks muscles with no work in the chosen period with a `text` outline and lists them by name.
+
 **Strain map: how tired each muscle is** (Milestone 6). It uses the same limes while a muscle is within its normal range, then turns warm.
 
 | State | Token | Dark | Light |
@@ -124,7 +165,32 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 | High strain | `strain-high` (orange) | `#FF9F43` | `#C25700` |
 | Overtrained | `strain-over` (red) | `#FF4D3D` | `#C81E1E` |
 
-Orange and red mean strain here, never an app error. Name the state in words beside the map, because some people cannot tell lime from orange.
+Orange and red mean strain or effort here, never an app error. Name the state in words beside the map, because some people cannot tell lime from orange.
+
+## Plan calendar
+
+Weeks stacked in one list that opens on this week. Each header has the dates, "Week 3 of 8", the phase, and sessions done out of planned. Each day is a row with the date and a workout card.
+
+- **Today:** the date in an `accent` circle, with `on-accent`.
+- **Done:** a check on the card. **Missed:** `text-secondary`, with no red.
+- **Active rest and rest days:** one quiet line, so the week keeps its shape.
+- **Workout type:** an icon and a word, not a color stripe, because lime and orange already have meanings here.
+- A routine repeats, so it shows the next 4 weeks. A program shows every week and marks its target date.
+
+It opens from the routine or program page, the next session on Dash, and Logs.
+
+## Routine and program page
+
+A tall header with the user's photo or the week's muscle map, fading into `background`. Then the name in the display style, the description, three facts in a row (days a week, usual length, gym), the week's schedule, and its workouts. Start is the one primary button, and stays at the bottom.
+
+## Watch
+
+Black background, one thing at a time, and numbers readable at arm's length.
+
+- **Before:** workout name, total time, the timeline as a thin bar, and a large Start.
+- **Intervals:** heart rate, a very large countdown in the phase color, the phase name, then set and round counts.
+- **Lifting:** exercise, weight and reps for the Digital Crown, and Done.
+- Pause, Skip and Lock are one swipe away, so a sleeve cannot press them.
 
 ## Motion
 

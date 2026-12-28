@@ -14,6 +14,6 @@ let package = Package(
             "FlexCore",
             .product(name: "GRDB", package: "GRDB.swift"),
         ], resources: [.process("Resources")]),
-        .testTarget(name: "FlexStoreTests", dependencies: ["FlexStore", "FlexCore", .product(name: "GRDB", package: "GRDB.swift")]),
+        .testTarget(name: "FlexStoreTests", dependencies: ["FlexStore", "FlexCore", .product(name: "GRDB", package: "GRDB.swift")], exclude: ["Fixtures"]),
     ]
 )

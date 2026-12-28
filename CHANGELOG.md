@@ -2,6 +2,12 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.4.0 (Milestone 3, unreleased)
+
+- Welcome screens for name, height, body weight, body fat and goals. Every one can be skipped, and FLEX picks up where you left off.
+- The same answers can be changed at any time in Profile
+- Your data from earlier versions moves to a new format that knows gyms, machines at each gym, and rest days in a routine
+
 ## 0.3.0 (Milestone 2, unreleased)
 
 - New look: grey-black with white text and pale lime, plus a matching light theme

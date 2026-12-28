@@ -97,16 +97,40 @@ extension Exercise {
         muscles.first { $0.muscle == muscle }?.role
     }
 
-    /// Steps a muscle from unused to primary to secondary and back.
+    /// Steps a muscle from unused to primary, secondary, auxiliary and back.
     public mutating func cycle(_ muscle: Muscle) {
         guard let index = muscles.firstIndex(where: { $0.muscle == muscle }) else {
             muscles.append(MuscleUse(muscle, .primary))
             return
         }
-        if muscles[index].role == .primary {
-            muscles[index].role = .secondary
-        } else {
-            muscles.remove(at: index)
+        switch muscles[index].role {
+        case .primary: muscles[index].role = .secondary
+        case .secondary: muscles[index].role = .auxiliary
+        case .auxiliary: muscles.remove(at: index)
+        }
+    }
+}
+
+extension WorkoutType {
+    public var title: String {
+        switch self {
+        case .lifting: "Lifting"
+        case .hiit: "HIIT"
+        case .sprints: "Sprints"
+        case .circuit: "Circuit"
+        }
+    }
+}
+
+extension Goal {
+    public var title: String {
+        switch self {
+        case .buildMuscle: "Build muscle"
+        case .getStronger: "Get stronger"
+        case .loseFat: "Lose fat"
+        case .conditioning: "Improve conditioning"
+        case .sport: "Train for a sport"
+        case .stayHealthy: "Stay healthy"
         }
     }
 }

@@ -2,6 +2,31 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 3
+
+| Decision | Reason |
+| --- | --- |
+| The machine picked at the current gym wins over the one in the plan | The same workout then works at any gym (S26). |
+| A database rule blocks two active schedules across routines and programs | Streaks and alerts need one clear answer. |
+| Version 1 exports are upgraded before they are read | A test checks that upgrading the file and upgrading the database give identical data. |
+| History import (S8) moves to Milestone 10, after 1.0 | Dominic asked for it far off. It needs real export files from each app to test with. |
+| Dominic's second feature list became S28–S45, C9 and C10, and extended M2, M4, M6–M8, M12, M15, N2, N3, N7, S1, S5, S8, S9, S25, C2 and C7 | Bullets that matched a requirement were merged into it. Milestones are a first proposal. |
+| No server that Dominic hosts or pays for. iCloud, iCloud Keychain and the user's own Claude or ChatGPT are fine. | Dominic will not pay for hosting a free app. Sync becomes iCloud sync (C10). Passkeys and the admin dashboard are dropped, because both need a server. |
+| The welcome can be left at any step with "Set up later" | One tap to Dash keeps M1 true. |
+| Body fat pictures use one neutral figure, with ranges for men and women | The same look sits about eight points higher for women. A starting value. |
+| Exercise demos, animated or pictures, wait until after the MVP (C9) | Dominic: a good feature, but only nice to have. |
+| Import may call Hevy with a key the user pastes (S8, Milestone 10) | Dominic approved CSV, JSON and API key as the three ways in. |
+| Health Connect and the Android notification shade are left out | FLEX has no Android app. Apple Health and the Live Activity do the same jobs. |
+| Effort is stored as RPE, even when the user sees RIR | One stored scale keeps fatigue and charts consistent. |
+| References 41–54 became S46–S51 and additions to M15, S25, S30, S32 and S34 | Dominic's images of December 27, 2026. |
+| Streaks stay weekly, with freezes earned and never sold | Dominic wants them gamified. The reference counts days, which would punish rest days. |
+| A simple program builder joins 1.0 in Milestone 7 (S53) | Dominic approved it. Without it, a user could not make a plan such as an 8-week camp until 2.0. |
+| Interval screens keep the grey-black background | The references fill the screen with color. In FLEX the ring carries the phase, so lime keeps its meaning. |
+| Deleting a workout removes its days from routines | An empty day means active rest, which the user did not choose. |
+
+- `contentMargins` with `scrollPosition(id:anchor: .center)` puts the first position off by the margin. The weight ruler pointed at 171 while the number said 178.5, and every test passed. The ruler now uses padding and exact offsets, and a UI test drags it a known distance.
+- Passing a method straight to a `Binding` (`set: switchUnit`) crashes the Swift compiler in Xcode 26.6. The log shows a stack dump and no error line. Use a closure.
+
 ## Milestone 2
 
 | Decision | Reason |
@@ -25,6 +50,8 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The Watch simulator starts only after all iPhone checks | Stopping it early put a "Simulator Sync Stalled" alert over every iPhone picture. The iPhone checks also get the whole Mac. |
 | The speed test fails on 3 freezes over 1 second in 5 rounds, or any over 4 seconds | One run had two single freezes, in different places. A freeze in FLEX comes back every round. The report still counts every one, and records where the app spends its time. |
 | FLEX draws its own dot-art body | It matches the reference style and needs no dependency. |
+
+- Blank launch pictures come from an overloaded Mac, not a freeze in FLEX. During one, the Mac's load was 194 and FLEX's main thread was idle.
 
 ## Milestone 1
 

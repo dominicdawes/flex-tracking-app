@@ -5,9 +5,17 @@ import SwiftUI
 @main
 struct FLEXApp: App {
     @State private var phase = Phase.loading
+    @State private var showsWelcome: Bool
     @AppStorage("appearance") private var appearance = Appearance.system
 
     init() {
+        let settings = UserDefaults.standard
+        settings.register(defaults: ["weightUnit": WeightUnit.local.rawValue])
+        if LaunchOptions.current.restartsWelcome {
+            for key in [WelcomeView.doneKey, WelcomeView.stepKey] { settings.removeObject(forKey: key) }
+        }
+        let isDone = settings.bool(forKey: WelcomeView.doneKey)
+        _showsWelcome = State(initialValue: LaunchOptions.current.showsWelcome(isDone: isDone))
         useFlexFontInNavigationBars()
         #if DEBUG
         HangMonitor.startIfAsked()
@@ -21,7 +29,14 @@ struct FLEXApp: App {
                 case .loading:
                     ScreenBackground()
                 case .ready(let model):
-                    RootView().environment(model)
+                    Group {
+                        if showsWelcome {
+                            WelcomeView(model: model) { showsWelcome = false }
+                        } else {
+                            RootView()
+                        }
+                    }
+                    .environment(model)
                 case .failed(let message):
                     ContentUnavailableView(
                         "Your data could not be opened", systemImage: "xmark.octagon.fill",

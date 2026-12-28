@@ -68,17 +68,35 @@ public struct Block: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+/// Suggests blocks and the timer when a workout is built. Each block still
+/// decides how it runs.
+public enum WorkoutType: String, Codable, CaseIterable, Sendable {
+    case lifting, hiit, sprints, circuit
+}
+
 /// A one-day template.
 public struct Workout: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var name: String
     public var notes: String
+    public var type: WorkoutType
+    /// Where it is usually done. Decides which machines come up.
+    public var gymId: UUID?
+    public var createdBy: Creator
+    public var visibility: Visibility
     public var blocks: [Block]
 
-    public init(id: UUID = UUID(), name: String, notes: String = "", blocks: [Block] = []) {
+    public init(
+        id: UUID = UUID(), name: String, notes: String = "", type: WorkoutType = .lifting, gymId: UUID? = nil,
+        createdBy: Creator = .user, visibility: Visibility = .onlyMe, blocks: [Block] = []
+    ) {
         self.id = id
         self.name = name
         self.notes = notes
+        self.type = type
+        self.gymId = gymId
+        self.createdBy = createdBy
+        self.visibility = visibility
         self.blocks = blocks
     }
 }
@@ -87,16 +105,17 @@ public struct RoutineDay: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     /// 1 is Sunday and 7 is Saturday, as in Foundation's Calendar.
     public var weekday: Int
-    public var workoutId: UUID
+    /// Nil is active rest, such as stretching. Full rest days are not listed.
+    public var workoutId: UUID?
 
-    public init(id: UUID = UUID(), weekday: Int, workoutId: UUID) {
+    public init(id: UUID = UUID(), weekday: Int, workoutId: UUID?) {
         self.id = id
         self.weekday = weekday
         self.workoutId = workoutId
     }
 }
 
-/// A weekly schedule. Only one is active at a time.
+/// A fixed weekly split. Only one routine or program is active at a time.
 public struct Routine: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var name: String
@@ -104,17 +123,24 @@ public struct Routine: Codable, Hashable, Identifiable, Sendable {
     /// The preset this came from, such as "ppl6".
     public var sourcePreset: String?
     public var isAdjusted: Bool
+    public var details: String
+    public var createdBy: Creator
+    public var visibility: Visibility
     public var days: [RoutineDay]
 
     public init(
         id: UUID = UUID(), name: String, isActive: Bool = false, sourcePreset: String? = nil,
-        isAdjusted: Bool = false, days: [RoutineDay] = []
+        isAdjusted: Bool = false, details: String = "", createdBy: Creator = .user,
+        visibility: Visibility = .onlyMe, days: [RoutineDay] = []
     ) {
         self.id = id
         self.name = name
         self.isActive = isActive
         self.sourcePreset = sourcePreset
         self.isAdjusted = isAdjusted
+        self.details = details
+        self.createdBy = createdBy
+        self.visibility = visibility
         self.days = days
     }
 }
@@ -147,16 +173,44 @@ public struct ProgramPhase: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+/// A longer plan that builds to a peak. Each week uses a routine for its days.
 public struct Program: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var name: String
+    public var details: String
+    public var isActive: Bool
+    /// The preset this came from. Nil for the user's own idea.
+    public var sourcePreset: String?
+    public var createdBy: Creator
+    public var visibility: Visibility
+    public var startDate: Date?
     public var targetDate: Date?
     public var phases: [ProgramPhase]
 
-    public init(id: UUID = UUID(), name: String, targetDate: Date? = nil, phases: [ProgramPhase] = []) {
+    public init(
+        id: UUID = UUID(), name: String, details: String = "", isActive: Bool = false, sourcePreset: String? = nil,
+        createdBy: Creator = .user, visibility: Visibility = .onlyMe,
+        startDate: Date? = nil, targetDate: Date? = nil, phases: [ProgramPhase] = []
+    ) {
         self.id = id
         self.name = name
+        self.details = details
+        self.isActive = isActive
+        self.sourcePreset = sourcePreset
+        self.createdBy = createdBy
+        self.visibility = visibility
+        self.startDate = startDate
         self.targetDate = targetDate
         self.phases = phases
+    }
+
+    /// The phase and week that hold `date`. Nil before the start, after the
+    /// last week, or with no start date.
+    public func stage(on date: Date, calendar: Calendar = .current) -> (phase: ProgramPhase, week: ProgramWeek)? {
+        guard let startDate else { return nil }
+        let from = calendar.startOfDay(for: startDate), to = calendar.startOfDay(for: date)
+        guard let days = calendar.dateComponents([.day], from: from, to: to).day, days >= 0 else { return nil }
+        let weeks = phases.flatMap { phase in phase.weeks.map { (phase, $0) } }
+        return weeks.indices.contains(days / 7) ? weeks[days / 7] : nil
     }
 }

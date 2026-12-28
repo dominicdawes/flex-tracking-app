@@ -13,9 +13,10 @@ enum Sample {
         )
         let custom = Exercise(
             name: "Grant Rows", pattern: .pull, defaultEquipment: .machine,
-            muscles: [MuscleUse(.lats, .primary)], alternates: [library[1].id, library[0].id]
+            muscles: [MuscleUse(.lats, .primary), MuscleUse(.forearms, .auxiliary)], alternates: [library[1].id, library[0].id]
         )
-        let workout = Workout(name: "Pull", notes: "Slow", blocks: [
+        let gym = Gym(name: "Home Planet Fitness")
+        let workout = Workout(name: "Pull", notes: "Slow", type: .circuit, gymId: gym.id, visibility: .shareable, blocks: [
             Block(type: .superset, rounds: 3, workSeconds: 40, restSeconds: 90, exercises: [
                 BlockExercise(exerciseId: custom.id, equipmentId: machine.id, targets: [
                     SetTarget(type: .warmUp, reps: 12), SetTarget(reps: 8, load: Weight(hundredths: 5_750, unit: .lb), rpe: 8.5),
@@ -25,19 +26,23 @@ enum Sample {
             Block(),
         ])
         let routine = Routine(
-            name: "PPL Adjusted", isActive: true, sourcePreset: "ppl", isAdjusted: true,
-            days: [RoutineDay(weekday: 2, workoutId: workout.id), RoutineDay(weekday: 5, workoutId: workout.id)]
+            name: "PPL Adjusted", isActive: true, sourcePreset: "ppl", isAdjusted: true, details: "Six days",
+            days: [RoutineDay(weekday: 2, workoutId: workout.id), RoutineDay(weekday: 5, workoutId: nil)]
         )
         let firstDay = Date(milliseconds: 1_483_300_800_000)
         archive.exercises.append(custom)
         archive.equipment = [machine]
         archive.workouts = [workout]
         archive.routines = [routine]
-        archive.programs = [Program(name: "Hyrox Chicago 2027 prep", targetDate: firstDay, phases: [
+        archive.programs = [Program(name: "Hyrox Chicago 2027 prep", details: "Peak in June", sourcePreset: "hyrox", startDate: firstDay, targetDate: firstDay, phases: [
             ProgramPhase(type: .build, weeks: [ProgramWeek(number: 1, routineId: routine.id), ProgramWeek(number: 2)]),
             ProgramPhase(type: .peak),
         ])]
         archive.bodyWeights = [BodyWeight(date: firstDay, weight: Weight(hundredths: 18_240, unit: .lb))]
+        archive.bodyFats = [BodyFat(date: firstDay, percent: 17.5)]
+        archive.gyms = [gym]
+        archive.gymMachines = [GymMachine(gymId: gym.id, exerciseId: custom.id, equipmentId: machine.id)]
+        archive.profile = Profile(name: "Sam", height: Height(tenths: 705, unit: .inches), goals: [.getStronger, .sport])
         archive.sessions = (0..<count).map { index in
             let start = firstDay + Double(index) * 1.45 * 86_400 + Double(random.next() % 7_200_000) / 1000
             let started = Date(milliseconds: start.milliseconds)
@@ -46,7 +51,7 @@ enum Sample {
                 let exercise = library[Int(random.next() % 40)]
                 return SessionExercise(
                     exerciseId: exercise.id, name: exercise.name, muscles: exercise.muscles,
-                    equipmentName: slot == 0 ? machine.fullName : nil,
+                    equipmentId: slot == 0 ? machine.id : nil, equipmentName: slot == 0 ? machine.fullName : nil,
                     equipmentBaseWeight: slot == 0 ? machine.baseWeight : nil,
                     targets: slot == 0 ? [SetTarget(reps: 8)] : [], note: slot == 1 ? "Left knee ache" : "",
                     sets: (0..<4).map { set in
@@ -66,6 +71,7 @@ enum Sample {
                 workoutId: index % 2 == 0 ? workout.id : nil, name: "Pull", start: started, end: at(4_000),
                 pauses: index % 10 == 0 ? [Pause(start: at(60), end: at(120))] : [],
                 timeZone: index % 5 == 0 ? "Asia/Tokyo" : "America/New_York", owner: index % 3 == 0 ? .watch : .iPhone,
+                gymId: index % 2 == 0 ? gym.id : nil, gymName: index % 2 == 0 ? gym.name : nil,
                 rpe: index % 4 == 0 ? nil : 7.5, notes: index % 7 == 0 ? "Felt strong" : "",
                 blocks: [
                     SessionBlock(type: .superset, rounds: 3, restSeconds: 90, exercises: Array(exercises[0..<2])),

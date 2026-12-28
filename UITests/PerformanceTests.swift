@@ -59,7 +59,22 @@ final class PerformanceTests: XCTestCase {
     private func useEveryScreen() {
         for tab in ["Dash", "Start", "Logs", "Music", "Workouts"] { tap(app.buttons[tab]) }
 
+        // Profile uses the same controls as the welcome screens.
         tap(app.buttons["Profile and settings"])
+        for answer in ["Name", "Height", "Body weight", "Body fat", "Goals"] {
+            tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", answer)).firstMatch)
+            let page = app.navigationBars[answer]
+            XCTAssertTrue(page.buttons["Save"].waitForExistence(timeout: 10))
+            if answer == "Body weight" {
+                // The title has the same label, and a swipe on it goes back.
+                let ruler = app.descendants(matching: .any)
+                    .matching(NSPredicate(format: "label == 'Body weight' AND value CONTAINS 'pounds'")).firstMatch
+                XCTAssertTrue(ruler.waitForExistence(timeout: 10))
+                ruler.swipeLeft(velocity: .fast)
+                ruler.swipeRight(velocity: .fast)
+            }
+            tap(page.buttons.firstMatch)
+        }
         tap(app.buttons["Done"])
 
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Exercise library'")).firstMatch)

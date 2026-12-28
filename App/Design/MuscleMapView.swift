@@ -36,7 +36,7 @@ struct MuscleMapView: View {
 }
 
 /// Only the drawing. It has no closures, so SwiftUI skips it unless the
-/// muscles change. Dots of one kind share a path, which makes four fills
+/// muscles change. Dots of one kind share a path, which makes five fills
 /// instead of about 700.
 private struct DotBody: View {
     let side: BodySide
@@ -46,7 +46,7 @@ private struct DotBody: View {
         Canvas { context, size in
             let scale = size.height
             let roles = Dictionary(muscles.map { ($0.muscle, $0.role) }, uniquingKeysWith: { first, _ in first })
-            var primary = Path(), secondary = Path(), unused = Path(), outline = Path()
+            var primary = Path(), secondary = Path(), auxiliary = Path(), unused = Path(), outline = Path()
             func add(_ dot: BodyDot, to path: inout Path, share: Double) {
                 let radius = BodyMap.spacing * share * scale
                 path.addEllipse(in: CGRect(
@@ -60,12 +60,14 @@ private struct DotBody: View {
                 }
                 switch roles[muscle] {
                 case .primary: add(dot, to: &primary, share: 0.44)
-                case .secondary: add(dot, to: &secondary, share: 0.31)
+                case .secondary: add(dot, to: &secondary, share: 0.36)
+                case .auxiliary: add(dot, to: &auxiliary, share: 0.28)
                 case nil: add(dot, to: &unused, share: 0.24)
                 }
             }
             context.fill(outline, with: .color(Theme.surfaceSelected))
             context.fill(unused, with: .color(Theme.surfaceSelected))
+            context.fill(auxiliary, with: .color(Theme.muscleAuxiliary))
             context.fill(secondary, with: .color(Theme.muscleSecondary))
             context.fill(primary, with: .color(Theme.musclePrimary))
         }

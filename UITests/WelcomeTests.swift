@@ -1,0 +1,90 @@
+import XCTest
+
+/// Uses the real database, because answers must survive a relaunch.
+@MainActor
+final class WelcomeTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    /// Milestone 3A's "done when": finishes the welcome, with a force-quit on the way.
+    func testFinishesTheWelcome() {
+        restart()
+        let name = app.textFields["Name"]
+        tap(name, timeout: 60)
+        // An earlier run on the same simulator may have left a name.
+        if let old = name.value as? String, old != "Name" {
+            name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        XCTAssertFalse(app.buttons["Continue"].isEnabled, "An empty name must not be saved")
+        name.typeText("Sam")
+        tap(app.buttons["Continue"])
+        XCTAssertTrue(app.staticTexts["How tall are you?"].waitForExistence(timeout: 10))
+        tap(app.buttons["Continue"])
+        XCTAssertTrue(app.staticTexts["What do you weigh?"].waitForExistence(timeout: 10))
+
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.staticTexts["What do you weigh?"].waitForExistence(timeout: 60), "It must return to the same step")
+
+        let ruler = app.descendants(matching: .any)["Body weight"].firstMatch
+        XCTAssertTrue(ruler.waitForExistence(timeout: 10))
+        func pounds() -> Double { (ruler.value as? String)?.split(separator: " ").first.flatMap { Double($0) } ?? 0 }
+        // Marks are 12 points apart and half a pound each, so 120 points is about 5 lb.
+        // More means the ruler was not showing the weight, and jumped when touched.
+        let start = pounds()
+        let middle = ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
+        middle.press(
+            forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: -120, dy: 0)),
+            withVelocity: .slow, thenHoldForDuration: 0.5
+        )
+        XCTAssertEqual(pounds() - start, 5, accuracy: 1.5, "The ruler must start at the weight shown")
+        let before = ruler.value as? String
+        ruler.swipeLeft()
+        wait(for: [expectation(for: NSPredicate(format: "value != %@", before ?? ""), evaluatedWith: ruler)], timeout: 10)
+        Thread.sleep(forTimeInterval: 2) // lets the ruler come to rest
+        let weight = (ruler.value as? String)?.split(separator: " ").first.map(String.init) ?? "?"
+        tap(app.buttons["Continue"])
+
+        tap(app.buttons["18 to 22 percent"])
+        XCTAssertEqual(app.textFields["Body fat percentage"].value as? String, "20")
+        tap(app.buttons["Continue"])
+        tap(app.buttons["Get stronger"])
+        tap(app.buttons["Finish"])
+
+        tap(app.buttons["Profile and settings"])
+        for answer in ["Sam", weight, "About 20%", "Get stronger"] {
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", answer, answer)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "Profile must show \(answer)")
+        }
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Dash"].waitForExistence(timeout: 60), "The welcome must show only once")
+    }
+
+    func testSkipsEveryStep() {
+        restart()
+        for _ in 0..<5 { tap(app.buttons["Skip"], timeout: 60) }
+        XCTAssertTrue(app.buttons["Dash"].waitForExistence(timeout: 10))
+    }
+
+    func testLeavesAtTheFirstStep() {
+        restart()
+        tap(app.buttons["Set up later"], timeout: 60)
+        XCTAssertTrue(app.buttons["Dash"].waitForExistence(timeout: 10))
+    }
+
+    private func restart() {
+        app.launchArguments = ["-FLEXWelcome", "restart"]
+        app.launch()
+    }
+
+    private func tap(_ element: XCUIElement, timeout: TimeInterval = 15) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)")
+        element.tap()
+    }
+}

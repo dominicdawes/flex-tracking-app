@@ -82,7 +82,7 @@ struct ExerciseEditor: View {
         } header: {
             Text("Muscles").foregroundStyle(Theme.textSecondary)
         } footer: {
-            Text("Tap once for a primary muscle, twice for a secondary one. Pick at least one to save.")
+            Text("Each tap steps through primary, secondary and auxiliary (muscles that hold you steady). Pick at least one to save.")
                 .foregroundStyle(Theme.textSecondary)
         }
         .listRowBackground(Theme.surface)
@@ -98,7 +98,7 @@ struct ExerciseEditor: View {
             .foregroundStyle(role == .primary ? Theme.onAccent : Theme.text)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(
-                role == .primary ? Theme.accent : role == .secondary ? Theme.surfaceSelected : Theme.surfaceRaised,
+                role == .primary ? Theme.accent : role == nil ? Theme.surfaceRaised : Theme.surfaceSelected,
                 in: .rect(cornerRadius: 8)
             )
         }

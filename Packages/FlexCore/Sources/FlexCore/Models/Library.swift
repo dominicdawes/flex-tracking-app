@@ -13,8 +13,9 @@ public enum Muscle: String, Codable, CaseIterable, Sendable {
     }
 }
 
-public enum MuscleRole: String, Codable, Sendable {
-    case primary, secondary
+public enum MuscleRole: String, Codable, CaseIterable, Sendable {
+    /// Auxiliary muscles hold the body steady.
+    case primary, secondary, auxiliary
 }
 
 public struct MuscleUse: Codable, Hashable, Sendable {
@@ -45,7 +46,7 @@ public struct Exercise: Codable, Hashable, Identifiable, Sendable {
     public var category: ExerciseCategory
     public var pattern: MovementPattern?
     public var defaultEquipment: EquipmentKind
-    public var isCustom: Bool
+    public var createdBy: Creator
     /// Archived exercises leave the library but stay in history.
     public var archivedAt: Date?
     public var muscles: [MuscleUse]
@@ -55,7 +56,7 @@ public struct Exercise: Codable, Hashable, Identifiable, Sendable {
     public init(
         id: UUID = UUID(), name: String, category: ExerciseCategory = .bodybuilding,
         pattern: MovementPattern? = nil, defaultEquipment: EquipmentKind = .other,
-        isCustom: Bool = true, archivedAt: Date? = nil,
+        createdBy: Creator = .user, archivedAt: Date? = nil,
         muscles: [MuscleUse] = [], alternates: [UUID] = []
     ) {
         self.id = id
@@ -63,7 +64,7 @@ public struct Exercise: Codable, Hashable, Identifiable, Sendable {
         self.category = category
         self.pattern = pattern
         self.defaultEquipment = defaultEquipment
-        self.isCustom = isCustom
+        self.createdBy = createdBy
         self.archivedAt = archivedAt
         self.muscles = muscles
         self.alternates = alternates

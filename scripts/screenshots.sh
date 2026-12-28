@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:-build/results}/screenshots"
 TABS="dash workouts start logs music"
-DETAILS="library exercise new-exercise workout workout-order block-types targets profile"
+DETAILS="welcome-name welcome-height welcome-weight welcome-body-fat welcome-goals library exercise new-exercise workout workout-order block-types targets profile"
 PHONE_SCREENS="${PHONE_SCREENS-$TABS $DETAILS}"
 LARGE_SCREENS="${LARGE_SCREENS-workouts $DETAILS}"
 WATCH_SCREENS="${WATCH_SCREENS-today}"

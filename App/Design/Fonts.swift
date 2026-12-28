@@ -7,6 +7,8 @@ extension Font {
     static let flexDisplay = custom("InstrumentSerif-Regular", size: 42, relativeTo: .largeTitle)
     static let flexDisplayItalic = custom("InstrumentSerif-Italic", size: 42, relativeTo: .largeTitle)
 
+    static let flexNumber = custom("InstrumentSerif-Regular", size: 72, relativeTo: .largeTitle)
+
     /// Instrument Sans: everything else.
     static let flexTitle = custom(medium, size: 20, relativeTo: .title3)
     static let flexHeadline = custom(medium, size: 17, relativeTo: .headline)

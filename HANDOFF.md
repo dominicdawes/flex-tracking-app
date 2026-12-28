@@ -662,13 +662,15 @@ Finish each milestone before starting the next. Milestones 0–3 can be done in 
 | 0 | Empty iPhone app, Watch app and widget, plus the phase 1 testing paths | M1 | Core tests pass in the cloud, GitHub builds both apps, and Dominic sees screenshots of both |
 | 1 | Models, database, starter library, calculations, export and restore | M2, M10, M16 | A 2,500-session test database loads, and export then restore gives identical data |
 | 2 | Tab bar, theme, exercise library, custom exercises, muscle map, workout builder | M7 (building), M11, M14, S1, S6 | A UI test builds a superset workout with "Grant Rows", and screenshots show each step |
-| 3 | Full data model and welcome flow (3A), workout and routine creation (3B), then the live workout on iPhone (3C): timer, set rows, rest timer, notes, Alt, interval engine. Details in docs/MILESTONE-3.md. | M5–M7, M12, M13, N2, S7, S9, S14, S18, S19, S22–S24 | Each part passes its check in docs/MILESTONE-3.md. A workout survives a force-quit, and every block type runs correctly. |
+| 3 | Full data model and welcome flow (3A), workout and routine creation (3B), then the live workout on iPhone (3C): timer, set rows, rest timer, notes, Alt, interval engine. Details in docs/MILESTONE-3.md. | M5–M7, M12, M13, N2, S7, S9, S14, S18, S19, S22–S28, S32–S36, S47–S51 | Each part passes its check in docs/MILESTONE-3.md. A workout survives a force-quit, and every block type runs correctly. |
 | Mini | Phase 2 setup from section 2, at any point after January 4 | | Both simulators run live from Windows, the project is committed as JSON, Dominic has tried Milestones 0–3 by hand, and Instruments shows no hangs, hitches or leaks on his iPhone |
-| 4 | Activity grid in Logs, then the Watch app and sync, first on paired simulators, then on Dominic's devices | M15, S15 | A Watch-only workout reaches the iPhone once and fills in its day on the grid |
-| 5 | Apple Health, Live Activity and grid widget | M8, M9, S5 | One workout appears in Health, and the Lock Screen stays correct on a real phone |
-| 6 | Dash, Logs, charts, calendar, fatigue, training load, streak-in-danger widget, log a past workout | M3, M4, N1, N3, N4, S16 | Totals match across every screen |
-| 7 | Presets, generated routines, Adjusted copies, equipment checklist, camera and photo sharing, music, profile | N5–N7, S10–S13, S17, S20, S21 | Dominic posts a workout photo to an Instagram Story from his own iPhone |
+| 4 | Activity grid in Logs, then the Watch app and sync, first on paired simulators, then on Dominic's devices | M15, S15, S29 | A Watch-only workout reaches the iPhone once and fills in its day on the grid |
+| 5 | Apple Health, Live Activity and grid widget | M8, M9, S5, S45 | One workout appears in Health, and the Lock Screen stays correct on a real phone |
+| 6 | Dash, Logs, charts, calendar, fatigue, training load, streak-in-danger widget, log a past workout | M3, M4, N1, N3, N4, S16, S40, S41, S46, S52 | Totals match across every screen |
+| 7 | Presets, generated routines, simple program builder, Adjusted copies, equipment checklist, camera and photo sharing, music, profile | N5–N7, S10–S13, S17, S20, S21, S30, S31, S37, S44, S53 | An 8-week program shows every week in the plan calendar, and Dominic posts a workout photo to an Instagram Story from his own iPhone |
 | 8 | TestFlight, accessibility, speed, privacy text and four weeks of real use | PRD success goals | Version 1.0 is ready for App Review |
+| 9 | Release 1.1 features, in the order of the PRD table | S2–S4, S38, S39, S42, S43, C2, C3 | Each requirement passes its check in the PRD |
+| 10 | Bring history from old apps: Hevy and Strong first, then others and any CSV | S8 | A real Hevy export and a real Strong export import with the same totals as the old app, a second import adds nothing, and undo removes it all |
 
 After 1.0, follow the release table in the PRD. Create the `program` tables in Milestone 1 even though ready-made plans arrive in 1.1.
 

@@ -29,7 +29,7 @@ for item in source:
         "category": CATEGORY.get(item["category"], "athletic"),
         "pattern": PATTERN.get(item.get("force")),
         "defaultEquipment": EQUIPMENT.get(item.get("equipment"), "other"),
-        "isCustom": False,
+        "createdBy": "flex",
         "muscles": [{"muscle": m, "role": "primary"} for m in primary]
         + [{"muscle": m, "role": "secondary"} for m in secondary if m not in primary],
         "alternates": [],
