@@ -18,7 +18,7 @@ measure() {
   while sleep 1; do
     if [ -f "$PERF/profile.ask" ] && [ ! -f "$PERF/profile.txt" ]; then
       pid="$(xcrun simctl spawn "$PHONE" launchctl list | awk '/com\.dominicdawes\.flex\[/ {print $1; exit}')" || true
-      sample "$pid" 20 > "$PERF/profile.txt" 2>&1 || true
+      sample "$pid" 150 5 > "$PERF/profile.txt" 2>&1 || true
     fi
     for name in before after; do
       if [ ! -f "$PERF/$name.ask" ] || [ -f "$PERF/$name.done" ]; then continue; fi
