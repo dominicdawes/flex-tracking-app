@@ -10,9 +10,10 @@ AUTH="$(git config --get-regexp '^http\..*\.extraheader$' | head -1 || true)"
   echo "# FLEX results: $BRANCH"
   echo
   echo "Status: **$STATUS** · Commit: \`$COMMIT\` · $(date -u '+%Y-%m-%d %H:%M UTC')"
-  if [ -f "$OUT/build.log" ] && grep -qE 'error:|failed' "$OUT/build.log"; then
+  errors="$(cat "$OUT"/*.log 2>/dev/null | grep -E 'error:|failed' | sort -u | awk 'NR <= 40' || true)"
+  if [ -n "$errors" ]; then
     echo; echo '## Errors'; echo; echo '```text'
-    grep -E 'error:|failed' "$OUT/build.log" | sort -u | awk 'NR <= 40'
+    echo "$errors"
     echo '```'
   fi
   echo; echo '## Screenshots'; echo
@@ -25,7 +26,10 @@ AUTH="$(git config --get-regexp '^http\..*\.extraheader$' | head -1 || true)"
   [ "$found" = 1 ] || echo 'None were taken in this run.'
 } > "$OUT/README.md"
 [ ! -d FLEX.xcodeproj ] || cp -R FLEX.xcodeproj "$OUT/"
-if [ -f "$OUT/build.log" ]; then tail -c 200000 "$OUT/build.log" > "$OUT/log.tmp" && mv "$OUT/log.tmp" "$OUT/build.log"; fi
+for log in "$OUT"/*.log; do
+  [ -e "$log" ] || continue
+  tail -c 200000 "$log" > "$OUT/log.tmp" && mv "$OUT/log.tmp" "$log"
+done
 cd "$OUT"
 rm -rf .git
 git init -q -b results

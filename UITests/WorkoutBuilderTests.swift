@@ -1,0 +1,106 @@
+import XCTest
+
+/// Finds controls by their accessibility labels, as VoiceOver does.
+@MainActor
+final class WorkoutBuilderTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    /// Milestone 2's "done when": a superset workout with "Grant Rows".
+    func testBuildsASupersetWithGrantRows() throws {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
+        app.launch()
+        tap(app.buttons["Create workout"])
+        type("Back day", into: app.textFields["Workout name"])
+        tap(app.buttons["Add block"])
+        shoot("1-pick-a-block")
+        tap(app.buttons["Superset"])
+        XCTAssertFalse(app.buttons["Save"].isEnabled, "An empty superset must not be saved")
+
+        tap(app.buttons["Add exercise to Superset"])
+        tap(app.buttons["New exercise"])
+        type("Grant Rows", into: app.textFields["Exercise name"])
+        tap(reveal(app.buttons["Lats"]))
+        tap(reveal(app.buttons["Biceps"]))
+        tap(app.buttons["Biceps"])
+        XCTAssertEqual(app.buttons["Lats"].value as? String, "Primary")
+        XCTAssertEqual(app.buttons["Biceps"].value as? String, "Secondary")
+        shoot("2-create-grant-rows")
+        tap(app.buttons["Save"])
+
+        XCTAssertTrue(app.staticTexts["Grant Rows"].waitForExistence(timeout: 10))
+        tap(app.buttons["Add exercise to Superset"])
+        type("face pull", into: app.searchFields.firstMatch)
+        shoot("3-search-the-library")
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Face Pull'")).firstMatch)
+        XCTAssertTrue(app.staticTexts["Face Pull"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Add exercise to Superset"].exists, "A superset holds two exercises")
+        shoot("4-superset")
+
+        tap(app.buttons["Change order"])
+        let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'"))
+        XCTAssertTrue(handles.firstMatch.waitForExistence(timeout: 10))
+        let grant = app.staticTexts["Grant Rows"], face = app.staticTexts["Face Pull"]
+        XCTAssertLessThan(grant.frame.minY, face.frame.minY)
+        handles.element(boundBy: 2).press(forDuration: 0.6, thenDragTo: handles.element(boundBy: 1))
+        shoot("5-reordered")
+        XCTAssertGreaterThan(grant.frame.minY, face.frame.minY, "Dragging a handle must change the order")
+        tap(app.buttons["Done"])
+
+        tap(app.buttons["Save"])
+        tap(reveal(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back day'")).firstMatch))
+        XCTAssertTrue(app.staticTexts["Grant Rows"].waitForExistence(timeout: 10))
+        shoot("6-saved-workout")
+    }
+
+    /// Uses the real database, which the demo screens never touch.
+    func testExercisesSurviveARelaunch() throws {
+        let name = "Saved Row \(Int(Date().timeIntervalSince1970))"
+        app.launchArguments = ["-FLEXScreen", "workouts"]
+        app.launch()
+        tap(app.buttons["Create exercise"], timeout: 60)
+        type(name, into: app.textFields["Exercise name"])
+        tap(reveal(app.buttons["Lats"]))
+        tap(app.buttons["Save"])
+        XCTAssertTrue(app.textFields["Exercise name"].waitForNonExistence(timeout: 10))
+
+        app.terminate()
+        app.launchArguments = ["-FLEXScreen", "library"]
+        app.launch()
+        type(name, into: app.searchFields.firstMatch)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.waitForExistence(timeout: 10))
+    }
+
+    // MARK: Helpers
+
+    private func tap(_ element: XCUIElement, timeout: TimeInterval = 15) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)")
+        element.tap()
+    }
+
+    private func type(_ text: String, into field: XCUIElement) {
+        tap(field)
+        field.typeText(text)
+    }
+
+    /// Scrolls down until the element can be tapped.
+    private func reveal(_ element: XCUIElement) -> XCUIElement {
+        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        return element
+    }
+
+    /// Saves a picture for the CI report, and in the test results.
+    private func shoot(_ name: String) {
+        let screenshot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
+        let file = URL(filePath: folder).appending(path: "uitest-\(name).png")
+        XCTAssertNoThrow(try screenshot.pngRepresentation.write(to: file))
+    }
+}

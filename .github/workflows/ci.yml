@@ -47,6 +47,10 @@ jobs:
           bash scripts/sim.sh both 2>&1 | tee results/build.log
       - name: Take screenshots
         run: bash scripts/screenshots.sh results
+      - name: Run the UI tests
+        run: |
+          set -o pipefail
+          bash scripts/ui-test.sh results 2>&1 | tee results/ui-test.log
       - name: Publish results
         if: ${{ !cancelled() }}
         env:

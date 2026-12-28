@@ -5,13 +5,72 @@ struct RootView: View {
     @State private var selection = LaunchOptions.current.initialTab
 
     var body: some View {
-        TabView(selection: $selection) {
+        VStack(spacing: 0) {
+            TabView(selection: $selection) {
+                ForEach(AppTab.allCases, id: \.self) { tab in
+                    Tab(tab.title, systemImage: tab.symbol, value: tab) {
+                        Group {
+                            if tab == .workouts { WorkoutsView() } else { EmptyTabView(tab: tab) }
+                        }
+                        .toolbarVisibility(.hidden, for: .tabBar)
+                    }
+                }
+            }
+            FlexTabBar(selection: $selection)
+        }
+        .background(ScreenBackground())
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+}
+
+/// Five tabs with a large START in the middle, which the system bar cannot show.
+private struct FlexTabBar: View {
+    @Binding var selection: AppTab
+
+    var body: some View {
+        HStack(spacing: 0) {
             ForEach(AppTab.allCases, id: \.self) { tab in
-                Tab(tab.title, systemImage: tab.symbol, value: tab) {
-                    EmptyTabView(tab: tab)
+                Button { selection = tab } label: {
+                    if tab == .start { startLabel } else { label(for: tab) }
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(selection == tab ? .isSelected : [])
+                .accessibilityShowsLargeContentViewer {
+                    Label(tab.title, systemImage: tab.symbol)
                 }
             }
         }
+        .padding(.top, 6)
+        .dynamicTypeSize(...DynamicTypeSize.large)
+        .background(Theme.surface.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(Theme.border).frame(height: 0.5) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Tab bar")
+    }
+
+    private func label(for tab: AppTab) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: tab.symbol)
+                .symbolVariant(selection == tab ? .fill : .none)
+                .font(.title3)
+                .frame(height: 26)
+            Text(tab.title).font(.caption2.weight(selection == tab ? .semibold : .regular))
+        }
+        .foregroundStyle(selection == tab ? Theme.text : Theme.textSecondary)
+        .frame(maxWidth: .infinity, minHeight: 50)
+        .contentShape(.rect)
+    }
+
+    private var startLabel: some View {
+        Text("START")
+            .font(.footnote.weight(.heavy))
+            .foregroundStyle(Theme.onAccent)
+            .frame(width: 66, height: 66)
+            .background(Theme.accent, in: .circle)
+            .overlay { Circle().strokeBorder(Theme.text, lineWidth: selection == .start ? 3 : 0) }
+            .padding(.top, -22)
     }
 }
 
@@ -20,25 +79,45 @@ private struct EmptyTabView: View {
     let tab: AppTab
 
     var body: some View {
-        NavigationStack {
-            ContentUnavailableView(
-                tab.emptyTitle,
-                systemImage: tab.symbol,
-                description: Text(tab.emptyMessage)
-            )
-            .navigationTitle(tab.title)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                TabHeader(lead: tab.titleLead, accent: tab.titleAccent)
+                VStack(alignment: .leading, spacing: 12) {
+                    Image(systemName: tab.symbol)
+                        .font(.title)
+                        .foregroundStyle(Theme.textSecondary)
+                        .accessibilityHidden(true)
+                    Text(tab.emptyTitle).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+                    Text(tab.emptyMessage).foregroundStyle(Theme.textSecondary)
+                }
+                .card()
+            }
+            .padding(16)
         }
+        .background(ScreenBackground())
     }
 }
 
 private extension AppTab {
-    var title: String {
+    var title: String { rawValue.capitalized }
+
+    var titleLead: String {
         switch self {
-        case .dash: "Dash"
-        case .workouts: "Workouts"
-        case .start: "Start"
-        case .logs: "Logs"
-        case .music: "Music"
+        case .dash: "Your"
+        case .workouts: "Your"
+        case .start: "Ready to"
+        case .logs: "Training"
+        case .music: "Now"
+        }
+    }
+
+    var titleAccent: String {
+        switch self {
+        case .dash: "progress"
+        case .workouts: "workouts"
+        case .start: "train"
+        case .logs: "history"
+        case .music: "playing"
         }
     }
 
@@ -46,7 +125,7 @@ private extension AppTab {
         switch self {
         case .dash: "square.grid.2x2"
         case .workouts: "dumbbell"
-        case .start: "play.circle.fill"
+        case .start: "play"
         case .logs: "calendar"
         case .music: "music.note"
         }
@@ -71,8 +150,4 @@ private extension AppTab {
         case .music: "Apple Music controls will appear here."
         }
     }
-}
-
-#Preview {
-    RootView()
 }

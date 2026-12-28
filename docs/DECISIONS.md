@@ -2,6 +2,18 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 2
+
+| Decision | Reason |
+| --- | --- |
+| Grey-black theme, white text, pale lime accent `#C5EC5D` | Dominic's choice. The rules are in [DESIGN.md](DESIGN.md). |
+| In light mode, lime is only a fill. Lime text and icons turn olive, `#4B6600`. | Lime text cannot be read on white. |
+| FLEX has its own tab bar | The system bar cannot show a large center START button. |
+| "Change order" shows blocks first, then each block's exercises | iOS lists cannot drag whole sections, and one place for every handle is easier to find. |
+| UI tests use demo data. One test uses the real database. | Each run starts the same, and saving to disk is still checked. |
+| Screenshots add a pass at the largest text size | CLAUDE.md asks for this check, and nobody has a Mac to do it by hand. |
+| FLEX draws its own dot-art body | It matches the reference style and needs no dependency. |
+
 ## Milestone 1
 
 The PRD and handoff left these open. Each is a starting choice that is easy to change.

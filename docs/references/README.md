@@ -37,12 +37,20 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 | `31-lift-ledger-warmup-sets.png` | Lift Ledger: warm-up sets marked W1–W3 above the working sets | Set logging (M6) |
 | `32-music-app-picker.jpg` | List of music apps to open: Spotify, Apple Music, YouTube Music, Amazon Music, Apple Podcasts | Music (N5) |
 | `33-lift-card-stats-overview.png` | Lift Card: workout total, one-line strength summary and a grid of stat cards | Dash (N1), Logs (N4) |
+| `34-peloton-teams.jpg` | Peloton: list cards on grey-black, with verified badges | Dark theme, badges |
+| `35-peloton-active-days-calendar.jpg` | Peloton: active-day calendar with week check marks and streak totals | Logs calendar (N4) |
+| `36-peloton-home-streak.jpg` | Peloton: streak row, progress rings, plan card with a gradient | Dash (N1) |
+| `37-login-error-states.png` | Red error banner, red field border, disabled button, info box | Error and message styles |
+| `38-posh-share-sheet.png` | Posh: near-black sheet with a search field and white pill buttons | Sheets, search |
+| `39-posh-calendar.png` | Posh: month calendar with a day sheet | Logs calendar (N4) |
+| `40-posh-discover.png` | Posh: large title, outlined filter pills, floating tab bar | Library filters, tab bar |
 
 ## What Dominic wants to take
 
 - **Camera for social posts** (25, 26): take a photo in the app and post it to an Instagram or TikTok Story.
 - **Music integration page** (32).
 - **GitHub-style exercise tracker** (27, the grey one).
+- **Theme:** grey-black with white text and Sensia's pale lime. The rules are in [DESIGN.md](../DESIGN.md).
 - **Circled details:** digits that roll into place (16), and the increase over last time shown on the set row (30).
 
 ### By image

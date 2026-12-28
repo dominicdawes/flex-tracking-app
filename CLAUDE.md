@@ -17,6 +17,7 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - Put logic in FlexCore, with tests. FlexCore imports Foundation only. No UIKit, SwiftUI, HealthKit or GRDB.
 - Put Apple frameworks behind protocols, with a fake for tests.
 - Follow "Rules that protect user data" in HANDOFF.md. Ask before breaking one.
+- Follow docs/DESIGN.md. Use its color names, never a raw hex code.
 - Give every control an accessibility label. UI tests and VoiceOver both use them.
 - Check every new screen in light and dark, at the largest text size, and with Reduce Motion on.
 - Do not add a dependency, network call, analytics, login or server without asking.

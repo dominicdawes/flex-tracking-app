@@ -71,12 +71,7 @@ public final class FlexStore: Sendable {
             try db.exercises(where: condition, arguments)
         }
         // SQLite only ignores case for English letters, so match names in Swift.
-        let words = search.split(whereSeparator: \.isWhitespace)
-        return words.isEmpty ? found : found.filter { exercise in
-            words.allSatisfy {
-                exercise.name.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-            }
-        }
+        return search.isEmpty ? found : found.filter { $0.matches(search) }
     }
 
     public func exercise(_ id: UUID) throws -> Exercise? {

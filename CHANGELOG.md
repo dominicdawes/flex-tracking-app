@@ -2,6 +2,15 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.3.0 (Milestone 2, unreleased)
+
+- New look: grey-black with white text and pale lime, plus a matching light theme
+- Tab bar with a large START button, and a profile button on every tab
+- Exercise library with search, filters, muscle maps and alternates
+- Custom exercises: tap muscles on the body or in a list, then choose alternates
+- Workout builder with 13 block types, planned sets, and three-bar handles to change the order
+- Settings for theme and weight unit
+
 ## 0.2.0 (Milestone 1, unreleased)
 
 No visible changes yet. This version adds what the next screens need.
