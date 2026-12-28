@@ -17,6 +17,7 @@ Milestone 4 is built in three parts, each with its own pull request: 4A is the i
 | Demo history is made relative to today | The grid would otherwise look emptier in every later build |
 | The first day of the week starts as the iPhone's region has it. Regions that start on Saturday get Sunday. | S29 offers Monday or Sunday |
 | A workout page for programs waits for S53 (Milestone 7) | There are no program pages yet |
+| The iPhone app asks for no app icon until there is one | A picture catalog makes Xcode look for an icon named AppIcon, and the build fails without it. Found on the first Mac build of 4A. |
 | Workouts from Reels and TikToks are tracked as C11, with no release | Dominic's idea for a mature product. It needs an AI model that FLEX does not host. |
 
 ## Milestone 3C: the live workout (December 27, 2026)
