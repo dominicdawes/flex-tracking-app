@@ -7,6 +7,8 @@ struct SetTargetsView: View {
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
     let exerciseId: UUID
     @Binding var workout: Workout
+    @State private var picksMachine = false
+    @State private var picksBackup = false
 
     var body: some View {
         if let place {
@@ -14,15 +16,13 @@ struct SetTargetsView: View {
             let exercise = block.exercises[place.exercise]
             let hasRounds = block.type.usesRounds
             Form {
-                Section {
-                    Text(model.exercise(exercise.exerciseId)?.name ?? "Missing exercise")
-                        .font(.flexTitle)
-                        .foregroundStyle(Theme.text)
-                }
-                .listRowBackground(Theme.surface)
+                about(exercise, in: block)
                 ForEach(Array(exercise.targets.enumerated()), id: \.element.id) { index, target in
                     Section {
-                        SetTargetRow(target: binding(for: target), name: "\(hasRounds ? "Round" : "Set") \(index + 1)", unit: unit)
+                        SetTargetRow(
+                            target: binding(for: target), name: "\(hasRounds ? "Round" : "Set") \(index + 1)",
+                            unit: unit, blockRest: block.restSeconds, hasOwnRest: !hasRounds
+                        )
                         if !hasRounds, exercise.targets.count > 1 {
                             Button("Remove set \(index + 1)") { edit { $0.removeAll { $0.id == target.id } } }
                                 .foregroundStyle(Theme.errorText)
@@ -47,7 +47,79 @@ struct SetTargetsView: View {
             .scrollDismissesKeyboard(.immediately)
             .navigationTitle("Planned sets")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear { if LaunchOptions.current.detail == .machine { picksMachine = true } }
+            .sheet(isPresented: $picksMachine) {
+                MachinePicker(
+                    exerciseName: model.exercise(exercise.exerciseId)?.name ?? "",
+                    gymName: model.gym(workout.gymId)?.name,
+                    selected: model.machine(for: exercise, at: workout.gymId)?.id
+                ) { machine in
+                    if let gymId = workout.gymId {
+                        try model.remember(machine: machine?.id, for: exercise.exerciseId, at: gymId)
+                    }
+                    editExercise { $0.equipmentId = machine?.id }
+                }
+            }
+            .sheet(isPresented: $picksBackup) {
+                ExercisePicker { picked in editExercise { $0.backupExerciseId = picked.id } }
+            }
         }
+    }
+
+    @ViewBuilder
+    private func about(_ planned: BlockExercise, in block: Block) -> some View {
+        let exercise = model.exercise(planned.exerciseId)
+        Section {
+            HStack(spacing: 12) {
+                Text(exercise?.name ?? "Missing exercise").font(.flexTitle).foregroundStyle(Theme.text)
+                Spacer(minLength: 0)
+                TinyBodyMap(muscles: exercise?.muscles ?? [])
+            }
+            Picker("Count", selection: Binding(
+                get: { planned.measure },
+                set: { measure in editExercise { $0.setMeasure(measure, workSeconds: block.workSeconds) } }
+            )) {
+                ForEach(Measure.allCases, id: \.self) { Text($0.title) }
+            }
+            if exercise?.defaultEquipment == .machine {
+                let machine = model.machine(for: planned, at: workout.gymId)
+                Button { picksMachine = true } label: {
+                    fact("Machine", machine?.fullName ?? "Not set")
+                }
+                .buttonStyle(.plain)
+            }
+            Button { picksBackup = true } label: {
+                fact("Backup exercise", planned.backupExerciseId.flatMap(model.exercise)?.name ?? "None")
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Swapped in when the machine is taken")
+            if planned.backupExerciseId != nil {
+                Button("Remove backup") { editExercise { $0.backupExerciseId = nil } }
+                    .foregroundStyle(Theme.errorText)
+            }
+            if block.type.isInterval {
+                TextField("Target, such as 350 watts", text: Binding(
+                    get: { planned.goal }, set: { goal in editExercise { $0.goal = goal } }
+                ))
+                .submitLabel(.done)
+                .accessibilityLabel("Target in words")
+            }
+        }
+        .listRowBackground(Theme.surface)
+    }
+
+    private func fact(_ name: String, _ value: String) -> some View {
+        LabeledContent {
+            Text(value).foregroundStyle(Theme.textSecondary)
+        } label: {
+            Text(name).foregroundStyle(Theme.text)
+        }
+        .contentShape(.rect)
+    }
+
+    private func editExercise(_ change: (inout BlockExercise) -> Void) {
+        guard let place else { return }
+        change(&workout.blocks[place.block].exercises[place.exercise])
     }
 
     private var place: (block: Int, exercise: Int)? {
@@ -81,12 +153,17 @@ private struct SetTargetRow: View {
     @Binding var target: SetTarget
     let name: String
     let unit: WeightUnit
+    let blockRest: Int?
+    /// Rounds share the block's rest. Other sets can each have their own.
+    let hasOwnRest: Bool
     @State private var weight: String
 
-    init(target: Binding<SetTarget>, name: String, unit: WeightUnit) {
+    init(target: Binding<SetTarget>, name: String, unit: WeightUnit, blockRest: Int?, hasOwnRest: Bool) {
         _target = target
         self.name = name
         self.unit = unit
+        self.blockRest = blockRest
+        self.hasOwnRest = hasOwnRest
         _weight = State(initialValue: target.wrappedValue.load?.text ?? "")
     }
 
@@ -106,6 +183,18 @@ private struct SetTargetRow: View {
             }
             .accessibilityLabel("\(name) time")
             .accessibilityValue(durationText(seconds))
+        } else if let meters = target.meters {
+            ValueStepper(
+                title: "\(name) distance", value: "\(Int(meters)) m", range: 10...50_000, step: meters >= 1000 ? 100 : 10,
+                amount: Binding(get: { Int(target.meters ?? meters) }, set: { target.meters = Double($0) })
+            )
+        }
+        if hasOwnRest {
+            Picker("Rest after", selection: $target.restSeconds) {
+                Text(blockRest.map { "Block: \(durationText($0))" } ?? "Counts up").tag(Int?.none)
+                ForEach(restChoices, id: \.self) { Text(durationText($0)).tag(Int?.some($0)) }
+            }
+            .accessibilityLabel("Rest after \(name)")
         }
         LabeledContent("Weight (\(shownUnit.rawValue))") {
             TextField("Optional", text: $weight)
@@ -122,6 +211,12 @@ private struct SetTargetRow: View {
                 .font(.flexFootnote)
                 .foregroundStyle(Theme.errorText)
         }
+    }
+
+    private var restChoices: [Int] {
+        let usual = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
+        guard let own = target.restSeconds, !usual.contains(own) else { return usual }
+        return (usual + [own]).sorted()
     }
 
     /// A typed weight keeps the unit it was typed in.

@@ -177,6 +177,7 @@ func everyBlockTypeIsOfferedOnce(type: WorkoutType) {
     draft.fill(with: nil)
     #expect(draft.step == .arrange && draft.routine.days.map(\.workoutId) == [push, pull, nil])
     #expect(draft.routine.trainingDays == 2 && draft.routine.workoutIds == [push, pull])
+    #expect(draft.routine.weekSummary == "2 workouts a week · 1 active rest day")
     draft.advance()
     #expect(draft.step == .finish)
 }

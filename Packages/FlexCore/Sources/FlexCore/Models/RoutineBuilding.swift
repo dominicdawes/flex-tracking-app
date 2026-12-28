@@ -33,6 +33,13 @@ extension Routine {
         Set(days.filter { $0.workoutId != nil }.map(\.weekday)).count
     }
 
+    /// "5 workouts a week · 1 active rest day"
+    public var weekSummary: String {
+        let rest = Set(days.map(\.weekday)).count - trainingDays
+        let workouts = "\(trainingDays) workout\(trainingDays == 1 ? "" : "s") a week"
+        return rest == 0 ? workouts : workouts + " · \(rest) active rest day\(rest == 1 ? "" : "s")"
+    }
+
     /// Each workout once, in the order of the week.
     public var workoutIds: [UUID] {
         var seen = Set<UUID>()
@@ -42,11 +49,12 @@ extension Routine {
 
 /// A routine that is being built (S24). It is saved after every step, so
 /// quitting never loses it.
-public struct RoutineDraft: Codable, Equatable, Sendable {
+public struct RoutineDraft: Codable, Equatable, Identifiable, Sendable {
     public enum Step: String, Codable, CaseIterable, Sendable {
         case name, days, fill, arrange, finish
     }
 
+    public var id: UUID { routine.id }
     public private(set) var step: Step
     public var routine: Routine
     /// The weekday being filled.

@@ -10,11 +10,23 @@ final class AppModel {
     /// The whole library by name, with archived exercises.
     private(set) var exercises: [Exercise]
     private(set) var workouts: [Workout]
+    private(set) var routines: [Routine]
+    /// Every gym, with archived ones, so old workouts keep their gym's name.
+    private(set) var gyms: [Gym]
+    private(set) var equipment: [Equipment]
+    private var machines: [GymMachine]
+    /// The muscles each workout works, for its tiny map. Filled in the background.
+    private(set) var workoutMuscles: [UUID: [MuscleUse]] = [:]
+    /// What the user was still building when FLEX closed.
+    private(set) var workoutDraft: Workout?
+    private(set) var routineDraft: RoutineDraft?
     private(set) var profile: Profile
     /// The newest entries, or nil when the user has none.
     private(set) var bodyWeight: BodyWeight?
     private(set) var bodyFat: BodyFat?
     private var exercisesById: [UUID: Exercise]
+    private var lastKilograms: [UUID: Double]?
+    private var muscleWork: Task<Void, Never>?
     private let store: FlexStore
 
     /// Everything the first screen needs, read away from the main thread.
@@ -22,6 +34,12 @@ final class AppModel {
         let store: FlexStore
         let exercises: [Exercise]
         let workouts: [Workout]
+        let routines: [Routine]
+        let gyms: [Gym]
+        let equipment: [Equipment]
+        let machines: [GymMachine]
+        let workoutDraft: Workout?
+        let routineDraft: RoutineDraft?
         let profile: Profile
         let bodyWeight: BodyWeight?
         let bodyFat: BodyFat?
@@ -30,6 +48,12 @@ final class AppModel {
             self.store = store
             exercises = try store.exercises(includeArchived: true).sorted(by: AppModel.byName)
             workouts = try store.workouts()
+            routines = try store.routines()
+            gyms = try store.gyms(includeArchived: true)
+            equipment = try store.equipment()
+            machines = try store.gymMachines()
+            workoutDraft = try store.draft(.workout)
+            routineDraft = try store.draft(.routine)
             profile = try store.profile()
             bodyWeight = try store.bodyWeights().last
             bodyFat = try store.bodyFats().last
@@ -40,10 +64,17 @@ final class AppModel {
         store = loaded.store
         exercises = loaded.exercises
         workouts = loaded.workouts
+        routines = loaded.routines
+        gyms = loaded.gyms
+        equipment = loaded.equipment
+        machines = loaded.machines
+        workoutDraft = loaded.workoutDraft
+        routineDraft = loaded.routineDraft
         profile = loaded.profile
         bodyWeight = loaded.bodyWeight
         bodyFat = loaded.bodyFat
         exercisesById = Dictionary(uniqueKeysWithValues: loaded.exercises.map { ($0.id, $0) })
+        refreshMuscles()
     }
 
     var activeExercises: [Exercise] {
@@ -61,16 +92,126 @@ final class AppModel {
         let place = changed.firstIndex { Self.byName(exercise, $0) } ?? changed.endIndex
         changed.insert(exercise, at: place)
         exercises = changed
+        refreshMuscles()
     }
 
     func save(_ workout: Workout) throws {
         try store.save(workout)
         workouts = try store.workouts()
+        refreshMuscles()
     }
 
+    func workout(_ id: UUID) -> Workout? {
+        workouts.first { $0.id == id }
+    }
+
+    /// Also takes the workout out of every routine.
     func deleteWorkout(_ id: UUID) throws {
         try store.deleteWorkout(id)
         workouts.removeAll { $0.id == id }
+        workoutMuscles[id] = nil
+        routines = try store.routines()
+    }
+
+    // MARK: Routines and drafts
+
+    /// Making one routine active makes the others inactive.
+    func save(_ routine: Routine) throws {
+        try store.save(routine)
+        routines = try store.routines()
+    }
+
+    func deleteRoutine(_ id: UUID) throws {
+        try store.deleteRoutine(id)
+        routines.removeAll { $0.id == id }
+    }
+
+    /// Keeps unfinished changes to a workout, or clears them with nil. Another
+    /// unfinished workout is never replaced. A draft that cannot be saved is not
+    /// worth an alert while the user types: saving the finished plan reports errors.
+    func keepWorkout(_ workout: Workout?, of id: UUID) {
+        guard workout != workoutDraft, workoutDraft == nil || workoutDraft?.id == id else { return }
+        try? store.saveDraft(workout, as: .workout)
+        workoutDraft = workout
+    }
+
+    func keepRoutine(_ routine: RoutineDraft?, of id: UUID) {
+        guard routine != routineDraft, routineDraft == nil || routineDraft?.id == id else { return }
+        try? store.saveDraft(routine, as: .routine)
+        routineDraft = routine
+    }
+
+    /// A saved workout with its unfinished changes, if it has any.
+    func unfinished(_ workout: Workout) -> Workout? {
+        workoutDraft?.id == workout.id ? workoutDraft : nil
+    }
+
+    // MARK: Gyms and machines
+
+    func gym(_ id: UUID?) -> Gym? {
+        id.flatMap { id in gyms.first { $0.id == id } }
+    }
+
+    func save(_ gym: Gym) throws {
+        try store.save(gym)
+        gyms = try store.gyms(includeArchived: true)
+    }
+
+    /// The machine for an exercise at a gym, or the one planned when the gym has none.
+    func machine(for exercise: BlockExercise, at gymId: UUID?) -> Equipment? {
+        let picked = machines.first { $0.gymId == gymId && $0.exerciseId == exercise.exerciseId }?.equipmentId
+        return (picked ?? exercise.equipmentId).flatMap { id in equipment.first { $0.id == id } }
+    }
+
+    func save(_ machine: Equipment) throws {
+        try store.save(machine)
+        equipment = try store.equipment()
+    }
+
+    /// Nil forgets the machine, for when the user does not know.
+    func remember(machine: UUID?, for exerciseId: UUID, at gymId: UUID) throws {
+        if let machine {
+            try store.save(GymMachine(gymId: gymId, exerciseId: exerciseId, equipmentId: machine))
+        } else {
+            try store.forgetMachine(at: gymId, for: exerciseId)
+        }
+        machines = try store.gymMachines()
+    }
+
+    // MARK: Quick add
+
+    func lastTime(_ exerciseId: UUID) async -> LastPerformance? {
+        let store = store
+        return await Task.detached { try? store.lastPerformance(of: exerciseId) }.value
+    }
+
+    // MARK: Muscle maps
+
+    /// The week's muscles together, for a routine's page.
+    func muscles(of routine: Routine) async -> [MuscleUse] {
+        let blocks = routine.days.compactMap { $0.workoutId.flatMap(workout) }.flatMap(\.blocks)
+        let exercises = exercisesById, last = lastKilograms ?? [:]
+        return await Task.detached {
+            Training.muscleShares(of: blocks, exercises: exercises, lastKilograms: last).uses()
+        }.value
+    }
+
+    /// Works out every tiny map away from the main thread, so scrolling never waits.
+    private func refreshMuscles() {
+        muscleWork?.cancel()
+        let workouts = workouts, exercises = exercisesById, known = lastKilograms, store = store
+        muscleWork = Task { [weak self] in
+            let (last, maps) = await Task.detached(priority: .utility) {
+                let last = known ?? (try? store.lastKilograms()) ?? [:]
+                let maps = workouts.map { workout in
+                    (workout.id, Training.muscleShares(of: workout.blocks, exercises: exercises, lastKilograms: last).uses())
+                }
+                return (last, Dictionary(uniqueKeysWithValues: maps))
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            lastKilograms = last
+            if workoutMuscles != maps { workoutMuscles = maps }
+        }
     }
 
     func save(_ profile: Profile) throws {

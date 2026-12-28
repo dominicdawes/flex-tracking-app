@@ -205,7 +205,7 @@ Dominic's references 52 and 53 set the fields, not the look. The builder keeps F
 | Rest between rounds | Time or none. Replaces the station rest there. | **New** |
 | Warm-up, cool-down | Time or none | **New** |
 | Start delay | Off, 3, 5, 10 seconds or the user's own | **New** |
-| Alerts | Sound, spoken names, haptics, and a warning before each change | **New,** one setting for the whole app |
+| Alerts | Sound, spoken names, haptics, and a warning before each change | **New,** one setting for the whole app. Arrives with the timer in 3C. |
 
 New block fields arrive in the 3B database migration. The timeline at the bottom shows every phase in order, with the total time. It says "about" when a station has reps instead of time.
 

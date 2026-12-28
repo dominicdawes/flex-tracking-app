@@ -82,6 +82,8 @@ final class PerformanceTests: XCTestCase {
         app.searchFields.firstMatch.typeText("cable row")
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seated Cable Rows'")).firstMatch)
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 10))
+        tap(app.buttons["Add to workout"])
+        tap(app.navigationBars["Add to workout"].buttons["Cancel"])
         tap(app.navigationBars.buttons.firstMatch)
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
         app.terminateSearch()
@@ -91,11 +93,35 @@ final class PerformanceTests: XCTestCase {
         XCTAssertTrue(app.textFields["Exercise name"].waitForExistence(timeout: 10))
         tap(app.buttons["Cancel"])
 
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push and pull'")).firstMatch)
+        open("Upper lower 4")
+        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 10))
+        app.swipeUp(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        tap(app.buttons["Edit"])
+        XCTAssertTrue(app.buttons["Change Monday"].waitForExistence(timeout: 10))
+        tap(app.buttons["Close"])
+        tap(app.buttons["Discard changes"])
+        tap(app.navigationBars.buttons.firstMatch)
+
+        open("Engine circuit")
+        open("Timing and order")
+        for _ in 0..<2 { app.swipeUp(velocity: .fast) }
+        tap(app.navigationBars.buttons.firstMatch)
+        tap(app.buttons["Cancel"])
+
+        open("Push and pull")
         tap(app.buttons["Change order"])
         tap(app.buttons["Done"])
         tap(app.buttons["Cancel"])
+        for _ in 0..<3 { app.swipeDown(velocity: .fast) } // the next round starts at the top
         XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 10))
+    }
+
+    /// Taps a row by the start of its name, scrolling down to it first.
+    private func open(_ name: String) {
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        for _ in 0..<5 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        tap(row)
     }
 
     private func tap(_ element: XCUIElement) {

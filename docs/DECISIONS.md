@@ -2,6 +2,21 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 3B: creating workouts and routines (December 27, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Creating a workout stays on one page, in the order name, gym, type, blocks, exercises, rest. A routine asks one step at a time. | A workout goes back and forth between its parts. A routine is a list of days, so steps fit. |
+| FCT blocks keep a set rest of 3 minutes. Other lifting blocks start with none. | The long rest is what makes it FCT. |
+| Dragging a day moves the days in between over by one, rest days included | It matches how lists reorder on iPhone, and keeps a split's order |
+| Unfinished work is saved in its own database table, and left out of exports | An export should hold finished plans. One unfinished workout and one routine are kept, and never replaced without asking. |
+| Usual length is a guess: 3 seconds a rep, 40 seconds for a set with no numbers, 90 seconds of rest with no timer. It says "about". | There are no past sessions yet. 3C replaces it with real ones. |
+| Muscle map levels on a workout: 60% of the hardest-worked muscle is strong, 30% medium, 10% light | Starting values, in `TrainingSettings` |
+| Block options are one JSON column | They are only read as a whole |
+| **Moved to 3C:** the alerts setting (sound, spoken names, haptics) and the routine page's Start button | Both need the live workout |
+| **Moved to Milestone 7:** a photo on the routine page | Ready-made plans bring pictures. Until then the header is the week's muscle map. |
+| Database version 3 is tested from real version 1 and version 2 files | "Rules that protect user data" |
+
 ## Milestone 3
 
 | Decision | Reason |

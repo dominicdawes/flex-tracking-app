@@ -1,7 +1,7 @@
 import FlexCore
 import SwiftUI
 
-/// Builds a new workout or edits a saved one.
+/// Builds a new workout or edits a saved one (S23). The routine flow opens it too.
 struct WorkoutBuilder: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -9,18 +9,31 @@ struct WorkoutBuilder: View {
     @State private var editMode = EditMode.inactive
     @State private var picksBlock = false
     @State private var pickingFor: PickTarget?
-    @State private var path: [UUID] = []
+    @State private var picksGym = false
+    @State private var path: [Page] = []
     @State private var hasOpenedDetail = false
     @State private var asksToDiscard = false
     @State private var asksToDelete = false
     @State private var error: String?
     @FocusState private var typingIn: Field?
+    @State private var isDone = false
     private let original: Workout
+    private let onKeep: (Workout?) -> Void
+    private let onSave: (Workout) -> Void
 
-    init(workout: Workout) {
+    /// `draft` holds changes from last time. `onKeep` gets every change, so
+    /// quitting loses nothing, then nil once the workout is saved or discarded.
+    init(
+        workout: Workout, draft: Workout? = nil,
+        onKeep: @escaping (Workout?) -> Void, onSave: @escaping (Workout) -> Void = { _ in }
+    ) {
         original = workout
-        _draft = State(initialValue: workout)
+        self.onKeep = onKeep
+        self.onSave = onSave
+        _draft = State(initialValue: draft ?? workout)
     }
+
+    enum Page: Hashable { case exercise(UUID), options(UUID) }
 
     private enum Field { case name, notes }
 
@@ -37,12 +50,17 @@ struct WorkoutBuilder: View {
             .scrollDismissesKeyboard(.immediately)
             .navigationTitle(isNew ? "New workout" : "Edit workout")
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: UUID.self) { SetTargetsView(exerciseId: $0, workout: $draft) }
+            .navigationDestination(for: Page.self) { page in
+                switch page {
+                case .exercise(let id): SetTargetsView(exerciseId: id, workout: $draft)
+                case .options(let id): BlockOptionsView(blockId: id, workout: $draft)
+                }
+            }
             .toolbar { toolbar }
         }
         .flexStyle()
         .sheet(isPresented: $picksBlock) {
-            BlockTypePicker { draft.blocks.append(Block(new: $0)) }
+            BlockTypePicker(workoutType: draft.type) { draft.blocks.append(Block(new: $0)) }
         }
         .sheet(item: $pickingFor) { target in
             ExercisePicker { exercise in
@@ -50,8 +68,15 @@ struct WorkoutBuilder: View {
                 draft.blocks[index].add(exercise.id)
             }
         }
+        .sheet(isPresented: $picksGym) { GymPicker(gymId: $draft.gymId) }
         .errorAlert($error)
         .onAppear(perform: openDetail)
+        .task(id: draft) {
+            // Typing changes the draft on every key, so wait for a short pause.
+            guard draft != original else { return }
+            try? await Task.sleep(for: .milliseconds(300))
+            if !Task.isCancelled, !isDone { onKeep(draft) }
+        }
     }
 
     // MARK: Editing
@@ -63,12 +88,32 @@ struct WorkoutBuilder: View {
                 .font(.flexTitle)
                 .submitLabel(.done)
                 .focused($typingIn, equals: .name)
+            Button {
+                typingIn = nil
+                picksGym = true
+            } label: {
+                LabeledContent {
+                    Text(model.gym(draft.gymId)?.name ?? "None").foregroundStyle(Theme.textSecondary)
+                } label: {
+                    Text("Gym").foregroundStyle(Theme.text)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            Picker("Type", selection: $draft.type) {
+                ForEach(WorkoutType.allCases, id: \.self) { Text($0.title) }
+            }
+            Picker("Apple Health", selection: $draft.activity) {
+                Text("Automatic: \(draft.type.usualActivity.title)").tag(Activity?.none)
+                ForEach(Activity.allCases, id: \.self) { Text($0.title).tag(Activity?.some($0)) }
+            }
+            .accessibilityLabel("Apple Health activity")
             TextField("Notes", text: $draft.notes, axis: .vertical)
                 .focused($typingIn, equals: .notes)
         }
         .listRowBackground(Theme.surface)
         ForEach($draft.blocks) { $block in
-            BlockSection(block: $block) {
+            BlockSection(block: $block, gymId: draft.gymId) {
                 // Otherwise the keyboard comes back when the sheet closes.
                 typingIn = nil
                 pickingFor = PickTarget(id: block.id)
@@ -94,11 +139,17 @@ struct WorkoutBuilder: View {
                     .confirmationDialog("Delete this workout?", isPresented: $asksToDelete, titleVisibility: .visible) {
                         Button("Delete workout", role: .destructive, action: delete)
                     } message: {
-                        Text("Past sessions stay in your history.")
+                        Text(deleteWarning)
                     }
             }
             .listRowBackground(Theme.surface)
         }
+    }
+
+    private var deleteWarning: String {
+        let names = model.routines.filter { $0.workoutIds.contains(original.id) }.map(\.name)
+        let history = "Past sessions stay in your history."
+        return names.isEmpty ? history : "It also leaves \(names.formatted(.list(type: .and))). \(history)"
     }
 
     private var hint: String? {
@@ -155,9 +206,9 @@ struct WorkoutBuilder: View {
             }
         } else {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { if draft == original { dismiss() } else { asksToDiscard = true } }
+                Button("Cancel") { if draft == original { close() } else { asksToDiscard = true } }
                     .confirmationDialog("Discard your changes?", isPresented: $asksToDiscard, titleVisibility: .visible) {
-                        Button("Discard changes", role: .destructive) { dismiss() }
+                        Button("Discard changes", role: .destructive, action: close)
                     }
             }
             ToolbarItem(placement: .primaryAction) {
@@ -174,7 +225,14 @@ struct WorkoutBuilder: View {
     }
 
     private var isNew: Bool {
-        original.name.isEmpty
+        model.workout(original.id) == nil
+    }
+
+    /// Leaves without saving, and forgets the draft.
+    private func close() {
+        isDone = true
+        onKeep(nil)
+        dismiss()
     }
 
     private func save() {
@@ -182,7 +240,8 @@ struct WorkoutBuilder: View {
         draft.blocks.removeAll(where: \.exercises.isEmpty)
         do {
             try model.save(draft)
-            dismiss()
+            close()
+            onSave(draft)
         } catch {
             self.error = error.localizedDescription
         }
@@ -191,7 +250,7 @@ struct WorkoutBuilder: View {
     private func delete() {
         do {
             try model.deleteWorkout(original.id)
-            dismiss()
+            close()
         } catch {
             self.error = error.localizedDescription
         }
@@ -204,7 +263,10 @@ struct WorkoutBuilder: View {
         switch LaunchOptions.current.detail {
         case .workoutOrder: editMode = .active
         case .blockTypes: picksBlock = true
-        case .targets: if let first = draft.blocks.first?.exercises.first { path = [first.id] }
+        case .targets: if let first = draft.blocks.first?.exercises.first { path = [.exercise(first.id)] }
+        case .machine: if draft.blocks.count > 1, let row = draft.blocks[1].exercises.first { path = [.exercise(row.id)] }
+        case .blockOptions: if let first = draft.blocks.first { path = [.options(first.id)] }
+        case .gyms: picksGym = true
         default: break
         }
     }
