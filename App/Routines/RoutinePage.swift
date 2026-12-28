@@ -91,16 +91,33 @@ struct RoutinePage: View {
     }
 
     private func mainButton(_ routine: Routine) -> some View {
-        Group {
+        VStack(spacing: 8) {
+            if let next = nextWorkout(of: routine) {
+                Button(model.running == nil ? "Start \(next.name)" : "Continue workout") { start(next) }.buttonStyle(PrimaryButtonStyle())
+            }
             if routine.isActive {
                 Button("Stop using this routine") { setActive(routine, false) }.buttonStyle(SecondaryButtonStyle())
             } else {
-                Button("Make active") { setActive(routine, true) }.buttonStyle(PrimaryButtonStyle())
+                Button("Make active") { setActive(routine, true) }.buttonStyle(SecondaryButtonStyle())
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
+    }
+
+    /// Today's workout, or the next one in the week.
+    private func nextWorkout(of routine: Routine) -> Workout? {
+        switch routine.nextUp(on: Calendar.current.component(.weekday, from: .now)) {
+        case .workout(let id): model.workout(id)
+        case .rest(_, let id, _): id.flatMap { model.workout($0) }
+        }
+    }
+
+    private func start(_ workout: Workout) {
+        Task {
+            do { try await model.start(workout.id) } catch { self.error = error.localizedDescription }
+        }
     }
 
     private func setActive(_ routine: Routine, _ isActive: Bool) {
@@ -123,6 +140,7 @@ struct RoutinePage: View {
 private struct RoutineFacts: View {
     @Environment(AppModel.self) private var model
     let routine: Routine
+    @State private var past: [UUID: Int] = [:]
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -130,6 +148,7 @@ private struct RoutineFacts: View {
             VStack(alignment: .leading, spacing: 12) { facts }
         }
         .card()
+        .task(id: model.running == nil) { past = await model.usualSeconds() }
     }
 
     @ViewBuilder
@@ -152,7 +171,7 @@ private struct RoutineFacts: View {
 
     private var length: String {
         let known = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0) })
-        return routine.usualLength(known)?.text ?? "Not known"
+        return routine.usualLength(known, past: past)?.text ?? "Not known"
     }
 
     private var gym: String {

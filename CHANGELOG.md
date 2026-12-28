@@ -6,6 +6,20 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 
 - Welcome screens for name, height, body weight, body fat and goals. Every one can be skipped, and FLEX picks up where you left off.
 - The same answers can be changed at any time in Profile
+- Live workout: start today's session or a recent workout in two taps from START, log every set in one place, and pick up where you were after a force-quit
+- Large weights with the combined weight in small grey text, and digits that roll
+- Switch any barbell or machine set between a weight and plates. FLEX does the math in lb or kg, bar included.
+- Rest timer with −15, +15, pause, resume and skip, any time up to 15 minutes, and an alert when the phone is locked
+- Ring timer for circuits, HIIT, Tabata, sprints, EMOM, AMRAP and Hyrox, with the round, the station and what comes next
+- Each finished set shows its change from last time, such as "+10 lb"
+- Alt swaps in your backup exercise in one tap, or offers others for the same muscles
+- Effort as RPE, reps in reserve or hidden, reps for each side, added load for bodyweight work, and your own bands
+- Set the machine or bar of an exercise on its own page: a standard, training, hex or EZ bar, or any weight you type
+- My gyms, in Profile: every gym with its machines, their unloaded weights and the exercises you use them for
+- Set a machine and its gym while editing an exercise, or tap it during a workout to switch. The exercise stays the same, and each session keeps the gym, machine and weight you used.
+- One or two dumbbells, a mute button on the ring timer, and swipe to remove a band
+- Copy or delete a set with a swipe, with Undo. Notes on the workout, each exercise and each set.
+- Settings for timer sounds, spoken names, vibration, a warning before each change, and a flash when rest ends
 - Screens fade out softly above the buttons at the bottom
 - Create a routine step by step: name it, pick days, then choose a workout, a new workout or active rest for each day. Drag days to move them.
 - Every routine has a page with its week, muscles, usual length and gym
@@ -18,7 +32,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - A tiny body map on every workout and exercise shows what it works
 - Unfinished workouts and routines are kept when you leave or quit
 - Lifting blocks no longer start with a set rest. A clock will count up instead. Rest you already set stays.
-- Your data from earlier versions moves to a new format that knows gyms, machines at each gym, and rest days in a routine
+- Your data from earlier versions moves to a new format that knows gyms, machines at each gym, rest days in a routine, and reps for each side
 
 ## 0.3.0 (Milestone 2, unreleased)
 

@@ -137,8 +137,9 @@ struct WorkoutsView: View {
         func open(_ name: String) { builder = model.workouts.first { $0.name == name }.map { Building(workout: $0) } }
         switch detail {
         case .library: path.append(Route.library)
-        case .exercise, .quickAdd:
-            if let exercise = model.exercises.first(where: { $0.name == "Seated Cable Rows" }) { path.append(exercise.id) }
+        case .exercise, .quickAdd, .exerciseMachine, .exerciseBar, .bar:
+            let name = [.exerciseBar, .bar].contains(detail) ? "Barbell Bench Press - Medium Grip" : "Seated Cable Rows"
+            if let exercise = model.exercises.first(where: { $0.name == name }) { path.append(exercise.id) }
         case .newExercise:
             newExercise = Exercise(
                 name: "Grant Rows", pattern: .pull, defaultEquipment: .machine,
@@ -148,7 +149,7 @@ struct WorkoutsView: View {
         case .blockOptions: open("Engine circuit")
         case .routine: if let first = model.routines.first { path.append(Route.routine(first.id)) }
         case .routineName, .routineDays, .routineFill, .routineWeek, .routineFinish: openRoutineStep(detail)
-        case .profile: break
+        default: break
         }
     }
 

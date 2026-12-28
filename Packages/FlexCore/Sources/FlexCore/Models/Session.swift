@@ -9,7 +9,10 @@ public struct SetLog: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var type: SetType
     public var load: Load?
+    /// Both sides together, for work done one side at a time.
     public var reps: Int?
+    /// Nil when both sides worked at once. The right side did the rest of `reps`.
+    public var leftReps: Int?
     public var seconds: Int?
     public var meters: Double?
     public var rpe: Double?
@@ -19,7 +22,7 @@ public struct SetLog: Codable, Hashable, Identifiable, Sendable {
     public var revision: Int
 
     public init(
-        id: UUID = UUID(), type: SetType = .working, load: Load? = nil, reps: Int? = nil,
+        id: UUID = UUID(), type: SetType = .working, load: Load? = nil, reps: Int? = nil, leftReps: Int? = nil,
         seconds: Int? = nil, meters: Double? = nil, rpe: Double? = nil, restSeconds: Int? = nil,
         completedAt: Date, note: String = "", revision: Int = 1
     ) {
@@ -27,6 +30,7 @@ public struct SetLog: Codable, Hashable, Identifiable, Sendable {
         self.type = type
         self.load = load
         self.reps = reps
+        self.leftReps = leftReps
         self.seconds = seconds
         self.meters = meters
         self.rpe = rpe
@@ -123,6 +127,8 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
     /// A copy, so renaming a gym leaves history alone.
     public var gymName: String?
     public var rpe: Double?
+    /// What Apple Health should call it. A copy, so deleting the workout does not lose it.
+    public var activity: Activity?
     public var notes: String
     public var revision: Int
     public var blocks: [SessionBlock]
@@ -130,7 +136,8 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
     public init(
         id: UUID = UUID(), workoutId: UUID? = nil, name: String, start: Date, end: Date? = nil,
         pauses: [Pause] = [], timeZone: String = TimeZone.current.identifier, owner: Device = .iPhone,
-        gymId: UUID? = nil, gymName: String? = nil, rpe: Double? = nil, notes: String = "", revision: Int = 1, blocks: [SessionBlock] = []
+        gymId: UUID? = nil, gymName: String? = nil, rpe: Double? = nil, activity: Activity? = nil,
+        notes: String = "", revision: Int = 1, blocks: [SessionBlock] = []
     ) {
         self.id = id
         self.workoutId = workoutId
@@ -143,6 +150,7 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
         self.gymId = gymId
         self.gymName = gymName
         self.rpe = rpe
+        self.activity = activity
         self.notes = notes
         self.revision = revision
         self.blocks = blocks
@@ -161,14 +169,16 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
         )
         self.init(
             workoutId: workout.id, name: workout.name, start: start, timeZone: timeZone, owner: owner,
-            gymId: gym?.id, gymName: gym?.name,
+            gymId: gym?.id, gymName: gym?.name, activity: workout.activity ?? workout.type.usualActivity,
             blocks: workout.blocks.map { block in
                 SessionBlock(
                     type: block.type, rounds: block.rounds,
                     workSeconds: block.workSeconds, restSeconds: block.restSeconds, options: block.options,
                     exercises: block.exercises.compactMap { planned in
                         guard let exercise = exercises[planned.exerciseId] else { return nil }
-                        let machine = (machineIds[exercise.id] ?? planned.equipmentId).flatMap { equipment[$0] }
+                        let machine = machineIds[exercise.id].flatMap { equipment[$0] }
+                            ?? [planned.equipmentId, exercise.equipmentId].lazy.compactMap { $0.flatMap { equipment[$0] } }
+                                .first { $0.canFillIn(at: gym?.id) }
                         return SessionExercise(
                             exerciseId: exercise.id, name: exercise.name, muscles: exercise.muscles,
                             equipmentId: machine?.id, equipmentName: machine?.fullName, equipmentBaseWeight: machine?.baseWeight,

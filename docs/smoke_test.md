@@ -2,12 +2,14 @@
 
 Dominic asked for this on December 27, 2026. It proves that the main path works: start a workout, log sets, handle rest, enter weight.
 
-**Status:** not running yet. The live workout arrives in Milestone 3C, and this test is part of its "done when". Until then, say plainly that the smoke test did not run.
+**Status:** written in Milestone 3C as `UITests/SmokeTests.swift`. It counts as passing only after a Mac run passes and its pictures have been looked at.
 
 ## When
 
 - On every Mac build from Milestone 3C on, as `UITests/SmokeTests.swift`. A failed step fails the build.
-- It uses demo data (`-FLEXDemo YES`) and the stock workout **Push and pull**, so every run is the same.
+- It uses the stock workout **Push and pull**. `-FLEXDemo NEW` puts fresh demo data in a file, and `-FLEXDemo KEEP` opens the same file after the force-quit.
+- Its first set is a warm-up, so the two finished sets are "Warm-up 1" and "Set 1".
+- `testAnIntervalBlockRuns` also runs a circuit on the ring timer, with pictures named `smoke-ring-`.
 
 ## Steps
 

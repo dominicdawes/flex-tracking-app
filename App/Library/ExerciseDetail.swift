@@ -17,10 +17,13 @@ struct ExerciseDetail: View {
         if let exercise = model.exercise(id) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(exercise.name)
-                        .font(.flexDisplay)
-                        .foregroundStyle(Theme.text)
-                        .accessibilityAddTraits(.isHeader)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(exercise.name)
+                            .font(.flexDisplay)
+                            .foregroundStyle(Theme.text)
+                            .accessibilityAddTraits(.isHeader)
+                        ExerciseGear(exercise: exercise)
+                    }
                     VStack(alignment: .leading, spacing: 16) {
                         BodyPairView(muscles: exercise.muscles)
                         MuscleText(title: "Primary", muscles: exercise.muscles(.primary))

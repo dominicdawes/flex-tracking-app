@@ -23,6 +23,17 @@ struct QuickAddSheet: View {
                     }
                 }
                 .listRowBackground(Theme.surface)
+                if let live = model.running {
+                    Section {
+                        Button("\(live.session.name), now", systemImage: "figure.strengthtraining.traditional") { add(to: live) }
+                            .labelStyle(.wrapping)
+                            .foregroundStyle(Theme.accentText)
+                    } header: {
+                        Text("Running workout").foregroundStyle(Theme.textSecondary)
+                    }
+                    .listRowBackground(Theme.surface)
+                    .disabled(!hasLooked)
+                }
                 Section {
                     Button(newTitle, systemImage: "plus") {
                         // An unfinished workout is never thrown away, so it gets the exercise.
@@ -71,6 +82,14 @@ struct QuickAddSheet: View {
         guard let planned = block.exercises.first else { return "" }
         let top = planned.targets.compactMap(\.load).max { $0.kilograms < $1.kilograms }
         return planned.summary + (top.map { " at \($0.text) \($0.unit.rawValue)" } ?? "")
+    }
+
+    private func add(to live: LiveModel) {
+        live.add(exercise, block: block)
+        if let added = live.workout.exercises.last?.id {
+            onAdd(UndoMessage(text: "Added to \(live.session.name)") { [weak live] in live?.remove(added) })
+        }
+        dismiss()
     }
 
     private func add(to workout: Workout) {

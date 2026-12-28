@@ -132,6 +132,8 @@ The draft is saved after every step, so quitting never loses it. Generated plans
 
 ## 4. Gyms that learn (S26)
 
+A gym owns its machines. An exercise belongs to no gym, so "Shoulder Press" stays one exercise everywhere. Set machines in My gyms, on the exercise, or during a workout.
+
 1. A workout has a usual gym. START offers to change it for the day.
 2. The first time the user does a machine exercise at a gym, FLEX asks which machine it is, and its unloaded weight if they know it. They can skip this.
 3. Next time at that gym, the machine and its unloaded weight are already filled in. At another gym, that gym's machine comes up instead.

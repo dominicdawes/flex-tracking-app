@@ -52,12 +52,16 @@ public struct Exercise: Codable, Hashable, Identifiable, Sendable {
     public var muscles: [MuscleUse]
     /// Best alternate first.
     public var alternates: [UUID]
+    /// The machine used at any gym that has no pick of its own.
+    public var equipmentId: UUID?
+    /// For barbell exercises. Nil means a standard barbell.
+    public var bar: ExerciseBar?
 
     public init(
         id: UUID = UUID(), name: String, category: ExerciseCategory = .bodybuilding,
         pattern: MovementPattern? = nil, defaultEquipment: EquipmentKind = .other,
         createdBy: Creator = .user, archivedAt: Date? = nil,
-        muscles: [MuscleUse] = [], alternates: [UUID] = []
+        muscles: [MuscleUse] = [], alternates: [UUID] = [], equipmentId: UUID? = nil, bar: ExerciseBar? = nil
     ) {
         self.id = id
         self.name = name
@@ -68,6 +72,14 @@ public struct Exercise: Codable, Hashable, Identifiable, Sendable {
         self.archivedAt = archivedAt
         self.muscles = muscles
         self.alternates = alternates
+        self.equipmentId = equipmentId
+        self.bar = bar
+    }
+
+    /// Drops a machine or bar that no longer fits the kind of equipment.
+    public mutating func dropUnusedGear() {
+        if defaultEquipment != .machine { equipmentId = nil }
+        if defaultEquipment != .barbell { bar = nil }
     }
 }
 
@@ -78,21 +90,29 @@ public struct Equipment: Codable, Hashable, Identifiable, Sendable {
     public var name: String
     /// A machine's starting weight, or a bar's weight.
     public var baseWeight: Weight?
+    /// The gym a machine stands in. Nil when the user has not said.
+    public var gymId: UUID?
     public var archivedAt: Date?
 
     public init(
         id: UUID = UUID(), kind: EquipmentKind, brand: String? = nil, name: String,
-        baseWeight: Weight? = nil, archivedAt: Date? = nil
+        baseWeight: Weight? = nil, gymId: UUID? = nil, archivedAt: Date? = nil
     ) {
         self.id = id
         self.kind = kind
         self.brand = brand
         self.name = name
         self.baseWeight = baseWeight
+        self.gymId = gymId
         self.archivedAt = archivedAt
     }
 
     /// "Hammer Strength Leg Press"
+    /// Another gym's machine never fills in by itself, because its weight would be wrong.
+    public func canFillIn(at gym: UUID?) -> Bool {
+        gymId == nil || gym == nil || gymId == gym
+    }
+
     public var fullName: String {
         [brand, name].compactMap { $0 }.joined(separator: " ")
     }

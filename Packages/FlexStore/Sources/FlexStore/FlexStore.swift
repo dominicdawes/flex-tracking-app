@@ -249,6 +249,57 @@ public final class FlexStore: Sendable {
         }
     }
 
+    public func deleteSet(_ id: UUID) throws {
+        try writer.write { try $0.execute(sql: "DELETE FROM set_log WHERE id = ?", arguments: [id]) }
+    }
+
+    /// The workout that was running when FLEX closed.
+    public func unfinishedSession() throws -> Session? {
+        try writer.read { try $0.sessions(where: "end IS NULL").last }
+    }
+
+    /// The newest finished session of the same workout, to compare against (S14).
+    public func lastSession(of workoutId: UUID, before date: Date) throws -> Session? {
+        try writer.read { db in
+            guard let id = try UUID.fetchOne(db, sql: """
+                SELECT id FROM session WHERE workout_id = ? AND start < ? AND end IS NOT NULL ORDER BY start DESC LIMIT 1
+                """, arguments: [workoutId, date.milliseconds])
+            else { return nil }
+            return try db.sessions(where: "id = ?", [id]).first
+        }
+    }
+
+    /// How long each workout usually takes, in seconds without pauses: the middle
+    /// one of its last five sessions.
+    public func usualSeconds() throws -> [UUID: Int] {
+        try writer.read { db in
+            var lengths: [UUID: [TimeInterval]] = [:]
+            let rows = try Row.fetchCursor(db, sql: """
+                SELECT workout_id, start, end, pauses FROM session
+                WHERE workout_id IS NOT NULL AND end IS NOT NULL ORDER BY start DESC
+                """)
+            while let row = try rows.next() {
+                let id: UUID = row["workout_id"]
+                guard lengths[id, default: []].count < 5 else { continue }
+                let session = Session(
+                    name: "", start: Date(milliseconds: row["start"]), end: row.date("end"), pauses: try JSONColumn.list(row["pauses"])
+                )
+                if let seconds = session.activeSeconds { lengths[id, default: []].append(seconds) }
+            }
+            return lengths.compactMapValues { all in all.isEmpty ? nil : Int(all.sorted()[all.count / 2]) }
+        }
+    }
+
+    /// The workouts done most recently, newest first, each once.
+    public func recentWorkouts(limit: Int = 5) throws -> [UUID] {
+        try writer.read { db in
+            try UUID.fetchAll(db, sql: """
+                SELECT workout_id FROM session WHERE workout_id IS NOT NULL AND end IS NOT NULL
+                GROUP BY workout_id ORDER BY MAX(start) DESC LIMIT ?
+                """, arguments: [limit])
+        }
+    }
+
     public func session(_ id: UUID) throws -> Session? {
         try writer.read { try $0.sessions(where: "id = ?", [id]).first }
     }
@@ -396,9 +447,10 @@ public final class FlexStore: Sendable {
             ] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
-            try archive.exercises.forEach(db.write)
-            try archive.equipment.forEach(db.write)
+            // Machines point to their gym, and exercises to their usual machine.
             try archive.gyms.forEach(db.write)
+            try archive.equipment.forEach(db.write)
+            try archive.exercises.forEach(db.write)
             try archive.gymMachines.forEach(db.write)
             try archive.workouts.forEach(db.write)
             try archive.routines.forEach(db.write)
@@ -415,4 +467,6 @@ public final class FlexStore: Sendable {
 /// Things that take several steps to build.
 public enum DraftKind: String, Sendable {
     case workout, routine
+    /// What a running workout needs besides its session.
+    case live
 }

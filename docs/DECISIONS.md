@@ -2,6 +2,36 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 3C: the live workout (December 27, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| A set is saved to the database first, and only then shown as done | A set must never look finished and then be lost |
+| Timers and rings hold dates, never ticks. FLEX works out what to show when it is asked. | They are right after a lock, a force-quit, midnight or a new time zone |
+| The clock, the rest and the ring pause together | One Pause should stop everything |
+| Typed numbers, the rest and the ring of a running workout are one JSON draft. Sets are normal rows. | The draft can be lost without losing a set |
+| The plan's weight comes first. If the user changed the last set, that weight carries on, unless the plan changes weight from set to set. | A pyramid would otherwise be overwritten |
+| Supersets rest once a round, and nothing follows the last set | Matches how they are trained |
+| The rest saved with a set is what was taken, never more than the timer | Someone who forgets the timer has not rested 40 minutes |
+| A phase that ends while FLEX is closed counts as done. A skipped one does not. | The clock ran, so the user most likely trained |
+| Swapping an exercise keeps sets already done under the old one, and starts weights fresh | A weight for one exercise says nothing about another |
+| Undo after a delete puts back that set only | Restoring the whole workout would lose a set logged in the meantime |
+| Every machine offers plates | FLEX cannot tell a pin machine from a plate-loaded one yet. The choice is remembered. |
+| Plate math uses the fewest plates, so 60 is 35 + 25. Every size is assumed to be there until S37. | Fewer plates to carry |
+| `-FLEXDemo NEW` and `KEEP` put demo data in a file | The smoke test must force-quit and reopen the same data |
+| Picking another machine corrects sets that are typed but not done. Done sets stay as logged. | A machine with 75 lb of its own must count, but history must not change by itself |
+| A band keeps whether it helps or adds weight, even with no known resistance | Otherwise an assisted pull-up would read as a harder one |
+| Plates that cannot make a weight exactly leave the weight alone and warn | 187 lb must not silently become 185 |
+| If saving fails when a timer ends, FLEX tries again after 20 seconds | Trying at once would never stop on a full phone |
+| A session copies its Apple Health activity from the workout | Deleting the workout must not lose it |
+| An exercise has a usual machine and a bar. A machine picked at the current gym comes first, then the plan's, then the usual one. | Set it once, and change it only where a gym differs |
+| A machine belongs to a gym, and an exercise belongs to none. Another gym's machine never fills in by itself. | The same exercise can be a 15 lb Hammer at one gym and a 25 lb Matrix at the next, and both must be logged right |
+| Changing the gym during a workout only changes machines for exercises with no sets yet | What was logged stays as it was |
+| The bar set on an exercise wins over the bar used last time | The user's setting should not be undone by one odd day |
+| A training barbell starts at 35 lb or 15 kg, and a hex bar at 60 lb or 25 kg. Both can be typed. | Common weights, but bars vary |
+| **Left for later:** search in notes (Milestone 4), bar weights for each gym and alternates that know your equipment (Milestone 7), and planned effort | They need the Logs tab or gym equipment |
+| Database version 4 adds reps for the left side and the session's activity. It is tested from a real version 3 file. | "Rules that protect user data" |
+
 ## Milestone 3B: creating workouts and routines (December 27, 2026)
 
 | Decision | Reason |

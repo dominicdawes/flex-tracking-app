@@ -8,19 +8,22 @@ enum Sample {
         var random = Generator(state: 42)
         var archive = try store.exportArchive()
         let library = Array(archive.exercises.prefix(40))
+        let gym = Gym(name: "Home Planet Fitness")
         let machine = Equipment(
-            kind: .machine, brand: "Life Fitness", name: "Leg Press", baseWeight: Weight(hundredths: 5_250, unit: .kg)
+            kind: .machine, brand: "Life Fitness", name: "Leg Press", baseWeight: Weight(hundredths: 5_250, unit: .kg), gymId: gym.id
         )
         let custom = Exercise(
             name: "Grant Rows", pattern: .pull, defaultEquipment: .machine,
-            muscles: [MuscleUse(.lats, .primary), MuscleUse(.forearms, .auxiliary)], alternates: [library[1].id, library[0].id]
+            muscles: [MuscleUse(.lats, .primary), MuscleUse(.forearms, .auxiliary)], alternates: [library[1].id, library[0].id],
+            equipmentId: machine.id
         )
+        archive.exercises[0].bar = ExerciseBar(.trapBar, weight: Weight(hundredths: 5_500, unit: .lb))
+        archive.exercises[1].bar = ExerciseBar(.training)
         var options = BlockOptions()
         options.order = .grouped
         options.shuffle = .everyRound
         (options.roundRestSeconds, options.warmUpSeconds) = (75, 300)
         (options.coolDownSeconds, options.startDelaySeconds) = (240, 10)
-        let gym = Gym(name: "Home Planet Fitness")
         let workout = Workout(name: "Pull", notes: "Slow", type: .circuit, activity: .rowing, gymId: gym.id, visibility: .shareable, blocks: [
             Block(type: .superset, rounds: 3, workSeconds: 40, restSeconds: 90, options: options, exercises: [
                 BlockExercise(exerciseId: custom.id, equipmentId: machine.id, backupExerciseId: library[3].id, goal: "350 watts", targets: [
@@ -67,7 +70,7 @@ enum Sample {
                             type: set == 0 ? .warmUp : .working,
                             load: slot == 5 ? Load(Weight(hundredths: plates, unit: unit))
                                 : Load(parts: LoadParts(bar: 4_500, plates: plates), unit: unit),
-                            reps: 5 + Int(random.next() % 8), rpe: set == 3 ? 6 + Double(random.next() % 9) / 2 : nil,
+                            reps: 5 + Int(random.next() % 8), leftReps: slot == 4 ? 3 : nil, rpe: set == 3 ? 6 + Double(random.next() % 9) / 2 : nil,
                             restSeconds: 90, completedAt: at(slot * 600 + set * 120)
                         )
                     }

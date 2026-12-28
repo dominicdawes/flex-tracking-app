@@ -88,6 +88,7 @@ private func circuit(_ stations: Int, rounds: Int, seconds: Int? = 40, rest: Int
     #expect(routine(short.id, long.id, nil).usualLength(known)?.text == "about 15 min")
     #expect(routine(short.id, short.id).usualLength(known)?.text == "10 min")
     #expect(routine(nil).usualLength(known) == nil)
+    #expect(routine(short.id, long.id).usualLength(known, past: [short.id: 3_600])?.text == "about 40 min", "Real sessions beat the guess")
 }
 
 // MARK: Creating workouts (S23)

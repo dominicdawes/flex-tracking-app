@@ -11,6 +11,7 @@ struct FLEXApp: App {
     init() {
         let settings = UserDefaults.standard
         settings.register(defaults: ["weightUnit": WeightUnit.local.rawValue])
+        settings.register(defaults: AlertSetting.defaults)
         if LaunchOptions.current.restartsWelcome {
             for key in [WelcomeView.doneKey, WelcomeView.stepKey] { settings.removeObject(forKey: key) }
         }
@@ -54,9 +55,14 @@ struct FLEXApp: App {
     private func load() async {
         guard case .loading = phase else { return }
         do {
-            let isDemo = LaunchOptions.current.usesDemoData
+            let options = LaunchOptions.current
             let loaded = try await Task.detached {
-                try AppModel.Loaded(store: isDemo ? FlexStore.demo() : FlexStore.onDevice())
+                let store = if let file = options.demoFile {
+                    try FlexStore.demo(in: file)
+                } else {
+                    try options.usesDemoData ? FlexStore.demo() : FlexStore.onDevice()
+                }
+                return try AppModel.Loaded(store: store)
             }.value
             phase = .ready(AppModel(loaded))
         } catch {
@@ -70,6 +76,16 @@ struct FLEXApp: App {
 }
 
 extension FlexStore {
+    /// Sample data in a file of its own, for tests that force-quit FLEX.
+    nonisolated static func demo(in file: DemoFile) throws -> FlexStore {
+        let folder = URL.temporaryDirectory.appending(path: "FLEXDemo", directoryHint: .isDirectory)
+        if file == .new { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let store = try FlexStore(path: folder.appending(path: "demo.sqlite").path(percentEncoded: false))
+        if file == .new { try store.fillWithDemoData() }
+        return store
+    }
+
     /// The user's own database, in the app's private folder.
     nonisolated static func onDevice() throws -> FlexStore {
         let folder = URL.applicationSupportDirectory.appending(path: "Database", directoryHint: .isDirectory)

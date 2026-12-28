@@ -11,7 +11,8 @@ extension Database {
             "start": session.start.milliseconds, "end": session.end?.milliseconds,
             "pauses": try JSONColumn.listText(session.pauses), "time_zone": session.timeZone,
             "local_day": session.localDay.number, "owner": session.owner.rawValue,
-            "gym_id": session.gymId, "gym_name": session.gymName, "rpe": session.rpe, "notes": session.notes, "revision": session.revision,
+            "gym_id": session.gymId, "gym_name": session.gymName, "rpe": session.rpe, "activity": session.activity?.rawValue,
+            "notes": session.notes, "revision": session.revision,
         ])
         try execute(sql: "DELETE FROM session_block WHERE session_id = ?", arguments: [session.id])
         for (index, block) in session.blocks.enumerated() {
@@ -48,7 +49,8 @@ extension Database {
         try upsert("set_log", [
             "id": set.id, "session_exercise_id": sessionExerciseId, "position": position,
             "type": set.type.rawValue, "load": set.load?.total.hundredths, "unit": set.load?.total.unit.rawValue,
-            "load_parts": try set.load?.parts.map(JSONColumn.text), "reps": set.reps, "seconds": set.seconds,
+            "load_parts": try set.load?.parts.map(JSONColumn.text), "reps": set.reps,
+            "left_reps": set.leftReps, "seconds": set.seconds,
             "meters": set.meters, "rpe": set.rpe, "rest_seconds": set.restSeconds,
             "completed_at": set.completedAt.milliseconds, "note": set.note, "revision": set.revision,
         ])
@@ -66,7 +68,7 @@ extension Database {
             var load = try row.weight("load").map(Load.init)
             load?.parts = try (row["load_parts"] as String?).map { try JSONColumn.value($0) }
             return SetLog(
-                id: row["id"], type: try row.value("type"), load: load, reps: row["reps"],
+                id: row["id"], type: try row.value("type"), load: load, reps: row["reps"], leftReps: row["left_reps"],
                 seconds: row["seconds"], meters: row["meters"], rpe: row["rpe"], restSeconds: row["rest_seconds"],
                 completedAt: Date(milliseconds: row["completed_at"]), note: row["note"], revision: row["revision"]
             )
@@ -101,7 +103,8 @@ extension Database {
                 id: row["id"], workoutId: row["workout_id"], name: row["name"],
                 start: Date(milliseconds: row["start"]), end: row.date("end"),
                 pauses: try JSONColumn.list(row["pauses"]), timeZone: row["time_zone"],
-                owner: try row.value("owner"), gymId: row["gym_id"], gymName: row["gym_name"], rpe: row["rpe"], notes: row["notes"],
+                owner: try row.value("owner"), gymId: row["gym_id"], gymName: row["gym_name"], rpe: row["rpe"],
+                activity: try row.optional("activity"), notes: row["notes"],
                 revision: row["revision"], blocks: blocks[row["id"]] ?? []
             )
         }

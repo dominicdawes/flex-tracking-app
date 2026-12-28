@@ -1,0 +1,416 @@
+import FlexCore
+import SwiftUI
+
+/// The running workout (M5, M6, S32).
+struct LiveView: View {
+    @Environment(AppModel.self) private var app
+    @Bindable var live: LiveModel
+    @AppStorage("liveShowsList") private var keepsList = false
+    @AppStorage("weightUnit") private var unit = WeightUnit.lb
+    @AppStorage(AlertSetting.flash) private var flashes = false
+    @State private var undo: UndoMessage?
+    @State private var writesNote = false
+    @State private var adds = false
+    @State private var asksToStop = false
+    @State private var page: LivePage?
+    @State private var removing: SessionExercise?
+
+    private var showsList: Bool { keepsList || LaunchOptions.current.detail == .liveList }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let run = live.workout.state.run {
+                    RingTimer(live: live, run: run)
+                } else {
+                    sets
+                }
+            }
+            .background(ScreenBackground())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbar }
+        }
+        .flexStyle()
+        .overlay { if flashes { RestFlash(count: live.restsEnded) } }
+        .sheet(isPresented: $live.showsFinish) { FinishView(live: live) }
+        .sheet(isPresented: $writesNote) {
+            NoteSheet(title: "Workout note", text: live.session.notes) { live.setNotes($0) }
+        }
+        .sheet(isPresented: $adds) {
+            ExercisePicker { exercise in live.add(exercise, block: Block(quickAdding: exercise.id, last: nil)) }
+        }
+        .sheet(isPresented: Binding(
+            get: { live.askedForExtraReps != nil }, set: { if !$0 { live.askedForExtraReps = nil } }
+        )) {
+            if let block = live.askedForExtraReps { ExtraRepsSheet { live.addExtraReps($0, to: block) } }
+        }
+        .sheet(item: $page) { LivePageView(live: live, page: $0) }
+        .confirmationDialog(
+            "Remove \(removing?.name ?? "exercise")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible, presenting: removing
+        ) { exercise in
+            Button("Remove exercise", role: .destructive) { live.remove(exercise.id) }
+        } message: { exercise in
+            Text(exercise.sets.isEmpty ? "Your saved workout stays the same." : "The sets you did are removed too. Your saved workout stays the same.")
+        }
+        .confirmationDialog("Stop this block?", isPresented: $asksToStop, titleVisibility: .visible) {
+            Button("Stop now", role: .destructive) { live.stopRun() }
+        } message: {
+            Text("What you finished stays.")
+        }
+        .errorAlert($live.error)
+    }
+
+    // MARK: Sets
+
+    private var sets: some View {
+        let shown = showsList ? live.workout.exercises : live.workout.exercises.filter { $0.id == live.focusId }
+        // One Start for each interval block, on the first exercise in view.
+        let starts = Set(live.session.blocks.compactMap { block in shown.first { shown in block.exercises.contains { $0.id == shown.id } }?.id })
+        return ScrollViewReader { scroll in
+            List {
+                if let notes = live.session.workoutId.flatMap({ app.workout($0) })?.notes, !notes.isEmpty {
+                    Text(notes).font(.flexSubheadline).foregroundStyle(Theme.textSecondary).listRowBackground(Theme.surface)
+                }
+                ForEach(shown) { exercise in
+                    ExerciseSection(live: live, exercise: exercise, showsStart: starts.contains(exercise.id), undo: $undo) { opened in
+                        if case .remove(let exercise) = opened { removing = exercise } else { page = opened }
+                    }
+                }
+                if live.workout.exercises.isEmpty {
+                    Text("No exercises left. Add one, or finish the workout.")
+                        .foregroundStyle(Theme.textSecondary)
+                        .listRowBackground(Theme.surface)
+                }
+                Section {
+                    if !showsList, live.workout.exercises.count > 1 { previousAndNext }
+                    Button("Add exercise") { adds = true }.buttonStyle(SecondaryButtonStyle())
+                }
+                .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(16)
+            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: live.focusId) { _, id in
+                if showsList, let id { withAnimation { scroll.scrollTo(id, anchor: .top) } }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { header }
+        .undoBanner($undo)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let rest = live.workout.state.rest { RestBar(live: live, rest: rest) }
+        }
+    }
+
+    private var header: some View {
+        let progress = live.workout.progress
+        return VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                ProgressView(value: Double(progress.done), total: Double(max(progress.planned, 1)))
+                    .tint(Theme.accent)
+                    .accessibilityLabel("Sets done")
+                    .accessibilityValue("\(progress.done) of \(progress.planned)")
+                Text("\(Int(live.workout.volume(in: unit).rounded()).formatted()) \(unit.rawValue)")
+                    .font(.flexFootnote)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityLabel("Volume")
+                    .accessibilityValue("\(Int(live.workout.volume(in: unit).rounded())) \(unit.rawValue)")
+            }
+            .padding(.horizontal, 16)
+            ExerciseStrip(items: ExerciseStrip.items(live), focus: live.focusId) { live.focus($0) }
+        }
+        .padding(.bottom, 8)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .background(Theme.background)
+    }
+
+    private var previousAndNext: some View {
+        let ids = live.workout.exercises.map(\.id)
+        let place = ids.firstIndex { $0 == live.focusId } ?? 0
+        return HStack(spacing: 12) {
+            Button("Previous") { live.focus(ids[place - 1]) }
+                .buttonStyle(SecondaryButtonStyle())
+                .disabled(place == 0)
+                .opacity(place == 0 ? 0.4 : 1)
+            Button("Next") { live.focus(ids[place + 1]) }
+                .buttonStyle(SecondaryButtonStyle())
+                .disabled(place + 1 >= ids.count)
+                .opacity(place + 1 >= ids.count ? 0.4 : 1)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    // MARK: Top bar
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button("Minimize workout", systemImage: "chevron.down") { app.showsLive = false }
+        }
+        ToolbarItem(placement: .principal) {
+            VStack(spacing: 0) {
+                Text(live.session.name).font(.flexSubheadlineMedium).foregroundStyle(Theme.text).lineLimit(1)
+                WorkoutClock(live: live)
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu("Workout options", systemImage: "ellipsis") {
+                Button(live.isPaused ? "Resume workout" : "Pause workout", systemImage: live.isPaused ? "play" : "pause") { live.togglePause() }
+                if live.workout.state.run != nil {
+                    Button("Stop block", systemImage: "stop") { asksToStop = true }
+                } else {
+                    Button(showsList ? "Show one exercise" : "Show all exercises", systemImage: showsList ? "rectangle" : "list.bullet") { keepsList.toggle() }
+                }
+                Button("Workout note", systemImage: "note.text") { writesNote = true }
+            }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Finish") { live.showsFinish = true }
+        }
+        ToolbarItemGroup(placement: .keyboard) {
+            Spacer()
+            Button("Close keyboard", systemImage: "keyboard.chevron.compact.down") { closeKeyboard() }
+        }
+    }
+}
+
+/// The time trained, without pauses. Only this view is drawn again each second.
+struct WorkoutClock: View {
+    let live: LiveModel
+
+    var body: some View {
+        TimelineView(.periodic(from: live.session.start, by: 1)) { context in
+            let time = clockText(Int(live.workout.elapsed(at: context.date)))
+            Text(live.isPaused ? "\(time) · Paused" : time)
+                .font(.flexFootnote)
+                .monospacedDigit()
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityLabel(live.isPaused ? "Workout time, paused" : "Workout time")
+                .accessibilityValue(time)
+        }
+    }
+}
+
+/// Numbered circles that fill as sets are done, and jump to an exercise.
+private struct ExerciseStrip: View {
+    struct Item: Identifiable, Equatable {
+        let id: UUID
+        let number: Int
+        let name: String
+        let done: Int
+        let planned: Int
+    }
+
+    let items: [Item]
+    let focus: UUID?
+    let onPick: (UUID) -> Void
+
+    @MainActor
+    static func items(_ live: LiveModel) -> [Item] {
+        live.workout.exercises.enumerated().map { index, exercise in
+            Item(id: exercise.id, number: index + 1, name: exercise.name, done: exercise.sets.count, planned: exercise.targets.count)
+        }
+    }
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal) {
+                HStack(spacing: 4) {
+                    ForEach(items) { item in
+                        Button { onPick(item.id) } label: { circle(item) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Exercise \(item.number), \(item.name)")
+                            .accessibilityValue("\(item.done) of \(item.planned) sets done")
+                            .accessibilityAddTraits(item.id == focus ? .isSelected : [])
+                    }
+                }
+                .padding(.horizontal, 12)
+            }
+            .scrollIndicators(.hidden)
+            .onChange(of: focus) { _, id in withAnimation { scroll.scrollTo(id) } }
+        }
+    }
+
+    private func circle(_ item: Item) -> some View {
+        let isFull = item.planned > 0 && item.done >= item.planned
+        return Text("\(item.number)")
+            .font(.flexSubheadlineMedium)
+            .monospacedDigit()
+            .foregroundStyle(isFull ? Theme.onAccent : Theme.text)
+            .frame(width: 34, height: 34)
+            .background(isFull ? Theme.accent : Theme.surfaceRaised, in: .circle)
+            .overlay {
+                Circle()
+                    .trim(from: 0, to: isFull ? 0 : Double(item.done) / Double(max(item.planned, 1)))
+                    .stroke(Theme.accentText, lineWidth: 3)
+                    .rotationEffect(.degrees(-90))
+            }
+            .overlay { Circle().strokeBorder(Theme.text, lineWidth: item.id == focus ? 2 : 0).padding(-4) }
+            .frame(width: 46, height: 46)
+            .contentShape(.rect)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+}
+
+/// The rest after a set: −15, +15, pause and skip (M12).
+private struct RestBar: View {
+    let live: LiveModel
+    let rest: RestTimer
+    @State private var picksRest = false
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                time
+                Spacer(minLength: 0)
+                buttons
+            }
+            VStack(spacing: 4) {
+                time
+                HStack(spacing: 8) { buttons }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .background(Theme.surfaceRaised.ignoresSafeArea(edges: .bottom))
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .sheet(isPresented: $picksRest) {
+            RestWheel(seconds: rest.seconds.map { ($0 + 2) / 5 * 5 } ?? 0) { seconds in
+                guard let exercise = live.workout.exercise(ofSet: rest.setId), let block = live.workout.block(of: exercise.id) else { return }
+                live.setRest(seconds, forBlock: block.id)
+            }
+        }
+    }
+
+    private var time: some View {
+        TimelineView(.periodic(from: rest.start, by: 1)) { context in
+            Button { picksRest = true } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(rest.isPaused ? "Rest, paused" : "Rest").font(.flexFootnote).foregroundStyle(Theme.infoText)
+                    SteadyNumber(text: text(at: context.date), font: .flexReps)
+                }
+                .fixedSize()
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Rest time")
+            .accessibilityValue(text(at: context.date))
+            .accessibilityHint("Changes the rest")
+        }
+    }
+
+    private func text(at now: Date) -> String {
+        // A little slack, so the clock does not repeat or miss a number.
+        clockText(rest.remaining(at: now).map { Int(($0 - 0.05).rounded(.up)) } ?? Int(rest.elapsed(at: now) + 0.05))
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        if rest.seconds != nil {
+            button("−15", "15 seconds less") { live.addRest(-15) }
+            button("+15", "15 seconds more") { live.addRest(15) }
+        }
+        Button { live.pauseRest() } label: {
+            Image(systemName: rest.isPaused ? "play.fill" : "pause.fill").frame(width: 48, height: 48).background(Theme.surfaceSelected, in: .circle)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Theme.text)
+        .accessibilityLabel(rest.isPaused ? "Resume rest" : "Pause rest")
+        Button { live.skipRest() } label: {
+            Text("Skip")
+                .font(.flexHeadline)
+                .foregroundStyle(Theme.onAccent)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 48)
+                .background(Theme.accent, in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Skip rest")
+    }
+
+    private func button(_ title: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.flexSubheadlineMedium)
+                .monospacedDigit()
+                .foregroundStyle(Theme.text)
+                .frame(minWidth: 48, minHeight: 48)
+                .background(Theme.surfaceSelected, in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// One slow fade when a rest ends, for loud gyms (S36). Never a strobe.
+private struct RestFlash: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let count: Int
+    @State private var showsBanner = false
+
+    var body: some View {
+        Group {
+            if reduceMotion {
+                if showsBanner {
+                    Text("Rest is over")
+                        .font(.flexTitle)
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(maxWidth: .infinity)
+                        .padding(16)
+                        .background(Theme.accent)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
+            } else {
+                Theme.accent
+                    .ignoresSafeArea()
+                    .phaseAnimator([0, 0.7, 0], trigger: count) { view, opacity in
+                        view.opacity(opacity)
+                    } animation: { _ in .easeInOut(duration: 0.8) }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .task(id: count) {
+            guard count > 0, reduceMotion else { return }
+            showsBanner = true
+            try? await Task.sleep(for: .seconds(4))
+            showsBanner = false
+        }
+    }
+}
+
+/// Above the tab bar while the workout is minimized. Tap it to go back.
+struct LiveBanner: View {
+    @Environment(AppModel.self) private var app
+    let live: LiveModel
+
+    var body: some View {
+        Button { app.showsLive = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: live.isPaused ? "pause.circle.fill" : "figure.strengthtraining.traditional")
+                    .foregroundStyle(Theme.accentText)
+                    .accessibilityHidden(true)
+                Text(live.session.name).font(.flexHeadline).foregroundStyle(Theme.text).lineLimit(1)
+                Spacer(minLength: 0)
+                WorkoutClock(live: live)
+                Image(systemName: "chevron.up").foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 50)
+            .background(Theme.surfaceRaised)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Back to \(live.session.name)")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { app.showsLive = true }
+    }
+}

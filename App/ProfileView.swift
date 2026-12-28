@@ -4,11 +4,12 @@ import SwiftUI
 struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
+    @State private var path = NavigationPath()
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section {
                     ForEach(WelcomeStep.allCases, id: \.self) { step in
@@ -20,6 +21,10 @@ struct ProfileView: View {
                     Text("You").foregroundStyle(Theme.textSecondary)
                 } footer: {
                     Text("Body fat is a rough estimate, not medical advice.").foregroundStyle(Theme.textSecondary)
+                }
+                .listRowBackground(Theme.surface)
+                Section {
+                    NavigationLink(value: GymRoute.all) { LabeledContent("My gyms", value: "\(model.activeGyms.count)") }
                 }
                 .listRowBackground(Theme.surface)
                 Section {
@@ -35,6 +40,7 @@ struct ProfileView: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .listRowBackground(Theme.surface)
+                LiveSettings()
                 Section {
                     LabeledContent("Version", value: version)
                 }
@@ -42,6 +48,13 @@ struct ProfileView: View {
             }
             .flexList()
             .navigationDestination(for: WelcomeStep.self) { AnswerPage(step: $0, model: model) }
+            .navigationDestination(for: GymRoute.self) { route in
+                switch route {
+                case .all: GymsView()
+                case .gym(let id): GymPage(id: id)
+                }
+            }
+            .onAppear(perform: openDetail)
             .navigationTitle("Profile and settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -50,6 +63,13 @@ struct ProfileView: View {
         }
         .flexStyle()
         .preferredColorScheme(appearance.colorScheme)
+    }
+
+    /// Opens the screen named in the launch arguments, for screenshots.
+    private func openDetail() {
+        guard path.isEmpty, let detail = LaunchOptions.current.detail, [.myGyms, .gymPage].contains(detail) else { return }
+        path.append(GymRoute.all)
+        if detail == .gymPage, let gym = model.activeGyms.first { path.append(GymRoute.gym(gym.id)) }
     }
 
     private var version: String {

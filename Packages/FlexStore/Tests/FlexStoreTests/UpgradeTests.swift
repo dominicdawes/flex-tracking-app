@@ -48,6 +48,61 @@ private enum Fixture {
     #expect(try phone.exportArchive() == upgraded)
 }
 
+@Test func version3DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v3.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 144)
+    #expect(upgraded.sessions.flatMap(\.allSets).allSatisfy { $0.leftReps == nil })
+    #expect(upgraded.workouts[0].blocks[0].options.roundRestSeconds == 75)
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v3-export.json"))
+    #expect(try Archive(data: file) == upgraded)
+}
+
+/// What the app does when it opens after a force-quit in a workout.
+@Test func aRunningWorkoutOpensAsItWas() throws {
+    let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
+    let store = try FlexStore(path: path)
+    let row = Exercise(name: "Grant Rows")
+    let workout = Workout(name: "Pull", activity: .rowing, blocks: [Block(restSeconds: 90, exercises: [
+        BlockExercise(exerciseId: row.id, targets: [SetTarget(reps: 8), SetTarget(reps: 8)]),
+    ])])
+    try store.save(row)
+    try store.save(workout)
+    #expect(try store.unfinishedSession() == nil)
+    var live = LiveWorkout(try #require(try store.startSession(workoutId: workout.id, at: start)))
+    let sets = live.order
+    let load = Load(parts: LoadParts(bar: 4_500, plates: 11_000, stack: [4_500, 1_000], loading: .bothSides), unit: .lb)
+    let log = try #require(live.finished(sets[0], entry: SetEntry(load: load, reps: 9, rightReps: 7), at: start))
+    try store.log(log, in: live.exercises[0].id)
+    live.apply(log)
+    live.moveOn(from: sets[0], at: start)
+    live.state.entries[sets[1]] = SetEntry(reps: 4)
+    try store.saveDraft(live.state, as: .live)
+
+    let reopened = try FlexStore(path: path)
+    let session = try #require(try reopened.unfinishedSession())
+    #expect(LiveWorkout(session, state: try reopened.draft(.live)) == live)
+    #expect(session.activity == .rowing)
+    #expect(session.allSets[0].reps == 16 && session.allSets[0].leftReps == 9)
+
+    try reopened.deleteSet(sets[0])
+    #expect(try reopened.unfinishedSession()?.allSets.isEmpty == true)
+    try reopened.save(live.finished(at: start + 600, rpe: nil, notes: ""))
+    #expect(try reopened.unfinishedSession() == nil)
+    #expect(try reopened.lastSession(of: workout.id, before: start + 60)?.id == session.id)
+    #expect(try reopened.lastSession(of: workout.id, before: start) == nil)
+    #expect(try reopened.usualSeconds() == [workout.id: 600])
+    for (index, minutes) in [40, 50].enumerated() {
+        let day = start + Double(index + 1) * 86_400
+        var next = try #require(try reopened.startSession(workoutId: workout.id, at: day))
+        next.pauses = [Pause(start: day + 60, end: day + 120)]
+        next.end = day + Double(minutes) * 60 + 60
+        try reopened.save(next)
+    }
+    #expect(try reopened.usualSeconds() == [workout.id: 2_400], "The middle session, without its pause")
+    #expect(try reopened.recentWorkouts() == [workout.id])
+}
+
 @Test func draftsAreKeptUntilCleared() throws {
     let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
     var draft = RoutineDraft()
@@ -91,7 +146,7 @@ private enum Fixture {
     #expect(try store.routines().isEmpty)
 }
 
-@Test(arguments: ["v1.sqlite", "v2.sqlite"])
+@Test(arguments: ["v1.sqlite", "v2.sqlite", "v3.sqlite"])
 func upgradedDatabaseMatchesANewOne(from file: String) throws {
     func columns(_ path: String) throws -> [String: Set<String>] {
         let queue = try DatabaseQueue(path: path)
@@ -130,6 +185,46 @@ func upgradedDatabaseMatchesANewOne(from file: String) throws {
 }
 
 /// Dominic's example: the same leg press, two gyms, two sled weights.
+@Test func theUsualMachineFillsInAtOtherGyms() throws {
+    let store = try FlexStore.inMemory()
+    let matrix = Equipment(kind: .machine, brand: "Matrix", name: "Leg Press"), hammer = Equipment(kind: .machine, name: "Hammer")
+    let home = Gym(name: "Home"), college = Gym(name: "College")
+    for machine in [matrix, hammer] { try store.save(machine) }
+    for gym in [home, college] { try store.save(gym) }
+    let press = Exercise(name: "Leg Press", defaultEquipment: .machine, equipmentId: matrix.id)
+    try store.save(press)
+    let workout = Workout(name: "Legs", blocks: [Block(exercises: [BlockExercise(exerciseId: press.id)])])
+    try store.save(workout)
+    try store.save(GymMachine(gymId: college.id, exerciseId: press.id, equipmentId: hammer.id))
+    func machine(at gym: UUID, _ day: Double) throws -> UUID? {
+        try store.startSession(workoutId: workout.id, gymId: gym, at: start + day * 86_400)?.blocks[0].exercises[0].equipmentId
+    }
+    #expect(try machine(at: home.id, 0) == matrix.id)
+    #expect(try machine(at: college.id, 1) == hammer.id)
+}
+
+/// Shoulder press on a 15 lb Hammer at Gold's, then on a 25 lb Matrix elsewhere.
+@Test func anotherGymsMachineNeverFillsIn() throws {
+    let store = try FlexStore.inMemory()
+    let golds = Gym(name: "Gold's Gym"), planet = Gym(name: "Planet Fitness")
+    for gym in [golds, planet] { try store.save(gym) }
+    let hammer = Equipment(kind: .machine, brand: "Hammer", name: "Shoulder Press", baseWeight: Weight(hundredths: 1_500, unit: .lb), gymId: golds.id)
+    let matrix = Equipment(kind: .machine, brand: "Matrix", name: "Shoulder Press", baseWeight: Weight(hundredths: 2_500, unit: .lb), gymId: planet.id)
+    for machine in [hammer, matrix] { try store.save(machine) }
+    let press = Exercise(name: "Shoulder Press", defaultEquipment: .machine)
+    try store.save(press)
+    let workout = Workout(name: "Push", blocks: [Block(exercises: [BlockExercise(exerciseId: press.id, equipmentId: hammer.id)])])
+    try store.save(workout)
+    func exercise(at gym: Gym, _ day: Double) throws -> SessionExercise? {
+        try store.startSession(workoutId: workout.id, gymId: gym.id, at: start + day * 86_400)?.blocks[0].exercises[0]
+    }
+    #expect(try exercise(at: golds, 0)?.equipmentBaseWeight == hammer.baseWeight)
+    #expect(try exercise(at: planet, 1)?.equipmentId == nil, "The plan's machine stands in another gym")
+    try store.save(GymMachine(gymId: planet.id, exerciseId: press.id, equipmentId: matrix.id))
+    let next = try exercise(at: planet, 2)
+    #expect(next?.name == "Shoulder Press" && next?.equipmentName == "Matrix Shoulder Press" && next?.equipmentBaseWeight == matrix.baseWeight)
+}
+
 @Test func eachGymRemembersItsOwnMachine() throws {
     let store = try FlexStore.inMemory()
     let press = Exercise(name: "Leg Press", muscles: [MuscleUse(.quadriceps, .primary)])

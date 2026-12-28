@@ -9,6 +9,10 @@ extension Font {
 
     static let flexNumber = custom("InstrumentSerif-Regular", size: 72, relativeTo: .largeTitle)
 
+    /// The weight of the set in progress, and its reps.
+    static let flexSet = custom("InstrumentSerif-Regular", size: 60, relativeTo: .largeTitle)
+    static let flexReps = custom("InstrumentSerif-Regular", size: 42, relativeTo: .largeTitle)
+
     /// Instrument Sans: everything else.
     static let flexTitle = custom(medium, size: 20, relativeTo: .title3)
     static let flexHeadline = custom(medium, size: 17, relativeTo: .headline)

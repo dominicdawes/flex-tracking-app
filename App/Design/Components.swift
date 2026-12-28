@@ -84,7 +84,7 @@ struct DisplayTitle: View {
 struct TabHeader: View {
     let lead: String
     let accent: String
-    @State private var showsProfile = LaunchOptions.current.detail == .profile
+    @State private var showsProfile = [.profile, .myGyms, .gymPage].contains(LaunchOptions.current.detail)
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {

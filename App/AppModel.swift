@@ -20,6 +20,11 @@ final class AppModel {
     /// What the user was still building when FLEX closed.
     private(set) var workoutDraft: Workout?
     private(set) var routineDraft: RoutineDraft?
+    /// The running workout, or nil.
+    private(set) var live: LiveModel?
+    /// Whether the running workout fills the screen.
+    var showsLive = false
+    private var isStarting = false
     private(set) var profile: Profile
     /// The newest entries, or nil when the user has none.
     private(set) var bodyWeight: BodyWeight?
@@ -40,6 +45,7 @@ final class AppModel {
         let machines: [GymMachine]
         let workoutDraft: Workout?
         let routineDraft: RoutineDraft?
+        let live: LiveWorkout?
         let profile: Profile
         let bodyWeight: BodyWeight?
         let bodyFat: BodyFat?
@@ -54,6 +60,7 @@ final class AppModel {
             machines = try store.gymMachines()
             workoutDraft = try store.draft(.workout)
             routineDraft = try store.draft(.routine)
+            live = try store.unfinishedSession().map { try LiveModel.load($0, from: store) }
             profile = try store.profile()
             bodyWeight = try store.bodyWeights().last
             bodyFat = try store.bodyFats().last
@@ -75,6 +82,7 @@ final class AppModel {
         bodyFat = loaded.bodyFat
         exercisesById = Dictionary(uniqueKeysWithValues: loaded.exercises.map { ($0.id, $0) })
         refreshMuscles()
+        if let running = loaded.live { open(running) }
     }
 
     var activeExercises: [Exercise] {
@@ -146,6 +154,61 @@ final class AppModel {
         workoutDraft?.id == workout.id ? workoutDraft : nil
     }
 
+    // MARK: The running workout
+
+    /// Copies a workout into a new session and opens it. Only one runs at a time.
+    func start(_ workoutId: UUID, at gymId: UUID? = nil) async throws {
+        if let live, !live.isClosed {
+            showsLive = true
+            return
+        }
+        guard !isStarting else { return }
+        isStarting = true
+        defer { isStarting = false }
+        let store = store
+        let started = try await Task.detached {
+            try store.startSession(workoutId: workoutId, gymId: gymId, at: .now).map { try LiveModel.load($0, from: store) }
+        }.value
+        if let started { open(started) }
+    }
+
+    private func open(_ workout: LiveWorkout) {
+        live = LiveModel(workout, store: store, app: self)
+        showsLive = true
+    }
+
+    /// Called by the running workout once it is saved or thrown away.
+    func closeLive() {
+        if showsLive { showsLive = false } else { live = nil } // `forgetLive` runs once the screen is gone
+        lastKilograms = nil
+        refreshMuscles()
+    }
+
+    /// The workout under way. Nil as soon as it is finished or thrown away.
+    var running: LiveModel? { live?.isClosed == false ? live : nil }
+
+    /// The finished workout stays until its screen has closed, so that nothing blanks out.
+    func forgetLive() {
+        if live?.isClosed == true { live = nil }
+    }
+
+    struct StartList: Sendable {
+        var recent: [UUID] = []
+        var doneToday: Set<UUID> = []
+    }
+
+    func startList() async -> StartList {
+        let store = store
+        return await Task.detached {
+            let today = LocalDay(.now, in: .current)
+            let done = (try? store.sessions(from: today, through: today)) ?? []
+            return StartList(
+                recent: (try? store.recentWorkouts()) ?? [],
+                doneToday: Set(done.filter { $0.end != nil }.compactMap(\.workoutId))
+            )
+        }.value
+    }
+
     // MARK: Gyms and machines
 
     func gym(_ id: UUID?) -> Gym? {
@@ -160,13 +223,64 @@ final class AppModel {
     /// The machine for an exercise at a gym, or the one planned when the gym has none.
     func machine(for exercise: BlockExercise, at gymId: UUID?) -> Equipment? {
         let picked = machines.first { $0.gymId == gymId && $0.exerciseId == exercise.exerciseId }?.equipmentId
-        return (picked ?? exercise.equipmentId).flatMap { id in equipment.first { $0.id == id } }
+        return machine(picked)
+            ?? [machine(exercise.equipmentId), usualMachine(for: exercise.exerciseId)].compactMap(\.self).first { $0.canFillIn(at: gymId) }
+    }
+
+    func machine(_ id: UUID?) -> Equipment? {
+        id.flatMap { id in equipment.first { $0.id == id } }
+    }
+
+    /// The machine for any gym that has no pick of its own.
+    func usualMachine(for exerciseId: UUID) -> Equipment? {
+        machine(exercise(exerciseId)?.equipmentId)
+    }
+
+    /// The machine picked at one gym, or the usual one when there is no gym.
+    func pickedMachine(for exerciseId: UUID, at gymId: UUID?) -> Equipment? {
+        guard let gymId else { return usualMachine(for: exerciseId) }
+        return machine(machines.first { $0.gymId == gymId && $0.exerciseId == exerciseId }?.equipmentId)
+    }
+
+    func setMachine(_ id: UUID?, for exerciseId: UUID, at gymId: UUID?) throws {
+        if let gymId { return try remember(machine: id, for: exerciseId, at: gymId) }
+        guard var changed = exercise(exerciseId) else { return }
+        changed.equipmentId = id
+        try save(changed)
+    }
+
+    var activeGyms: [Gym] { gyms.filter { $0.archivedAt == nil } }
+
+    var activeMachines: [Equipment] { equipment.filter { $0.kind == .machine && $0.archivedAt == nil } }
+
+    /// The machines that stand in a gym, or were picked there.
+    func machines(at gymId: UUID) -> [Equipment] {
+        let picked = Set(machines.filter { $0.gymId == gymId }.map(\.equipmentId))
+        return activeMachines.filter { $0.gymId == gymId || ($0.gymId == nil && picked.contains($0.id)) }
+    }
+
+    func exerciseIds(on machineId: UUID, at gymId: UUID?) -> [UUID] {
+        machines.filter { $0.gymId == gymId && $0.equipmentId == machineId }.map(\.exerciseId)
     }
 
     func save(_ machine: Equipment) throws {
         try store.save(machine)
         equipment = try store.equipment()
     }
+
+    /// Saves a machine and the exercises it is used for at its gym. `old` is the gym it stood in before.
+    func save(_ machine: Equipment, usedFor exerciseIds: [UUID], before old: UUID?) throws {
+        try save(machine)
+        if let old {
+            for id in self.exerciseIds(on: machine.id, at: old) where machine.gymId != old || !exerciseIds.contains(id) {
+                try remember(machine: nil, for: id, at: old)
+            }
+        }
+        guard let gymId = machine.gymId else { return }
+        for id in exerciseIds { try remember(machine: machine.id, for: id, at: gymId) }
+    }
+
+    var bands: [Equipment] { equipment.filter { $0.kind == .band && $0.archivedAt == nil } }
 
     /// Nil forgets the machine, for when the user does not know.
     func remember(machine: UUID?, for exerciseId: UUID, at gymId: UUID) throws {
@@ -176,6 +290,12 @@ final class AppModel {
             try store.forgetMachine(at: gymId, for: exerciseId)
         }
         machines = try store.gymMachines()
+    }
+
+    /// How long each workout usually takes, from past sessions.
+    func usualSeconds() async -> [UUID: Int] {
+        let store = store
+        return await Task.detached { (try? store.usualSeconds()) ?? [:] }.value
     }
 
     // MARK: Quick add

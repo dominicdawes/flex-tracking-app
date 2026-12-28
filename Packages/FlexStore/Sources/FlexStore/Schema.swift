@@ -7,6 +7,7 @@ enum Schema {
         migrator.registerMigration("v1") { db in try db.execute(sql: v1) }
         migrator.registerMigration("v2") { db in try db.execute(sql: v2) }
         migrator.registerMigration("v3") { db in try db.execute(sql: v3) }
+        migrator.registerMigration("v4") { db in try db.execute(sql: v4) }
         return migrator
     }
 
@@ -354,5 +355,19 @@ enum Schema {
             kind TEXT PRIMARY KEY NOT NULL,
             data TEXT NOT NULL
         );
+        """
+
+    /// Reps for each side (`reps` holds both, so every total stays right), the
+    /// usual machine or bar of an exercise, and the gym a machine stands in.
+    private static let v4 = """
+        ALTER TABLE set_log ADD COLUMN left_reps INTEGER;
+        ALTER TABLE session ADD COLUMN activity TEXT;
+        ALTER TABLE equipment ADD COLUMN gym_id BLOB REFERENCES gym(id) ON DELETE SET NULL;
+        CREATE INDEX equipment_gym ON equipment(gym_id);
+        ALTER TABLE exercise ADD COLUMN equipment_id BLOB REFERENCES equipment(id) ON DELETE SET NULL;
+        CREATE INDEX exercise_equipment ON exercise(equipment_id);
+        ALTER TABLE exercise ADD COLUMN bar TEXT;
+        ALTER TABLE exercise ADD COLUMN bar_weight INTEGER;
+        ALTER TABLE exercise ADD COLUMN bar_unit TEXT;
         """
 }

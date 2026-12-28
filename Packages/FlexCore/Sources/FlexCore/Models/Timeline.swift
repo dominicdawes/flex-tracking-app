@@ -2,7 +2,7 @@ import Foundation
 
 /// One stretch of a block, in the order it happens.
 public struct TimelinePhase: Hashable, Sendable {
-    public enum Kind: String, CaseIterable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
         case startDelay, warmUp, work, rest, roundRest, coolDown
     }
 
@@ -14,6 +14,8 @@ public struct TimelinePhase: Hashable, Sendable {
     public var round: Int?
     /// Nil when the whole round is one phase, as in EMOM.
     public var exerciseId: UUID?
+    /// The planned set.
+    public var targetId: UUID?
 }
 
 /// Guesses for work without a clock. Starting values, not measurements.
@@ -50,6 +52,20 @@ extension Block {
     /// Every phase in the planned order. Shuffling changes the order on the day,
     /// not the length.
     public var timeline: [TimelinePhase] {
+        phases { _ in Array(exercises.indices) }
+    }
+
+    /// The order for one run, with stations shuffled if the user asked for it.
+    func timeline(using random: inout some RandomNumberGenerator) -> [TimelinePhase] {
+        let stations = Array(exercises.indices)
+        let first = options.shuffle == .off ? stations : stations.shuffled(using: &random)
+        guard options.shuffle == .everyRound, options.order == .rotating else { return phases { _ in first } }
+        let orders = (0..<max(1, rounds)).map { _ in stations.shuffled(using: &random) }
+        return phases { orders[($0 - 1) % orders.count] }
+    }
+
+    /// `order` gives the stations of a round, from 1.
+    private func phases(order: (Int) -> [Int]) -> [TimelinePhase] {
         guard !exercises.isEmpty else { return [] }
         var phases: [TimelinePhase] = []
         func add(_ kind: TimelinePhase.Kind, _ seconds: Int?) {
@@ -57,12 +73,12 @@ extension Block {
         }
         add(.startDelay, options.startDelaySeconds)
         add(.warmUp, options.warmUpSeconds)
-        phases += workAndRest
+        phases += workAndRest(order: order)
         add(.coolDown, options.coolDownSeconds)
         return phases
     }
 
-    private var workAndRest: [TimelinePhase] {
+    private func workAndRest(order: (Int) -> [Int]) -> [TimelinePhase] {
         switch type {
         case .emom:
             return (1...max(1, rounds)).map { TimelinePhase(kind: .work, seconds: workSeconds ?? 60, round: $0) }
@@ -73,12 +89,13 @@ extension Block {
         var steps: [(round: Int, exercise: BlockExercise, target: SetTarget, endsGroup: Bool)] = []
         if type.usesRounds, options.order == .rotating {
             for round in 1...max(1, rounds) {
-                for (index, exercise) in exercises.enumerated() where exercise.targets.count >= round {
-                    steps.append((round, exercise, exercise.targets[round - 1], index == exercises.count - 1))
+                let stations = order(round).map { exercises[$0] }.filter { $0.targets.count >= round }
+                for (index, exercise) in stations.enumerated() {
+                    steps.append((round, exercise, exercise.targets[round - 1], index == stations.count - 1))
                 }
             }
         } else {
-            for exercise in exercises {
+            for exercise in order(1).map({ exercises[$0] }) {
                 for (index, target) in exercise.targets.enumerated() {
                     steps.append((index + 1, exercise, target, index == exercise.targets.count - 1))
                 }
@@ -89,7 +106,7 @@ extension Block {
             let work = step.target.duration
             phases.append(TimelinePhase(
                 kind: .work, seconds: work.seconds, isEstimate: work.isEstimate,
-                round: step.round, exerciseId: step.exercise.exerciseId
+                round: step.round, exerciseId: step.exercise.exerciseId, targetId: step.target.id
             ))
             if index < steps.count - 1, let rest = rest(after: step.target, endsGroup: step.endsGroup), rest.seconds > 0 {
                 phases.append(rest)
@@ -146,9 +163,12 @@ extension Workout {
 }
 
 extension Routine {
-    /// The average workout of the week, or nil with no workouts.
-    public func usualLength(_ workouts: [UUID: Workout]) -> PlannedLength? {
-        let lengths = days.compactMap { $0.workoutId.flatMap { workouts[$0]?.length } }
+    /// The average workout of the week, or nil with no workouts. `past` holds the
+    /// seconds each workout usually took, which beat a guess from the plan.
+    public func usualLength(_ workouts: [UUID: Workout], past: [UUID: Int] = [:]) -> PlannedLength? {
+        let lengths = days.compactMap(\.workoutId).compactMap { id in
+            past[id].map { PlannedLength(seconds: $0, isEstimate: true) } ?? workouts[id]?.length
+        }
         guard !lengths.isEmpty else { return nil }
         return PlannedLength(
             seconds: lengths.reduce(0) { $0 + $1.seconds } / lengths.count,

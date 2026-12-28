@@ -2,24 +2,57 @@ import FlexCore
 import SwiftUI
 
 struct RootView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
     @State private var selection = LaunchOptions.current.initialTab
 
     var body: some View {
+        @Bindable var model = model
         VStack(spacing: 0) {
             TabView(selection: $selection) {
                 ForEach(AppTab.allCases, id: \.self) { tab in
                     Tab(tab.title, systemImage: tab.symbol, value: tab) {
                         Group {
-                            if tab == .workouts { WorkoutsView() } else { EmptyTabView(tab: tab) }
+                            switch tab {
+                            case .workouts: WorkoutsView()
+                            case .start: StartView()
+                            default: EmptyTabView(tab: tab)
+                            }
                         }
                         .toolbarVisibility(.hidden, for: .tabBar)
                     }
                 }
             }
+            if let live = model.running { LiveBanner(live: live).padding(.bottom, 20) }
             FlexTabBar(selection: $selection)
         }
         .background(ScreenBackground())
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .fullScreenCover(isPresented: $model.showsLive, onDismiss: { model.forgetLive() }) {
+            if let live = model.live { LiveView(live: live) } else { ScreenBackground() }
+        }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { model.live?.catchUp() } }
+        .task { await openLiveDetail() }
+    }
+
+    /// Opens the live screen named in the launch arguments, for screenshots.
+    private func openLiveDetail() async {
+        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveRest, .interval, .finish].contains(detail),
+              model.live == nil
+        else { return }
+        let name = detail == .interval ? "Engine circuit" : "Push and pull"
+        guard let workout = model.workouts.first(where: { $0.name == name }) else { return }
+        try? await model.start(workout.id)
+        guard let live = model.live, let first = live.workout.exercises.first else { return }
+        if detail == .interval {
+            live.startRun(live.session.blocks[0])
+            for _ in 0..<2 { live.finishPhase(isDone: true) } // get ready and warm-up
+            return
+        }
+        for set in first.targets.prefix(2) { live.toggleDone(set.id) }
+        if detail != .liveRest { live.skipRest() }
+        if detail == .livePlates { live.usePlates(true, for: first, set: first.targets[2].id) }
+        if detail == .finish { live.showsFinish = true }
     }
 }
 
