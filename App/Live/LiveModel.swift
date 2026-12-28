@@ -443,10 +443,12 @@ final class LiveModel {
         return true
     }
 
-    /// Saves the time as FLEX goes to the background, where iOS may close it. It
-    /// leaves the alerts alone, because iOS could stop FLEX halfway through.
-    func saveTick() {
+    /// FLEX goes to the background, where iOS suspends it and may close it. Its own
+    /// timer stops, and the phone's alerts take over until `catchUp`. They are
+    /// already set, and stay as they are: iOS could stop FLEX halfway through.
+    func enterBackground() {
         guard !isClosed else { return }
+        wake?.cancel()
         workout.state.lastTick = .now
         do { try store.saveDraft(workout.state, as: .live) } catch { self.error = error.localizedDescription }
     }

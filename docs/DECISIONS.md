@@ -39,6 +39,8 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 - **Done just after a phase runs out ends only that phase.** Before, it also ended the rest that had just begun.
 - **No ding for a change that happened over 3 seconds ago,** because the phone's own alert told the user then.
 - **A rest ends when no sets are left,** and resuming a rest resumes a paused workout.
+- **Checked against Apple's documentation.** `TimelineView` draws from dates. `UNTimeIntervalNotificationTrigger` is the one Apple names for timers. `ContinuousClock` runs on during sleep, but only counts within one launch, so it is never saved. FLEX saves and stops its own timer when it goes to the background, and listens for `NSSystemClockDidChange`.
+- **Later:** the Live Activity (S5, Milestone 5) shows the countdown on the Lock Screen with `Text(timerInterval:)`. AlarmKit could sound the end of a rest on silent and in a Focus, and is not decided.
 - Demo data uses silent alerts, so UI tests never run the sound player.
 
 ## Milestone 3B: creating workouts and routines (December 27, 2026)
