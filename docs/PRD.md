@@ -31,7 +31,7 @@ The brief left these points open, or a platform limit forced a choice. Each row 
 | Spotify | The Music tab controls Apple Music. Spotify and Audible get open-app shortcuts. Full Spotify control stays in personal builds. | A new Spotify app is limited to [five approved users](https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security). |
 | Log out | The profile has export and erase instead of log out. | There are no accounts. |
 | One active routine | Starting a program makes its current week the one active schedule. Any standalone routine becomes inactive. | The brief allows one active routine and also has programs. |
-| Periodized plans | Ready-made plans ship in 1.1. The build-your-own periodization wizard waits for 2.0. | The brief lists the first as should-have and the second as version 2. |
+| Periodized plans | Ready-made plans ship in 1.1. A simple program builder (S53) is in 1.0. The periodization wizard waits for 2.0. | The brief lists the first as should-have and the second as version 2. |
 | Community exercise library | Shared exercise packs are files in the public GitHub repository, imported by hand. | A central library would need a server. |
 | Backup | Export and restore is added as a must-have. | With no cloud, a lost phone would otherwise mean lost history. |
 | Minimum versions | iOS 26 and watchOS 26. | iOS 26 brings [live workout sessions to iPhone](https://developer.apple.com/videos/play/wwdc2025/322) and [Apple’s on-device model](https://deployedwork.com/writing/apple-foundation-models-primer). |
@@ -42,7 +42,7 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 
 | Release | Contents |
 | --- | --- |
-| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch, S46 streak page, S47 quick add, S48 ring timer, S49 circuit options, S50 bands, S51 routine and program page, S52 plan calendar |
+| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch, S46 streak page, S47 quick add, S48 ring timer, S49 circuit options, S50 bands, S51 routine and program page, S52 plan calendar, S53 simple program builder |
 | 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing |
 | 1.2 | S8 history import (Milestone 10), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
 | 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
@@ -163,6 +163,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S50 | Bands | The user keeps a list of their bands by color and resistance, and picks one or more for each set. A band can add resistance or help with the movement, as in a pull-up. |
 | S51 | Routine and program page | Each routine and program has a home page: picture or muscle map, description, days a week, usual length, gym, schedule and workouts, with Start, Edit and Make active. |
 | S52 | Plan calendar | The weeks ahead for the active routine or program, one row per day with its workout. A program, such as an 8-week preseason camp, shows every week to the end, with its week number and phase. It is for looking first. Moving a session (S30) happens here too. |
+| S53 | Simple program builder | The user names a program, sets a start date and number of weeks, and picks a saved routine for each week. One routine can fill several weeks at once. A phase for each week and a target date are optional. Making it active follows the one-schedule rule. |
 
 ### Could-have
 
@@ -175,7 +176,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | C5 | Fatigue, recovery and readiness score | Uses Apple Health data only, including what WHOOP and others write there |
 | C6 | Workouts Wrapped | Version 2.0 or later |
 | C7 | Progress pictures | Physique, dunk progress and sprint times on a timeline, with a before-and-after slider. Version 2.0 or later |
-| C8 | Periodization builder | Version 2.0 or later |
+| C8 | Periodization builder | Plans the phases, volume and peak for the user, on top of S53. Version 2.0 or later |
 | C9 | Larger library with demos | A nice-to-have after the MVP. Goal: over 5,600 exercises, each with an animation or a picture. Needs a source whose license lets FLEX ship it. |
 | C10 | iCloud sync | Optional. Keeps the user's Apple devices in step through their own iCloud. No FLEX account or server. See “iCloud sync” below. |
 

@@ -667,7 +667,7 @@ Finish each milestone before starting the next. Milestones 0–3 can be done in 
 | 4 | Activity grid in Logs, then the Watch app and sync, first on paired simulators, then on Dominic's devices | M15, S15, S29 | A Watch-only workout reaches the iPhone once and fills in its day on the grid |
 | 5 | Apple Health, Live Activity and grid widget | M8, M9, S5, S45 | One workout appears in Health, and the Lock Screen stays correct on a real phone |
 | 6 | Dash, Logs, charts, calendar, fatigue, training load, streak-in-danger widget, log a past workout | M3, M4, N1, N3, N4, S16, S40, S41, S46, S52 | Totals match across every screen |
-| 7 | Presets, generated routines, Adjusted copies, equipment checklist, camera and photo sharing, music, profile | N5–N7, S10–S13, S17, S20, S21, S30, S31, S37, S44 | Dominic posts a workout photo to an Instagram Story from his own iPhone |
+| 7 | Presets, generated routines, simple program builder, Adjusted copies, equipment checklist, camera and photo sharing, music, profile | N5–N7, S10–S13, S17, S20, S21, S30, S31, S37, S44, S53 | An 8-week program shows every week in the plan calendar, and Dominic posts a workout photo to an Instagram Story from his own iPhone |
 | 8 | TestFlight, accessibility, speed, privacy text and four weeks of real use | PRD success goals | Version 1.0 is ready for App Review |
 | 9 | Release 1.1 features, in the order of the PRD table | S2–S4, S38, S39, S42, S43, C2, C3 | Each requirement passes its check in the PRD |
 | 10 | Bring history from old apps: Hevy and Strong first, then others and any CSV | S8 | A real Hevy export and a real Strong export import with the same totals as the old app, a second import adds nothing, and undo removes it all |

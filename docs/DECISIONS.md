@@ -20,6 +20,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Effort is stored as RPE, even when the user sees RIR | One stored scale keeps fatigue and charts consistent. |
 | References 41–54 became S46–S51 and additions to M15, S25, S30, S32 and S34 | Dominic's images of December 27, 2026. |
 | Streaks stay weekly, with freezes earned and never sold | Dominic wants them gamified. The reference counts days, which would punish rest days. |
+| A simple program builder joins 1.0 in Milestone 7 (S53) | Dominic approved it. Without it, a user could not make a plan such as an 8-week camp until 2.0. |
 | Interval screens keep the grey-black background | The references fill the screen with color. In FLEX the ring carries the phase, so lime keeps its meaning. |
 | Deleting a workout removes its days from routines | An empty day means active rest, which the user did not choose. |
 
