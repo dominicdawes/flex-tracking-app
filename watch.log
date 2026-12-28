@@ -1,0 +1,116 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild build -project FLEX.xcodeproj -scheme FLEXWatch -derivedDataPath build -destination "generic/platform=watchOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    ARCHS = arm64
+    CODE_SIGNING_ALLOWED = NO
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  FlexStore: /Users/runner/work/flex-tracking-app/flex-tracking-app/Packages/FlexStore
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.1
+  FlexCore: /Users/runner/work/flex-tracking-app/flex-tracking-app/Packages/FlexCore
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (10 targets)
+    Target 'FLEXWatch' in project 'FLEX'
+        ➜ Explicit dependency on target 'FlexCore' in project 'FlexCore'
+        ➜ Explicit dependency on target 'FlexStore' in project 'FlexStore'
+    Target 'FlexStore' in project 'FlexStore'
+        ➜ Explicit dependency on target 'FlexStore' in project 'FlexStore'
+        ➜ Explicit dependency on target 'FlexStore_FlexStore' in project 'FlexStore'
+        ➜ Explicit dependency on target 'FlexCore' in project 'FlexCore'
+        ➜ Explicit dependency on target 'GRDB' in project 'GRDB'
+    Target 'FlexStore' in project 'FlexStore'
+        ➜ Explicit dependency on target 'FlexStore_FlexStore' in project 'FlexStore'
+        ➜ Explicit dependency on target 'FlexCore' in project 'FlexCore'
+        ➜ Explicit dependency on target 'GRDB' in project 'GRDB'
+    Target 'GRDB' in project 'GRDB'
+        ➜ Explicit dependency on target 'GRDB' in project 'GRDB'
+        ➜ Explicit dependency on target 'GRDB_GRDB' in project 'GRDB'
+    Target 'GRDB' in project 'GRDB'
+        ➜ Explicit dependency on target 'GRDB_GRDB' in project 'GRDB'
+        ➜ Explicit dependency on target 'GRDBSQLite' in project 'GRDB'
+    Target 'GRDBSQLite' in project 'GRDB' (no dependencies)
+    Target 'GRDB_GRDB' in project 'GRDB' (no dependencies)
+    Target 'FlexStore_FlexStore' in project 'FlexStore' (no dependencies)
+    Target 'FlexCore' in project 'FlexCore'
+        ➜ Explicit dependency on target 'FlexCore' in project 'FlexCore'
+    Target 'FlexCore' in project 'FlexCore' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/SDKs/WatchSimulator26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ReadFileContents /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/share/docc/features.json
+
+Build description signature: 366df6f7a693ff5aa42f9a86b22687d6
+Build description path: /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Intermediates.noindex/XCBuildData/366df6f7a693ff5aa42f9a86b22687d6.xcbuilddata
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/SDKs/WatchSimulator26.5.sdk /Users/runner/work/flex-tracking-app/flex-tracking-app/build/SDKStatCaches.noindex/watchsimulator26.5-23T570-688ef53f1462e2c8f657fdc38a81448f4ff5b3021fd2b02f145790f94936b2db.sdkstatcache
+    cd /Users/runner/work/flex-tracking-app/flex-tracking-app/FLEX.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/SDKs/WatchSimulator26.5.sdk -o /Users/runner/work/flex-tracking-app/flex-tracking-app/build/SDKStatCaches.noindex/watchsimulator26.5-23T570-688ef53f1462e2c8f657fdc38a81448f4ff5b3021fd2b02f145790f94936b2db.sdkstatcache
+
+ProcessInfoPlistFile /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/GRDB_GRDB.bundle/Info.plist /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Intermediates.noindex/GRDB.build/Debug-watchsimulator/GRDB_GRDB.build/empty-GRDB_GRDB.plist (in target 'GRDB_GRDB' from project 'GRDB')
+    cd /Users/runner/work/flex-tracking-app/flex-tracking-app/build/SourcePackages/checkouts/GRDB.swift
+    builtin-infoPlistUtility /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Intermediates.noindex/GRDB.build/Debug-watchsimulator/GRDB_GRDB.build/empty-GRDB_GRDB.plist -producttype com.apple.product-type.bundle -expandbuildsettings -format binary -platform watchsimulator -o /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/GRDB_GRDB.bundle/Info.plist
+
+ProcessInfoPlistFile /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FlexStore_FlexStore.bundle/Info.plist /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Intermediates.noindex/FlexStore.build/Debug-watchsimulator/FlexStore_FlexStore.build/empty-FlexStore_FlexStore.plist (in target 'FlexStore_FlexStore' from project 'FlexStore')
+    cd /Users/runner/work/flex-tracking-app/flex-tracking-app/Packages/FlexStore
+    builtin-infoPlistUtility /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Intermediates.noindex/FlexStore.build/Debug-watchsimulator/FlexStore_FlexStore.build/empty-FlexStore_FlexStore.plist -producttype com.apple.product-type.bundle -expandbuildsettings -format binary -platform watchsimulator -o /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FlexStore_FlexStore.bundle/Info.plist
+
+ProcessInfoPlistFile /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/Info.plist /Users/runner/work/flex-tracking-app/flex-tracking-app/Watch/Info.plist (in target 'FLEXWatch' from project 'FLEX')
+    cd /Users/runner/work/flex-tracking-app/flex-tracking-app
+    builtin-infoPlistUtility /Users/runner/work/flex-tracking-app/flex-tracking-app/Watch/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/PkgInfo -expandbuildsettings -format binary -platform watchsimulator -scanforprivacyfile /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/FlexStore_FlexStore.bundle -scanforprivacyfile /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/GRDB_GRDB.bundle -o /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/Info.plist
+
+CopySwiftLibs /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app (in target 'FLEXWatch' from project 'FLEX')
+    cd /Users/runner/work/flex-tracking-app/flex-tracking-app
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/FLEXWatch.debug.dylib --scan-folder /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/Frameworks --scan-folder /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/PlugIns --scan-folder /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/SystemExtensions --scan-folder /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/Extensions --platform watchsimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.QUqvpi/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Products/Debug-watchsimulator/FLEXWatch.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/flex-tracking-app/flex-tracking-app/build/Build/Intermediates.noindex/FLEX.build/Debug-watchsimulator/FLEXWatch.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+** BUILD SUCCEEDED **
+
+Monitoring boot status for FLEX Watch (229E73B1-71AA-4CFB-A77D-6BAF5B4B83CA).
+Device already booted, nothing to do.
+
+com.dominicdawes.flex.watchkitapp: 33857
+== Device Pairs ==
+2B9F3F0F-AACD-4B47-862B-B7A15CE0F150 (active, disconnected)
+    Watch: Apple Watch Series 11 (46mm) (A11C40F1-E571-4703-985B-F74EE299266D) (Shutdown)
+    Phone: iPhone 17 Pro Max (FE35E0E6-E9D0-43D9-B622-8DC82794E7D8) (Shutdown)
+F72AD373-3F76-40E9-A278-6ADFCD2FA14D (active, disconnected)
+    Watch: Apple Watch Series 11 (42mm) (AE1E450C-13DA-47B6-B154-F81A1B879A4F) (Shutdown)
+    Phone: iPhone Air (16682C28-2453-4BAF-9691-5EC066D0EB9D) (Shutdown)
+3F4F0D45-862E-4234-ADF2-B48D449A9590 (active, disconnected)
+    Watch: Apple Watch Ultra 3 (49mm) (2AE804E7-75FF-426A-8997-2300DD11BF0C) (Shutdown)
+    Phone: iPhone 17 (8AE78EEB-4FA1-45F8-B224-9DD122CDDA18) (Shutdown)
+216F856B-03F1-4E78-AD8A-A4EBE3B5EE4E (active, disconnected)
+    Watch: Apple Watch Series 11 (46mm) (B982F1AF-20A0-4635-A99D-684D00237B0F) (Shutdown)
+    Phone: iPhone 17 Pro Max (5BE88E82-DDE6-4997-8300-42700B0FD914) (Shutdown)
+C49A82A2-BC43-4920-AFDF-B8C062708838 (active, connected)
+    Watch: FLEX Watch (229E73B1-71AA-4CFB-A77D-6BAF5B4B83CA) (Booted)
+    Phone: FLEX iPhone (5D669F7C-D60D-4F43-AC26-BEE54546C077) (Booted)
+35C958FC-412F-441C-A43B-BDD0EC1F9713 (active, disconnected)
+    Watch: Apple Watch Series 11 (42mm) (FDBF649B-535F-4A70-9900-8DB4472E54EB) (Shutdown)
+    Phone: iPhone Air (6021438A-F2FE-4FAB-8823-F0743BA54C91) (Shutdown)
+847A1233-D637-4712-8886-17BBCDAA36E5 (active, disconnected)
+    Watch: Apple Watch Ultra 3 (49mm) (2FB3329A-A658-4930-8A43-35FA7C27485A) (Shutdown)
+    Phone: iPhone 17 (2842ADE0-EA39-4B18-B79F-3874B9EB5ECE) (Shutdown)
