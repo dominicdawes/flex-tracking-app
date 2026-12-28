@@ -2,7 +2,7 @@ name: CI
 on:
   push:
     branches-ignore: ["ci-results/**"]
-    paths-ignore: ["docs/**", "**.md"]
+    paths-ignore: ["docs/**", "**.md", ".github/workflows/watch.yml"]
 permissions:
   contents: write
 concurrency:
@@ -57,32 +57,5 @@ jobs:
         if: ${{ always() }}
         env:
           BRANCH: ${{ github.ref_name }}
-          STATUS: ${{ job.status }}
-        run: bash scripts/ci-report.sh results "$BRANCH" "$GITHUB_SHA" "$STATUS"
-  # On a Mac of its own, so neither simulator slows the other down.
-  watch:
-    needs: core
-    runs-on: macos-26
-    timeout-minutes: 90
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v4
-      - name: Generate the project
-        run: |
-          mkdir -p results
-          if [ ! -d FLEX.xcodeproj ]; then
-            brew install xcodegen
-            xcodegen generate
-          fi
-      - name: Check the Watch app on the smallest and the largest screen
-        run: |
-          set -o pipefail
-          bash scripts/watch-check.sh results 2>&1 | tee results/watch.log
-      - name: Publish results
-        # Also after the time limit, so that a slow run still shows its pictures.
-        if: ${{ always() }}
-        env:
-          BRANCH: ${{ github.ref_name }}-watch
           STATUS: ${{ job.status }}
         run: bash scripts/ci-report.sh results "$BRANCH" "$GITHUB_SHA" "$STATUS"
