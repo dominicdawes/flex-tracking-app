@@ -18,7 +18,7 @@ measure() {
   while sleep 1; do
     for name in before after; do
       if [ ! -f "$PERF/$name.ask" ] || [ -f "$PERF/$name.done" ]; then continue; fi
-      pid="$(xcrun simctl spawn "$PHONE" launchctl list | awk '/com\.dominicdawes\.flex\[/ {print $1; exit}')"
+      pid="$(xcrun simctl spawn "$PHONE" launchctl list | awk '/com\.dominicdawes\.flex\[/ {print $1; exit}')" || true
       leaks "$pid" > "$PERF/$name-leaks.txt" 2>&1 || true # exits 1 when it finds any
       awk '/Physical footprint:/ && !mb { v = $3; mb = v + 0; if (v ~ /K/) mb /= 1024; if (v ~ /G/) mb *= 1024 }
            /LEAK/ && /FLEX/ { n++ } END { print mb + 0, n + 0 }' "$PERF/$name-leaks.txt" > "$PERF/$name.tmp"

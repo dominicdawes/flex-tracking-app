@@ -12,22 +12,29 @@ WATCH_SCREENS="${WATCH_SCREENS:-today}"
 WAIT="${WAIT:-4}"
 source build/devices.env
 mkdir -p "$OUT"
+FAILED=0
 open_app() { # device, bundle, screen
   xcrun simctl launch --terminate-running-process "$1" "$2" -FLEXDemo YES -FLEXScreen "$3" >/dev/null
   sleep "$WAIT"
 }
+is_blank() { [ "$(wc -c < "$1")" -lt 120000 ]; } # an empty launch screen is about 70 KB
 shoot() { # device, bundle, screen, file
-  open_app "$1" "$2" "$3"
-  xcrun simctl io "$1" screenshot "$OUT/$4.png"
-  [ "$1" = "$PHONE" ] || return 0
-  # A blank launch screen is about 70 KB and a drawn one is over 200 KB.
-  for _ in 1 2 3 4 5; do
-    [ "$(wc -c < "$OUT/$4.png")" -lt 120000 ] || return 0
-    sleep 3
-    xcrun simctl io "$1" screenshot "$OUT/$4.png"
+  local try pid
+  for try in 1 2 3; do
+    open_app "$1" "$2" "$3"
+    for _ in 1 2 3 4; do
+      xcrun simctl io "$1" screenshot "$OUT/$4.png" >/dev/null 2>&1
+      if [ "$1" != "$PHONE" ] || ! is_blank "$OUT/$4.png"; then return 0; fi
+      sleep 3
+    done
+    # Record what the app was doing, to tell a freeze in FLEX from a slow simulator.
+    mkdir -p "$OUT/../stuck"
+    pid="$(xcrun simctl spawn "$1" launchctl list | awk -v b="$2[" 'index($0, b) {print $1; exit}')" || true
+    { echo "load: $(uptime)"; sample "$pid" 2 2>&1; } > "$OUT/../stuck/$4-$try.txt" || true
+    echo "warning: $4 was still blank after 15 seconds, try $try"
   done
-  echo "error: $4 is still blank" >&2
-  return 1
+  echo "error: $4 never appeared" >&2
+  FAILED=1
 }
 phone_pass() { # name, appearance, text size, screens
   xcrun simctl ui "$PHONE" appearance "$2"
@@ -36,8 +43,11 @@ phone_pass() { # name, appearance, text size, screens
   open_app "$PHONE" com.dominicdawes.flex dash
   for s in $4; do shoot "$PHONE" com.dominicdawes.flex "$s" "iphone-$s-$1"; done
 }
+for s in $WATCH_SCREENS; do shoot "$WATCH" com.dominicdawes.flex.watchkitapp "$s" "watch-$s"; done
+# GitHub's Macs are slow with two simulators running, and the phone is next.
+[ -z "${CI:-}" ] || xcrun simctl shutdown "$WATCH" || true
 phone_pass light light large "$PHONE_SCREENS"
 phone_pass dark dark large "$PHONE_SCREENS"
 phone_pass largest-text dark accessibility-extra-extra-extra-large "$LARGE_SCREENS"
 xcrun simctl ui "$PHONE" content_size large
-for s in $WATCH_SCREENS; do shoot "$WATCH" com.dominicdawes.flex.watchkitapp "$s" "watch-$s"; done
+exit "$FAILED"

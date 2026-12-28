@@ -29,3 +29,19 @@ import Testing
         #expect(Palette.contrast(text.light, fill.light) >= 4.5)
     }
 }
+
+/// WCAG asks for 3 for graphics. Auxiliary muscles are fainter on purpose: they
+/// are also drawn smaller and named in the list beside the map.
+@Test func muscleMapLevelsAreVisibleAndInOrder() {
+    let levels = [Palette.musclePrimary, Palette.muscleSecondary, Palette.muscleAuxiliary]
+    for color in [\Palette.Pair.dark, \.light] {
+        for card in [Palette.surface, Palette.surfaceEnd] {
+            let contrast = levels.map { Palette.contrast($0[keyPath: color], card[keyPath: color]) }
+            #expect(contrast[0] > contrast[1] * 1.4 && contrast[1] > contrast[2] * 1.4)
+            #expect(contrast[1] >= 2.9)
+            for strain in [Palette.strainHigh, Palette.strainOver] {
+                #expect(Palette.contrast(strain[keyPath: color], card[keyPath: color]) >= 3)
+            }
+        }
+    }
+}

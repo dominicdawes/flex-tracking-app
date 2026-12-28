@@ -14,6 +14,11 @@ colors:            # [dark, light]
   accent:           ["#C5EC5D", "#C5EC5D"]
   on-accent:        ["#0B0A0C", "#0B0A0C"]
   accent-text:      ["#C5EC5D", "#4B6600"]
+  muscle-primary:   ["#C5EC5D", "#4B6600"]
+  muscle-secondary: ["#8FB03A", "#7A9A2B"]
+  muscle-auxiliary: ["#5C7326", "#A9C46A"]
+  strain-high:      ["#FF9F43", "#C25700"]
+  strain-over:      ["#FF4D3D", "#C81E1E"]
   warning:          ["#FFB340", "#FFB340"]
   on-warning:       ["#0B0A0C", "#0B0A0C"]
   warning-text:     ["#FFB340", "#8A5300"]
@@ -100,7 +105,26 @@ Sizes grow with Dynamic Type. Numbers in tables and set rows use `monospacedDigi
 
 ## Muscle map
 
-The body is drawn from dots in FLEX's own shapes. Untrained areas are small dots in `border`. Trained muscles use `accent-text`: bigger dots mean more. Primary muscles are full strength, and secondary muscles are smaller and fainter. A written list always goes with the picture.
+The body is drawn from dots in FLEX's own shapes. It has no face, so each view is labeled **Front** or **Back** underneath, in small `text-secondary` type. A written list always goes with the picture.
+
+**Exercise map: which muscles it uses.** Brighter and bigger means more.
+
+| Level | Token | Dark | Light | Dot size |
+| --- | --- | --- | --- | --- |
+| Primary | `muscle-primary` | `#C5EC5D` | `#4B6600` | Large |
+| Secondary | `muscle-secondary` | `#8FB03A` | `#7A9A2B` | Medium |
+| Auxiliary (stabilizers) | `muscle-auxiliary` | `#5C7326` | `#A9C46A` | Small |
+| Not used | `surface-selected` | `#504F52` | `#D9D6DC` | Tiny |
+
+**Strain map: how tired each muscle is** (Milestone 6). It uses the same limes while a muscle is within its normal range, then turns warm.
+
+| State | Token | Dark | Light |
+| --- | --- | --- | --- |
+| Fresh to worked | `muscle-auxiliary`, then `muscle-secondary`, then `muscle-primary` | Limes above | Limes above |
+| High strain | `strain-high` (orange) | `#FF9F43` | `#C25700` |
+| Overtrained | `strain-over` (red) | `#FF4D3D` | `#C81E1E` |
+
+Orange and red mean strain here, never an app error. Name the state in words beside the map, because some people cannot tell lime from orange.
 
 ## Motion
 

@@ -66,8 +66,8 @@ private struct DotBody: View {
             }
             context.fill(outline, with: .color(Theme.surfaceSelected))
             context.fill(unused, with: .color(Theme.surfaceSelected))
-            context.fill(secondary, with: .color(Theme.accentText.opacity(0.65)))
-            context.fill(primary, with: .color(Theme.accentText))
+            context.fill(secondary, with: .color(Theme.muscleSecondary))
+            context.fill(primary, with: .color(Theme.musclePrimary))
         }
     }
 }
@@ -80,10 +80,16 @@ struct BodyPairView: View {
     var body: some View {
         HStack(spacing: 24) {
             ForEach(BodySide.allCases, id: \.self) { side in
-                MuscleMapView(side: side, muscles: muscles, onTap: onTap)
+                VStack(spacing: 8) {
+                    MuscleMapView(side: side, muscles: muscles, onTap: onTap)
+                        .frame(height: 280)
+                    Text(side == .front ? "Front" : "Back")
+                        .font(.flexFootnote)
+                        .foregroundStyle(Theme.textSecondary)
+                        .accessibilityHidden(true) // the map's own label says it
+                }
             }
         }
-        .frame(height: 280)
         .frame(maxWidth: .infinity)
     }
 }

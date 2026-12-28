@@ -24,6 +24,14 @@ public enum Palette {
     /// Accent text, icons, chart lines and tracker marks.
     public static let accentText = Pair(dark: 0xC5EC5D, light: 0x4B6600)
 
+    /// Muscle map: how much an exercise uses each muscle, brightest first.
+    public static let musclePrimary = Pair(dark: 0xC5EC5D, light: 0x4B6600)
+    public static let muscleSecondary = Pair(dark: 0x8FB03A, light: 0x7A9A2B)
+    public static let muscleAuxiliary = Pair(dark: 0x5C7326, light: 0xA9C46A)
+    /// Strain map: muscles that need rest. Fresh ones use the limes above.
+    public static let strainHigh = Pair(dark: 0xFF9F43, light: 0xC25700)
+    public static let strainOver = Pair(dark: 0xFF4D3D, light: 0xC81E1E)
+
     public static let warning = Pair(dark: 0xFFB340, light: 0xFFB340)
     public static let onWarning = Pair(dark: 0x0B0A0C, light: 0x0B0A0C)
     public static let warningText = Pair(dark: 0xFFB340, light: 0x8A5300)

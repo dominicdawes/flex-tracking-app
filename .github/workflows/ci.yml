@@ -48,6 +48,7 @@ jobs:
       - name: Take screenshots
         run: bash scripts/screenshots.sh results
       - name: Run the UI tests
+        if: ${{ !cancelled() && hashFiles('build/devices.env') != '' }}
         run: |
           set -o pipefail
           bash scripts/ui-test.sh results 2>&1 | tee results/ui-test.log

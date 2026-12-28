@@ -7,7 +7,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - New look: grey-black with white text and pale lime, plus a matching light theme
 - New fonts: Instrument Serif for large titles, Instrument Sans for everything else
 - Tab bar with a large START button, and a profile button on every tab
-- Exercise library with search, filters, muscle maps and alternates
+- Exercise library with search, filters, alternates, and front and back muscle maps in shades of lime
 - Custom exercises: tap muscles on the body or in a list, then choose alternates
 - Workout builder with 13 block types, planned sets, and three-bar handles to change the order
 - Settings for theme and weight unit
