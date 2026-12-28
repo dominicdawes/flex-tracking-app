@@ -40,8 +40,9 @@ extension Block {
     public init(new type: BlockType) {
         self.init(type: type)
         switch type {
-        case .straight, .pyramid: restSeconds = 120
-        case .superset, .triSet, .giantSet: (rounds, restSeconds) = (3, 90)
+        // Lifting counts up from the last set until the user asks for a set rest.
+        case .straight, .pyramid: break
+        case .superset, .triSet, .giantSet: rounds = 3
         case .circuit: (rounds, restSeconds) = (3, 60)
         case .hiit: (rounds, workSeconds, restSeconds) = (8, 40, 20)
         case .tabata: (rounds, workSeconds, restSeconds) = (8, 20, 10)
@@ -107,6 +108,7 @@ extension BlockExercise {
         let parts = targets.map { target in
             if let reps = target.reps { return "\(reps)" }
             if let seconds = target.seconds { return "\(seconds) s" }
+            if let meters = target.meters { return "\(Int(meters)) m" }
             return "–"
         }
         guard let first = parts.first else { return "No sets" }
@@ -128,5 +130,92 @@ extension Workout {
     public enum Problem: Equatable, Sendable {
         case noName, noExercises
         case needsExercises(BlockType, Int)
+    }
+}
+
+extension BlockType {
+    /// What a rest is set to when the user first turns it on.
+    public var usualRestSeconds: Int {
+        switch self {
+        case .straight, .pyramid: 120
+        case .fct: 180
+        case .superset, .triSet, .giantSet: 90
+        default: Block(new: self).restSeconds ?? 30
+        }
+    }
+}
+
+extension WorkoutType {
+    /// The block types to offer first.
+    public var suggestedBlocks: [BlockType] {
+        switch self {
+        case .lifting: [.straight, .pyramid, .superset, .triSet, .giantSet, .fct]
+        case .hiit: [.hiit, .tabata, .emom, .amrap, .circuit]
+        case .sprints: [.tempoSprint, .hiit, .tabata]
+        case .circuit: [.circuit, .hyrox, .amrap, .emom, .hiit]
+        }
+    }
+
+    public var otherBlocks: [BlockType] {
+        BlockType.allCases.filter { !suggestedBlocks.contains($0) }
+    }
+
+    /// The Apple Health activity when the user picks none.
+    public var usualActivity: Activity {
+        switch self {
+        case .lifting: .strength
+        case .hiit: .hiit
+        case .sprints: .running
+        case .circuit: .functionalStrength
+        }
+    }
+}
+
+/// What a planned set counts.
+public enum Measure: String, CaseIterable, Sendable {
+    case reps, time, distance
+}
+
+extension SetTarget {
+    public var measure: Measure {
+        if reps != nil { return .reps }
+        if seconds != nil { return .time }
+        return meters != nil ? .distance : .reps
+    }
+}
+
+extension BlockExercise {
+    public var measure: Measure { targets.first?.measure ?? .reps }
+
+    /// Changes what every set counts, and keeps weights, types and rest.
+    public mutating func setMeasure(_ measure: Measure, workSeconds: Int? = nil) {
+        for index in targets.indices where targets[index].measure != measure {
+            targets[index].reps = measure == .reps ? 8 : nil
+            targets[index].seconds = measure == .time ? workSeconds ?? 40 : nil
+            targets[index].meters = measure == .distance ? 200 : nil
+        }
+    }
+}
+
+extension Block {
+    /// A straight block for quick add (S47), with last time's sets when there are any.
+    public init(quickAdding exerciseId: UUID, last: SessionExercise? = nil) {
+        self.init(new: .straight)
+        add(exerciseId)
+        let done = (last?.sets ?? []).map { set in
+            SetTarget(
+                type: set.type, reps: set.reps, load: set.load?.selected,
+                seconds: set.seconds, meters: set.meters, restSeconds: nil
+            )
+        }
+        if !done.isEmpty { exercises[0].targets = done }
+        exercises[0].equipmentId = last?.equipmentId
+    }
+}
+
+extension Load {
+    /// What the user set on the machine or bar, without the machine's own weight.
+    public var selected: Weight {
+        Weight(hundredths: total.hundredths - (parts?.base ?? 0), unit: total.unit)
     }
 }

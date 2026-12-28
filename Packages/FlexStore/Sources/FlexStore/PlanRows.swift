@@ -9,6 +9,7 @@ extension Database {
     func write(_ workout: Workout) throws {
         try upsert("workout", [
             "id": workout.id, "name": workout.name, "notes": workout.notes, "type": workout.type.rawValue,
+            "activity": workout.activity?.rawValue,
             "gym_id": workout.gymId, "created_by": workout.createdBy.rawValue,
             "visibility": workout.visibility.rawValue,
         ])
@@ -18,18 +19,20 @@ extension Database {
                 "id": block.id, "workout_id": workout.id, "position": position(index),
                 "type": block.type.rawValue, "rounds": block.rounds,
                 "work_seconds": block.workSeconds, "rest_seconds": block.restSeconds,
+                "options": try JSONColumn.optionsText(block.options),
             ])
             for (index, exercise) in block.exercises.enumerated() {
                 try insert("block_exercise", [
                     "id": exercise.id, "block_id": block.id, "position": position(index),
                     "exercise_id": exercise.exerciseId, "equipment_id": exercise.equipmentId,
+                    "backup_exercise_id": exercise.backupExerciseId, "goal": exercise.goal,
                 ])
                 for (index, target) in exercise.targets.enumerated() {
                     try insert("set_target", [
                         "id": target.id, "block_exercise_id": exercise.id, "position": position(index),
                         "type": target.type.rawValue, "reps": target.reps, "load": target.load?.hundredths,
                         "unit": target.load?.unit.rawValue, "rpe": target.rpe,
-                        "seconds": target.seconds, "meters": target.meters,
+                        "seconds": target.seconds, "meters": target.meters, "rest_seconds": target.restSeconds,
                     ])
                 }
             }
@@ -40,26 +43,27 @@ extension Database {
         let targets = try children("SELECT * FROM set_target ORDER BY position", of: "block_exercise_id") { row in
             SetTarget(
                 id: row["id"], type: try row.value("type"), reps: row["reps"], load: try row.weight("load"),
-                rpe: row["rpe"], seconds: row["seconds"], meters: row["meters"]
+                rpe: row["rpe"], seconds: row["seconds"], meters: row["meters"],
+                restSeconds: row["rest_seconds"]
             )
         }
         let exercises = try children("SELECT * FROM block_exercise ORDER BY position", of: "block_id") { row in
             BlockExercise(
                 id: row["id"], exerciseId: row["exercise_id"], equipmentId: row["equipment_id"],
-                targets: targets[row["id"]] ?? []
+                backupExerciseId: row["backup_exercise_id"], goal: row["goal"], targets: targets[row["id"]] ?? []
             )
         }
         let blocks = try children("SELECT * FROM block ORDER BY position", of: "workout_id") { row in
             Block(
                 id: row["id"], type: try row.value("type"), rounds: row["rounds"],
                 workSeconds: row["work_seconds"], restSeconds: row["rest_seconds"],
-                exercises: exercises[row["id"]] ?? []
+                options: try JSONColumn.options(row["options"]), exercises: exercises[row["id"]] ?? []
             )
         }
         return try Row.fetchAll(self, sql: "SELECT * FROM workout ORDER BY name COLLATE NOCASE, id").map { row in
             Workout(
                 id: row["id"], name: row["name"], notes: row["notes"], type: try row.value("type"),
-                gymId: row["gym_id"], createdBy: try row.value("created_by"),
+                activity: try row.optional("activity"), gymId: row["gym_id"], createdBy: try row.value("created_by"),
                 visibility: try row.value("visibility"), blocks: blocks[row["id"]] ?? []
             )
         }

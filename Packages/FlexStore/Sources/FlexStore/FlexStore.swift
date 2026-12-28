@@ -128,8 +128,12 @@ public final class FlexStore: Sendable {
         try writer.write { try $0.write(gym) }
     }
 
-    public func gyms() throws -> [Gym] {
-        try writer.read { try $0.gyms(where: "archived_at IS NULL") }
+    public func gyms(includeArchived: Bool = false) throws -> [Gym] {
+        try writer.read { try $0.gyms(where: includeArchived ? "TRUE" : "archived_at IS NULL") }
+    }
+
+    public func gymMachines() throws -> [GymMachine] {
+        try writer.read { try $0.gymMachines() }
     }
 
     /// Remembers the machine for an exercise at a gym, replacing the last pick.
@@ -171,6 +175,34 @@ public final class FlexStore: Sendable {
 
     public func programs() throws -> [Program] {
         try writer.read { try $0.programs() }
+    }
+
+    public func deleteRoutine(_ id: UUID) throws {
+        try writer.write { try $0.execute(sql: "DELETE FROM routine WHERE id = ?", arguments: [id]) }
+    }
+
+    // MARK: Drafts
+
+    /// Keeps what the user is building, so quitting never loses it. Nil removes it.
+    public func saveDraft<Draft: Codable>(_ draft: Draft?, as kind: DraftKind) throws {
+        let text = try draft.map(JSONColumn.text)
+        try writer.write { db in
+            if let text {
+                try db.execute(
+                    sql: "INSERT OR REPLACE INTO draft (kind, data) VALUES (?, ?)", arguments: [kind.rawValue, text]
+                )
+            } else {
+                try db.execute(sql: "DELETE FROM draft WHERE kind = ?", arguments: [kind.rawValue])
+            }
+        }
+    }
+
+    /// A draft that this version cannot read counts as none.
+    public func draft<Draft: Codable>(_ kind: DraftKind, as type: Draft.Type = Draft.self) throws -> Draft? {
+        let text = try writer.read {
+            try String.fetchOne($0, sql: "SELECT data FROM draft WHERE kind = ?", arguments: [kind.rawValue])
+        }
+        return text.flatMap { try? JSONColumn.value($0) }
     }
 
     // MARK: Sessions
@@ -242,6 +274,24 @@ public final class FlexStore: Sendable {
             }
             if let equipmentId, let same = try newest("session_exercise.equipment_id = ?", [equipmentId]) { return same }
             return try newest("TRUE", [])
+        }
+    }
+
+    /// The heaviest set of each exercise's newest session, in kilograms.
+    public func lastKilograms() throws -> [UUID: Double] {
+        try writer.read { db in
+            let rows = try Row.fetchCursor(db, sql: """
+                SELECT exercise_id, MAX(set_log.load / 100.0 * CASE set_log.unit WHEN 'lb' THEN ? ELSE 1 END) AS weight
+                FROM session
+                JOIN session_block ON session_block.session_id = session.id
+                JOIN session_exercise ON session_exercise.block_id = session_block.id
+                JOIN set_log ON set_log.session_exercise_id = session_exercise.id
+                WHERE exercise_id IS NOT NULL AND set_log.load > 0 AND set_log.type <> 'warmUp'
+                GROUP BY session.id, exercise_id ORDER BY session.start
+                """, arguments: [Weight(hundredths: 100, unit: .lb).kilograms])
+            var weights: [UUID: Double] = [:]
+            while let row = try rows.next() { weights[row["exercise_id"]] = row["weight"] }
+            return weights
         }
     }
 
@@ -336,7 +386,7 @@ public final class FlexStore: Sendable {
             try db.execute(sql: "PRAGMA user_version = 0") // so missing starters are added back
             for table in [
                 "session", "program", "routine", "workout", "exercise", "equipment", "gym",
-                "body_weight", "body_fat", "profile",
+                "body_weight", "body_fat", "profile", "draft",
             ] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
@@ -354,4 +404,9 @@ public final class FlexStore: Sendable {
         }
         try addStarterLibrary()
     }
+}
+
+/// Things that take several steps to build.
+public enum DraftKind: String, Sendable {
+    case workout, routine
 }

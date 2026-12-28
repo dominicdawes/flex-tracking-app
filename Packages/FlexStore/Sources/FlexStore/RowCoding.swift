@@ -50,6 +50,10 @@ extension Row {
         return value
     }
 
+    func optional<T: RawRepresentable>(_ column: String, as type: T.Type = T.self) throws -> T? where T.RawValue == String {
+        (self[column] as String?) == nil ? nil : try value(column)
+    }
+
     func date(_ column: String) -> Date? {
         (self[column] as Int64?).map(Date.init(milliseconds:))
     }
@@ -83,6 +87,14 @@ enum JSONColumn {
     /// `[]` is by far the most common value, so skip the decoder for it.
     static func list<T: Codable>(_ text: String) throws -> [T] {
         text == "[]" ? [] : try value(text)
+    }
+
+    static func optionsText(_ options: BlockOptions) throws -> String? {
+        options == BlockOptions() ? nil : try text(options)
+    }
+
+    static func options(_ text: String?) throws -> BlockOptions {
+        try text.map { try value($0) } ?? BlockOptions()
     }
 
     static func listText<T: Codable>(_ list: [T]) throws -> String {

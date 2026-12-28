@@ -1,0 +1,141 @@
+import Foundation
+
+/// One stretch of a block, in the order it happens.
+public struct TimelinePhase: Hashable, Sendable {
+    public enum Kind: String, CaseIterable, Sendable {
+        case startDelay, warmUp, work, rest, roundRest, coolDown
+    }
+
+    public var kind: Kind
+    public var seconds: Int
+    /// The time is a guess, because it depends on reps, distance or the user.
+    public var isEstimate = false
+    /// From 1. Nil outside the rounds.
+    public var round: Int?
+    /// Nil when the whole round is one phase, as in EMOM.
+    public var exerciseId: UUID?
+}
+
+/// Guesses for work without a clock. Starting values, not measurements.
+enum WorkEstimate {
+    static let secondsPerRep = 3.0
+    static let secondsPerMeter = 0.3
+    static let unknownSet = 40
+    static let restWithoutTimer = 90
+}
+
+extension SetTarget {
+    /// How long the set takes, and whether that is a guess.
+    var duration: (seconds: Int, isEstimate: Bool) {
+        if let seconds { return (seconds, false) }
+        if let reps { return (Int((Double(reps) * WorkEstimate.secondsPerRep).rounded()), true) }
+        if let meters { return (Int((meters * WorkEstimate.secondsPerMeter).rounded()), true) }
+        return (WorkEstimate.unknownSet, true)
+    }
+}
+
+extension BlockType {
+    /// Runs on the interval timer. The other types run on the gym timer.
+    public var isInterval: Bool {
+        isTimed || self == .circuit || self == .hyrox
+    }
+
+    /// Whether stations have an order that can be changed or shuffled.
+    public var hasStations: Bool {
+        isInterval && self != .emom && self != .amrap
+    }
+}
+
+extension Block {
+    /// Every phase in the planned order. Shuffling changes the order on the day,
+    /// not the length.
+    public var timeline: [TimelinePhase] {
+        guard !exercises.isEmpty else { return [] }
+        var phases: [TimelinePhase] = []
+        func add(_ kind: TimelinePhase.Kind, _ seconds: Int?) {
+            if let seconds, seconds > 0 { phases.append(TimelinePhase(kind: kind, seconds: seconds)) }
+        }
+        add(.startDelay, options.startDelaySeconds)
+        add(.warmUp, options.warmUpSeconds)
+        phases += workAndRest
+        add(.coolDown, options.coolDownSeconds)
+        return phases
+    }
+
+    private var workAndRest: [TimelinePhase] {
+        switch type {
+        case .emom:
+            return (1...max(1, rounds)).map { TimelinePhase(kind: .work, seconds: workSeconds ?? 60, round: $0) }
+        case .amrap:
+            return [TimelinePhase(kind: .work, seconds: workSeconds ?? 600)]
+        default: break
+        }
+        var steps: [(round: Int, exercise: BlockExercise, target: SetTarget, endsGroup: Bool)] = []
+        if type.usesRounds, options.order == .rotating {
+            for round in 1...max(1, rounds) {
+                for (index, exercise) in exercises.enumerated() where exercise.targets.count >= round {
+                    steps.append((round, exercise, exercise.targets[round - 1], index == exercises.count - 1))
+                }
+            }
+        } else {
+            for exercise in exercises {
+                for (index, target) in exercise.targets.enumerated() {
+                    steps.append((index + 1, exercise, target, index == exercise.targets.count - 1))
+                }
+            }
+        }
+        var phases: [TimelinePhase] = []
+        for (index, step) in steps.enumerated() {
+            let work = step.target.duration
+            phases.append(TimelinePhase(
+                kind: .work, seconds: work.seconds, isEstimate: work.isEstimate,
+                round: step.round, exerciseId: step.exercise.exerciseId
+            ))
+            if index < steps.count - 1, let rest = rest(after: step.target, endsGroup: step.endsGroup), rest.seconds > 0 {
+                phases.append(rest)
+            }
+        }
+        return phases
+    }
+
+    private func rest(after target: SetTarget, endsGroup: Bool) -> TimelinePhase? {
+        if type.isInterval {
+            if endsGroup, let seconds = options.roundRestSeconds { return TimelinePhase(kind: .roundRest, seconds: seconds) }
+            return (target.restSeconds ?? restSeconds).map { TimelinePhase(kind: .rest, seconds: $0) }
+        }
+        // Supersets and their kind only rest after the last exercise.
+        if type.usesRounds, !endsGroup { return nil }
+        guard let seconds = target.restSeconds ?? restSeconds else {
+            return TimelinePhase(kind: .rest, seconds: WorkEstimate.restWithoutTimer, isEstimate: true)
+        }
+        return TimelinePhase(kind: .rest, seconds: seconds)
+    }
+}
+
+/// How long something takes. "About" when part of it is a guess.
+public struct PlannedLength: Equatable, Sendable {
+    public var seconds: Int
+    public var isEstimate: Bool
+
+    public init(_ phases: [TimelinePhase]) {
+        seconds = phases.reduce(0) { $0 + $1.seconds }
+        isEstimate = phases.contains(where: \.isEstimate)
+    }
+
+    /// "12 min 30 s" or "about 45 min". Nil when there is nothing to time.
+    public var text: String? {
+        guard seconds > 0 else { return nil }
+        guard isEstimate else { return durationText(seconds) }
+        let minutes = Double(seconds) / 60
+        return "about \(minutes < 10 ? max(1, Int(minutes.rounded())) : Int((minutes / 5).rounded()) * 5) min"
+    }
+}
+
+extension Block {
+    public var length: PlannedLength { PlannedLength(timeline) }
+}
+
+extension Workout {
+    /// A guess until there are past sessions to go by.
+    public var length: PlannedLength { PlannedLength(blocks.flatMap(\.timeline)) }
+}

@@ -39,6 +39,7 @@ extension SetType {
         case .warmUp: "Warm-up"
         case .working: "Working"
         case .drop: "Drop"
+        case .restPause: "Rest-pause"
         }
     }
 }
@@ -140,6 +141,60 @@ extension Workout {
     public var summary: String {
         func count(_ number: Int, _ word: String) -> String { "\(number) \(word)\(number == 1 ? "" : "s")" }
         return count(blocks.count, "block") + " · " + count(blocks.reduce(0) { $0 + $1.exercises.count }, "exercise")
+    }
+}
+
+extension StationOrder {
+    public var title: String { self == .rotating ? "Rotate stations" : "Finish each station" }
+
+    public var explanation: String {
+        self == .rotating ? "One set of each exercise, then repeat" : "All sets of one exercise, then the next"
+    }
+}
+
+extension Shuffle {
+    public var title: String {
+        switch self {
+        case .off: "Off"
+        case .once: "Once at the start"
+        case .everyRound: "Every round"
+        }
+    }
+}
+
+extension Measure {
+    public var title: String { rawValue.capitalized }
+}
+
+extension Activity {
+    public var title: String {
+        switch self {
+        case .strength: "Strength training"
+        case .functionalStrength: "Functional strength"
+        case .core: "Core training"
+        case .hiit: "HIIT"
+        case .mixedCardio: "Mixed cardio"
+        case .crossTraining: "Cross training"
+        case .running: "Running"
+        case .cycling: "Cycling"
+        case .rowing: "Rowing"
+        case .stairClimbing: "Stair climbing"
+        case .jumpRope: "Jump rope"
+        case .elliptical: "Elliptical"
+        }
+    }
+}
+
+extension TimelinePhase.Kind {
+    public var title: String {
+        switch self {
+        case .startDelay: "Get ready"
+        case .warmUp: "Warm-up"
+        case .work: "Work"
+        case .rest: "Rest"
+        case .roundRest: "Round rest"
+        case .coolDown: "Cool-down"
+        }
     }
 }
 

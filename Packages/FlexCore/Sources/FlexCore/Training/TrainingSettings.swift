@@ -7,6 +7,11 @@ public struct TrainingSettings: Sendable {
     public var secondaryMuscleShare = 0.5
     public var auxiliaryMuscleShare = 0.25
 
+    /// Levels on a workout's muscle map, compared with its hardest-worked muscle.
+    public var strongMuscleShare = 0.6
+    public var mediumMuscleShare = 0.3
+    public var lightMuscleShare = 0.1
+
     public var fatigueAtRPE6 = 0.5
     public var fatigueAtRPE10 = 1.3
     public var fatigueWithoutRPE = 0.75

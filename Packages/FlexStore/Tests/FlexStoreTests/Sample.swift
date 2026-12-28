@@ -15,11 +15,16 @@ enum Sample {
             name: "Grant Rows", pattern: .pull, defaultEquipment: .machine,
             muscles: [MuscleUse(.lats, .primary), MuscleUse(.forearms, .auxiliary)], alternates: [library[1].id, library[0].id]
         )
+        var options = BlockOptions()
+        options.order = .grouped
+        options.shuffle = .everyRound
+        (options.roundRestSeconds, options.warmUpSeconds) = (75, 300)
+        (options.coolDownSeconds, options.startDelaySeconds) = (240, 10)
         let gym = Gym(name: "Home Planet Fitness")
-        let workout = Workout(name: "Pull", notes: "Slow", type: .circuit, gymId: gym.id, visibility: .shareable, blocks: [
-            Block(type: .superset, rounds: 3, workSeconds: 40, restSeconds: 90, exercises: [
-                BlockExercise(exerciseId: custom.id, equipmentId: machine.id, targets: [
-                    SetTarget(type: .warmUp, reps: 12), SetTarget(reps: 8, load: Weight(hundredths: 5_750, unit: .lb), rpe: 8.5),
+        let workout = Workout(name: "Pull", notes: "Slow", type: .circuit, activity: .rowing, gymId: gym.id, visibility: .shareable, blocks: [
+            Block(type: .superset, rounds: 3, workSeconds: 40, restSeconds: 90, options: options, exercises: [
+                BlockExercise(exerciseId: custom.id, equipmentId: machine.id, backupExerciseId: library[3].id, goal: "350 watts", targets: [
+                    SetTarget(type: .warmUp, reps: 12, restSeconds: 45), SetTarget(type: .restPause, reps: 6), SetTarget(reps: 8, load: Weight(hundredths: 5_750, unit: .lb), rpe: 8.5),
                 ]),
                 BlockExercise(exerciseId: library[2].id, targets: [SetTarget(seconds: 30, meters: 402.336)]),
             ]),
@@ -53,6 +58,7 @@ enum Sample {
                     exerciseId: exercise.id, name: exercise.name, muscles: exercise.muscles,
                     equipmentId: slot == 0 ? machine.id : nil, equipmentName: slot == 0 ? machine.fullName : nil,
                     equipmentBaseWeight: slot == 0 ? machine.baseWeight : nil,
+                    backupExerciseId: slot == 1 ? library[3].id : nil, goal: slot == 1 ? "350 watts" : "",
                     targets: slot == 0 ? [SetTarget(reps: 8)] : [], note: slot == 1 ? "Left knee ache" : "",
                     sets: (0..<4).map { set in
                         let unit: WeightUnit = random.next() % 3 == 0 ? .kg : .lb
@@ -74,7 +80,7 @@ enum Sample {
                 gymId: index % 2 == 0 ? gym.id : nil, gymName: index % 2 == 0 ? gym.name : nil,
                 rpe: index % 4 == 0 ? nil : 7.5, notes: index % 7 == 0 ? "Felt strong" : "",
                 blocks: [
-                    SessionBlock(type: .superset, rounds: 3, restSeconds: 90, exercises: Array(exercises[0..<2])),
+                    SessionBlock(type: .superset, rounds: 3, restSeconds: 90, options: options, exercises: Array(exercises[0..<2])),
                     SessionBlock(exercises: Array(exercises[2...])),
                 ]
             )

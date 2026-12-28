@@ -48,6 +48,8 @@ public struct SessionExercise: Codable, Hashable, Identifiable, Sendable {
     public var equipmentId: UUID?
     public var equipmentName: String?
     public var equipmentBaseWeight: Weight?
+    public var backupExerciseId: UUID?
+    public var goal: String
     public var targets: [SetTarget]
     public var note: String
     public var sets: [SetLog]
@@ -55,7 +57,7 @@ public struct SessionExercise: Codable, Hashable, Identifiable, Sendable {
     public init(
         id: UUID = UUID(), exerciseId: UUID? = nil, name: String, muscles: [MuscleUse] = [],
         equipmentId: UUID? = nil, equipmentName: String? = nil, equipmentBaseWeight: Weight? = nil,
-        targets: [SetTarget] = [], note: String = "", sets: [SetLog] = []
+        backupExerciseId: UUID? = nil, goal: String = "", targets: [SetTarget] = [], note: String = "", sets: [SetLog] = []
     ) {
         self.id = id
         self.exerciseId = exerciseId
@@ -64,6 +66,8 @@ public struct SessionExercise: Codable, Hashable, Identifiable, Sendable {
         self.equipmentId = equipmentId
         self.equipmentName = equipmentName
         self.equipmentBaseWeight = equipmentBaseWeight
+        self.backupExerciseId = backupExerciseId
+        self.goal = goal
         self.targets = targets
         self.note = note
         self.sets = sets
@@ -76,17 +80,19 @@ public struct SessionBlock: Codable, Hashable, Identifiable, Sendable {
     public var rounds: Int
     public var workSeconds: Int?
     public var restSeconds: Int?
+    public var options: BlockOptions
     public var exercises: [SessionExercise]
 
     public init(
         id: UUID = UUID(), type: BlockType = .straight, rounds: Int = 1,
-        workSeconds: Int? = nil, restSeconds: Int? = nil, exercises: [SessionExercise] = []
+        workSeconds: Int? = nil, restSeconds: Int? = nil, options: BlockOptions = .init(), exercises: [SessionExercise] = []
     ) {
         self.id = id
         self.type = type
         self.rounds = rounds
         self.workSeconds = workSeconds
         self.restSeconds = restSeconds
+        self.options = options
         self.exercises = exercises
     }
 }
@@ -159,13 +165,14 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
             blocks: workout.blocks.map { block in
                 SessionBlock(
                     type: block.type, rounds: block.rounds,
-                    workSeconds: block.workSeconds, restSeconds: block.restSeconds,
+                    workSeconds: block.workSeconds, restSeconds: block.restSeconds, options: block.options,
                     exercises: block.exercises.compactMap { planned in
                         guard let exercise = exercises[planned.exerciseId] else { return nil }
                         let machine = (machineIds[exercise.id] ?? planned.equipmentId).flatMap { equipment[$0] }
                         return SessionExercise(
                             exerciseId: exercise.id, name: exercise.name, muscles: exercise.muscles,
                             equipmentId: machine?.id, equipmentName: machine?.fullName, equipmentBaseWeight: machine?.baseWeight,
+                            backupExerciseId: planned.backupExerciseId, goal: planned.goal,
                             targets: planned.targets.map { target in
                                 var copy = target
                                 copy.id = UUID()
