@@ -5,6 +5,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 ## 0.3.0 (Milestone 2, unreleased)
 
 - New look: grey-black with white text and pale lime, plus a matching light theme
+- New fonts: Instrument Serif for large titles, Instrument Sans for everything else
 - Tab bar with a large START button, and a profile button on every tab
 - Exercise library with search, filters, muscle maps and alternates
 - Custom exercises: tap muscles on the body or in a list, then choose alternates

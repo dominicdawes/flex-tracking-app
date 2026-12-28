@@ -16,7 +16,7 @@ struct SetTargetsView: View {
             Form {
                 Section {
                     Text(model.exercise(exercise.exerciseId)?.name ?? "Missing exercise")
-                        .font(.title3.weight(.semibold))
+                        .font(.flexTitle)
                         .foregroundStyle(Theme.text)
                 }
                 .listRowBackground(Theme.surface)
@@ -119,7 +119,7 @@ private struct SetTargetRow: View {
         }
         if !weight.isEmpty, target.load == nil {
             Label("Type a number with up to two decimals.", systemImage: "xmark.octagon.fill")
-                .font(.footnote)
+                .font(.flexFootnote)
                 .foregroundStyle(Theme.errorText)
         }
     }

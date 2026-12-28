@@ -663,7 +663,7 @@ Finish each milestone before starting the next. Milestones 0–3 can be done in 
 | 1 | Models, database, starter library, calculations, export and restore | M2, M10, M16 | A 2,500-session test database loads, and export then restore gives identical data |
 | 2 | Tab bar, theme, exercise library, custom exercises, muscle map, workout builder | M7 (building), M11, M14, S1, S6 | A UI test builds a superset workout with "Grant Rows", and screenshots show each step |
 | 3 | Live workout on iPhone: timer, set rows, rest timer, notes, Alt, interval engine | M5–M7, M12, M13, N2, S7, S9, S14 | A UI test shows a workout surviving a force-quit, and every block type runs correctly |
-| Mini | Phase 2 setup from section 2, at any point after January 4 | | Both simulators run live from Windows, the project is committed as JSON, and Dominic has tried Milestones 0–3 by hand |
+| Mini | Phase 2 setup from section 2, at any point after January 4 | | Both simulators run live from Windows, the project is committed as JSON, Dominic has tried Milestones 0–3 by hand, and Instruments shows no hangs, hitches or leaks on his iPhone |
 | 4 | Watch app and sync, first on paired simulators, then on Dominic's devices | M15 | A Watch-only workout reaches the iPhone once |
 | 5 | Apple Health, Live Activity and grid widget | M8, M9, S5 | One workout appears in Health, and the Lock Screen stays correct on a real phone |
 | 6 | Dash, Logs, charts, calendar, fatigue, training load, log a past workout | M3, M4, N1, N3, N4 | Totals match across every screen |

@@ -217,6 +217,7 @@ Full Spotify control can be built for your own phone behind a developer switch. 
 - FLEX never writes to iCloud by itself. The user chooses where an export goes.
 - Sending data to an outside AI needs a clear consent screen, under Apple’s rule 5.1.2.
 - Logged sets are saved the moment they are tapped, and a relaunch returns to the live workout.
+- **FLEX feels seamless.** Tabs switch and screens open without a visible wait, and lists scroll without stutter. No freeze lasts over 250 ms on a real iPhone, and memory does not keep growing with use. Each milestone is checked for freezes, endless loops and leaks.
 - Charts and lists stay smooth with 10 years of history, tested with 2,500 sessions and 60,000 sets.
 - VoiceOver, Dynamic Type and Reduce Motion are supported, and color is never the only signal.
 

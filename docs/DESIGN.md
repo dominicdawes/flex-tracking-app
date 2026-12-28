@@ -22,6 +22,10 @@ colors:            # [dark, light]
   error-text:       ["#FF7A7A", "#B91C1C"]
   info-text:        ["#8AB4FF", "#1F5FBF"]
 spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 }
+typography:
+  display: { family: Instrument Serif, size: 42 }
+  title: { family: Instrument Sans, weight: 500, size: 20 }
+  body: { family: Instrument Sans, weight: 400, size: 17 }
 radius: { small: 8, card: 16, sheet: 28, pill: 999 }
 ---
 
@@ -69,15 +73,21 @@ A field with an error gets an `error` border and a sentence under it that says h
 
 ## Type
 
-| Style | Font | Use |
-| --- | --- | --- |
-| Display | Large title. San Francisco, with one word in New York italic. | Screen titles: "Your *workouts*" |
-| Title | Title 3, semibold | Cards, sections |
-| Number | San Francisco with fixed-width digits | Weight, reps, timers |
-| Body | Body | Everything else |
-| Label | Caption or footnote, `text-secondary` | Units, hints |
+Two families, both free under the SIL Open Font License. The files are in `App/Fonts`, and the styles are in `App/Design/Fonts.swift`.
 
-Both fonts come with iOS. Always use text styles, so Dynamic Type works.
+- **Instrument Serif** is only for screen titles, timers and large display numbers. Titles end in an italic word: "Your *workouts*".
+- **Instrument Sans** is for everything else, in Regular and Medium. No bold.
+
+| Style | Font | Size | Use |
+| --- | --- | --- | --- |
+| `flexDisplay`, `flexDisplayItalic` | Serif, Serif Italic | 42 | Screen titles |
+| Display number (from Milestone 3) | Serif | 56 and up | Timers, scores, main stats |
+| `flexTitle` | Sans Medium | 20 | Cards, sections |
+| `flexHeadline` | Sans Medium | 17 | Buttons, row titles |
+| `flexBody` | Sans Regular | 17 | Default text |
+| `flexSubheadline`, `flexFootnote`, `flexCaption` | Sans Regular | 15, 13, 12 | Details, units, hints |
+
+Sizes grow with Dynamic Type. Numbers in tables and set rows use `monospacedDigit`. Instrument Serif has no fixed-width digits, so a running timer must give each digit its own equal-width slot, or it will jitter.
 
 ## Calendar and tracker
 
@@ -98,4 +108,4 @@ Numbers roll like a combination lock. Sheets and selections use the system sprin
 
 ## Where the values come from
 
-Measured from Dominic's references: the lime from the Sensia screens, and the greys and gradients from the Lift Card and dashboard screens (files 01, 17, 26, 27, 28 and 33 in `docs/references/`). The error red comes from file 37. Warning, info and the light theme were chosen to match and to pass WCAG AA contrast.
+Measured from Dominic's references: the lime from the Sensia screens, and the greys and gradients from the Lift Card and dashboard screens (files 01, 17, 26, 27, 28 and 33 in `docs/references/`). The error red comes from file 37. The fonts were matched by eye: the serif to file 01, and the sans to files 06 and 07. Warning, info and the light theme were chosen to match and to pass WCAG AA contrast.

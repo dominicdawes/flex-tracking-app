@@ -29,7 +29,7 @@ struct ExerciseEditor: View {
                         .submitLabel(.done)
                     if isDuplicate {
                         Label("Another exercise has this name.", systemImage: "exclamationmark.triangle.fill")
-                            .font(.footnote)
+                            .font(.flexFootnote)
                             .foregroundStyle(Theme.warningText)
                     }
                 }
@@ -66,7 +66,7 @@ struct ExerciseEditor: View {
                 }
             }
         }
-        .tint(Theme.accentText)
+        .flexStyle()
         .interactiveDismissDisabled(draft != original)
         .errorAlert($error)
     }
@@ -92,8 +92,8 @@ struct ExerciseEditor: View {
         let role = draft.role(of: muscle)
         return Button { draft.cycle(muscle) } label: {
             VStack(spacing: 2) {
-                Text(muscle.title).font(.subheadline.weight(role == nil ? .regular : .semibold))
-                if let role { Text(role.title).font(.caption) }
+                Text(muscle.title).font(role == nil ? .flexSubheadline : .flexSubheadlineMedium)
+                if let role { Text(role.title).font(.flexCaption) }
             }
             .foregroundStyle(role == .primary ? Theme.onAccent : Theme.text)
             .frame(maxWidth: .infinity, minHeight: 48)

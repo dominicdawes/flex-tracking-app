@@ -34,7 +34,7 @@ struct ProfileView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
-        .tint(Theme.accentText)
+        .flexStyle()
         .preferredColorScheme(appearance.colorScheme)
     }
 

@@ -37,7 +37,7 @@ struct WorkoutBuilder: View {
             .navigationDestination(for: UUID.self) { SetTargetsView(exerciseId: $0, workout: $draft) }
             .toolbar { toolbar }
         }
-        .tint(Theme.accentText)
+        .flexStyle()
         .sheet(isPresented: $picksBlock) {
             BlockTypePicker { draft.blocks.append(Block(new: $0)) }
         }
@@ -57,7 +57,7 @@ struct WorkoutBuilder: View {
     private var editSections: some View {
         Section {
             TextField("Workout name", text: $draft.name)
-                .font(.title3)
+                .font(.flexTitle)
                 .submitLabel(.done)
             TextField("Notes", text: $draft.notes, axis: .vertical)
         }
@@ -108,7 +108,7 @@ struct WorkoutBuilder: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(block.type.title).foregroundStyle(Theme.text)
                     Text(block.exercises.map { model.exercise($0.exerciseId)?.name ?? "" }.joined(separator: ", "))
-                        .font(.footnote)
+                        .font(.flexFootnote)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .accessibilityElement(children: .combine)

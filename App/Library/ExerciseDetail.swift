@@ -5,6 +5,7 @@ struct ExerciseDetail: View {
     @Environment(AppModel.self) private var model
     @State private var edits = false
     @State private var error: String?
+    @State private var suggestions: [Exercise] = []
     let id: UUID
 
     var body: some View {
@@ -12,7 +13,7 @@ struct ExerciseDetail: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     Text(exercise.name)
-                        .font(.largeTitle)
+                        .font(.flexDisplay)
                         .foregroundStyle(Theme.text)
                         .accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: 16) {
@@ -33,7 +34,7 @@ struct ExerciseDetail: View {
                     }
                     .buttonStyle(SecondaryButtonStyle())
                     Text("Archiving hides an exercise from the library. Your history keeps it.")
-                        .font(.footnote)
+                        .font(.flexFootnote)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .padding(16)
@@ -44,6 +45,9 @@ struct ExerciseDetail: View {
             .toolbar { Button("Edit") { edits = true } }
             .sheet(isPresented: $edits) { ExerciseEditor(exercise: exercise) }
             .errorAlert($error)
+            .onChange(of: exercise, initial: true) {
+                suggestions = exercise.suggestedAlternates(from: model.activeExercises)
+            }
         }
     }
 
@@ -58,11 +62,11 @@ struct ExerciseDetail: View {
     @ViewBuilder
     private func alternates(of exercise: Exercise) -> some View {
         let chosen = exercise.alternates.compactMap(model.exercise)
-        let shown = chosen.isEmpty ? exercise.suggestedAlternates(from: model.activeExercises) : chosen
+        let shown = chosen.isEmpty ? suggestions : chosen
         if !shown.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 Text(chosen.isEmpty ? "Suggested alternates" : "Alternates")
-                    .font(.title3.weight(.semibold))
+                    .font(.flexTitle)
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(shown) { alternate in
@@ -98,7 +102,7 @@ struct MuscleText: View {
     var body: some View {
         if !muscles.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.footnote).foregroundStyle(Theme.textSecondary)
+                Text(title).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
                 Text(muscles.map(\.title).joined(separator: ", ")).foregroundStyle(Theme.text)
             }
             .accessibilityElement(children: .combine)

@@ -10,23 +10,7 @@ struct MuscleMapView: View {
     var body: some View {
         GeometryReader { geometry in
             let scale = geometry.size.height
-            Canvas { context, _ in
-                let roles = Dictionary(muscles.map { ($0.muscle, $0.role) }, uniquingKeysWith: { first, _ in first })
-                for dot in BodyMap.dots(for: side) {
-                    let role = dot.muscle.flatMap { roles[$0] }
-                    let share = switch role {
-                    case .primary: 0.44
-                    case .secondary: 0.31
-                    case nil: dot.muscle == nil ? 0.16 : 0.24
-                    }
-                    let radius = BodyMap.spacing * share * scale
-                    let circle = Path(ellipseIn: CGRect(
-                        x: dot.x * scale - radius, y: dot.y * scale - radius, width: radius * 2, height: radius * 2
-                    ))
-                    let color = role == nil ? Theme.surfaceSelected : Theme.accentText
-                    context.fill(circle, with: .color(color.opacity(role == .secondary ? 0.65 : 1)))
-                }
-            }
+            DotBody(side: side, muscles: muscles)
             .contentShape(.rect)
             .gesture(
                 SpatialTapGesture().onEnded { tap in
@@ -48,6 +32,43 @@ struct MuscleMapView: View {
         let shown = Set(BodyMap.dots(for: side).compactMap(\.muscle))
         let parts = muscles.filter { shown.contains($0.muscle) }.map { "\($0.muscle.title), \($0.role.title)" }
         return parts.isEmpty ? "No muscles" : parts.joined(separator: ". ")
+    }
+}
+
+/// Only the drawing. It has no closures, so SwiftUI skips it unless the
+/// muscles change. Dots of one kind share a path, which makes four fills
+/// instead of about 700.
+private struct DotBody: View {
+    let side: BodySide
+    let muscles: [MuscleUse]
+
+    var body: some View {
+        Canvas { context, size in
+            let scale = size.height
+            let roles = Dictionary(muscles.map { ($0.muscle, $0.role) }, uniquingKeysWith: { first, _ in first })
+            var primary = Path(), secondary = Path(), unused = Path(), outline = Path()
+            func add(_ dot: BodyDot, to path: inout Path, share: Double) {
+                let radius = BodyMap.spacing * share * scale
+                path.addEllipse(in: CGRect(
+                    x: dot.x * scale - radius, y: dot.y * scale - radius, width: radius * 2, height: radius * 2
+                ))
+            }
+            for dot in BodyMap.dots(for: side) {
+                guard let muscle = dot.muscle else {
+                    add(dot, to: &outline, share: 0.16)
+                    continue
+                }
+                switch roles[muscle] {
+                case .primary: add(dot, to: &primary, share: 0.44)
+                case .secondary: add(dot, to: &secondary, share: 0.31)
+                case nil: add(dot, to: &unused, share: 0.24)
+                }
+            }
+            context.fill(outline, with: .color(Theme.surfaceSelected))
+            context.fill(unused, with: .color(Theme.surfaceSelected))
+            context.fill(secondary, with: .color(Theme.accentText.opacity(0.65)))
+            context.fill(primary, with: .color(Theme.accentText))
+        }
     }
 }
 

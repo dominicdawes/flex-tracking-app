@@ -23,6 +23,11 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        UIAppFonts:
+          - InstrumentSerif-Regular.ttf
+          - InstrumentSerif-Italic.ttf
+          - InstrumentSans-Regular.ttf
+          - InstrumentSans-Medium.ttf
         NSSupportsLiveActivities: true
         NSHealthShareUsageDescription: FLEX reads body weight, heart rate and workouts to show your progress.
         NSHealthUpdateUsageDescription: FLEX saves your finished workouts to Apple Health.

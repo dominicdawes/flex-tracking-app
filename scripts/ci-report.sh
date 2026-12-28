@@ -16,6 +16,9 @@ AUTH="$(git config --get-regexp '^http\..*\.extraheader$' | head -1 || true)"
     echo "$errors"
     echo '```'
   fi
+  if [ -f "$OUT/perf/summary.txt" ]; then
+    echo; echo '## Speed and memory'; echo; echo '```text'; cat "$OUT/perf/summary.txt"; echo '```'
+  fi
   echo; echo '## Screenshots'; echo
   found=0
   for f in "$OUT"/screenshots/*.png; do

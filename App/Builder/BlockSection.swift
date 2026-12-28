@@ -12,7 +12,7 @@ struct BlockSection: View {
         Section {
             HStack {
                 Text(block.type.title)
-                    .font(.headline)
+                    .font(.flexHeadline)
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -43,7 +43,7 @@ struct BlockSection: View {
                         Text(model.exercise(exercise.exerciseId)?.name ?? "Missing exercise")
                             .foregroundStyle(Theme.text)
                         Text(exercise.summary)
-                            .font(.subheadline.monospacedDigit())
+                            .font(.flexSubheadline.monospacedDigit())
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
@@ -95,8 +95,8 @@ struct BlockTypePicker: View {
                     dismiss()
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(type.title).font(.headline).foregroundStyle(Theme.text)
-                        Text(type.explanation).font(.subheadline).foregroundStyle(Theme.textSecondary)
+                        Text(type.title).font(.flexHeadline).foregroundStyle(Theme.text)
+                        Text(type.explanation).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect)
@@ -113,6 +113,6 @@ struct BlockTypePicker: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
-        .tint(Theme.accentText)
+        .flexStyle()
     }
 }

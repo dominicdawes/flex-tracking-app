@@ -27,7 +27,7 @@ struct WorkoutsView: View {
                     .buttonStyle(.plain)
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Saved workouts")
-                            .font(.title3.weight(.semibold))
+                            .font(.flexTitle)
                             .foregroundStyle(Theme.text)
                             .accessibilityAddTraits(.isHeader)
                         if model.workouts.isEmpty {
@@ -74,8 +74,8 @@ struct WorkoutsView: View {
     private func row(_ title: String, _ detail: String) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline).foregroundStyle(Theme.text)
-                Text(detail).font(.subheadline).foregroundStyle(Theme.textSecondary)
+                Text(title).font(.flexHeadline).foregroundStyle(Theme.text)
+                Text(detail).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").foregroundStyle(Theme.textSecondary).accessibilityHidden(true)

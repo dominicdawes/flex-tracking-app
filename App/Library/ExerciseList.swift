@@ -24,7 +24,7 @@ struct ExerciseList<Row: View>: View {
                 VStack(alignment: .leading, spacing: 12) {
                     filters
                     Text("\(found.count) \(found.count == 1 ? "exercise" : "exercises")")
-                        .font(.footnote)
+                        .font(.flexFootnote)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .textCase(nil)
@@ -100,7 +100,7 @@ private struct FilterChip: View {
             if isOn { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
             Text(title)
         }
-        .font(.subheadline)
+        .font(.flexSubheadline)
         .foregroundStyle(Theme.text)
         .padding(.horizontal, 14)
         .frame(minHeight: 44)
@@ -115,7 +115,7 @@ struct ExerciseLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(exercise.name).foregroundStyle(Theme.text)
-            Text(detail).font(.footnote).foregroundStyle(Theme.textSecondary)
+            Text(detail).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
         }
         .padding(.vertical, 4)
     }
@@ -151,6 +151,7 @@ struct ExercisePicker: View {
                 }
             }
         }
+        .flexStyle()
         .sheet(isPresented: $creates, onDismiss: { if let created { pick(created) } }) {
             ExerciseEditor(exercise: Exercise(name: "")) { created = $0 }
         }

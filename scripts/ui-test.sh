@@ -8,6 +8,27 @@ SHOTS="$(cd "${1:-build/results}/screenshots" && pwd)"
 source build/devices.env
 xcrun simctl ui "$PHONE" appearance dark
 xcrun simctl ui "$PHONE" content_size large
+PERF="$(dirname "$SHOTS")/perf"
+rm -rf "$PERF"; mkdir -p "$PERF"
+
+# The speed test asks for a memory reading by writing <name>.ask, then waits for
+# <name>.done, which holds the megabytes in use and the leaks in FLEX's own code.
+measure() {
+  local pid name
+  while sleep 1; do
+    for name in before after; do
+      if [ ! -f "$PERF/$name.ask" ] || [ -f "$PERF/$name.done" ]; then continue; fi
+      pid="$(xcrun simctl spawn "$PHONE" launchctl list | awk '/com\.dominicdawes\.flex\[/ {print $1; exit}')"
+      leaks "$pid" > "$PERF/$name-leaks.txt" 2>&1 || true # exits 1 when it finds any
+      awk '/Physical footprint:/ && !mb { v = $3; mb = v + 0; if (v ~ /K/) mb /= 1024; if (v ~ /G/) mb *= 1024 }
+           /LEAK/ && /FLEX/ { n++ } END { print mb + 0, n + 0 }' "$PERF/$name-leaks.txt" > "$PERF/$name.tmp"
+      mv "$PERF/$name.tmp" "$PERF/$name.done"
+    done
+  done
+}
+measure & MEASURE=$!
+trap 'kill "$MEASURE" 2>/dev/null || true' EXIT
+
 # xcodebuild passes TEST_RUNNER_ variables to the tests without the prefix.
-TEST_RUNNER_SHOTS_DIR="$SHOTS" xcodebuild test -project FLEX.xcodeproj -scheme FLEX \
+TEST_RUNNER_SHOTS_DIR="$SHOTS" TEST_RUNNER_PERF_DIR="$PERF" xcodebuild test -project FLEX.xcodeproj -scheme FLEX \
   -derivedDataPath build -destination "id=$PHONE" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO

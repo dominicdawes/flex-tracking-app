@@ -8,6 +8,9 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | --- | --- |
 | Grey-black theme, white text, pale lime accent `#C5EC5D` | Dominic's choice. The rules are in [DESIGN.md](DESIGN.md). |
 | In light mode, lime is only a fill. Lime text and icons turn olive, `#4B6600`. | Lime text cannot be read on white. |
+| Instrument Serif for titles, timers and large numbers. Instrument Sans for the rest. | Dominic's choice of style, from the Sensia and workout card references. Both are free to ship in an app. |
+| Screenshots download to `results/screenshots/MMDDYYYY_HHMM`, not a temp folder | Dominic wants to see when they were taken. Older sets are kept, and Git ignores the folder. |
+| Every run checks for freezes, growing memory and leaks | Dominic: a seamless app is paramount. The test fails on a freeze over 1 second, 40 MB of growth, or any leak in FLEX code. The limits are loose because GitHub's simulators are slow, and get tighter on the Mac mini and a real iPhone. |
 | FLEX has its own tab bar | The system bar cannot show a large center START button. |
 | "Change order" shows blocks first, then each block's exercises | iOS lists cannot drag whole sections, and one place for every handle is easier to find. |
 | UI tests use demo data. One test uses the real database. | Each run starts the same, and saving to disk is still checked. |

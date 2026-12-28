@@ -7,6 +7,13 @@ struct FLEXApp: App {
     @State private var phase = Phase.loading
     @AppStorage("appearance") private var appearance = Appearance.system
 
+    init() {
+        useFlexFontInNavigationBars()
+        #if DEBUG
+        HangMonitor.startIfAsked()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -23,7 +30,7 @@ struct FLEXApp: App {
                     .background(ScreenBackground())
                 }
             }
-            .tint(Theme.accentText)
+            .flexStyle()
             .preferredColorScheme(appearance.colorScheme)
             .task { await load() }
         }
@@ -33,8 +40,10 @@ struct FLEXApp: App {
         guard case .loading = phase else { return }
         do {
             let isDemo = LaunchOptions.current.usesDemoData
-            let store = try await Task.detached { try isDemo ? FlexStore.demo() : FlexStore.onDevice() }.value
-            phase = .ready(try AppModel(store: store))
+            let loaded = try await Task.detached {
+                try AppModel.Loaded(store: isDemo ? FlexStore.demo() : FlexStore.onDevice())
+            }.value
+            phase = .ready(AppModel(loaded))
         } catch {
             phase = .failed(error.localizedDescription)
         }

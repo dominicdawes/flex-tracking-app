@@ -14,14 +14,14 @@ struct ScreenBackground: View {
     }
 }
 
-/// A screen title in San Francisco, ending in New York italic.
+/// A screen title in Instrument Serif, ending in italics.
 struct DisplayTitle: View {
     let lead: String
     let accent: String
 
     var body: some View {
-        Text("\(lead) \(Text(accent).font(.system(.largeTitle, design: .serif)).italic())")
-            .font(.largeTitle)
+        Text("\(lead) \(Text(accent).font(.flexDisplayItalic))")
+            .font(.flexDisplay)
             .foregroundStyle(Theme.text)
             .accessibilityAddTraits(.isHeader)
     }
@@ -54,7 +54,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.flexHeadline)
             .multilineTextAlignment(.center)
             .foregroundStyle(isEnabled ? Theme.onAccent : Theme.textSecondary)
             .padding(.horizontal, 20)
@@ -68,7 +68,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.flexHeadline)
             .multilineTextAlignment(.center)
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 20)

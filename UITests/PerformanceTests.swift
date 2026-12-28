@@ -1,0 +1,110 @@
+import XCTest
+
+/// Uses every screen again and again, then fails on freezes, growing memory or
+/// leaks. scripts/ui-test.sh measures memory from outside the app.
+@MainActor
+final class PerformanceTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testStaysFastAndSmallWithUse() throws {
+        guard let folder = ProcessInfo.processInfo.environment["PERF_DIR"] else {
+            throw XCTSkip("Run scripts/ui-test.sh, which measures memory")
+        }
+        let perf = URL(filePath: folder)
+        let hangs = perf.appending(path: "hangs.txt")
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
+        app.launchEnvironment["FLEX_HANG_LOG"] = hangs.path(percentEncoded: false)
+        app.launch()
+        XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60))
+
+        useEveryScreen() // fills caches, so it is not counted
+        let before = try measure("before", in: perf)
+        let start = Date()
+        for _ in 0..<5 { useEveryScreen() }
+        let seconds = Date().timeIntervalSince(start)
+        let end = Date()
+        let after = try measure("after", in: perf)
+
+        let log = try String(contentsOf: hangs, encoding: .utf8)
+        // Reading memory pauses the app, so only count the time in between.
+        let freezes = log.split(separator: "\n").compactMap { line -> Int? in
+            let parts = line.split(separator: " ").compactMap { Int($0) }
+            guard parts.count == 2 else { return nil }
+            let range = Int(start.timeIntervalSince1970) + 1...max(Int(start.timeIntervalSince1970) + 1, Int(end.timeIntervalSince1970) - 1)
+            return range.contains(parts[0]) ? parts[1] : nil
+        }
+        let summary = """
+            Main thread waits over 100 ms: \(freezes.count) in \(Int(seconds)) s. Longest: \(freezes.max() ?? 0) ms
+            Memory: \(before.megabytes) MB, then \(after.megabytes) MB after 5 more rounds of every screen
+            Leaks in FLEX code: \(after.leaks)
+            """
+        try summary.write(to: perf.appending(path: "summary.txt"), atomically: true, encoding: .utf8)
+        XCTAssertGreaterThan(before.megabytes, 0, "Memory was not measured")
+        XCTAssertLessThan(freezes.max() ?? 0, 1000, summary)
+        XCTAssertLessThan(after.megabytes - before.megabytes, 40, summary)
+        XCTAssertEqual(after.leaks, 0, summary)
+    }
+
+    private func useEveryScreen() {
+        for tab in ["Dash", "Start", "Logs", "Music", "Workouts"] { tap(app.buttons[tab]) }
+
+        tap(app.buttons["Profile and settings"])
+        tap(app.buttons["Done"])
+
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Exercise library'")).firstMatch)
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
+        for _ in 0..<3 { app.swipeUp(velocity: .fast) }
+        for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        tap(app.searchFields.firstMatch)
+        app.searchFields.firstMatch.typeText("cable row")
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seated Cable Rows'")).firstMatch)
+        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 10))
+        tap(app.navigationBars.buttons.firstMatch)
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
+        app.terminateSearch()
+        tap(app.navigationBars.buttons.firstMatch)
+
+        tap(app.buttons["Create exercise"])
+        XCTAssertTrue(app.textFields["Exercise name"].waitForExistence(timeout: 10))
+        tap(app.buttons["Cancel"])
+
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push and pull'")).firstMatch)
+        tap(app.buttons["Change order"])
+        tap(app.buttons["Done"])
+        tap(app.buttons["Cancel"])
+        XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 10))
+    }
+
+    private func tap(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 15), "Missing: \(element)")
+        element.tap()
+    }
+
+    private func measure(_ name: String, in folder: URL) throws -> (megabytes: Double, leaks: Int) {
+        try Data().write(to: folder.appending(path: "\(name).ask"))
+        let answer = folder.appending(path: "\(name).done")
+        for _ in 0..<90 {
+            if let text = try? String(contentsOf: answer, encoding: .utf8) {
+                let parts = text.split(whereSeparator: \.isWhitespace)
+                return (Double(parts.first ?? "") ?? 0, Int(parts.last ?? "") ?? 0)
+            }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTFail("No memory reading")
+        return (0, 0)
+    }
+}
+
+private extension XCUIApplication {
+    /// Closes the search field, whatever this iOS version calls its button.
+    func terminateSearch() {
+        for label in ["Cancel", "Close", "close"] where buttons[label].exists {
+            buttons[label].tap()
+            return
+        }
+    }
+}

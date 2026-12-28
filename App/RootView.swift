@@ -56,7 +56,7 @@ private struct FlexTabBar: View {
                 .symbolVariant(selection == tab ? .fill : .none)
                 .font(.title3)
                 .frame(height: 26)
-            Text(tab.title).font(.caption2.weight(selection == tab ? .semibold : .regular))
+            Text(tab.title).font(.flexTab)
         }
         .foregroundStyle(selection == tab ? Theme.text : Theme.textSecondary)
         .frame(maxWidth: .infinity, minHeight: 50)
@@ -65,7 +65,7 @@ private struct FlexTabBar: View {
 
     private var startLabel: some View {
         Text("START")
-            .font(.footnote.weight(.heavy))
+            .font(.flexStart)
             .foregroundStyle(Theme.onAccent)
             .frame(width: 66, height: 66)
             .background(Theme.accent, in: .circle)
@@ -87,7 +87,7 @@ private struct EmptyTabView: View {
                         .font(.title)
                         .foregroundStyle(Theme.textSecondary)
                         .accessibilityHidden(true)
-                    Text(tab.emptyTitle).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+                    Text(tab.emptyTitle).font(.flexTitle).foregroundStyle(Theme.text)
                     Text(tab.emptyMessage).foregroundStyle(Theme.textSecondary)
                 }
                 .card()
