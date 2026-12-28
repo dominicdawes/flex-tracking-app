@@ -21,9 +21,10 @@ import Testing
     let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
     let clock = ContinuousClock()
     let first = try clock.measure { _ = try FlexStore(path: path) }
-    let later = try clock.measure { _ = try FlexStore(path: path) }
+    // Reading the file again would slow every open. A busy machine slows one, so the fastest decides.
+    let later = try (0..<5).map { _ in try clock.measure { _ = try FlexStore(path: path) } }.min() ?? first
     print("speed: first open \(first), later opens \(later)")
-    #expect(later < .milliseconds(300))
+    #expect(later < .milliseconds(100))
     #expect(try FlexStore(path: path).exercises().count == FlexStore.starterLibrary().count)
 }
 
