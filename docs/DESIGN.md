@@ -233,6 +233,12 @@ Black background, one thing at a time, and numbers readable at arm's length.
 
 Numbers roll like a combination lock. Sheets and selections use the system spring. With Reduce Motion on, values change without movement.
 
+## Parked ideas
+
+Not planned. Ask Dominic before building one.
+
+- **Shimmer on the floating bar:** a soft gradient that moves from left to right across the tab bar and the round button, as in Oura (file 72). Dominic is not sure it fits FLEX. If it comes back, it must stay still with Reduce Motion on and cost nothing while the user scrolls.
+
 ## Where the values come from
 
 Measured from Dominic's references: the lime from the Sensia screens, and the greys and gradients from the Lift Card and dashboard screens (files 01, 17, 26, 27, 28 and 33 in `docs/references/`). The error red comes from file 37. The fonts were matched by eye: the serif to file 01, and the sans to files 06 and 07. Warning, info and the light theme were chosen to match and to pass WCAG AA contrast.

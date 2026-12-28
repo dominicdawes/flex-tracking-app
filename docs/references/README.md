@@ -75,7 +75,7 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 | `69-macrofactor-week-strip.jpg` | MacroFactor Workouts: upright day capsules above the active program. Dominic boxed this in red. | Week strip (S54) |
 | `70-oura-profile.png` | Oura: serif title over a soft gradient, with Overview and Records tabs | Profile (S56) |
 | `71-oura-my-health.png` | Oura: large serif title fading out under a small sans one, floating pill | Collapsing header, floating bars |
-| `72-oura-vitals-cards.jpg` | Oura: two-across cards that say how much data they still need | Stat cards |
+| `72-oura-vitals-cards.jpg` | Oura: two-across cards that say how much data they still need. The red arrows mark a shimmer on the bar and button. | Stat cards. The shimmer is parked. |
 | `73-oura-today.png` | Oura: gradient cards, serif headline with sans text | Dash (N1) |
 | `74-oura-timeline.png` | Oura: a day as a timeline, with activities from Apple Health | Logs (N4), Apple Health (M8) |
 | `75-opengym-line-dumbbell.png` | A video about openGym, showing a 3D dumbbell drawn in lines. For the idea only: its artwork is licensed for openGym. | Welcome flow (S55) |
