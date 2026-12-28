@@ -1,0 +1,631 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1210E213193A6680F664CDC5 /* FLEXApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16440B05117514F3B3ADD320 /* FLEXApp.swift */; };
+		1B7C4F1E2987210163ED063D /* FLEXWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6FC4DA968F7AB344967FDF3D /* FLEXWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		3058A913F3393F4178660707 /* FlexStore in Frameworks */ = {isa = PBXBuildFile; productRef = AFFCAD06C97990035D9D0F09 /* FlexStore */; };
+		3B93B40DD50F2DF8E3D50A91 /* FlexCore in Frameworks */ = {isa = PBXBuildFile; productRef = CE8944FF1F0878B6A4D88422 /* FlexCore */; };
+		50C381CEF223712DA6FC8DEA /* FlexStore in Frameworks */ = {isa = PBXBuildFile; productRef = 4083B611A5292A68BA98C6D0 /* FlexStore */; };
+		6061C50B97FEBD5206C976F2 /* FlexCore in Frameworks */ = {isa = PBXBuildFile; productRef = 33755E1AD0CAD697934329F1 /* FlexCore */; };
+		62B5CC3B5A5DC9DF8CE575DB /* FLEXWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D7DAE9C1338B9F72E35C9E /* FLEXWatchApp.swift */; };
+		675DD90353FF30776AB50B00 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6318B65708C966BCE0BAE042 /* TodayView.swift */; };
+		85AB68ADBA62CA758B92059A /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE3DA3DFFC162A0A3BE8D6AD /* RootView.swift */; };
+		A0631920ECC0753C15521AFF /* LaunchOptions+Current.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D36329971E599B484D3437 /* LaunchOptions+Current.swift */; };
+		BCB6C1E4A9B576E37B25CF09 /* GridWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECBE476D4CCF0B08EBA5455D /* GridWidget.swift */; };
+		BE27C91E93A15012A669FEB6 /* FlexCore in Frameworks */ = {isa = PBXBuildFile; productRef = F2C190D17E73122E83949C25 /* FlexCore */; };
+		DF759E3A914AC7808E01F44A /* FLEXWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BEEA0963A9A663A5E358F1C /* FLEXWidgets.swift */; };
+		EF09A37B60B3F608B05AE77E /* FLEXWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = C03B415DC15B4BA389D4C2AA /* FLEXWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FB3CEB6DE227078193269BB3 /* LaunchOptions+Current.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D36329971E599B484D3437 /* LaunchOptions+Current.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		CE35FDA333EF02BC41AD3ED8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 364D822FDAFF70112651040A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5D6FC36BC294ECCB6F5B403C;
+			remoteInfo = FLEXWidgets;
+		};
+		DD4F6B28982EF374D3658A79 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 364D822FDAFF70112651040A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4B409598BF86E10DE54E4C8F;
+			remoteInfo = FLEXWatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B06A48BD941A6542937E1BF4 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				EF09A37B60B3F608B05AE77E /* FLEXWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1F8A9E4B194593C192D8BFC /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1B7C4F1E2987210163ED063D /* FLEXWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0BEEA0963A9A663A5E358F1C /* FLEXWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FLEXWidgets.swift; sourceTree = "<group>"; };
+		16440B05117514F3B3ADD320 /* FLEXApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FLEXApp.swift; sourceTree = "<group>"; };
+		4AFB95948A9166BB11DE52EE /* FLEXWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FLEXWatch.entitlements; sourceTree = "<group>"; };
+		6318B65708C966BCE0BAE042 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		6FC4DA968F7AB344967FDF3D /* FLEXWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FLEXWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7DC32074B4C422065CC1C2FF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9BF120B7C4110E610689BB60 /* FLEX.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FLEX.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC07A4D6803D0E4034665824 /* FlexStore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = FlexStore; path = Packages/FlexStore; sourceTree = SOURCE_ROOT; };
+		B40A0A20AF92A589A5906774 /* FlexCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = FlexCore; path = Packages/FlexCore; sourceTree = SOURCE_ROOT; };
+		C03B415DC15B4BA389D4C2AA /* FLEXWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FLEXWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1D36329971E599B484D3437 /* LaunchOptions+Current.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LaunchOptions+Current.swift"; sourceTree = "<group>"; };
+		C47E9F73DC0125328AE09684 /* FLEXWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FLEXWidgets.entitlements; sourceTree = "<group>"; };
+		CBB90AFCE1071DC902E09D15 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		CE3DA3DFFC162A0A3BE8D6AD /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		CF42C4804C5E4AE2CA2EE7D2 /* FLEX.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FLEX.entitlements; sourceTree = "<group>"; };
+		D4D7DAE9C1338B9F72E35C9E /* FLEXWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FLEXWatchApp.swift; sourceTree = "<group>"; };
+		EC675D7ADF6AD05382CE4C70 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		ECBE476D4CCF0B08EBA5455D /* GridWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridWidget.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		2B831762845102C122F461F5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BE27C91E93A15012A669FEB6 /* FlexCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C90A6AECD730D0CB08E05053 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3B93B40DD50F2DF8E3D50A91 /* FlexCore in Frameworks */,
+				3058A913F3393F4178660707 /* FlexStore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F09AAAF17DDDE87947A2C6E4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6061C50B97FEBD5206C976F2 /* FlexCore in Frameworks */,
+				50C381CEF223712DA6FC8DEA /* FlexStore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1BADC3B215492EE2BA6F9E70 = {
+			isa = PBXGroup;
+			children = (
+				D810F8F29BFC549E64E95DD3 /* App */,
+				3B71C68492C40FC86733A630 /* Packages */,
+				B2433A01DC0EA92A5FF9D8DA /* Shared */,
+				966E784B2B294F1075786890 /* Watch */,
+				280F2F7FD172EDE35CAFBAAF /* Widgets */,
+				C684F395970BF60C62239659 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		280F2F7FD172EDE35CAFBAAF /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				C47E9F73DC0125328AE09684 /* FLEXWidgets.entitlements */,
+				0BEEA0963A9A663A5E358F1C /* FLEXWidgets.swift */,
+				ECBE476D4CCF0B08EBA5455D /* GridWidget.swift */,
+				EC675D7ADF6AD05382CE4C70 /* Info.plist */,
+			);
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		3B71C68492C40FC86733A630 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				B40A0A20AF92A589A5906774 /* FlexCore */,
+				AC07A4D6803D0E4034665824 /* FlexStore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		966E784B2B294F1075786890 /* Watch */ = {
+			isa = PBXGroup;
+			children = (
+				4AFB95948A9166BB11DE52EE /* FLEXWatch.entitlements */,
+				D4D7DAE9C1338B9F72E35C9E /* FLEXWatchApp.swift */,
+				CBB90AFCE1071DC902E09D15 /* Info.plist */,
+				6318B65708C966BCE0BAE042 /* TodayView.swift */,
+			);
+			path = Watch;
+			sourceTree = "<group>";
+		};
+		B2433A01DC0EA92A5FF9D8DA /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				C1D36329971E599B484D3437 /* LaunchOptions+Current.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C684F395970BF60C62239659 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				9BF120B7C4110E610689BB60 /* FLEX.app */,
+				C03B415DC15B4BA389D4C2AA /* FLEXWatch.app */,
+				6FC4DA968F7AB344967FDF3D /* FLEXWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D810F8F29BFC549E64E95DD3 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				CF42C4804C5E4AE2CA2EE7D2 /* FLEX.entitlements */,
+				16440B05117514F3B3ADD320 /* FLEXApp.swift */,
+				7DC32074B4C422065CC1C2FF /* Info.plist */,
+				CE3DA3DFFC162A0A3BE8D6AD /* RootView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4B409598BF86E10DE54E4C8F /* FLEXWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C412DD91647E4A57C776B7B3 /* Build configuration list for PBXNativeTarget "FLEXWatch" */;
+			buildPhases = (
+				255F7F41B12DF1088AF5C166 /* Sources */,
+				F09AAAF17DDDE87947A2C6E4 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FLEXWatch;
+			packageProductDependencies = (
+				33755E1AD0CAD697934329F1 /* FlexCore */,
+				4083B611A5292A68BA98C6D0 /* FlexStore */,
+			);
+			productName = FLEXWatch;
+			productReference = C03B415DC15B4BA389D4C2AA /* FLEXWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4CDE5457F4D90A2C42AB7707 /* FLEX */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 572C1F1F2AE331A3607E63FF /* Build configuration list for PBXNativeTarget "FLEX" */;
+			buildPhases = (
+				669FFAA9591025654E8AA337 /* Sources */,
+				C90A6AECD730D0CB08E05053 /* Frameworks */,
+				B1F8A9E4B194593C192D8BFC /* Embed Foundation Extensions */,
+				B06A48BD941A6542937E1BF4 /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DA92B8C6BA4E8FF7C596993C /* PBXTargetDependency */,
+				B6301CABA40ACAB4BB741ECB /* PBXTargetDependency */,
+			);
+			name = FLEX;
+			packageProductDependencies = (
+				CE8944FF1F0878B6A4D88422 /* FlexCore */,
+				AFFCAD06C97990035D9D0F09 /* FlexStore */,
+			);
+			productName = FLEX;
+			productReference = 9BF120B7C4110E610689BB60 /* FLEX.app */;
+			productType = "com.apple.product-type.application";
+		};
+		5D6FC36BC294ECCB6F5B403C /* FLEXWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F3090C5FC1059968A3534A9D /* Build configuration list for PBXNativeTarget "FLEXWidgets" */;
+			buildPhases = (
+				40BB06432FB06EF1E7D97CDA /* Sources */,
+				2B831762845102C122F461F5 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FLEXWidgets;
+			packageProductDependencies = (
+				F2C190D17E73122E83949C25 /* FlexCore */,
+			);
+			productName = FLEXWidgets;
+			productReference = 6FC4DA968F7AB344967FDF3D /* FLEXWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		364D822FDAFF70112651040A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 5B6F8749B660A913E1B2C961 /* Build configuration list for PBXProject "FLEX" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 1BADC3B215492EE2BA6F9E70;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				2D8B0B7A0F8CA955EDA05D18 /* XCLocalSwiftPackageReference "Packages/FlexCore" */,
+				A24FD3DB002777D486393339 /* XCLocalSwiftPackageReference "Packages/FlexStore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C684F395970BF60C62239659 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4CDE5457F4D90A2C42AB7707 /* FLEX */,
+				4B409598BF86E10DE54E4C8F /* FLEXWatch */,
+				5D6FC36BC294ECCB6F5B403C /* FLEXWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		255F7F41B12DF1088AF5C166 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				62B5CC3B5A5DC9DF8CE575DB /* FLEXWatchApp.swift in Sources */,
+				FB3CEB6DE227078193269BB3 /* LaunchOptions+Current.swift in Sources */,
+				675DD90353FF30776AB50B00 /* TodayView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		40BB06432FB06EF1E7D97CDA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DF759E3A914AC7808E01F44A /* FLEXWidgets.swift in Sources */,
+				BCB6C1E4A9B576E37B25CF09 /* GridWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		669FFAA9591025654E8AA337 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1210E213193A6680F664CDC5 /* FLEXApp.swift in Sources */,
+				A0631920ECC0753C15521AFF /* LaunchOptions+Current.swift in Sources */,
+				85AB68ADBA62CA758B92059A /* RootView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B6301CABA40ACAB4BB741ECB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5D6FC36BC294ECCB6F5B403C /* FLEXWidgets */;
+			targetProxy = CE35FDA333EF02BC41AD3ED8 /* PBXContainerItemProxy */;
+		};
+		DA92B8C6BA4E8FF7C596993C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4B409598BF86E10DE54E4C8F /* FLEXWatch */;
+			targetProxy = DD4F6B28982EF374D3658A79 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		18BA5A295C6CA293BB621E5C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Watch/FLEXWatch.entitlements;
+				INFOPLIST_FILE = Watch/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominicdawes.flex.watchkitapp;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		3395515C1561ACCF1A87BE56 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widgets/FLEXWidgets.entitlements;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominicdawes.flex.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		69EE4834848A970BA3ABB042 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Watch/FLEXWatch.entitlements;
+				INFOPLIST_FILE = Watch/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominicdawes.flex.watchkitapp;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		744B641CCCFB9E496ABC0036 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/FLEX.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominicdawes.flex;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		C794CCF321D292721019985C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/FLEX.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominicdawes.flex;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		D143103505FAFBC728CC3AA3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widgets/FLEXWidgets.entitlements;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominicdawes.flex.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		E338C779E5FF0BF8037BDE5B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		F13DC38F93EBF4C5575C1A17 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		572C1F1F2AE331A3607E63FF /* Build configuration list for PBXNativeTarget "FLEX" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C794CCF321D292721019985C /* Debug */,
+				744B641CCCFB9E496ABC0036 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5B6F8749B660A913E1B2C961 /* Build configuration list for PBXProject "FLEX" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E338C779E5FF0BF8037BDE5B /* Debug */,
+				F13DC38F93EBF4C5575C1A17 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C412DD91647E4A57C776B7B3 /* Build configuration list for PBXNativeTarget "FLEXWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				18BA5A295C6CA293BB621E5C /* Debug */,
+				69EE4834848A970BA3ABB042 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F3090C5FC1059968A3534A9D /* Build configuration list for PBXNativeTarget "FLEXWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3395515C1561ACCF1A87BE56 /* Debug */,
+				D143103505FAFBC728CC3AA3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		2D8B0B7A0F8CA955EDA05D18 /* XCLocalSwiftPackageReference "Packages/FlexCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/FlexCore;
+		};
+		A24FD3DB002777D486393339 /* XCLocalSwiftPackageReference "Packages/FlexStore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/FlexStore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		33755E1AD0CAD697934329F1 /* FlexCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FlexCore;
+		};
+		4083B611A5292A68BA98C6D0 /* FlexStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FlexStore;
+		};
+		AFFCAD06C97990035D9D0F09 /* FlexStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FlexStore;
+		};
+		CE8944FF1F0878B6A4D88422 /* FlexCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FlexCore;
+		};
+		F2C190D17E73122E83949C25 /* FlexCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FlexCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 364D822FDAFF70112651040A /* Project object */;
+}
