@@ -11,7 +11,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Instrument Serif for titles, timers and large numbers. Instrument Sans for the rest. | Dominic's choice of style, from the Sensia and workout card references. Both are free to ship in an app. |
 | Screenshots download to `results/screenshots/MMDDYYYY_HHMM`, not a temp folder | Dominic wants to see when they were taken. Older sets are kept, and Git ignores the folder. |
 | Every run checks for freezes, growing memory and leaks | Dominic: a seamless app is paramount. The test fails on a freeze over 1 second, 40 MB of growth, or any leak in FLEX code. The limits are loose because GitHub's simulators are slow, and get tighter on the Mac mini and a real iPhone. |
-| S15–S21 join version 1.0 | Dominic approved all seven ideas from the references. They are spread over Milestones 5, 6 and 7, so the order of work does not change. |
+| S15–S21 join version 1.0 | Dominic approved all seven ideas from the references. Dominic placed the welcome screens (S18, S19) in Milestone 3, the grid (S15) in 4 and the streak widget (S16) in 6. The rest are in 7. |
 | The welcome screens can be skipped | M1 says FLEX opens to Dash with no sign-in, so S18 and S19 must never block it. |
 | FLEX has its own tab bar | The system bar cannot show a large center START button. |
 | "Change order" shows blocks first, then each block's exercises | iOS lists cannot drag whole sections, and one place for every handle is easier to find. |
