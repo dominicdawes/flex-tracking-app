@@ -32,6 +32,15 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | **Left for later:** search in notes (Milestone 4), bar weights for each gym and alternates that know your equipment (Milestone 7), and planned effort | They need the Logs tab or gym equipment |
 | Database version 4 adds reps for the left side and the session's activity. It is tested from a real version 3 file. | "Rules that protect user data" |
 
+### Timers and the phone's clock (December 28, 2026)
+
+- **Timers save UTC dates, not ticks.** So time zones, daylight saving, a lock and a force-quit never change them.
+- **The last tick is saved too.** While FLEX is in memory, it compares the phone's clock with one that nobody can set. If they differ by more than 2 seconds, every running clock moves with the phone's. After a restart, only a clock set back can be noticed: a later time looks the same as time that has passed.
+- **Done just after a phase runs out ends only that phase.** Before, it also ended the rest that had just begun.
+- **No ding for a change that happened over 3 seconds ago,** because the phone's own alert told the user then.
+- **A rest ends when no sets are left,** and resuming a rest resumes a paused workout.
+- Demo data uses silent alerts, so UI tests never run the sound player.
+
 ## Milestone 3B: creating workouts and routines (December 27, 2026)
 
 | Decision | Reason |

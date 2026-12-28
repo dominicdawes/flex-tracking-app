@@ -175,7 +175,7 @@ connector/       MCP connector (release 1.1)
 
 1. **History is a copy.** Starting a workout copies exercise names, muscles, machine weight and targets into the session. Editing a template never changes a past session.
 2. **Save on tap.** A completed set is written to the database before the UI shows it as done.
-3. **Store dates, not ticks.** Workout and rest timers save start, pause and end times and work out the display from them. A rest timer also schedules a local notification.
+3. **Store dates, not ticks.** Workout and rest timers save start, pause and end times and work out the display from them. A rest timer also schedules a local notification. The last tick is saved too, so timers stay right when the phone's clock is changed.
 4. **Keep the typed unit.** Store weight as a whole number of hundredths plus its unit (`13500`, `lb`). Convert to kilograms only for calculations.
 5. **One device owns a live session.** The owner runs the Apple Health workout session and writes the single Health workout. The other device mirrors it and sends edits.
 6. **Sync is repeatable.** Every session, set and edit has a UUID and revision number. Receiving the same message twice changes nothing. Use live messages when both devices are awake and the guaranteed background queue otherwise.
