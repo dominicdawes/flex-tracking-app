@@ -43,8 +43,8 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 | Release | Contents |
 | --- | --- |
 | 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display |
-| 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S8 history import, C2 PR medals, C3 split sharing |
-| 1.2 | C1 exercise packs, C4 Strava workout upload, C5 readiness score |
+| 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, C2 PR medals, C3 split sharing |
+| 1.2 | S8 history import (Milestone 10), C1 exercise packs, C4 Strava workout upload, C5 readiness score |
 | 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
 
 **Not planned:** fitness instructors, celebrity routines, 90-day or 6-week transformation plans, running or marathon plans, an Android app, a social feed, accounts, a FLEX server, or an AI assistant that FLEX hosts or pays for.
@@ -118,7 +118,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S5 | Lock Screen Live Activity | Time, set number, weight, reps and rest are correct while the phone is locked. |
 | S6 | Dark and light themes | Every screen works in both and follows the system by default. |
 | S7 | Number animation | Weight and rep digits roll like a combination lock, and stay still when Reduce Motion is on. |
-| S8 | History import | Hevy and Strong files import with a preview, unit check, exercise matching, duplicate check and undo. |
+| S8 | History import | Files from Hevy and Strong import first, then Fitbod, FitNotes, JEFIT and StrongLifts, plus any CSV with a date, an exercise and a weight or reps. The user sees a preview, checks the unit, fixes exercise matches, and can undo. Importing the same file twice adds nothing. |
 | S9 | Alt button | In a live workout, one tap offers alternates for the same muscles and pattern, using available equipment. |
 | S10 | “Adjusted” presets | A modified preset is saved as a copy, such as “PPL Adjusted”, and the original is unchanged. |
 | S11 | Generated routines | The routine flow (S24) also offers a split and builds a full plan from it, which the user can change before finishing. |
@@ -224,8 +224,10 @@ Full Spotify control can be built for your own phone behind a developer switch. 
 
 ## Import and exercise content
 
-- **openGym:** the project you described is [openGym](https://github.com/DuarteSantos8/openGym). It imports Strong, Hevy and FitNotes, and its page does not mention Ladder.
+- **openGym:** the project you described is [openGym](https://github.com/DuarteSantos8/openGym). Its [import guide](https://github.com/DuarteSantos8/openGym/blob/main/docs/DATA_IMPORTS.md) covers Strong, Hevy (file or paid API key), FitNotes, Fitbod, JEFIT, StrongLifts, Gravl, Liftosaur, Liftoff, Anneal, Strava activities and Apple Health body weight. It does not mention Ladder.
 - **License:** openGym’s code is AGPL-3.0, and its exercise media is licensed for openGym only. FLEX writes its own importers and copies neither.
+- **What to learn from it:** detect the app from the file, turn unknown names into the user's own exercises so nothing is lost, remember each match for next time, skip days that already have a workout, and refuse a damaged file instead of importing half of it. Write FLEX's version from sample files, never from openGym's code.
+- **Hevy API key:** left out, because FLEX makes no network calls. The CSV file has the workouts.
 - **Ladder:** no export format was found. FLEX offers a general CSV template instead until a real Ladder file is available.
 - **Starting library:** [free-exercise-db](https://github.com/yuhonas/free-exercise-db) has more than 800 exercises with muscles under the public-domain Unlicense. FLEX uses its text and draws its own muscle maps.
 

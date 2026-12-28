@@ -31,7 +31,7 @@ import Testing
 
 @Test func archivesFromLaterVersionsAreRefused() throws {
     var archive = Archive()
-    archive.formatVersion = 2
+    archive.formatVersion = Archive.currentVersion + 1
     let data = try archive.encoded()
     #expect(throws: Archive.ReadError.tooNew(Archive.currentVersion + 1)) { try Archive(data: data) }
 }

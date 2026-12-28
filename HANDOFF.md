@@ -669,6 +669,8 @@ Finish each milestone before starting the next. Milestones 0–3 can be done in 
 | 6 | Dash, Logs, charts, calendar, fatigue, training load, streak-in-danger widget, log a past workout | M3, M4, N1, N3, N4, S16 | Totals match across every screen |
 | 7 | Presets, generated routines, Adjusted copies, equipment checklist, camera and photo sharing, music, profile | N5–N7, S10–S13, S17, S20, S21 | Dominic posts a workout photo to an Instagram Story from his own iPhone |
 | 8 | TestFlight, accessibility, speed, privacy text and four weeks of real use | PRD success goals | Version 1.0 is ready for App Review |
+| 9 | Release 1.1 features, in the order of the PRD table | S2–S4, C2, C3 | Each requirement passes its check in the PRD |
+| 10 | Bring history from old apps: Hevy and Strong first, then others and any CSV | S8 | A real Hevy export and a real Strong export import with the same totals as the old app, a second import adds nothing, and undo removes it all |
 
 After 1.0, follow the release table in the PRD. Create the `program` tables in Milestone 1 even though ready-made plans arrive in 1.1.
 
