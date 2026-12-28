@@ -84,7 +84,7 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'My gyms'")).firstMatch)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Home Planet Fitness'")).firstMatch)
         XCTAssertTrue(app.textFields["Gym name"].waitForExistence(timeout: 10))
-        for _ in 0..<2 { tap(app.navigationBars.buttons.firstMatch) }
+        for page in ["Gym", "My gyms"] { tap(app.navigationBars[page].buttons.firstMatch) }
         tap(app.buttons["Done"])
 
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Exercise library'")).firstMatch)

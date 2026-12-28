@@ -10,6 +10,7 @@ struct WorkoutsView: View {
     @State private var asksAboutWorkout = false
     @State private var asksAboutRoutine = false
     @State private var hasOpenedDetail = false
+    @State private var titleHeight: CGFloat = 0
 
     enum Route: Hashable { case library, routine(UUID) }
 
@@ -24,7 +25,9 @@ struct WorkoutsView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    TabHeader(lead: "Your", accent: "workouts").padding(.bottom, 12)
+                    DisplayTitle(lead: "Your", accent: "workouts")
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
+                        .padding(.bottom, 12)
                     createButtons
                     unfinished
                     NavigationLink(value: Route.library) {
@@ -50,9 +53,9 @@ struct WorkoutsView: View {
                 }
                 .padding(16)
             }
+            .collapsingHeader("Workouts", after: titleHeight)
             .tabBarRoom()
             .background(ScreenBackground())
-            .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .library: LibraryView()
