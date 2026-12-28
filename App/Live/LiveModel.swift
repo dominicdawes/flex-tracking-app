@@ -1,0 +1,449 @@
+import FlexCore
+import FlexStore
+import Foundation
+import Observation
+import UIKit
+
+/// Runs one workout. Every change is written to the database before the screen
+/// shows it, and every clock is worked out from saved dates.
+@MainActor @Observable
+final class LiveModel {
+    private(set) var workout: LiveWorkout
+    /// The exercise on the card, in card view.
+    private(set) var focusId: UUID?
+    var error: String?
+    /// Goes up each time a rest ends, to flash the screen.
+    private(set) var restsEnded = 0
+    /// AMRAP: the time is up, and the user may have done part of a round.
+    var askedForExtraReps: UUID?
+    var showsFinish = false
+
+    private unowned let app: AppModel
+    private let store: FlexStore
+    private let alerts: any WorkoutAlerts
+    private var wake: Task<Void, Never>?
+    private var typing: Task<Void, Never>?
+
+    init(_ workout: LiveWorkout, store: FlexStore, app: AppModel) {
+        self.workout = workout
+        self.store = store
+        self.app = app
+        alerts = LaunchOptions.current.usesDemoData ? SilentAlerts() : SystemAlerts()
+        focusId = workout.state.currentSetId.flatMap { workout.exercise(ofSet: $0)?.id } ?? workout.exercises.first?.id
+        catchUp()
+    }
+
+    /// Reads what the user did last time. Runs away from the main thread.
+    nonisolated static func load(_ session: Session, from store: FlexStore) throws -> LiveWorkout {
+        var lastTimes: [UUID: LastPerformance] = [:]
+        for exercise in session.blocks.flatMap(\.exercises) {
+            guard let id = exercise.exerciseId else { continue }
+            lastTimes[exercise.id] = try store.lastPerformance(of: id, on: exercise.equipmentId, before: session.start)
+        }
+        return LiveWorkout(
+            session, state: try store.draft(.live), lastTimes: lastTimes,
+            lastSession: try session.workoutId.flatMap { try store.lastSession(of: $0, before: session.start) }
+        )
+    }
+
+    // MARK: Reading
+
+    var session: Session { workout.session }
+    var isPaused: Bool { workout.isPaused }
+
+    private var unit: WeightUnit {
+        UserDefaults.standard.string(forKey: "weightUnit").flatMap(WeightUnit.init) ?? .lb
+    }
+
+    func kind(_ exercise: SessionExercise) -> EquipmentKind {
+        exercise.exerciseId.flatMap(app.exercise)?.defaultEquipment ?? .other
+    }
+
+    func setup(_ exercise: SessionExercise) -> LoadSetup {
+        workout.setup(exercise, kind: kind(exercise), unit: unit)
+    }
+
+    func entry(_ setId: UUID) -> SetEntry {
+        guard let exercise = workout.exercise(ofSet: setId) else { return SetEntry() }
+        return workout.entry(for: setId, setup: setup(exercise))
+    }
+
+    // MARK: Saving
+
+    /// Runs a change on a copy, saves it, and only then shows it.
+    private func change(savesSession: Bool = false, _ edit: (inout LiveWorkout) throws -> Void) {
+        var next = workout
+        do {
+            try edit(&next)
+            if savesSession { try store.save(next.session) }
+            try store.saveDraft(next.state, as: .live)
+            typing?.cancel()
+            workout = next
+            schedule()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    // MARK: Sets
+
+    func select(_ setId: UUID) {
+        change { $0.state.currentSetId = setId }
+        focusId = workout.exercise(ofSet: setId)?.id
+    }
+
+    /// Changes the numbers of a set. One that is done is saved again.
+    func edit(_ setId: UUID, _ edit: (inout SetEntry) -> Void) {
+        var entry = entry(setId)
+        edit(&entry)
+        if workout.isDone(setId) {
+            guard let exercise = workout.exercise(ofSet: setId), let log = workout.finished(setId, entry: entry, at: .now) else { return }
+            change {
+                try store.log(log, in: exercise.id)
+                $0.apply(log)
+            }
+        } else {
+            workout.state.entries[setId] = entry
+            // Typing changes this on every key, so wait for a short pause.
+            typing?.cancel()
+            typing = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled, let self else { return }
+                do { try store.saveDraft(workout.state, as: .live) } catch { self.error = error.localizedDescription }
+            }
+        }
+    }
+
+    /// A typed or stepped weight. Bands stay on.
+    func setWeight(_ hundredths: Int, of setId: UUID) {
+        guard let exercise = workout.exercise(ofSet: setId) else { return }
+        let setup = setup(exercise)
+        let weight = Weight(hundredths: hundredths, unit: setup.unit)
+        edit(setId) { $0.load = setup.load(selected: weight).keepingBands(of: $0.load) }
+    }
+
+    func setPlates(_ plates: [Int], of setId: UUID) {
+        guard let exercise = workout.exercise(ofSet: setId) else { return }
+        let setup = setup(exercise)
+        edit(setId) { $0.load = setup.load(plates: plates).keepingBands(of: $0.load) }
+    }
+
+    func setType(_ type: SetType, of setId: UUID) {
+        edit(setId) { $0.type = type }
+    }
+
+    func toggleDone(_ setId: UUID) {
+        if workout.isDone(setId) {
+            change {
+                try store.deleteSet(setId)
+                $0.undo(setId)
+            }
+            return
+        }
+        guard let exercise = workout.exercise(ofSet: setId) else { return }
+        let now = Date()
+        guard let log = workout.finished(setId, entry: entry(setId), at: now) else {
+            error = "Enter reps, time or distance first."
+            return
+        }
+        change {
+            if $0.isPaused { try resume(&$0, at: now) }
+            if let rested = $0.endRest(at: now, byNextSet: true) { try save(rested, in: $0) }
+            try store.log(log, in: exercise.id)
+            $0.apply(log)
+            $0.moveOn(from: setId, at: now)
+        }
+        if let next = workout.state.currentSetId { focusId = workout.exercise(ofSet: next)?.id }
+    }
+
+    private func save(_ log: SetLog, in workout: LiveWorkout) throws {
+        if let exercise = workout.exercise(ofSet: log.id) { try store.log(log, in: exercise.id) }
+    }
+
+    func copy(_ setId: UUID) {
+        let entry = entry(setId)
+        change(savesSession: true) { _ = $0.copy(setId, entry: entry) }
+    }
+
+    /// Returns what puts the set back.
+    func delete(_ setId: UUID) -> (() -> Void)? {
+        var removed: LiveWorkout.RemovedSet?
+        change(savesSession: true) { removed = $0.delete(setId) }
+        guard let removed else { return nil }
+        return { [weak self] in
+            self?.change(savesSession: true) { $0.restore(removed) }
+        }
+    }
+
+    // MARK: Exercises
+
+    func focus(_ exerciseId: UUID) {
+        focusId = exerciseId
+        let sets = workout.exercises.first { $0.id == exerciseId }?.targets.map(\.id) ?? []
+        if let open = sets.first(where: { !workout.isDone($0) }) { change { $0.state.currentSetId = open } }
+    }
+
+    func addSet(to exerciseId: UUID) {
+        change(savesSession: true) { $0.addSet(to: exerciseId) }
+        focus(exerciseId)
+    }
+
+    func editSetup(_ exercise: SessionExercise, _ edit: (inout LoadSetup) -> Void) {
+        var setup = setup(exercise)
+        edit(&setup)
+        change { $0.state.setups[exercise.id] = setup }
+    }
+
+    /// Switches one exercise between a weight and plates. The number carries
+    /// over, as the fewest plates that fit.
+    func usePlates(_ isOn: Bool, for exercise: SessionExercise, set setId: UUID) {
+        editSetup(exercise) { $0.usesPlates = isOn }
+        guard isOn else { return }
+        let setup = setup(exercise)
+        edit(setId) { $0.load = setup.load(plates: setup.plates(for: $0.load).plates) }
+    }
+
+    /// Changes the bar or where the plates go, and works the weight out again.
+    func editPlates(of exercise: SessionExercise, set setId: UUID, _ edit: (inout LoadSetup) -> Void) {
+        let plates = setup(exercise).plates(for: entry(setId).load).plates
+        editSetup(exercise, edit)
+        setPlates(plates, of: setId)
+    }
+
+    func setNotes(_ notes: String) {
+        change(savesSession: true) { $0.setNotes(notes) }
+    }
+
+    func setNote(_ note: String, for exerciseId: UUID) {
+        change(savesSession: true) { $0.setNote(note, for: exerciseId) }
+    }
+
+    func setMachine(_ machine: Equipment?, for exercise: SessionExercise) throws {
+        if let gym = session.gymId, let id = exercise.exerciseId {
+            try app.remember(machine: machine?.id, for: id, at: gym)
+        }
+        change(savesSession: true) { $0.setMachine(machine, for: exercise.id) }
+        loadLastTime(exercise.id)
+    }
+
+    func swap(_ exerciseId: UUID, for other: Exercise) {
+        let machine = app.machine(for: BlockExercise(exerciseId: other.id), at: session.gymId)
+        change(savesSession: true) { $0.swap(exerciseId, for: other, machine: machine) }
+        focusId = workout.state.currentSetId.flatMap { workout.exercise(ofSet: $0)?.id }
+        if let focusId { loadLastTime(focusId) }
+    }
+
+    func add(_ exercise: Exercise, block: Block) {
+        let machine = app.machine(for: BlockExercise(exerciseId: exercise.id), at: session.gymId)
+        change(savesSession: true) { $0.add(exercise, block: block, machine: machine) }
+        if let id = workout.exercises.last?.id { loadLastTime(id) }
+    }
+
+    func remove(_ exerciseId: UUID) {
+        change(savesSession: true) { $0.removeExercise(exerciseId) }
+        if focusId == exerciseId {
+            focusId = workout.state.currentSetId.flatMap { workout.exercise(ofSet: $0)?.id } ?? workout.exercises.first?.id
+        }
+    }
+
+    func move(_ exerciseId: UUID, by change: Int) {
+        self.change(savesSession: true) { $0.moveBlock(of: exerciseId, by: change) }
+    }
+
+    private func loadLastTime(_ sessionExerciseId: UUID) {
+        guard let exercise = workout.exercises.first(where: { $0.id == sessionExerciseId }), let id = exercise.exerciseId else { return }
+        let store = store, start = session.start
+        Task { [weak self] in
+            let last = await Task.detached { try? store.lastPerformance(of: id, on: exercise.equipmentId, before: start) }.value
+            self?.workout.lastTimes[sessionExerciseId] = last
+        }
+    }
+
+    // MARK: Rest
+
+    func pauseRest() {
+        change { workout in
+            if workout.state.rest?.isPaused == true { workout.state.rest?.resume(at: .now) } else { workout.state.rest?.pause(at: .now) }
+        }
+    }
+
+    func addRest(_ seconds: Int) {
+        change { $0.state.rest?.add(seconds, at: .now) }
+        catchUp()
+    }
+
+    func skipRest() {
+        change { if let rested = $0.endRest(at: .now) { try save(rested, in: $0) } }
+    }
+
+    /// Sets the rest for the whole block, and for the rest that is running.
+    func setRest(_ seconds: Int?, forBlock blockId: UUID) {
+        change(savesSession: true) { workout in
+            workout.setRest(seconds, forBlock: blockId)
+            if let rest = workout.state.rest, let exercise = workout.exercise(ofSet: rest.setId), workout.block(of: exercise.id)?.id == blockId {
+                var changed = RestTimer(after: rest.setId, seconds: seconds, at: rest.start)
+                if let pausedAt = rest.pausedAt { changed.pause(at: pausedAt) }
+                workout.state.rest = changed
+            }
+        }
+        catchUp()
+    }
+
+    // MARK: Intervals
+
+    func startRun(_ block: SessionBlock) {
+        var random = SystemRandomNumberGenerator()
+        let run = block.run(at: .now, using: &random)
+        change {
+            if $0.isPaused { try resume(&$0, at: .now) }
+            $0.state.rest = nil
+            $0.state.run = run
+        }
+    }
+
+    func finishPhase(isDone: Bool) {
+        guard var run = workout.state.run else { return }
+        collect(isDone ? run.done(at: .now) : run.skip(at: .now), run)
+    }
+
+    func stopRun() {
+        change { $0.state.run = nil }
+    }
+
+    /// AMRAP: saves one round of every exercise.
+    func addRound() {
+        guard let run = workout.state.run else { return }
+        saveRound(of: run.blockId, reps: nil)
+    }
+
+    func addExtraReps(_ reps: Int, to blockId: UUID) {
+        askedForExtraReps = nil
+        guard reps > 0, let block = session.blocks.first(where: { $0.id == blockId }) else { return }
+        saveRound(of: blockId, reps: LiveWorkout.spread(reps, over: block.exercises.map { $0.targets.first?.reps ?? 0 }))
+    }
+
+    private func saveRound(of blockId: UUID, reps: [Int]?) {
+        let now = Date()
+        change(savesSession: true) { workout in
+            for (place, id) in workout.addRound(to: blockId).enumerated() {
+                guard let exercise = workout.exercise(ofSet: id) else { continue }
+                var entry = workout.entry(for: id, setup: setup(exercise))
+                if let reps { entry.reps = reps[place] }
+                if let log = workout.finished(id, entry: entry, at: now) { workout.apply(log) } else { _ = workout.delete(id) }
+            }
+        }
+    }
+
+    /// Saves the phases that ended, then shows what comes next.
+    private func collect(_ ended: [IntervalRun.Ended], _ run: IntervalRun) {
+        guard !ended.isEmpty else { return }
+        let logs = workout.logs(for: ended) { entry($0) }
+        change { workout in
+            for log in logs {
+                try save(log, in: workout)
+                workout.apply(log)
+            }
+            workout.state.run = run.isFinished ? nil : run
+            if run.isFinished { workout.state.currentSetId = workout.order.first { !workout.isDone($0) } }
+        }
+        if run.isFinished {
+            alerts.change(spoken: "Block done")
+            if run.type == .amrap { askedForExtraReps = run.blockId }
+        } else if let phase = run.current {
+            alerts.change(spoken: name(of: phase))
+        }
+    }
+
+    /// "Burpees", "Rest" or "Warm-up"
+    func name(of phase: RunPhase) -> String {
+        guard phase.targetIds.count == 1, let id = phase.targetIds.first, let exercise = workout.exercise(ofSet: id) else { return phase.kind.title }
+        return exercise.name
+    }
+
+    // MARK: Clocks
+
+    /// Collects everything that ended while FLEX was closed or asleep.
+    func catchUp() {
+        let now = Date()
+        if var run = workout.state.run {
+            let ended = run.advance(to: now)
+            collect(ended, run)
+        }
+        if let rest = workout.state.rest, rest.isOver(at: now) {
+            change { if let rested = $0.endRest(at: now) { try save(rested, in: $0) } }
+            restsEnded += 1
+            alerts.change(spoken: "Rest is over")
+        }
+        schedule()
+    }
+
+    /// Wakes up at the next change, and leaves alerts for a locked phone.
+    private func schedule() {
+        wake?.cancel()
+        // The screen stays on while a workout runs, and sleeps as usual when it is paused (S36).
+        UIApplication.shared.isIdleTimerDisabled = !isPaused
+        let now = Date()
+        let run = workout.state.run, rest = workout.state.rest
+        guard let next = [run?.upcoming().first?.date, rest?.end].compactMap(\.self).min() else {
+            alerts.schedule([])
+            return
+        }
+        var waiting = run?.upcoming().map { date, phase in
+            TimerAlert(date: date, title: phase.map { name(of: $0) } ?? "Block done", body: session.name)
+        } ?? []
+        if let end = rest?.end {
+            let set = workout.state.currentSetId.flatMap { workout.exercise(ofSet: $0)?.name }
+            waiting.append(TimerAlert(date: end, title: "Rest is over", body: set.map { "Next: \($0)" } ?? session.name))
+        }
+        alerts.schedule(waiting)
+        let warns = UserDefaults.standard.bool(forKey: AlertSetting.warning) && next.timeIntervalSince(now) > 3.5
+        wake = Task { [weak self] in
+            if warns {
+                try? await Task.sleep(for: .seconds(next.timeIntervalSinceNow - 3))
+                guard !Task.isCancelled else { return }
+                self?.alerts.warn()
+            }
+            try? await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow)))
+            guard !Task.isCancelled else { return }
+            self?.catchUp()
+        }
+    }
+
+    // MARK: The whole workout
+
+    private func resume(_ workout: inout LiveWorkout, at now: Date) throws {
+        workout.resume(at: now)
+        try store.save(workout.session)
+    }
+
+    func togglePause() {
+        change(savesSession: true) { if $0.isPaused { $0.resume(at: .now) } else { $0.pause(at: .now) } }
+    }
+
+    func finish(rpe: Double?, notes: String) {
+        do {
+            try store.save(workout.finished(at: .now, rpe: rpe, notes: notes))
+            close()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    func discard() {
+        do {
+            try store.deleteSession(session.id)
+            close()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func close() {
+        typing?.cancel()
+        wake?.cancel()
+        UIApplication.shared.isIdleTimerDisabled = false
+        alerts.schedule([])
+        try? store.saveDraft(LiveState?.none, as: .live)
+        app.closeLive()
+    }
+}

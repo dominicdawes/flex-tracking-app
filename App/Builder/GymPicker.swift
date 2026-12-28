@@ -6,6 +6,7 @@ struct GymPicker: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Binding var gymId: UUID?
+    var noneTitle = "No gym"
     @State private var name = ""
     @State private var error: String?
 
@@ -13,7 +14,7 @@ struct GymPicker: View {
         NavigationStack {
             List {
                 Section {
-                    choice("No gym", id: nil)
+                    choice(noneTitle, id: nil)
                     ForEach(model.gyms.filter { $0.archivedAt == nil }) { gym in
                         choice(gym.name, id: gym.id)
                             .swipeActions {

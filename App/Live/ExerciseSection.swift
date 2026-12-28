@@ -1,0 +1,294 @@
+import FlexCore
+import SwiftUI
+
+/// One exercise of the running workout: its name and menu, then its sets.
+struct ExerciseSection: View {
+    @Environment(AppModel.self) private var app
+    @AppStorage("effortScale") private var scale = EffortScale.rpe
+    @AppStorage("liveButtons") private var showsButtons = false
+    let live: LiveModel
+    let exercise: SessionExercise
+    let showsStart: Bool
+    @Binding var undo: UndoMessage?
+    @State private var sheet: Page?
+    /// Interval sets stay closed until tapped, because the ring logs them.
+    @State private var openedId: UUID?
+    @State private var asksToRemove = false
+
+    private enum Page: Identifiable {
+        case swap, note, history, machine, setNote(UUID)
+
+        var id: String {
+            switch self {
+            case .swap: "swap"
+            case .note: "note"
+            case .history: "history"
+            case .machine: "machine"
+            case .setNote(let id): id.uuidString
+            }
+        }
+    }
+
+    private var block: SessionBlock? { live.workout.block(of: exercise.id) }
+    private var isInterval: Bool { block?.type.isInterval ?? false }
+
+    private func isOpen(_ id: UUID) -> Bool {
+        isInterval ? openedId == id : live.workout.state.currentSetId == id
+    }
+
+    var body: some View {
+        Section {
+            header.id(exercise.id)
+            if let block, isInterval, showsStart, block.exercises.contains(where: { $0.sets.count < $0.targets.count }) { start(block) }
+            ForEach(LiveSet.all(of: exercise, in: live)) { item in
+                VStack(alignment: .leading, spacing: 0) {
+                    SetRow(item: item, isOpen: isOpen(item.id), scale: scale) {
+                        open(item.id)
+                    } onDone: {
+                        closeKeyboard()
+                        live.toggleDone(item.id)
+                    } onType: { type in
+                        live.setType(type, of: item.id)
+                    } onSides: {
+                        live.edit(item.id) { $0.rightReps = $0.rightReps == nil ? $0.reps ?? 0 : nil }
+                    } onCopy: {
+                        live.copy(item.id)
+                    } onNote: {
+                        sheet = .setNote(item.id)
+                    } onDelete: {
+                        delete(item)
+                    }
+                    if isOpen(item.id) { SetEditor(live: live, exercise: exercise, item: item, scale: scale, bands: app.bands) }
+                }
+                .swipeActions(edge: .leading) {
+                    Button("Copy", systemImage: "plus.square.on.square") { live.copy(item.id) }.tint(Theme.surfaceSelected)
+                }
+                .swipeActions(edge: .trailing) {
+                    Button("Delete", systemImage: "trash") { delete(item) }.tint(Theme.error)
+                }
+            }
+            Button("Add set", systemImage: "plus") { live.addSet(to: exercise.id) }
+                .foregroundStyle(Theme.accentText)
+                .frame(minHeight: 44)
+                .buttonStyle(.plain)
+        }
+        .listRowBackground(Theme.surface)
+        .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 8))
+        .sheet(item: $sheet) { page($0) }
+        .confirmationDialog("Remove \(exercise.name)?", isPresented: $asksToRemove, titleVisibility: .visible) {
+            Button("Remove exercise", role: .destructive) { live.remove(exercise.id) }
+        } message: {
+            Text(exercise.sets.isEmpty ? "Your saved workout stays the same." : "The sets you did are removed too. Your saved workout stays the same.")
+        }
+    }
+
+    private func open(_ id: UUID) {
+        openedId = openedId == id ? nil : id
+        live.select(id)
+    }
+
+    private func delete(_ item: LiveSet) {
+        guard let restore = live.delete(item.id) else { return }
+        undo = UndoMessage(text: "\(item.name) deleted", undo: restore)
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let block, block.type != .straight {
+                        Text(block.type.title).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                    }
+                    Text(exercise.name).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                    if let machine = exercise.equipmentName { Text(machine).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
+                    if let lastText { Text(lastText).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
+                    if !exercise.goal.isEmpty { Text("Target: \(exercise.goal)").font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
+                    if !exercise.note.isEmpty { Text(exercise.note).font(.flexFootnote).foregroundStyle(Theme.text) }
+                }
+                Spacer(minLength: 0)
+                Button(action: swap) {
+                    Text("Alt")
+                        .font(.flexSubheadlineMedium)
+                        .foregroundStyle(Theme.text)
+                        .frame(minWidth: 48, minHeight: 44)
+                        .background(Theme.surfaceRaised, in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(backup.map { "Swap \(exercise.name) for \($0.name)" } ?? "Swap \(exercise.name)")
+                if !showsButtons {
+                    Menu {
+                        actions
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .foregroundStyle(Theme.text)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .accessibilityLabel("\(exercise.name) options")
+                }
+            }
+            if showsButtons {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) { actions }
+                        .buttonStyle(.bordered)
+                        .tint(Theme.text)
+                        .labelStyle(.iconOnly)
+                        .controlSize(.large)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        if backup != nil { Button("Pick another exercise", systemImage: "arrow.triangle.2.circlepath") { sheet = .swap } }
+        Button("Note", systemImage: "note.text") { sheet = .note }
+        Button("Last time", systemImage: "clock.arrow.circlepath") { sheet = .history }
+        if live.kind(exercise) == .machine { Button("Machine", systemImage: "gearshape") { sheet = .machine } }
+        Button("Move up", systemImage: "arrow.up") { live.move(exercise.id, by: -1) }
+        Button("Move down", systemImage: "arrow.down") { live.move(exercise.id, by: 1) }
+        Button("Remove exercise", systemImage: "trash", role: .destructive) { asksToRemove = true }
+    }
+
+    /// "Last time: 10, 9, 8 at 120 lb"
+    private var lastText: String? {
+        guard let last = live.workout.lastTimes[exercise.id]?.exercise.sets.filter({ $0.type != .warmUp }), !last.isEmpty else { return nil }
+        let counts = last.map { set in
+            set.reps.map(String.init) ?? set.seconds.map(durationText) ?? "\(Int(set.meters ?? 0)) m"
+        }.joined(separator: ", ")
+        let top = last.compactMap(\.load).max { $0.kilograms < $1.kilograms }?.selected
+        return "Last time: \(counts)" + (top.map { $0.hundredths == 0 ? "" : " at \($0.text) \($0.unit.rawValue)" } ?? "")
+    }
+
+    private func start(_ block: SessionBlock) -> some View {
+        Button("Start \(block.type.title)") { live.startRun(block) }.buttonStyle(PrimaryButtonStyle())
+    }
+
+    // MARK: Alt (S9)
+
+    private var backup: Exercise? {
+        exercise.backupExerciseId.flatMap { app.exercise($0) }.flatMap { $0.archivedAt == nil ? $0 : nil }
+    }
+
+    /// One tap when the plan names a backup. Otherwise FLEX offers some.
+    private func swap() {
+        if let backup { live.swap(exercise.id, for: backup) } else { sheet = .swap }
+    }
+
+    @ViewBuilder
+    private func page(_ page: Page) -> some View {
+        switch page {
+        case .swap:
+            SwapSheet(exercise: exercise) { live.swap(exercise.id, for: $0) }
+        case .note:
+            NoteSheet(title: "Exercise note", text: exercise.note) { live.setNote($0, for: exercise.id) }
+        case .history:
+            LastTimeSheet(name: exercise.name, last: live.workout.lastTimes[exercise.id])
+        case .machine:
+            MachinePicker(exerciseName: exercise.name, gymName: live.session.gymName, selected: exercise.equipmentId) {
+                try live.setMachine($0, for: exercise)
+            }
+        case .setNote(let id):
+            NoteSheet(title: "Set note", text: live.entry(id).note) { note in live.edit(id) { $0.note = note } }
+        }
+    }
+}
+
+private struct SwapSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    let exercise: SessionExercise
+    let onPick: (Exercise) -> Void
+    @State private var suggestions: [Exercise] = []
+    @State private var showsAll = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(suggestions) { other in
+                        Button { pick(other) } label: {
+                            ExerciseLabel(exercise: other).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Button("All exercises") { showsAll = true }.foregroundStyle(Theme.accentText)
+                } header: {
+                    Text("Same muscles and movement").foregroundStyle(Theme.textSecondary)
+                } footer: {
+                    Text("Your sets and reps stay. Weights start fresh.").foregroundStyle(Theme.textSecondary)
+                }
+                .listRowBackground(Theme.surface)
+            }
+            .flexList()
+            .navigationTitle("Swap exercise")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+            .sheet(isPresented: $showsAll) { ExercisePicker { pick($0) } }
+        }
+        .flexStyle()
+        .task {
+            guard let known = exercise.exerciseId.flatMap({ app.exercise($0) }) else { return }
+            let chosen = known.alternates.compactMap { app.exercise($0) }.filter { $0.archivedAt == nil }
+            let library = app.activeExercises
+            let more = await Task.detached { known.suggestedAlternates(from: library) }.value
+            suggestions = chosen + more.filter { other in !chosen.contains { $0.id == other.id } }
+        }
+    }
+
+    private func pick(_ other: Exercise) {
+        onPick(other)
+        dismiss()
+    }
+}
+
+private struct LastTimeSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let name: String
+    let last: LastPerformance?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let last {
+                    Section {
+                        ForEach(last.exercise.sets) { set in
+                            LabeledContent {
+                                Text(numbers(set)).monospacedDigit().foregroundStyle(Theme.text)
+                            } label: {
+                                Text(set.type.title).foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                    } header: {
+                        Text([last.date.formatted(date: .abbreviated, time: .omitted), last.gymName].compactMap(\.self).joined(separator: " · "))
+                            .foregroundStyle(Theme.textSecondary)
+                    } footer: {
+                        if !last.isSameMachine { Text("On another machine, so the weight may not compare.").foregroundStyle(Theme.textSecondary) }
+                    }
+                    .listRowBackground(Theme.surface)
+                } else {
+                    Text("You have not logged this exercise yet.").foregroundStyle(Theme.textSecondary).listRowBackground(Theme.surface)
+                }
+            }
+            .flexList()
+            .navigationTitle(name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .flexStyle()
+        .presentationDetents([.medium, .large])
+    }
+
+    private func numbers(_ set: SetLog) -> String {
+        let weight = set.load.map { "\($0.selected.text) \($0.selected.unit.rawValue)" }
+        let amount = set.reps.map { "\($0) reps" } ?? set.seconds.map(durationText) ?? set.meters.map { "\(Int($0)) m" }
+        return [weight, amount].compactMap(\.self).joined(separator: " × ")
+    }
+}

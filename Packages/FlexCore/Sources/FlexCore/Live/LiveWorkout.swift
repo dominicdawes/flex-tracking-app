@@ -146,7 +146,7 @@ public struct LiveWorkout: Equatable, Sendable {
         return order[place...].first { !isDone($0) } ?? order.first { !isDone($0) }
     }
 
-    /// Finished and planned sets, without warm-ups in neither.
+    /// Finished and planned sets.
     public var progress: (done: Int, planned: Int) {
         let order = order
         return (order.count(where: isDone), order.count)
@@ -245,11 +245,14 @@ public struct LiveWorkout: Equatable, Sendable {
     }
 
     /// Ends the rest. Returns the set it followed, with the rest that was taken.
-    public mutating func endRest(at now: Date) -> SetLog? {
+    /// Finishing the next set also ends a rest that counts up, but its length then
+    /// includes that set, so it is not kept.
+    public mutating func endRest(at now: Date, byNextSet: Bool = false) -> SetLog? {
         guard let rest = state.rest else { return nil }
         state.rest = nil
+        if byNextSet, rest.seconds == nil { return nil }
         guard var log = log(rest.setId) else { return nil }
-        log.restSeconds = Int(rest.elapsed(at: now).rounded())
+        log.restSeconds = min(Int(rest.elapsed(at: now).rounded()), rest.seconds ?? .max)
         log.revision += 1
         apply(log)
         return log
@@ -316,7 +319,31 @@ public struct LiveWorkout: Equatable, Sendable {
         if state.currentSetId == nil { state.currentSetId = new }
     }
 
-    public mutating func delete(_ setId: UUID) {
+    /// A deleted set, so that Undo can put back only that set.
+    public struct RemovedSet: Equatable, Sendable {
+        public let exerciseId: UUID
+        let target: SetTarget
+        let place: Int
+        let log: SetLog?
+        let entry: SetEntry?
+    }
+
+    public mutating func restore(_ removed: RemovedSet) {
+        edit(exercise: removed.exerciseId) { exercise in
+            guard !exercise.targets.contains(where: { $0.id == removed.target.id }) else { return }
+            exercise.targets.insert(removed.target, at: min(removed.place, exercise.targets.count))
+            if let log = removed.log { exercise.sets.append(log) }
+        }
+        state.entries[removed.target.id] = removed.entry
+        if state.currentSetId == nil, removed.log == nil { state.currentSetId = removed.target.id }
+    }
+
+    @discardableResult
+    public mutating func delete(_ setId: UUID) -> RemovedSet? {
+        guard let exercise = exercise(ofSet: setId), let place = exercise.targets.firstIndex(where: { $0.id == setId }) else { return nil }
+        let removed = RemovedSet(
+            exerciseId: exercise.id, target: exercise.targets[place], place: place, log: log(setId), entry: state.entries[setId]
+        )
         let next = next(after: setId)
         edit(set: setId) { exercise in
             exercise.targets.removeAll { $0.id == setId }
@@ -325,6 +352,7 @@ public struct LiveWorkout: Equatable, Sendable {
         state.entries[setId] = nil
         if state.currentSetId == setId { state.currentSetId = next == setId ? nil : next }
         if state.rest?.setId == setId { state.rest = nil }
+        return removed
     }
 
     public mutating func removeExercise(_ id: UUID) {
@@ -527,7 +555,6 @@ public enum NextUp: Equatable, Sendable {
     case workout(UUID)
     /// Nothing to train today. The next workout is on `weekday`.
     case rest(isActive: Bool, next: UUID?, weekday: Int?)
-    case noSchedule
 }
 
 extension Routine {

@@ -5,6 +5,9 @@ import Foundation
 public struct LaunchOptions: Equatable, Sendable {
     /// Load fixed sample data into a temporary database.
     public var usesDemoData = false
+    /// Keeps the sample data in a file, so a test can force-quit FLEX and reopen
+    /// it: `-FLEXDemo NEW`, then `-FLEXDemo KEEP`.
+    public var demoFile: DemoFile?
     /// The screen to open, or nil for the normal first screen.
     public var screen: String?
     /// Show the welcome flow from its first step, for UI tests: `-FLEXWelcome restart`.
@@ -13,7 +16,9 @@ public struct LaunchOptions: Equatable, Sendable {
     public init() {}
 
     public init(arguments: [String]) {
-        usesDemoData = Self.value(after: "-FLEXDemo", in: arguments)?.uppercased() == "YES"
+        let demo = Self.value(after: "-FLEXDemo", in: arguments)?.uppercased()
+        demoFile = demo.flatMap(DemoFile.init)
+        usesDemoData = demo == "YES" || demoFile != nil
         screen = Self.value(after: "-FLEXScreen", in: arguments)
         restartsWelcome = Self.value(after: "-FLEXWelcome", in: arguments) == "restart"
     }
@@ -50,6 +55,10 @@ public struct LaunchOptions: Equatable, Sendable {
     }
 }
 
+public enum DemoFile: String, Sendable {
+    case new = "NEW", keep = "KEEP"
+}
+
 /// Screens inside a tab that screenshots can open directly.
 /// Raw values are `FLEXScreen` names in scripts/screenshots.sh.
 public enum DetailScreen: String, CaseIterable, Sendable {
@@ -66,4 +75,8 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case routineFill = "routine-fill"
     case routineWeek = "routine-week"
     case routineFinish = "routine-finish"
+    case live, interval, finish
+    case liveList = "live-list"
+    case livePlates = "live-plates"
+    case liveRest = "live-rest"
 }

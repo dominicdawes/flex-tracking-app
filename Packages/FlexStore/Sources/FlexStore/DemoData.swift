@@ -5,6 +5,12 @@ extension FlexStore {
     /// A temporary database with fixed sample data, for screenshots and UI tests.
     public static func demo() throws -> FlexStore {
         let store = try inMemory()
+        try store.fillWithDemoData()
+        return store
+    }
+
+    public func fillWithDemoData() throws {
+        let store = self
         let names = Dictionary(try store.exercises().map { ($0.name, $0.id) }, uniquingKeysWith: { first, _ in first })
         func block(_ type: BlockType, _ exercises: String...) throws -> Block {
             var block = Block(new: type)
@@ -15,7 +21,7 @@ extension FlexStore {
             return block
         }
 
-        try store.save(demoExercise)
+        try store.save(Self.demoExercise)
         let date = Date(timeIntervalSince1970: 1_798_000_000)
         try store.save(Profile(name: "Alex", height: Height(tenths: 700, unit: .inches), goals: [.getStronger, .buildMuscle]))
         try store.save(BodyWeight(date: date, weight: Weight(hundredths: 17_850, unit: .lb)))
@@ -78,7 +84,6 @@ extension FlexStore {
             }
             try store.save(past)
         }
-        return store
     }
 
     /// Not a real library entry, so tests can tell it apart.

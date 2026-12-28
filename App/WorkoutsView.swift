@@ -148,7 +148,7 @@ struct WorkoutsView: View {
         case .blockOptions: open("Engine circuit")
         case .routine: if let first = model.routines.first { path.append(Route.routine(first.id)) }
         case .routineName, .routineDays, .routineFill, .routineWeek, .routineFinish: openRoutineStep(detail)
-        case .profile: break
+        default: break
         }
     }
 

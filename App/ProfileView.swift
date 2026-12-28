@@ -35,6 +35,7 @@ struct ProfileView: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .listRowBackground(Theme.surface)
+                LiveSettings()
                 Section {
                     LabeledContent("Version", value: version)
                 }

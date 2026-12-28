@@ -198,6 +198,14 @@ extension TimelinePhase.Kind {
     }
 }
 
+/// A clock: "0:45", "12:05" or "1:02:05".
+public func clockText(_ seconds: Int) -> String {
+    let seconds = max(0, seconds)
+    let hours = seconds / 3600, minutes = seconds / 60 % 60
+    let end = String(format: "%02d", seconds % 60)
+    return hours > 0 ? "\(hours):\(String(format: "%02d", minutes)):\(end)" : "\(minutes):\(end)"
+}
+
 /// "45 s", "2 min" or "1 min 30 s".
 public func durationText(_ seconds: Int) -> String {
     let (minutes, rest) = seconds.quotientAndRemainder(dividingBy: 60)

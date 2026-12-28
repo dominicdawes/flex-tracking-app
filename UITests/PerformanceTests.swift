@@ -57,7 +57,9 @@ final class PerformanceTests: XCTestCase {
     }
 
     private func useEveryScreen() {
-        for tab in ["Dash", "Start", "Logs", "Music", "Workouts"] { tap(app.buttons[tab]) }
+        for tab in ["Dash", "Logs", "Music", "Start"] { tap(app.buttons[tab]) }
+        useALiveWorkout()
+        tap(app.buttons["Workouts"])
 
         // Profile uses the same controls as the welcome screens.
         tap(app.buttons["Profile and settings"])
@@ -118,6 +120,34 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Cancel"])
         for _ in 0..<3 { app.swipeDown(velocity: .fast) } // the next round starts at the top
         XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 10))
+    }
+
+    private func useALiveWorkout() {
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Push and pull'")).firstMatch)
+        tap(app.buttons["Mark warm-up 1 done"])
+        tap(app.buttons["Skip rest"])
+        tap(app.buttons["Plates"])
+        tap(app.buttons["Add 10 pound plate"])
+        tap(app.buttons["Weight"])
+        for list in ["Show all exercises", "Show one exercise"] {
+            tap(app.buttons["Workout options"])
+            tap(app.buttons[list])
+            app.swipeUp(velocity: .fast)
+            app.swipeDown(velocity: .fast)
+        }
+        // The Tabata at the end shows the ring.
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Exercise 4'")).firstMatch)
+        tap(app.buttons["Start Tabata"])
+        tap(app.buttons["Skip"])
+        tap(app.buttons["Workout options"])
+        tap(app.buttons["Stop block"])
+        tap(app.buttons["Stop now"])
+        tap(app.buttons["Minimize workout"])
+        tap(app.buttons["Continue workout"])
+        tap(app.buttons["Finish"])
+        tap(app.buttons["Discard workout"])
+        tap(app.buttons["Discard for good"])
+        XCTAssertTrue(app.buttons["Dash"].waitForExistence(timeout: 10))
     }
 
     /// Taps a row by the start of its name, scrolling down to it first.

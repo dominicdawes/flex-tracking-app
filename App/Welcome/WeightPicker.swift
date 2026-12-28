@@ -131,6 +131,8 @@ private struct RulerMark: View {
 /// fixed-width digits, so each digit gets a slot as wide as 0, its widest.
 struct SteadyNumber: View {
     let text: String
+    var font = Font.flexNumber
+    var color = Theme.text
 
     var body: some View {
         HStack(spacing: 0) {
@@ -142,8 +144,8 @@ struct SteadyNumber: View {
                 }
             }
         }
-        .font(.flexNumber)
-        .foregroundStyle(Theme.text)
+        .font(font)
+        .foregroundStyle(color)
         .lineLimit(1)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1) // already very large
         .accessibilityElement()

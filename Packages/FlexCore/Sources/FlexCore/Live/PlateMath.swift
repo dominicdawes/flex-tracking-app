@@ -170,6 +170,17 @@ public struct LoadSetup: Codable, Hashable, Sendable {
 }
 
 extension Load {
+    /// A new weight with the bands that are already on.
+    public func keepingBands(of old: Load?) -> Load {
+        guard let bands = old?.parts, bands.band != nil else { return self }
+        var parts = parts ?? LoadParts(plates: total.hundredths)
+        parts.band = bands.band
+        parts.bandResistance = bands.bandResistance.flatMap { resistance in
+            old.map { Weight(hundredths: resistance, unit: $0.total.unit).converted(to: total.unit).hundredths }
+        }
+        return Load(parts: parts, unit: total.unit)
+    }
+
     /// Adds bands to a load, or takes them off with none. Helping bands count
     /// against the weight, as in an assisted pull-up.
     public func with(bands: [Equipment], isHelping: Bool) -> Load? {

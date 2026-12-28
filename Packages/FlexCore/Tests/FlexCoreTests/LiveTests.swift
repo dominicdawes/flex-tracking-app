@@ -223,6 +223,9 @@ func everyIntervalBlockFinishes(type: BlockType) throws {
     #expect(helped?.total == pounds(-50) && helped?.selected == pounds(0) && helped?.parts?.band == "Red + Black")
     #expect(Load(pounds(135)).with(bands: [red], isHelping: false)?.total == pounds(155))
     #expect(helped?.with(bands: [], isHelping: true)?.total == pounds(0))
+    let heavier = LoadSetup(kind: .bodyweight, unit: .lb).load(selected: pounds(10)).keepingBands(of: helped)
+    #expect(heavier.total == pounds(-40) && heavier.selected == pounds(10) && heavier.parts?.band == "Red + Black")
+    #expect(Load(pounds(10)).keepingBands(of: Load(pounds(20))) == Load(pounds(10)))
 }
 
 // MARK: Logging sets (M6)
@@ -253,6 +256,12 @@ private func finish(_ live: inout LiveWorkout, _ id: UUID, _ change: (inout SetE
     let rested = live.endRest(at: noon + 60)
     #expect(rested?.restSeconds == 60 && rested?.revision == 2 && live.log(ids[0])?.restSeconds == 60)
     #expect(live.volume(in: .lb).rounded() == 145 * 7)
+    try finish(&live, ids[1])
+    let late = live.endRest(at: noon + 900)
+    #expect(late?.restSeconds == 90, "A timer that ran out took its own length")
+    live.state.rest = RestTimer(after: ids[1], seconds: nil, at: noon)
+    let unknown = live.endRest(at: noon + 200, byNextSet: true)
+    #expect(unknown == nil && live.state.rest == nil)
 }
 
 @Test func pyramidWeightsAreNotOverwritten() throws {
@@ -339,6 +348,27 @@ private func finish(_ live: inout LiveWorkout, _ id: UUID, _ change: (inout SetE
     #expect(live.state.currentSetId == nil)
     live.addSet(to: live.exercises[0].id)
     #expect(live.state.currentSetId == live.order[0])
+}
+
+@Test func undoPutsBackOnlyTheDeletedSet() throws {
+    var live = LiveWorkout(Session(name: "Push", start: noon, blocks: [lifting((0..<3).map { _ in SetTarget(reps: 8) })]))
+    let ids = live.order
+    try finish(&live, ids[0]) { $0.reps = 5 }
+    let first = live.delete(ids[0])
+    try finish(&live, ids[1])
+    live.restore(try #require(first))
+    live.restore(try #require(first))
+    #expect(live.order == ids && live.log(ids[0])?.reps == 5 && live.isDone(ids[1]), "A set done before Undo stays")
+    let open = live.delete(ids[2])
+    #expect(live.state.currentSetId == nil)
+    live.restore(try #require(open))
+    #expect(live.state.currentSetId == ids[2])
+    let missing = live.delete(UUID())
+    #expect(missing == nil)
+}
+
+@Test func clocksRead() {
+    #expect([0, 45, 725, 3_725, -3].map(clockText) == ["0:00", "0:45", "12:05", "1:02:05", "0:00"])
 }
 
 // MARK: Alt (S9)
