@@ -49,7 +49,7 @@ struct ExerciseDetail: View {
                 .padding(16)
             }
             .undoBanner($undo)
-            .screenBackground {
+            .screenBackground(inTab: true) {
                 Button("Add to workout") { adds = true }
                     .buttonStyle(PrimaryButtonStyle())
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)

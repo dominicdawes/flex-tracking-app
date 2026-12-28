@@ -88,7 +88,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Programs point to routines for their days and exercises | Copying the same fields into both would let them drift apart. |
 | The Apple Health step of the welcome waits for Milestone 5 | FLEX cannot use the permission before then, and Apple expects apps to ask only for what they use. |
 | The starter library is read again only when its file changes | Later launches open the database in about 0.03 s instead of about 0.7 s for a first launch, measured on the laptop. |
-| FLEX has its own tab bar | The system bar cannot show a large center START button. |
+| FLEX has its own tab bar: a floating pill with START as a round button beside it | Dominic: floating menus are very important, with Robinhood as the example. The system bar cannot show START this way. The rest timer and the minimized workout float the same way. The pills are nearly solid, and fully solid with Reduce Transparency, so text stays readable. |
 | "Change order" shows blocks first, then each block's exercises | iOS lists cannot drag whole sections, and one place for every handle is easier to find. |
 | UI tests use demo data. One test uses the real database. | Each run starts the same, and saving to disk is still checked. |
 | Screenshots add a pass at the largest text size | CLAUDE.md asks for this check, and nobody has a Mac to do it by hand. |

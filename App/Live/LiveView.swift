@@ -275,10 +275,13 @@ private struct RestBar: View {
                 HStack(spacing: 8) { buttons }
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 20)
+        .padding(.trailing, 8)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
-        .background(Theme.surfaceRaised.ignoresSafeArea(edges: .bottom))
+        .floating()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .sheet(isPresented: $picksRest) {
             RestWheel(seconds: rest.seconds.map { ($0 + 2) / 5 * 5 } ?? 0) { seconds in
@@ -401,9 +404,9 @@ struct LiveBanner: View {
                 WorkoutClock(live: live)
                 Image(systemName: "chevron.up").foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 50)
-            .background(Theme.surfaceRaised)
+            .padding(.horizontal, 20)
+            .frame(minHeight: 52)
+            .floating(cornerRadius: 26)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

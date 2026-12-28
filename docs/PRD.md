@@ -51,7 +51,7 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 
 ## Screens
 
-The bottom bar has five tabs in this order: Dash, Workouts, START, Logs, Music. START is the large center button. The profile picture sits at the top right of every tab.
+A floating pill at the bottom holds four tabs in this order: Dash, Workouts, Logs, Music. START is a round lime button beside it. The profile picture sits at the top right of every tab.
 
 | Screen | What it holds |
 | --- | --- |

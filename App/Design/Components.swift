@@ -20,18 +20,67 @@ private struct ScreenGradient: View {
 extension View {
     /// The screen's background, with buttons that stay at the bottom. Content
     /// fades out above them, and the background runs on without an edge.
-    func screenBackground<Bar: View>(@ViewBuilder bottomBar: () -> Bar) -> some View {
-        modifier(BottomBarScreen(bar: bottomBar()))
+    /// Screens inside a tab pass `inTab`, so their buttons clear the tab bar.
+    func screenBackground<Bar: View>(inTab: Bool = false, @ViewBuilder bottomBar: () -> Bar) -> some View {
+        modifier(BottomBarScreen(bar: bottomBar(), inTab: inTab))
+    }
+
+    /// Lets the end of a tab's screen scroll clear of the floating tab bar.
+    func tabBarRoom() -> some View {
+        modifier(TabBarRoom())
+    }
+
+    /// A pill that floats over the screen. Mostly solid, so what scrolls behind
+    /// it never makes its text hard to read.
+    func floating(cornerRadius: CGFloat = 32) -> some View {
+        modifier(Floating(cornerRadius: cornerRadius))
+    }
+}
+
+private struct TabBarHeight: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// How much of a tab's screen the floating bars cover, above the safe area.
+    var tabBarHeight: CGFloat {
+        get { self[TabBarHeight.self] }
+        set { self[TabBarHeight.self] = newValue }
+    }
+}
+
+private struct TabBarRoom: ViewModifier {
+    @Environment(\.tabBarHeight) private var height
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height).allowsHitTesting(false) }
+    }
+}
+
+private struct Floating: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var isSolid
+    let cornerRadius: CGFloat
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        return content
+            // No live blur, which would cost time on every scrolled frame.
+            .background { shape.fill(Theme.surfaceRaised.opacity(isSolid ? 1 : 0.94)).shadow(color: .black.opacity(0.3), radius: 12, y: 4) }
+            .overlay { shape.strokeBorder(Theme.border, lineWidth: 1).allowsHitTesting(false) }
     }
 }
 
 private struct BottomBarScreen<Bar: View>: ViewModifier {
     let bar: Bar
+    let inTab: Bool
+    @Environment(\.tabBarHeight) private var tabBarHeight
     @State private var screen = CGRect.zero
 
     func body(content: Content) -> some View {
         content
-            .safeAreaInset(edge: .bottom, spacing: 0) { bar.background { BarFade(screen: screen) } }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                bar.padding(.bottom, inTab ? tabBarHeight : 0).background { BarFade(screen: screen) }
+            }
             .background {
                 ScreenGradient().onGeometryChange(for: CGRect.self) { $0.frame(in: .named(BarFade.space)) } action: { screen = $0 }
                     .ignoresSafeArea()

@@ -50,6 +50,7 @@ struct WorkoutsView: View {
                 }
                 .padding(16)
             }
+            .tabBarRoom()
             .background(ScreenBackground())
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { route in
@@ -199,6 +200,7 @@ private struct LibraryView: View {
         ExerciseList { exercise in
             NavigationLink(value: exercise.id) { ExerciseLabel(exercise: exercise) }
         }
+        .tabBarRoom()
         .navigationTitle("Exercise library")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
