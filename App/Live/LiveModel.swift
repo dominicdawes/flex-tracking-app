@@ -27,6 +27,9 @@ final class LiveModel {
     private let alerts: any WorkoutAlerts
     private var wake: Task<Void, Never>?
     private var typing: Task<Void, Never>?
+    /// The last tick by the phone's clock, and by one that nobody can set and
+    /// that runs on while the phone sleeps.
+    private var tick: (date: Date, real: ContinuousClock.Instant)?
 
     init(_ workout: LiveWorkout, store: FlexStore, app: AppModel) {
         self.workout = workout
@@ -82,6 +85,7 @@ final class LiveModel {
         var next = workout
         do {
             try edit(&next)
+            next.state.lastTick = .now
             if savesSession { try store.save(next.session) }
             try store.saveDraft(next.state, as: .live)
             typing?.cancel()
@@ -290,8 +294,15 @@ final class LiveModel {
     // MARK: Rest
 
     func pauseRest() {
+        let now = Date()
         change { workout in
-            if workout.state.rest?.isPaused == true { workout.state.rest?.resume(at: .now) } else { workout.state.rest?.pause(at: .now) }
+            if workout.state.rest?.isPaused == true {
+                // A rest cannot run in a paused workout.
+                if workout.isPaused { try resume(&workout, at: now) }
+                workout.state.rest?.resume(at: now)
+            } else {
+                workout.state.rest?.pause(at: now)
+            }
         }
     }
 
@@ -324,7 +335,7 @@ final class LiveModel {
         let run = block.run(at: .now, using: &random)
         change {
             if $0.isPaused { try resume(&$0, at: .now) }
-            $0.state.rest = nil
+            if let rested = $0.endRest(at: .now, byNextSet: true) { try save(rested, in: $0) }
             $0.state.run = run
         }
     }
@@ -335,7 +346,7 @@ final class LiveModel {
     }
 
     func stopRun() {
-        change { $0.state.run = nil }
+        change { $0.stopRun() }
     }
 
     /// AMRAP: saves one round of every exercise.
@@ -376,16 +387,20 @@ final class LiveModel {
             if run.isFinished { workout.state.currentSetId = workout.order.first { !workout.isDone($0) } }
         }
         guard isSaved else { return false }
+        let date = ended[ended.count - 1].date
         if run.isFinished {
-            tell("Block done")
+            tell("Block done", at: date)
             if run.type == .amrap { askedForExtraReps = run.blockId }
         } else if let phase = run.current {
-            tell(name(of: phase))
+            tell(name(of: phase), at: date)
         }
         return true
     }
 
-    private func tell(_ text: String) {
+    /// Quiet about a change that happened while FLEX was asleep. The phone's own
+    /// alert told the user then.
+    private func tell(_ text: String, at date: Date) {
+        guard date.timeIntervalSinceNow > -3 else { return }
         alerts.change(spoken: text, isMuted: isMuted)
     }
 
@@ -400,17 +415,42 @@ final class LiveModel {
     /// Collects everything that ended while FLEX was closed or asleep.
     func catchUp() {
         guard !isClosed else { return }
+        guard followClock() else { return tryAgainLater() }
         let now = Date()
         if var run = workout.state.run {
             let ended = run.advance(to: now)
             guard collect(ended, run) else { return tryAgainLater() }
         }
         if let rest = workout.state.rest, rest.isOver(at: now) {
+            let end = rest.end ?? now
             guard change({ if let rested = $0.endRest(at: now) { try save(rested, in: $0) } }) else { return tryAgainLater() }
             restsEnded += 1
-            tell("Rest is over")
+            tell("Rest is over", at: end)
         }
         schedule()
+    }
+
+    /// Keeps every clock right when the phone's own clock was changed. Returns
+    /// false if that could not be saved.
+    private func followClock() -> Bool {
+        let now = Date(), real = ContinuousClock.now
+        if let last = tick?.date ?? workout.state.lastTick {
+            let passed = tick.map { $0.real.duration(to: real) / .seconds(1) }
+            let moved = LiveWorkout.clockChange(from: last, to: now, passed: passed)
+            guard moved == 0 || change(savesSession: true, { $0.shiftClocks(by: moved) }) else { return false }
+        }
+        tick = (now, real)
+        return true
+    }
+
+    /// FLEX goes to the background, where iOS suspends it and may close it. Its own
+    /// timer stops, and the phone's alerts take over until `catchUp`. They are
+    /// already set, and stay as they are: iOS could stop FLEX halfway through.
+    func enterBackground() {
+        guard !isClosed else { return }
+        wake?.cancel()
+        workout.state.lastTick = .now
+        do { try store.saveDraft(workout.state, as: .live) } catch { self.error = error.localizedDescription }
     }
 
     /// The phone could not save, such as when it is full. Trying again at once
@@ -426,6 +466,7 @@ final class LiveModel {
     /// Wakes up at the next change, and leaves alerts for a locked phone.
     private func schedule() {
         wake?.cancel()
+        guard !isClosed else { return }
         // The screen stays on while a workout runs, and sleeps as usual when it is paused (S36).
         UIApplication.shared.isIdleTimerDisabled = !isPaused
         let now = Date()
@@ -442,13 +483,15 @@ final class LiveModel {
             waiting.append(TimerAlert(date: end, title: "Rest is over", body: set.map { "Next: \($0)" } ?? session.name))
         }
         alerts.schedule(waiting, isMuted: isMuted)
-        let warns = UserDefaults.standard.bool(forKey: AlertSetting.warning) && next.timeIntervalSince(now) > 3.5
+        let beeps = UserDefaults.standard.bool(forKey: AlertSetting.warning) ? Countdown.beeps(before: next, after: now) : []
         wake = Task { [weak self] in
-            if warns {
-                try? await Task.sleep(for: .seconds(next.timeIntervalSinceNow - 3))
+            for beep in beeps {
+                try? await Task.sleep(for: .seconds(max(0, beep.timeIntervalSinceNow)))
                 guard !Task.isCancelled else { return }
                 guard let self else { return }
-                alerts.warn(isMuted: isMuted)
+                // FLEX was asleep, so this beep is too late to mean anything.
+                guard beep.timeIntervalSinceNow > -0.5 else { continue }
+                alerts.beep(isMuted: isMuted)
             }
             try? await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow)))
             guard !Task.isCancelled else { return }

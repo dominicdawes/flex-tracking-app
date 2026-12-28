@@ -19,7 +19,8 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Set a machine and its gym while editing an exercise, or tap it during a workout to switch. The exercise stays the same, and each session keeps the gym, machine and weight you used.
 - One or two dumbbells, a mute button on the ring timer, and swipe to remove a band
 - Copy or delete a set with a swipe, with Undo. Notes on the workout, each exercise and each set.
-- Settings for timer sounds, spoken names, vibration, a warning before each change, and a flash when rest ends
+- Timers beep 3, 2, 1 before each change, then ding and say the exercise or "Rest". The beeps and ding play even on silent. Profile has a switch for each part, plus vibration and a flash when rest ends
+- Every timer stays right while FLEX is closed or the iPhone is locked, even if the iPhone's clock is changed. Tapping Done just as time runs out no longer skips the rest.
 - Screens fade out softly above the buttons at the bottom
 - The tab bar, rest timer and minimized workout float over the screen as pills, with START as a round button beside the tabs. In dark mode START has a soft lime glow.
 - On Workouts, Start, exercises, routines and Workout done, the large title shrinks to a small one as you scroll, and the page blurs out underneath it

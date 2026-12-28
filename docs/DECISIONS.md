@@ -32,6 +32,17 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | **Left for later:** search in notes (Milestone 4), bar weights for each gym and alternates that know your equipment (Milestone 7), and planned effort | They need the Logs tab or gym equipment |
 | Database version 4 adds reps for the left side and the session's activity. It is tested from a real version 3 file. | "Rules that protect user data" |
 
+### Timers and the phone's clock (December 28, 2026)
+
+- **Timers save UTC dates, not ticks.** So time zones, daylight saving, a lock and a force-quit never change them.
+- **The last tick is saved too.** While FLEX is in memory, it compares the phone's clock with one that nobody can set. If they differ by more than 2 seconds, every running clock moves with the phone's. After a restart, only a clock set back can be noticed: a later time looks the same as time that has passed.
+- **Done just after a phase runs out ends only that phase.** Before, it also ended the rest that had just begun.
+- **No ding for a change that happened over 3 seconds ago,** because the phone's own alert told the user then.
+- **A rest ends when no sets are left,** and resuming a rest resumes a paused workout.
+- **Checked against Apple's documentation.** `TimelineView` draws from dates. `UNTimeIntervalNotificationTrigger` is the one Apple names for timers. `ContinuousClock` runs on during sleep, but only counts within one launch, so it is never saved. FLEX saves and stops its own timer when it goes to the background, and listens for `NSSystemClockDidChange`.
+- **Later:** the Live Activity (S5, Milestone 5) shows the countdown on the Lock Screen with `Text(timerInterval:)`. AlarmKit could sound the end of a rest on silent and in a Focus, and is not decided.
+- Demo data uses silent alerts, so UI tests never run the sound player.
+
 ## Milestone 3B: creating workouts and routines (December 27, 2026)
 
 | Decision | Reason |
@@ -91,6 +102,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | FLEX has its own tab bar: a floating pill with START as a round button beside it | Dominic: floating menus are very important, with Robinhood as the example. The system bar cannot show START this way. The rest timer and the minimized workout float the same way. The pills are nearly solid, and fully solid with Reduce Transparency, so text stays readable. |
 | On Workouts, Start, Exercise, Routine and Workout done, the large title gives way to a small one, and content blurs out under it | Dominic asked for it, because buttons ran into the clock, and chose the pages. It uses the system's own scroll edge effect. Pages with only a small title stay as they are. Dash, Logs and Music get it when they have content to scroll. |
 | The workout details page (S57) and dot-art dumbbell (S55) are in Milestone 4, the week strip (S54) in 6 and the two-part Profile (S56) in 7 | Dominic asked for the details page in Milestone 4 or 5. The strip shares its data with the plan calendar in 6, and program weeks reach it with the builder in 7. Profile gets its tabs when it has settings to fill them. |
+| Timers beep at 3, 2 and 1, then ding and say what comes next, all on by default. The beeps and ding play on silent too. | Dominic asked for both. iOS mutes its own system sounds on silent, so FLEX makes its own tones in code. On a locked phone iOS plays only one alert sound at each change, because FLEX is asleep. |
 | "Change order" shows blocks first, then each block's exercises | iOS lists cannot drag whole sections, and one place for every handle is easier to find. |
 | UI tests use demo data. One test uses the real database. | Each run starts the same, and saving to disk is still checked. |
 | Screenshots add a pass at the largest text size | CLAUDE.md asks for this check, and nobody has a Mac to do it by hand. |

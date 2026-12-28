@@ -355,12 +355,13 @@ private struct RestBar: View {
 private struct RestFlash: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let count: Int
-    @State private var showsBanner = false
+    /// The rest the banner is about. Nil hides it.
+    @State private var shown: Int?
 
     var body: some View {
         Group {
             if reduceMotion {
-                if showsBanner {
+                if shown != nil {
                     Text("Rest is over")
                         .font(.flexTitle)
                         .foregroundStyle(Theme.onAccent)
@@ -379,11 +380,12 @@ private struct RestFlash: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .task(id: count) {
-            guard count > 0, reduceMotion else { return }
-            showsBanner = true
+        // Not when the screen opens again, and a new rest gets its full 4 seconds.
+        .onChange(of: count) { _, new in shown = new }
+        .task(id: shown) {
+            guard shown != nil else { return }
             try? await Task.sleep(for: .seconds(4))
-            showsBanner = false
+            if !Task.isCancelled { shown = nil }
         }
     }
 }

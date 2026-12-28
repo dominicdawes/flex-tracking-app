@@ -206,7 +206,7 @@ struct LiveSettings: View {
     @AppStorage("effortScale") private var effort = EffortScale.rpe
     @AppStorage("liveButtons") private var showsButtons = false
     @AppStorage(AlertSetting.sound) private var sound = true
-    @AppStorage(AlertSetting.speech) private var speech = false
+    @AppStorage(AlertSetting.speech) private var speech = true
     @AppStorage(AlertSetting.haptics) private var haptics = true
     @AppStorage(AlertSetting.warning) private var warning = true
     @AppStorage(AlertSetting.flash) private var flash = false
@@ -226,14 +226,14 @@ struct LiveSettings: View {
         .listRowBackground(Theme.surface)
         Section {
             Toggle("Sound", isOn: $sound)
-            Toggle("Say what is next", isOn: $speech)
+            Toggle("Say the exercise or rest", isOn: $speech)
             Toggle("Vibrate", isOn: $haptics)
-            Toggle("Warn 3 seconds before", isOn: $warning)
+            Toggle("Beep 3, 2, 1 before a change", isOn: $warning)
             Toggle("Flash when rest ends", isOn: $flash)
         } header: {
             Text("Timers").foregroundStyle(Theme.textSecondary)
         } footer: {
-            Text("The flash is one slow fade. With Reduce Motion on, it is a still banner.").foregroundStyle(Theme.textSecondary)
+            Text("Beeps and the ding play even when your iPhone is on silent. The flash is one slow fade. With Reduce Motion on, it is a still banner.").foregroundStyle(Theme.textSecondary)
         }
         .listRowBackground(Theme.surface)
     }

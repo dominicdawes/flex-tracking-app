@@ -39,8 +39,18 @@ struct RootView: View {
         .fullScreenCover(isPresented: $model.showsLive, onDismiss: { model.forgetLive() }) {
             if let live = model.live { LiveView(live: live) } else { ScreenBackground() }
         }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { model.live?.catchUp() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { model.live?.catchUp() }
+            if phase == .background { model.live?.enterBackground() }
+        }
         .task { await openLiveDetail() }
+        .task { await followClock() }
+    }
+
+    /// The phone's clock was changed while FLEX is open. Ends with this view.
+    private func followClock() async {
+        let changes = NotificationCenter.default.notifications(named: .NSSystemClockDidChange).map { _ in }
+        for await _ in changes { model.live?.catchUp() }
     }
 
     /// Opens the live screen named in the launch arguments, for screenshots.

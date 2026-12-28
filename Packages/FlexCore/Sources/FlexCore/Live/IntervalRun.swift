@@ -87,13 +87,23 @@ public struct IntervalRun: Codable, Equatable, Sendable {
     public mutating func skip(at now: Date) -> [Ended] { end(at: now, isDone: false) }
 
     private mutating func end(at now: Date, isDone: Bool) -> [Ended] {
-        var ended = advance(to: now)
-        guard let phase = current else { return ended }
-        ended.append(Ended(phase: phase, date: now, seconds: Int(elapsed(at: now).rounded()), isDone: isDone))
+        // The phase on the screen ran out just before the tap. The tap was meant
+        // for it, so the rest or work after it must not end too.
+        let ended = advance(to: now)
+        guard ended.isEmpty, let phase = current else { return ended }
+        defer { startNext(at: now) }
+        return [Ended(phase: phase, date: now, seconds: Int(elapsed(at: now).rounded()), isDone: isDone)]
+    }
+
+    private mutating func startNext(at now: Date) {
         index += 1
         phaseStart = now
         if pausedAt != nil { pausedAt = now }
-        return ended
+    }
+
+    mutating func shift(by seconds: TimeInterval) {
+        phaseStart += seconds
+        pausedAt? += seconds
     }
 
     public mutating func pause(at now: Date) {
