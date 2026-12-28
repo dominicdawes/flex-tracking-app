@@ -167,6 +167,18 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 
 Orange and red mean strain or effort here, never an app error. Name the state in words beside the map, because some people cannot tell lime from orange.
 
+## Plan calendar
+
+Weeks stacked in one list that opens on this week. Each header has the dates, "Week 3 of 8", the phase, and sessions done out of planned. Each day is a row with the date and a workout card.
+
+- **Today:** the date in an `accent` circle, with `on-accent`.
+- **Done:** a check on the card. **Missed:** `text-secondary`, with no red.
+- **Active rest and rest days:** one quiet line, so the week keeps its shape.
+- **Workout type:** an icon and a word, not a color stripe, because lime and orange already have meanings here.
+- A routine repeats, so it shows the next 4 weeks. A program shows every week and marks its target date.
+
+It opens from the routine or program page, the next session on Dash, and Logs.
+
 ## Routine and program page
 
 A tall header with the user's photo or the week's muscle map, fading into `background`. Then the name in the display style, the description, three facts in a row (days a week, usual length, gym), the week's schedule, and its workouts. Start is the one primary button, and stays at the bottom.

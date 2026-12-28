@@ -42,7 +42,7 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 
 | Release | Contents |
 | --- | --- |
-| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch, S46 streak page, S47 quick add, S48 ring timer, S49 circuit options, S50 bands, S51 routine and program page |
+| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch, S46 streak page, S47 quick add, S48 ring timer, S49 circuit options, S50 bands, S51 routine and program page, S52 plan calendar |
 | 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing |
 | 1.2 | S8 history import (Milestone 10), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
 | 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
@@ -140,7 +140,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S27 | Large weight display | A live set shows the selected weight large, and the combined resistance with the machine's own weight small and grey. |
 | S28 | Workout muscle map | Every workout and session carries a tiny body map of the muscles it works, weighted by volume. Leg day is clear before it is opened. |
 | S29 | First day of the week | The user picks Monday or Sunday. Calendar, grid, weekly totals and streaks all follow it. |
-| S30 | Move a session | The user moves one session to another day, and the weekly plan stays the same. A calendar of the coming weeks shows each day’s workout, can be dragged, and has a reset for each week. |
+| S30 | Move a session | The user moves one session to another day, and the weekly plan stays the same. The user drags it in the plan calendar (S52), where each week has a reset. |
 | S31 | Rotation | A routine can repeat in order (A, B, C, A) with no weekdays. The next session is always the next one not done, however the week went. |
 | S32 | Quiet workout screen | Each exercise has one menu, and the set number opens that set’s menu. A numbered strip jumps between exercises, with Previous and Next below. The user picks card or list view, and a setting shows the buttons all the time instead. A progress bar ends in the session’s live volume. |
 | S33 | Effort as RPE or RIR | The user picks RPE, RIR or neither. Each level has a color and a plain sentence, such as “One more rep possible”. |
@@ -162,6 +162,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S49 | Circuit options | A circuit or interval block sets time or reps for each station, sets, order, shuffle, rest between stations and rounds, warm-up, cool-down, start delay and alerts. The full list is in [MILESTONE-3.md](MILESTONE-3.md). A timeline shows the phases and the total time. |
 | S50 | Bands | The user keeps a list of their bands by color and resistance, and picks one or more for each set. A band can add resistance or help with the movement, as in a pull-up. |
 | S51 | Routine and program page | Each routine and program has a home page: picture or muscle map, description, days a week, usual length, gym, schedule and workouts, with Start, Edit and Make active. |
+| S52 | Plan calendar | The weeks ahead for the active routine or program, one row per day with its workout. A program, such as an 8-week preseason camp, shows every week to the end, with its week number and phase. It is for looking first. Moving a session (S30) happens here too. |
 
 ### Could-have
 

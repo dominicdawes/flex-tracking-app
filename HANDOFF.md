@@ -666,7 +666,7 @@ Finish each milestone before starting the next. Milestones 0–3 can be done in 
 | Mini | Phase 2 setup from section 2, at any point after January 4 | | Both simulators run live from Windows, the project is committed as JSON, Dominic has tried Milestones 0–3 by hand, and Instruments shows no hangs, hitches or leaks on his iPhone |
 | 4 | Activity grid in Logs, then the Watch app and sync, first on paired simulators, then on Dominic's devices | M15, S15, S29 | A Watch-only workout reaches the iPhone once and fills in its day on the grid |
 | 5 | Apple Health, Live Activity and grid widget | M8, M9, S5, S45 | One workout appears in Health, and the Lock Screen stays correct on a real phone |
-| 6 | Dash, Logs, charts, calendar, fatigue, training load, streak-in-danger widget, log a past workout | M3, M4, N1, N3, N4, S16, S40, S41, S46 | Totals match across every screen |
+| 6 | Dash, Logs, charts, calendar, fatigue, training load, streak-in-danger widget, log a past workout | M3, M4, N1, N3, N4, S16, S40, S41, S46, S52 | Totals match across every screen |
 | 7 | Presets, generated routines, Adjusted copies, equipment checklist, camera and photo sharing, music, profile | N5–N7, S10–S13, S17, S20, S21, S30, S31, S37, S44 | Dominic posts a workout photo to an Instagram Story from his own iPhone |
 | 8 | TestFlight, accessibility, speed, privacy text and four weeks of real use | PRD success goals | Version 1.0 is ready for App Review |
 | 9 | Release 1.1 features, in the order of the PRD table | S2–S4, S38, S39, S42, S43, C2, C3 | Each requirement passes its check in the PRD |

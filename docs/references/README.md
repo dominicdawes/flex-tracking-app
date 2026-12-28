@@ -51,7 +51,7 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 | `45-circuit-ring-timer.jpg` | Circuit timer: progress ring, round, work label, station with reps, what comes next, Pause, Done and Skip | Ring timer (S48) |
 | `46-band-picker.jpg` | Band chips by color under each set, exercise number strip, progress bar with volume | Bands (S50), live workout (S32) |
 | `47-watch-interval-summary.jpg` | Watch: interval session summary with a colored timeline and Start | Watch (M15) |
-| `48-training-calendar.jpg` | Training calendar: weeks as rows of days, with cards to move and Add on each day | Move a session (S30) |
+| `48-training-calendar.jpg` | Training calendar: weeks as rows of days, with cards to move and Add on each day | Plan calendar (S52), move a session (S30) |
 | `49-watch-interval-running.jpg` | Watch: running interval with heart rate, countdown, phase, set and cycle counts | Watch (M15) |
 | `50-interval-cards.jpg` | Interval builder: work and rest cards to drag, and a start delay | Circuit fields (S49) |
 | `51-interval-ring-colors.jpg` | Interval timer whose whole screen changes color with the phase, with time remaining | Ring timer (S48) |
