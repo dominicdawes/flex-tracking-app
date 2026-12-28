@@ -158,7 +158,7 @@ final class PerformanceTests: XCTestCase {
     }
 
     private func tap(_ element: XCUIElement) {
-        XCTAssertTrue(element.waitForExistence(timeout: 15), "Missing: \(element)")
+        XCTAssertTrue(element.waitForExistence(timeout: 15), "Missing: \(element)\n\(app.debugDescription)")
         element.tap()
     }
 
