@@ -52,7 +52,9 @@ final class WorkoutBuilderTests: XCTestCase {
         let grant = row("Grant Rows"), face = row("Face Pull")
         XCTAssertTrue(face.waitForExistence(timeout: 10))
         XCTAssertLessThan(grant.frame.minY, face.frame.minY)
-        handles.element(boundBy: 2).press(forDuration: 0.6, thenDragTo: handles.element(boundBy: 1))
+        handles.element(boundBy: 2).press(
+            forDuration: 1, thenDragTo: handles.element(boundBy: 1), withVelocity: .slow, thenHoldForDuration: 0.5
+        )
         shoot("5-reordered")
         XCTAssertGreaterThan(grant.frame.minY, face.frame.minY, "Dragging a handle must change the order")
         tap(app.buttons["Done"])
