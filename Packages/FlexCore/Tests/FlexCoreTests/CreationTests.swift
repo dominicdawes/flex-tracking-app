@@ -78,6 +78,18 @@ private func circuit(_ stations: Int, rounds: Int, seconds: Int? = 40, rest: Int
     #expect(block.timeline.filter { $0.kind == .rest }.map(\.seconds) == [45, 120, 120])
 }
 
+@Test func routineLengthIsTheAverageWorkout() {
+    func workout(_ rounds: Int) -> Workout { Workout(name: "A", blocks: [circuit(1, rounds: rounds, seconds: 60, rest: 0)]) }
+    let short = workout(10), long = workout(20)
+    let known = [short.id: short, long.id: long]
+    func routine(_ ids: UUID?...) -> Routine {
+        Routine(name: "R", days: ids.enumerated().map { RoutineDay(weekday: $0.offset + 1, workoutId: $0.element) })
+    }
+    #expect(routine(short.id, long.id, nil).usualLength(known)?.text == "about 15 min")
+    #expect(routine(short.id, short.id).usualLength(known)?.text == "10 min")
+    #expect(routine(nil).usualLength(known) == nil)
+}
+
 // MARK: Creating workouts (S23)
 
 @Test func liftingRestIsOffUntilAskedFor() {

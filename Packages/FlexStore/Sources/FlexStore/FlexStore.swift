@@ -141,6 +141,12 @@ public final class FlexStore: Sendable {
         try writer.write { try $0.write(machine) }
     }
 
+    public func forgetMachine(at gymId: UUID, for exerciseId: UUID) throws {
+        try writer.write {
+            try $0.execute(sql: "DELETE FROM gym_machine WHERE gym_id = ? AND exercise_id = ?", arguments: [gymId, exerciseId])
+        }
+    }
+
     /// The machines picked so far at a gym.
     public func machines(at gymId: UUID) throws -> [GymMachine] {
         try writer.read { try $0.gymMachines().filter { $0.gymId == gymId } }

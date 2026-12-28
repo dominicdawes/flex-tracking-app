@@ -117,6 +117,11 @@ public struct PlannedLength: Equatable, Sendable {
     public var seconds: Int
     public var isEstimate: Bool
 
+    init(seconds: Int, isEstimate: Bool) {
+        self.seconds = seconds
+        self.isEstimate = isEstimate
+    }
+
     public init(_ phases: [TimelinePhase]) {
         seconds = phases.reduce(0) { $0 + $1.seconds }
         isEstimate = phases.contains(where: \.isEstimate)
@@ -138,4 +143,16 @@ extension Block {
 extension Workout {
     /// A guess until there are past sessions to go by.
     public var length: PlannedLength { PlannedLength(blocks.flatMap(\.timeline)) }
+}
+
+extension Routine {
+    /// The average workout of the week, or nil with no workouts.
+    public func usualLength(_ workouts: [UUID: Workout]) -> PlannedLength? {
+        let lengths = days.compactMap { $0.workoutId.flatMap { workouts[$0]?.length } }
+        guard !lengths.isEmpty else { return nil }
+        return PlannedLength(
+            seconds: lengths.reduce(0) { $0 + $1.seconds } / lengths.count,
+            isEstimate: Set(lengths.map(\.seconds)).count > 1 || lengths.contains(where: \.isEstimate)
+        )
+    }
 }
