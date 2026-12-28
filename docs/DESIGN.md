@@ -66,7 +66,7 @@ Dark mode is the main design. Light mode uses the same names with the second val
 
 Buttons are pills at least 50 points tall. Every other tap target is at least 44 × 44.
 
-**Floating bars.** The tab bar, the rest timer and the minimized workout are pills that float over the screen (`floating()`): `surface-raised` at 98%, a `border` line and a soft shadow, or solid with Reduce Transparency on. Screens in a tab use `tabBarRoom()` so their last row can scroll clear of the bar.
+**Floating bars.** The tab bar, the rest timer and the minimized workout are pills that float over the screen (`floating()`): `surface-raised` at 98%, a `border` line and a soft shadow, or solid with Reduce Transparency on. In dark mode START has a soft `accent` glow, and nothing else glows. Screens in a tab use `tabBarRoom()` so their last row can scroll clear of the bar.
 
 **Collapsing header.** On Workouts, Start, Exercise, Routine and Workout done, the large serif title scrolls away with the page. A small sans title then fades in at the top (`collapsingHeader()`): one word, or the name of the exercise or routine. What scrolls under it blurs and fades out, using the system's soft scroll edge effect with a fade to `background`. The buttons beside it stay in place. With Reduce Motion on, the small title appears at once.
 
@@ -187,6 +187,38 @@ It opens from the routine or program page, the next session on Dash, and Logs.
 ## Routine and program page
 
 A tall header with the user's photo or the week's muscle map, fading into `background`. Then the name in the display style, the description, three facts in a row (days a week, usual length, gym), the week's schedule, and its workouts. Start is the one primary button, and stays at the bottom.
+
+## Week strip and month view
+
+For S54, in Milestone 6. Seven upright capsules in one row, each with a small weekday letter above the date.
+
+- **Done:** `accent-text` outline and a small check. **Planned:** dashed `text-secondary` outline. **Rest:** `border` outline.
+- **Today:** filled with `accent`, with `on-accent`. **Selected day:** `surface-selected`.
+- Two sessions on one day split the outline in half.
+- Each capsule is at least 44 points wide, or the row scrolls at the largest text sizes.
+- The month view uses the same marks, plus a workout type icon for each day. Color is never the only signal, so VoiceOver reads "Monday 3, Push day, done".
+
+## Dot-art dumbbell
+
+For S55, in Milestone 4. A 3D dumbbell drawn from dots, in FLEX's own shapes. Dots nearer the viewer are larger and brighter, from `muscle-unused` up to `text`. It turns slowly, only while it is on screen, and stands still with Reduce Motion on. File 75 is openGym's, so take the idea and never the drawing.
+
+Goal pills below it: `surface-raised`, or `text` with a `background` label when picked. Lime stays on Continue.
+
+## Workout details page
+
+For S57, in Milestone 4. The same layout as the routine page: art at the top fading into `background`, a small label such as "Finished December 28", the serif name, a small muscle map, facts in a row, then every set. The art is dot art picked by workout type. The user's own photo can replace it in Milestone 7.
+
+## Profile
+
+For S56, in Milestone 7. "Your *profile*", left-aligned in the display style, with the collapsing header. Two tabs under it, **You** and **Settings**: `text` with a 2-point `text` underline for the open one, `text-secondary` for the other.
+
+## Stat cards
+
+For Dash and Logs, in Milestone 6. Two across. A label, one large number with a small grey unit, the time span, then a small chart or row of dots. Lime only marks an increase or a trained day. An empty card says what it needs, such as "3 more workouts".
+
+## Promo pictures
+
+For the App Store, in Milestone 8. Motion-blurred training photos with short, bold lines. Use only photos Dominic took or licensed. They stay out of loading screens, because FLEX should open too fast to need one.
 
 ## Watch
 
