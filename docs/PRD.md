@@ -42,12 +42,13 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 
 | Release | Contents |
 | --- | --- |
-| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display |
-| 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, C2 PR medals, C3 split sharing |
-| 1.2 | S8 history import (Milestone 10), C1 exercise packs, C4 Strava workout upload, C5 readiness score |
+| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch |
+| 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing |
+| 1.2 | S8 history import (Milestone 10), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score |
 | 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
+| Undecided | C10 accounts and sync, C11 admin dashboard. Neither starts until Dominic answers the open question on accounts. |
 
-**Not planned:** fitness instructors, celebrity routines, 90-day or 6-week transformation plans, running or marathon plans, an Android app, a social feed, accounts, a FLEX server, or an AI assistant that FLEX hosts or pays for.
+**Not planned:** fitness instructors, celebrity routines, 90-day or 6-week transformation plans, running or marathon plans, an Android app, a social feed, or an AI assistant that FLEX hosts or pays for.
 
 ## Screens
 
@@ -57,12 +58,12 @@ The bottom bar has five tabs in this order: Dash, Workouts, START, Logs, Music. 
 | --- | --- |
 | Dash | Streak, most recent lift, next session, sets and volume by muscle, weekly muscle map, overall training load |
 | Workouts | Create Workout, Add Exercise, active routine or program, preset templates (PPL, Upper/Lower, HIIT and more), “Adjusted” copies |
-| START | Next scheduled session first, then the five most recent workouts, then an empty workout. A smaller “Log a past workout” button sits below. |
-| Live workout | Elapsed time with pause and stop, current block, set rows (weight, reps, RPE), last time’s numbers, rest timer, Alt, notes, reorder |
+| START | “Today’s session” first when a routine or program is active, or the date of the next session on a rest day. Then the five most recent workouts, then an empty workout. A smaller “Log a past workout” button sits below. |
+| Live workout | Elapsed time with pause and stop, progress bar with live volume, current block, set rows (weight, reps, RPE or RIR), last time’s numbers, rest timer, Alt, notes, reorder. Card or list view. |
 | Finish | Summary, new records, workout note, save to Apple Health, share |
 | Logs | History list, ring-style calendar, streak detail, per-exercise history and progress charts, body weight, sets and volume by muscle, weekly muscle load, GitHub-style activity grid |
 | Music | Apple Music player and playlists, open-app shortcuts for Spotify, Audible and other audio apps the user picks |
-| Profile and settings | Name and photo, units, theme, available equipment, machine weights, body weight, body fat estimate, Apple Health access, import, export, erase all data |
+| Profile and settings | Name and photo, units, theme, first day of the week, effort scale, workout screen buttons, gyms and their equipment, machine weights, body weight and goal, body fat estimate, Apple Health access, import, export, erase all data |
 
 **Apple Watch:** pick today’s workout, see the current exercise and target, change weight and reps with the Digital Crown, complete a set, run the rest timer with haptics, and see heart rate and elapsed time. Building and editing workouts stays on iPhone.
 
@@ -79,20 +80,20 @@ Each requirement is done when its check passes on a real device or, where noted 
 | ID | Requirement | Done when |
 | --- | --- | --- |
 | M1 | Native iOS app in Swift and SwiftUI | It launches offline to Dash with no sign-in. |
-| M2 | Personal exercise library that can be extended | The user can search, filter, add, edit and archive exercises. Archiving keeps history. |
+| M2 | Personal exercise library that can be extended | The user can search, add, edit and archive exercises, browse them by tapping a muscle on a body map, and filter to the equipment they own. Archiving keeps history. |
 | M3 | Weight improvement over time | Each exercise charts top set, estimated one-rep max and volume by day, week, month and year. |
-| M4 | Fatigue per muscle group over time | A muscle map shows fatigue now, and a chart shows any muscle’s past 12 weeks. |
+| M4 | Fatigue per muscle group over time | A muscle map switches between three views: where volume went, what is still recovering, and what has gone untrained. A chart shows any muscle’s past 12 weeks. |
 | M5 | Workout timer | Start, pause, resume and stop survive locking the phone and force-quitting the app. It handles gym rest periods, and intervals for HIIT, sprint and circuit blocks. |
-| M6 | Fast set logging | Set number, weight, reps and RPE are editable in one row. The next set prefills from the last one. |
-| M7 | Workout builders | Users can build straight sets, supersets, tri-sets, giant sets, pyramids, circuits, HIIT, Tabata, EMOM, AMRAP, tempo sprints, Hyrox and FCT. Each runs with the right order and timer. |
-| M8 | Apple Health read and write | A finished workout appears once in Apple Health. Body weight, heart rate and past workouts can be read, and the app still works if access is refused. |
+| M6 | Fast set logging | Set number, weight, reps and RPE are editable in one row. The next set prefills from the last one, and a new workout prefills from last time. Sets can be warm-up, working, drop or rest-pause. Planks, hangs and carries log time, with distance and load if used. |
+| M7 | Workout builders | Users can build straight sets, supersets, tri-sets, giant sets, pyramids (each set with its own reps and rest), circuits, HIIT, Tabata, EMOM, AMRAP, tempo sprints, Hyrox and FCT. Each runs with the right order and timer. |
+| M8 | Apple Health read and write | A finished workout appears once in Apple Health. Body weight, heart rate for each set, steps and past workouts can be read, and the app still works if access is refused. |
 | M9 | Daily grid widget | The Home Screen grid updates after a workout and matches the calendar. |
 | M10 | Machine weight memory | Each machine stores its own starting weight, so a Life Fitness leg press and a Hammer Strength leg press can differ. Changing it does not alter past logs. |
 | M11 | Drag to reorder | Edit mode shows three-bar handles for exercises and blocks, in templates and live workouts. |
-| M12 | Rest timer | It has −15 s, +15 s, pause, resume and skip, and alerts when the phone is locked. |
+| M12 | Rest timer | It has −15 s, +15 s, pause, resume and skip, and alerts when the phone is locked. A scroll wheel sets any rest up to 15 minutes, or none. |
 | M13 | Notes | Notes attach to a workout, exercise or set, are searchable, and are included in exports. |
 | M14 | Custom exercises | The user can create “Grant Rows”, pick muscles on a map, choose a category (bodybuilding, athletic, sport-specific, PT/recovery) and see suggested alternates. |
-| M15 | Apple Watch companion | A full workout can be logged on the Watch with the iPhone out of reach, and later appears once on the iPhone. |
+| M15 | Apple Watch companion | A full workout can be logged on the Watch with the iPhone out of reach, and later appears once on the iPhone. The Watch also takes RPE or RIR, fills the screen with the rest countdown, records heart rate for each set, has a Lock button against stray Digital Crown turns, and offers watch face complications. |
 | M16 | Export and restore | One export file restores all FLEX data on a new phone. |
 
 ### Core screens
@@ -100,26 +101,26 @@ Each requirement is done when its check passes on a real device or, where noted 
 | ID | Requirement | Done when |
 | --- | --- | --- |
 | N1 | Dash | Every card listed under Screens shows real data, or a useful empty state. |
-| N2 | START | A scheduled or recent workout starts in two taps from any tab. |
-| N3 | Log a past workout | The user sets a date and duration, and stats recalculate for that date. |
+| N2 | START | A scheduled or recent workout starts in two taps from any tab. Today’s session comes first. On a rest day, START says when the next one is. |
+| N3 | Log or correct a past workout | The user logs a workout done on paper, edits any saved one, or moves it to the right date. Stats and records recalculate from the corrected history. |
 | N4 | Logs | List, calendar and exercise history agree on the same totals. |
 | N5 | Music | Apple Music plays, pauses and skips without leaving a live workout. |
 | N6 | Profile | Settings, export and erase work without an account. |
-| N7 | Presets | PPL, Upper/Lower, full body, HIIT and Hyrox templates can be used as they are or modified. |
+| N7 | Presets | PPL, Upper/Lower, full body, 5×5, FCT, HIIT and Hyrox templates can be used as they are, or loaded as ordinary routines that the user can edit. |
 
 ### Should-have
 
 | ID | Requirement | Done when |
 | --- | --- | --- |
-| S1 | Exercise muscle heatmap | Every exercise shows primary and secondary muscles, front and back. |
+| S1 | Exercise muscle heatmap | Every exercise shows primary and secondary muscles, front and back. Exercise rows carry a tiny version. |
 | S2 | Ready-made periodized plans | Plans for Hyrox, powerlifting, wrestling, bodybuilding and dunk training place phases and a peak week before a chosen date. |
 | S3 | Claude and ChatGPT access through MCP | An assistant can answer questions from an export and propose a workout, which is added only after the user approves it in FLEX. |
 | S4 | Focus mode | Chosen apps are blocked during a workout and unblocked when it ends or after a safety limit. |
-| S5 | Lock Screen Live Activity | Time, set number, weight, reps and rest are correct while the phone is locked. |
+| S5 | Lock Screen Live Activity | Time, set number, weight, reps and rest are correct while the phone is locked. The user can log a set, skip the rest or go to the next exercise without opening FLEX. |
 | S6 | Dark and light themes | Every screen works in both and follows the system by default. |
 | S7 | Number animation | Weight and rep digits roll like a combination lock, and stay still when Reduce Motion is on. |
-| S8 | History import | Files from Hevy and Strong import first, then Fitbod, FitNotes, JEFIT and StrongLifts, plus any CSV with a date, an exercise and a weight or reps. The user sees a preview, checks the unit, fixes exercise matches, and can undo. Importing the same file twice adds nothing. |
-| S9 | Alt button | In a live workout, one tap offers alternates for the same muscles and pattern, using available equipment. |
+| S8 | History import | Files from Hevy and Strong import first, then FitNotes, Anneal, Fitbod, JEFIT and StrongLifts, plus any CSV with a date, an exercise and a weight or reps. The user sees a preview, checks the unit, fixes exercise matches, and can undo. Importing the same file twice adds nothing. |
+| S9 | Alt button | In a live workout, one tap swaps in the backup exercise planned for that slot and keeps its sets and reps. With no backup planned, FLEX offers alternates for the same muscles and pattern, using available equipment. |
 | S10 | “Adjusted” presets | A modified preset is saved as a copy, such as “PPL Adjusted”, and the original is unchanged. |
 | S11 | Generated routines | The routine flow (S24) also offers a split and builds a full plan from it, which the user can change before finishing. |
 | S12 | Modify from the card menu | The three-dot menu on a routine card has Modify, which creates an Adjusted copy. |
@@ -135,22 +136,43 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S22 | Welcome flow | Name, height, weight, body fat, goals and Apple Health, one step at a time. Each step can be skipped, and FLEX then opens to Dash. |
 | S23 | Workout creation flow | The user names a workout, picks a type (lifting, HIIT, sprints or circuit), and adds blocks, exercises and optional rest. With no set rest, a clock counts up. |
 | S24 | Routine creation flow | The user names a routine, picks weekdays, and fills each day with a saved or new workout, or leaves it as active rest. Saving a new workout moves on to the next day. Days can be rearranged by dragging. |
-| S25 | Plates | In a live set, the user can switch from weight to plates and tap − or + for each plate size. FLEX does the math in lb or kg. |
+| S25 | Plates | In a live set, the user can switch from weight to plates and tap − or + for each plate size. FLEX does the math in lb or kg for a barbell, EZ bar, trap bar, Smith machine or plate-loaded machine, including the bar or machine’s own weight. |
 | S26 | Gyms that learn | Each workout can have a gym. FLEX remembers which machine the user picks for each exercise at each gym, with its unloaded weight, and fills it in next time. Progress for an exercise covers all its machines. |
 | S27 | Large weight display | A live set shows the selected weight large, and the combined resistance with the machine's own weight small and grey. |
+| S28 | Workout muscle map | Every workout and session carries a tiny body map of the muscles it works, weighted by volume. Leg day is clear before it is opened. |
+| S29 | First day of the week | The user picks Monday or Sunday. Calendar, grid, weekly totals and streaks all follow it. |
+| S30 | Move a session | The user moves one session to another day, and the weekly plan stays the same. |
+| S31 | Rotation | A routine can repeat in order (A, B, C, A) with no weekdays. The next session is always the next one not done, however the week went. |
+| S32 | Quiet workout screen | Each exercise has one menu, and the set number opens that set’s menu. The user picks card or list view, and a setting shows the buttons all the time instead. A progress bar ends in the session’s live volume. |
+| S33 | Effort as RPE or RIR | The user picks RPE, RIR or neither. Each level has a color and a plain sentence, such as “One more rep possible”. |
+| S34 | Swipe a set | Swiping left deletes a set, with Undo. Swiping right copies it. Both are also in the set’s menu. |
+| S35 | Bodyweight and per-side sets | Bodyweight exercises ask only for reps, with optional added load such as a dip belt. Lunges and single-arm work log reps per side. |
+| S36 | Alerts for loud gyms | The screen stays awake during a workout. An optional flash marks the end of a rest. |
+| S37 | Equipment at each gym | Each gym keeps its own bars, plates, dumbbells and machine weight stacks, including uneven steps. Plate math and suggested weights use only what is there. |
+| S38 | Gym detection and reminder | With location allowed, FLEX switches to the gym the user walked into. A separate reminder to start, off by default, comes at most once a day and never after training. Gym locations stay on the phone. |
+| S39 | Progression rules | A routine or exercise can use a rule from “Progression rules” below. Every target says why it is that number. |
+| S40 | Body weight goal | The body weight chart shows a goal line, the weekly rate, and an optional range to lose, gain or hold. |
+| S41 | Lifting totals | The user sees each lift as a percentage of body weight, and the total weight they have ever lifted. |
+| S42 | Strength balance | Estimated maxes are compared as ratios, using the published Poliquin, Thibaudeau and ATG targets, with the source named. |
+| S43 | Plan files and PDF | A routine or program can be sent as a small file that another FLEX user can add, or printed as a PDF. |
+| S44 | Spreadsheet export | Workouts and body data export as CSV, beside the full JSON export (M16). |
+| S45 | Heart rate without a Watch | AirPods Pro 3 supply heart rate during an iPhone workout. |
 
 ### Could-have
 
 | ID | Requirement | Note |
 | --- | --- | --- |
 | C1 | Community exercise packs | Files from the public repository, never a FLEX service |
-| C2 | PR medals | Automatic for new weight, rep, estimated max and volume records |
+| C2 | PR medals | Automatic for new weight, rep, estimated max and volume records, shown during the workout as they happen |
 | C3 | Share splits and completed workouts | Uses the S13 share screen with a split layout |
 | C4 | Strava workout upload | Sends sets, reps and weights. Never reads Strava data. |
 | C5 | Fatigue, recovery and readiness score | Uses Apple Health data only, including what WHOOP and others write there |
 | C6 | Workouts Wrapped | Version 2.0 or later |
-| C7 | Progress pictures | Physique, dunk progress and sprint times, version 2.0 or later |
+| C7 | Progress pictures | Physique, dunk progress and sprint times on a timeline, with a before-and-after slider. Version 2.0 or later |
 | C8 | Periodization builder | Version 2.0 or later |
+| C9 | Larger library with demos | A nice-to-have after the MVP. Goal: over 5,600 exercises, each with an animation or a picture. Needs a source whose license lets FLEX ship it. |
+| C10 | Accounts and sync | Optional. FLEX always works fully without it. See “Accounts and sync” below. |
+| C11 | Admin dashboard | Invite-only signup and an activity log. Only if C10 is built. |
 
 ## Data model
 
@@ -160,18 +182,20 @@ Plans and logs are separate. Starting a workout copies the plan into a session, 
 | --- | --- | --- |
 | Profile | The user, on this device only | Has name, height, goals, and dated body weight and body fat entries |
 | Program | A multi-week plan that builds to a peak, such as “Hyrox Chicago 2027 prep” | Has a start date, phases, weeks and an optional target date. Each week points to a routine. |
-| Routine | A static weekly split, such as PPL6 or Upper/Lower | Each day has a workout or active rest. Only one schedule, routine or program, is active at a time. |
+| Routine | A static split, such as PPL6 or Upper/Lower | Runs on weekdays, where each day has a workout or active rest, or as a rotation in order (S31). Only one schedule, routine or program, is active at a time. |
 | Workout | A one-day template | Has a type and ordered blocks |
 | Block | One or more exercises done together | Has a type (superset, pyramid, EMOM and so on) and its own timing |
 | Exercise | A single movement | Has muscles, category, equipment and alternates |
 | Equipment | A bar, machine, dumbbell or band | Machines store brand and starting weight |
-| Gym | A place the user trains | Remembers the machine picked for each exercise there |
+| Gym | A place the user trains | Remembers the machine picked for each exercise there, its bars, plates, dumbbells and stacks (S37), and an optional location (S38) |
 | Session | A workout that was done | Has start, end, pauses, notes and source device |
-| Set log | One completed set | Stores weight, unit, reps or time or distance, RPE, set type and rest |
+| Set log | One completed set | Stores weight, unit, reps or time or distance, RPE, set type, rest, side (S35) and heart rate if available |
 
-**Weight entry:** the total is bar + plates + machine starting weight. Dumbbells are entered per hand. Bodyweight work can add or subtract load. Bands store their label and an optional estimated resistance. FLEX keeps the unit the user typed, so 135 lb never becomes 134.9 lb.
+**Weight entry:** the total is bar + plates + machine starting weight. Dumbbells are entered per hand. Bodyweight work shows no weight unless the user adds or subtracts load. Bands store their label and an optional estimated resistance. FLEX keeps the unit the user typed, so 135 lb never becomes 134.9 lb.
 
-Exercises, workouts, routines and programs record who created them: FLEX or the user. Workouts, routines and programs are private unless the user makes them shareable. The full field list is in [MILESTONE-3.md](MILESTONE-3.md).
+Exercises, workouts, routines and programs record who created them: FLEX or the user. Workouts, routines and programs are private unless the user makes them shareable. The full field list is in [MILESTONE-3.md](MILESTONE-3.md). Fields for S28 and later arrive with the milestone that builds them, each in its own database migration.
+
+**Effort** is always stored as RPE. RIR is a display choice: RPE = 10 − RIR.
 
 ## Training calculations
 
@@ -179,9 +203,10 @@ The numbers below are starting values, not validated science. They must be easy 
 
 - **Estimated one-rep max:** Epley, weight × (1 + reps ÷ 30), for sets of 1–12 reps. A single counts as its own weight.
 - **Volume:** total weight × reps, excluding warm-ups. Primary muscles get full credit, secondary muscles get half and auxiliary muscles get a quarter.
+- **Workout muscle map (S28):** each muscle’s sets × reps × weight, with the same credits, compared with the hardest-worked muscle in that workout. A template uses last time’s weights. Sets with no weight, such as planks, count as an average set of that workout. If nothing has a weight, FLEX counts sets.
 - **Muscle fatigue:** each working set adds load based on RPE, from 0.5 at RPE 6 to 1.3 at RPE 10. Sets with no RPE count as 0.75. Load fades by half every 48 hours for large muscles and every 36 hours for small ones.
 - **Session load:** minutes × session RPE. If the user skips session RPE, FLEX uses the average set RPE.
-- **Streaks:** weekly by default, counted when the planned number of sessions is met, so rest days do not break them.
+- **Streaks:** weekly by default, counted when the planned number of sessions is met, so rest days do not break them. A rotation has no weekdays, so the user sets how many sessions a week to aim for. A moved session still counts.
 
 **Overall training load** compares the past 7 days with the past 28 days, both as daily averages. FLEX checks the rows from top to bottom and shows the first match.
 
@@ -194,6 +219,23 @@ The numbers below are starting values, not validated science. They must be easy 
 | Peaking | Ratio 0.6 to below 0.9, with the 28-day load at 90% or more of the user’s 12-week high |
 | Rising | Ratio 1.05 to 1.3 |
 | Building | Everything else |
+
+### Progression rules
+
+These drive S39. The user picks one for a whole routine or a single exercise. The step size, rep range and deload can all be changed.
+
+| Rule | Next target |
+| --- | --- |
+| Linear | Add weight after every set hits its reps |
+| Greyskull LP | The last set is as many reps as possible. Add weight when it reaches the target, and a bigger step when it doubles it. |
+| Double | Add reps up to the top of a visible range, then add weight and return to the bottom |
+| Triple | Add reps, then sets, then weight |
+| Time | Add seconds, for planks, hangs and carries |
+
+- Missed reps never add weight.
+- Three misses in a row at one weight count as a stall, and FLEX suggests a 10% deload.
+- Suggested weights must be possible with the equipment at that gym (S37).
+- Each target explains itself, such as “+5 lb: you hit 3 × 8 last time”. The user can always change it.
 
 ## AI
 
@@ -227,13 +269,28 @@ Full Spotify control can be built for your own phone behind a developer switch. 
 - **openGym:** the project you described is [openGym](https://github.com/DuarteSantos8/openGym). Its [import guide](https://github.com/DuarteSantos8/openGym/blob/main/docs/DATA_IMPORTS.md) covers Strong, Hevy (file or paid API key), FitNotes, Fitbod, JEFIT, StrongLifts, Gravl, Liftosaur, Liftoff, Anneal, Strava activities and Apple Health body weight. It does not mention Ladder.
 - **License:** openGym’s code is AGPL-3.0, and its exercise media is licensed for openGym only. FLEX writes its own importers and copies neither.
 - **What to learn from it:** detect the app from the file, turn unknown names into the user's own exercises so nothing is lost, remember each match for next time, skip days that already have a workout, and refuse a damaged file instead of importing half of it. Write FLEX's version from sample files, never from openGym's code.
-- **Hevy API key:** left out, because FLEX makes no network calls. The CSV file has the workouts.
+- **Hevy API key:** an optional second way in for Hevy Pro users, after the CSV works. It would be FLEX’s only network call of its own, so confirm it with Dominic before building. The key goes only to Hevy, is used once and is never saved.
+- **Body weight:** read straight from Apple Health (M8), so no Health export file is needed.
 - **Ladder:** no export format was found. FLEX offers a general CSV template instead until a real Ladder file is available.
-- **Starting library:** [free-exercise-db](https://github.com/yuhonas/free-exercise-db) has more than 800 exercises with muscles under the public-domain Unlicense. FLEX uses its text and draws its own muscle maps.
+- **Starting library:** [free-exercise-db](https://github.com/yuhonas/free-exercise-db) has more than 800 exercises with muscles under the public-domain Unlicense. FLEX uses its text and draws its own muscle maps. FLEX has 897 exercises today, with no pictures or animations. C9 needs another source, because openGym’s demos are licensed for openGym only.
+
+## Accounts and sync
+
+**Not part of 1.0, and not yet approved.** Dominic’s feature list of December 27, 2026 includes accounts, but FLEX is built on having no account and no server. C10 would be an optional extra, on a server the user runs, for people who want their data on several devices.
+
+| Piece | Spec |
+| --- | --- |
+| Sign-in | Passkeys with Face ID or Touch ID. Whoever runs the server can also allow passwords. |
+| New device | A one-time code or QR code |
+| Sync | Each person’s data stays separate. When two devices edit at once, changes merge field by field, and neither overwrites the other. |
+| Without it | Everything else in FLEX works the same. iPhone and Watch already sync directly (M15). |
+
+Passkeys need a server and a web domain. If the real need is only a second Apple device or a backup, iCloud sync might cover it with no FLEX account or server, once the iCloud question below is settled.
 
 ## Privacy and quality
 
-- FLEX has no accounts, analytics, ads or tracking, and makes no network calls of its own.
+- FLEX has no accounts, analytics, ads or tracking, and makes no network calls of its own. C10 and the Hevy key would change this, only for people who turn them on.
+- Location is asked for only if the user turns on gym detection or the gym reminder (S38), and it never leaves the phone or enters an export by default.
 - Apple Health values are read when needed. Any local copy is kept out of device backups, because [Apple’s rule 5.1.3](https://developer.apple.com/APP-store/review/guidelines/) bars storing personal health information in iCloud.
 - FLEX never writes to iCloud by itself. The user chooses where an export goes.
 - Sending data to an outside AI needs a clear consent screen, under Apple’s rule 5.1.2.
@@ -244,6 +301,9 @@ Full Spotify control can be built for your own phone behind a developer switch. 
 
 ## Open questions
 
+- [ ] **Accounts and sync (C10):** should FLEX ever have an optional server? Or is iCloud sync enough? Until this is answered, the no-server rule stands.
+- [ ] **Exercise demos (C9), after the MVP:** use pictures or animations? Buy a licensed set, commission one, or have FLEX animate its own dot-art body for the most-used exercises?
+- [ ] **Hevy API key (S8):** is one network call to Hevy acceptable, only when the user pastes a key?
 - [ ] Which open-source license should FLEX use? This decides whether openGym code could ever be reused.
 - [ ] Will you pay for the Apple Developer Program ($99 a year)? TestFlight and the App Store need it. The Mac mini can install FLEX on your own iPhone without it, for 7 days at a time.
 - [ ] Which Apple Watch model do you have, if any? It sets the smallest screen to design for.

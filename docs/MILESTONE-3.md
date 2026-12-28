@@ -5,8 +5,8 @@ From Dominic's addendum of December 27, 2026. Requirement IDs are in [PRD.md](PR
 | Part | Builds | Covers | Done when |
 | --- | --- | --- | --- |
 | 3A | Full data model, including gyms, and the welcome flow | S18, S19, S22 | A real version 1 database upgrades with nothing lost. A UI test finishes the welcome, and another skips it. |
-| 3B | Workout and routine creation flows, with gym and machine picking | S23, S24, S26 | A UI test builds "Planet Fitness PPL6", creating a workout on the way, and drags a day to another weekday |
-| 3C | Live workout with both timer modes, plates and the large weight display | M5–M7, M12, M13, N2, S7, S9, S14, S25, S27 | A workout survives a force-quit, and every block type runs correctly |
+| 3B | Workout and routine creation flows, with gym and machine picking | S23, S24, S26, S28 | A UI test builds "Planet Fitness PPL6", creating a workout on the way, and drags a day to another weekday |
+| 3C | Live workout with both timer modes, plates and the large weight display | M5–M7, M12, M13, N2, S7, S9, S14, S25, S27, S32–S36 | A workout survives a force-quit, and every block type runs correctly |
 
 ## 1. Data model
 
@@ -155,6 +155,37 @@ Combined resistance makes machines easier to compare, but not equal: pulleys, le
 - **lb:** 45, 35, 25, 10, 5 and 2.5. **kg:** 20, 15, 10 and 5, plus 25, 2.5 and 1.25, which most kg gyms also have.
 - Switching from weight to plates fills in the fewest plates that fit, and says so when the exact weight cannot be made.
 - Offered for barbells and plate-loaded machines, not for dumbbells or pin machines.
+
+## 6. Additions from the feature list
+
+From Dominic's second list of December 27, 2026. None of it changes 3A.
+
+### In 3B
+
+- **Tiny body map (S28)** on every workout card, and on exercise rows. FLEX works it out in the background and keeps it, so scrolling never waits for it.
+- **Backup exercise (S9):** each exercise in a workout can name one, for when the machine is taken.
+- **Warm-up, drop and rest-pause sets,** picked from the set's menu. Rest-pause is a new set type.
+- **Pyramids** set reps and rest for each set.
+
+### In 3C
+
+| Area | What it does |
+| --- | --- |
+| Today's session (N2) | Sits at the top of START when a routine or program is active. On a rest day, START shows the next session and its day. |
+| Menus (S32) | One menu per exercise: Alt, note, history, reorder, remove. The set number opens the set's menu: type, copy, note, delete. A setting keeps these as visible buttons. |
+| View (S32) | Cards show one exercise at a time. List shows them all. |
+| Progress bar (S32) | Completed sets out of planned sets, with the session's volume at the end, updated on every set |
+| Effort (S33) | RPE, RIR or hidden. Always stored as RPE. |
+| Swipe (S34) | Left deletes with Undo, right copies. VoiceOver gets the same two actions. |
+| Rest wheel (M12) | Any time up to 15 minutes, or no timer |
+| Bodyweight (S35) | Reps only. "Add load" opens the weight field. |
+| Per side (S35) | One row holds left and right reps. Volume counts both. |
+| Loud gyms (S36) | Screen stays awake while a workout runs and sleeps normally when it is paused or finished. The flash is off by default. |
+| Alt (S9) | Swaps in the backup in one tap and keeps the sets and reps |
+
+**Bar types (S25):** barbell, EZ bar, trap bar, Smith machine and plate-loaded machines, each with its own weight that the user can change. Smith machine bars vary, so FLEX asks once for each gym.
+
+Each gym's plates, dumbbells and stacks (S37) come in Milestone 7. Until then, plate math assumes every plate size is available.
 
 ## Open questions for Dominic
 

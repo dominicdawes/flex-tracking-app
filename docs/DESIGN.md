@@ -96,11 +96,30 @@ Sizes grow with Dynamic Type. Numbers in tables and set rows use `monospacedDigi
 
 **Weight in a live set:** the selected weight is a display number in `text`. The combined resistance sits under it as `flexFootnote` in `text-secondary`: "220 lb with the machine".
 
+## Live workout
+
+- **Quiet by default:** a set row shows its number, weight, reps and effort. Everything else is in a menu. The set number is a 44 × 44 button, and looks like one.
+- **Card and list view:** same rows and colors in both, so switching never hides data.
+- **Progress bar:** `accent` on `surface-raised`, with live volume at its right end in `flexFootnote`.
+- **Swipe:** Delete uses `error` with a trash icon. Copy uses `surface-raised`. Undo stays on screen for 5 seconds.
+- **Rest flash:** one slow fade to `accent` and back, at most twice. Never a strobe. With Reduce Motion on, a still `accent` banner replaces it.
+
+**Effort scale.** The number and sentence always show with the color.
+
+| RPE | RIR | Token | Sentence |
+| --- | --- | --- | --- |
+| 6 or less | 4 or more | `text-secondary` | "Easy, many reps left" |
+| 7 | 3 | `muscle-secondary` | "Three more reps possible" |
+| 8 | 2 | `accent-text` | "Two more reps possible" |
+| 9 | 1 | `strain-high` | "One more rep possible" |
+| 10 | 0 | `strain-over` | "Nothing left" |
+
 ## Calendar and tracker
 
 - **Trained day:** filled `accent` circle or square, with the date in `on-accent`. In the light-mode grid, use `accent-text`.
 - **Today:** `accent-text` ring.
-- **Planned day:** dashed ring in `text-secondary`.
+- **Planned day:** dashed ring in `text-secondary`. A moved session leaves no mark on its old day.
+- **First column:** Monday or Sunday, as the user chose.
 - **Rest or empty day:** `surface-raised`.
 - **Week complete:** check mark in an `accent` circle at the end of the row.
 - **Streak in danger:** `warning`, with a graphic. Never only a color change.
@@ -118,6 +137,10 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 | Auxiliary (stabilizers) | `muscle-auxiliary` | `#5C7326` | `#A9C46A` | Small |
 | Not used | `surface-selected` | `#504F52` | `#D9D6DC` | Tiny |
 
+**Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. At this size it uses solid shapes instead of dots and drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
+
+**Map modes** (M4, Milestone 6). A segmented control switches between Volume, Recovery and Untrained. Volume uses the limes above. Recovery is the strain map below. Untrained marks muscles with no work in the chosen period with a `text` outline and lists them by name.
+
 **Strain map: how tired each muscle is** (Milestone 6). It uses the same limes while a muscle is within its normal range, then turns warm.
 
 | State | Token | Dark | Light |
@@ -126,7 +149,7 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 | High strain | `strain-high` (orange) | `#FF9F43` | `#C25700` |
 | Overtrained | `strain-over` (red) | `#FF4D3D` | `#C81E1E` |
 
-Orange and red mean strain here, never an app error. Name the state in words beside the map, because some people cannot tell lime from orange.
+Orange and red mean strain or effort here, never an app error. Name the state in words beside the map, because some people cannot tell lime from orange.
 
 ## Motion
 

@@ -10,6 +10,11 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | A database rule blocks two active schedules across routines and programs | Streaks and alerts need one clear answer. |
 | Version 1 exports are upgraded before they are read | A test checks that upgrading the file and upgrading the database give identical data. |
 | History import (S8) moves to Milestone 10, after 1.0 | Dominic asked for it far off. It needs real export files from each app to test with. |
+| Dominic's second feature list became S28–S45 and C9–C11, and extended M2, M4, M6–M8, M12, M15, N2, N3, N7, S1, S5, S8, S9, S25, C2 and C7 | Bullets that matched a requirement were merged into it. Milestones are a first proposal. |
+| Accounts, sync and the admin dashboard are written down as undecided (C10, C11) | They conflict with the no-account, no-server rule, which stands until Dominic decides. |
+| Exercise demos, animated or pictures, wait until after the MVP (C9) | Dominic: a good feature, but only nice to have. |
+| Health Connect and the Android notification shade are left out | FLEX has no Android app. Apple Health and the Live Activity do the same jobs. |
+| Effort is stored as RPE, even when the user sees RIR | One stored scale keeps fatigue and charts consistent. |
 | Deleting a workout removes its days from routines | An empty day means active rest, which the user did not choose. |
 
 ## Milestone 2
