@@ -14,7 +14,8 @@ enum HangMonitor {
                 let answered = DispatchSemaphore(value: 0)
                 DispatchQueue.main.async { answered.signal() }
                 // The limit makes an endless loop show up instead of waiting forever.
-                _ = answered.wait(timeout: .now() + 5)
+                // Anything shorter is logged at its full length.
+                _ = answered.wait(timeout: .now() + 120)
                 let milliseconds = Int(Date().timeIntervalSince(asked) * 1000)
                 if milliseconds >= 100 {
                     log.write(Data("\(Int(asked.timeIntervalSince1970)) \(milliseconds)\n".utf8))
