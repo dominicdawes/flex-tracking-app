@@ -25,7 +25,10 @@ struct WelcomeView: View {
 
     var body: some View {
         ScrollView {
-            AnswerForm(step: step, answers: $answers)
+            VStack(spacing: 16) {
+                if step == .name { PoseView(pose: .classic, muscles: .statue).frame(height: 220) }
+                AnswerForm(step: step, answers: $answers)
+            }
                 .padding(16)
                 .id(step)
                 .transition(.opacity)

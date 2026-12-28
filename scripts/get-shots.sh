@@ -5,11 +5,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BRANCH="${1:-$(git branch --show-current)}"
-git fetch -q origin "ci-results/$BRANCH"
-TAKEN="$(git log -1 --format=%cd --date=format-local:%m%d%Y_%H%M FETCH_HEAD)"
-DEST="${DEST:-results/screenshots/$TAKEN}"
+# Not FETCH_HEAD: another download at the same time would change it.
+RESULTS="refs/remotes/origin/ci-results/$BRANCH"
+git fetch -q origin "+refs/heads/ci-results/$BRANCH:$RESULTS"
+TAKEN="$(git log -1 --format=%cd --date=format-local:%m%d%Y_%H%M "$RESULTS")"
+if [ -z "${DEST:-}" ]; then
+  DEST="results/screenshots/$TAKEN"
+  mkdir -p results/screenshots
+  # Two builds can end in the same minute. Never mix their pictures in one folder.
+  mkdir "$DEST" 2>/dev/null || DEST="$DEST-${BRANCH//\//-}"
+fi
 mkdir -p "$DEST/report"
-git -c core.autocrlf=false archive FETCH_HEAD | tar -x -C "$DEST/report" --exclude=FLEX.xcodeproj
+git -c core.autocrlf=false archive "$RESULTS" | tar -x -C "$DEST/report" --exclude=FLEX.xcodeproj
 if [ -d "$DEST/report/screenshots" ]; then
   mv -f "$DEST"/report/screenshots/*.png "$DEST/"
   rmdir "$DEST/report/screenshots"

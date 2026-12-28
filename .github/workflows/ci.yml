@@ -25,7 +25,7 @@ jobs:
   apple:
     needs: core
     runs-on: macos-26
-    timeout-minutes: 110
+    timeout-minutes: 140
     env:
       # GitHub often has no free xcode-27 Mac, and macos-26 stops at Xcode 26.6.
       # For Xcode 27: runs-on xcode-27, Xcode_27.2.app, and Series 12 (46mm).

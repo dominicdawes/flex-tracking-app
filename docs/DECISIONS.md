@@ -2,6 +2,27 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 4A: history and dot art (December 28, 2026)
+
+Milestone 4 is built in three parts, each with its own pull request: 4A is the iPhone pages and art, 4B the Watch app, 4C the sync.
+
+| Decision | Reason |
+| --- | --- |
+| Tapping a saved workout opens its page, not the editor. Edit is a button there. | S57. Looking at a plan and starting it are more common than changing it. |
+| Tapping a day in the grid opens its workout, or a list when there are several. Empty days do nothing. | S15 says a tap opens the day |
+| Squares in the grid are smaller than 44 points. The list below has a full-size row for every workout. | A year does not fit otherwise. Opening the wrong day costs one tap back. |
+| The runner shows for cardio, intervals, circuits and Hyrox, the statue for everything else, and the jump on Workout done | Follows "Dot-art poses" in DESIGN.md |
+| Poses are drawn from data, so they light up the muscles of that workout. Exercise pictures are image files. | The first change with each workout, and the second never do |
+| Exercise pictures are matched by the library's exact names, and only where the picture really shows the exercise | A near match could teach the wrong movement. The diverging row, cable lunge and torso rotation have no library exercise yet, so their pictures wait. |
+| Demo history is made relative to today | The grid would otherwise look emptier in every later build |
+| The first day of the week starts as the iPhone's region has it. Regions that start on Saturday get Sunday. | S29 offers Monday or Sunday |
+| A workout page for programs waits for S53 (Milestone 7) | There are no program pages yet |
+| The iPhone app asks for no app icon until there is one | A picture catalog makes Xcode look for an icon named AppIcon, and the build fails without it. Found on the first Mac build of 4A. |
+| FLEX supports Apple Watch Series 6 and later, and Ultra 1 and later. The minimum stays watchOS 26. | Dominic has an Ultra 2 and asked for these. watchOS 27 drops Series 6 to 8, SE 2 and the first Ultra, so nothing in FLEX may need watchOS 27. |
+| Watch screens are checked at 40 mm and at 49 mm | 40 mm is the smallest supported screen (Series 6 and SE), and 49 mm is the Ultra. No simulator is needed for each model. |
+| AlarmKit rest alarms (S60) join Milestone 5, next to the Live Activity | Dominic agreed. Notifications stay quiet on silent, and [Apple says an alarm overrides silent mode and Focus](https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit). It needs its own permission. AlarmKit shows countdowns in a Live Activity of its own, so Milestone 5 must first test that this does not double up with S5. |
+| Workouts from Reels and TikToks are tracked as C11, with no release | Dominic's idea for a mature product. It needs an AI model that FLEX does not host. |
+
 ## Milestone 3C: the live workout (December 27, 2026)
 
 | Decision | Reason |
@@ -40,7 +61,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 - **No ding for a change that happened over 3 seconds ago,** because the phone's own alert told the user then.
 - **A rest ends when no sets are left,** and resuming a rest resumes a paused workout.
 - **Checked against Apple's documentation.** `TimelineView` draws from dates. `UNTimeIntervalNotificationTrigger` is the one Apple names for timers. `ContinuousClock` runs on during sleep, but only counts within one launch, so it is never saved. FLEX saves and stops its own timer when it goes to the background, and listens for `NSSystemClockDidChange`.
-- **Later:** the Live Activity (S5, Milestone 5) shows the countdown on the Lock Screen with `Text(timerInterval:)`. AlarmKit could sound the end of a rest on silent and in a Focus, and is not decided.
+- **Later:** the Live Activity (S5, Milestone 5) shows the countdown on the Lock Screen with `Text(timerInterval:)`. AlarmKit sounds the end of a rest on silent and in a Focus (S60, also Milestone 5).
 - Demo data uses silent alerts, so UI tests never run the sound player.
 
 ## Milestone 3B: creating workouts and routines (December 27, 2026)

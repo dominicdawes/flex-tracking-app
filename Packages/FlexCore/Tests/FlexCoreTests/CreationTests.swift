@@ -226,7 +226,7 @@ func everyBlockTypeIsOfferedOnce(type: WorkoutType) {
         RoutineDay(weekday: 2, workoutId: ids[0]), RoutineDay(weekday: 3, workoutId: ids[1]), RoutineDay(weekday: 4, workoutId: ids[2]),
     ])
     let dayIds = routine.days.map(\.id)
-    func plan() -> [UUID?] { routine.week.map { $0.days.first?.workoutId } }
+    func plan() -> [UUID?] { routine.week().map { $0.days.first?.workoutId } }
     routine.moveWeekday(at: 1, toOffset: 4) // Monday below Wednesday
     #expect(plan() == [nil, ids[1], ids[2], ids[0], nil, nil, nil])
     routine.moveWeekday(at: 3, toOffset: 1)
@@ -236,7 +236,7 @@ func everyBlockTypeIsOfferedOnce(type: WorkoutType) {
     #expect(plan() == [nil, ids[0], ids[1], nil, nil, nil, ids[2]])
     routine.moveWeekday(at: 9, toOffset: 0)
     #expect(routine.days.count == 3)
-    #expect(Set(routine.week.map(\.id)).count == 7)
+    #expect(Set(routine.week().map(\.id)).count == 7)
 }
 
 @Test func draftsSurviveQuittingAndDeletedWorkouts() throws {

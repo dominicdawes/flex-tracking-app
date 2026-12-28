@@ -11,12 +11,13 @@ struct RoutinePage: View {
     @State private var asksToDelete = false
     @State private var error: String?
     @State private var titleBottom: CGFloat = 0
+    @AppStorage("weekStart") private var weekStart = WeekStart.local
 
     var body: some View {
         if let routine = model.routines.first(where: { $0.id == id }) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    BodyPairView(muscles: muscles)
+                    BodyPairView(muscles: muscles, pose: .classic)
                     VStack(alignment: .leading, spacing: 8) {
                         Text(routine.name)
                             .font(.flexDisplay)
@@ -63,7 +64,7 @@ struct RoutinePage: View {
     private func schedule(_ routine: Routine) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Week").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-            ForEach(routine.week) { slot in
+            ForEach(routine.week(from: weekStart)) { slot in
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(Weekday.name(slot.weekday)).foregroundStyle(Theme.textSecondary)
                     Spacer(minLength: 0)
@@ -88,7 +89,10 @@ struct RoutinePage: View {
         if !workouts.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Workouts").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-                ForEach(workouts) { WorkoutLabel(workout: $0).card().accessibilityElement(children: .combine) }
+                ForEach(workouts) { workout in
+                    NavigationLink(value: WorkoutsView.Route.workout(workout.id)) { WorkoutLabel(workout: workout).card().contentShape(.rect) }
+                        .buttonStyle(.plain)
+                }
             }
         }
     }

@@ -25,6 +25,7 @@ public struct LaunchOptions: Equatable, Sendable {
 
     /// The tab to open first. An unknown name falls back to Dash.
     public var initialTab: AppTab {
+        if detail == .session { return .logs }
         if detail != nil { return .workouts }
         return screen.flatMap(AppTab.init(rawValue:)) ?? .dash
     }
@@ -85,4 +86,8 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case livePlates = "live-plates"
     case liveMinimized = "live-minimized"
     case liveRest = "live-rest"
+    /// The page of a finished workout, and of a planned one.
+    case session
+    case workoutPage = "workout-page"
+    case exerciseArt = "exercise-art"
 }

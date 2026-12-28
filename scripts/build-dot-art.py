@@ -293,10 +293,10 @@ def chart(file, theme, pixels=1150):
     labels = (ROOT / "Packages/FlexCore/Sources/FlexCore/Labels.swift").read_text(encoding="utf-8")
     titles = dict(re.findall(r'case \.(\w+): "([^"]+)"', labels))
     font = ImageFont.truetype(str(ROOT / "App/Fonts/InstrumentSans-Regular.ttf"), 25)
-    page = Image.new("RGB", (2360, pixels + 120), palette["background"])
+    page = Image.new("RGB", (2800, pixels + 120), palette["background"])
     pen = ImageDraw.Draw(page)
     shades = [palette[P], palette[S], palette[A]]
-    for middle, side in ((590, "front"), (1770, "back")):
+    for middle, side in ((690, "front"), (2110, "back")):
         found = original(side, dots)
         names = sorted({m for m in found.values() if m})
         spots = {}
@@ -383,6 +383,11 @@ def main():
         (ASSETS / "data").mkdir(exist_ok=True)
         (ASSETS / "data" / f"{spec['catalog']}.json").write_text(
             json.dumps(data[device], separators=(",", ":")) + "\n", newline="\n")
+    # The app draws these itself, to light up the user's own muscles. It has the standing map in code.
+    poses = {n: {k: v for k, v in data["iphone"][n].items() if k in ("width", "height", "spacing", "dots")}
+             for n in data["iphone"] if n.rpartition("-")[0] in FIGURES}
+    (ROOT / "Packages/FlexCore/Sources/FlexCore/Resources/Poses.json").write_text(
+        json.dumps(poses, separators=(",", ":")) + "\n", newline="\n")
     figures = [n for n in names if n.rpartition("-")[0] in ["stand", *FIGURES]]
     moves = [n for n in names if n not in figures]
     for theme in ("dark", "light"):

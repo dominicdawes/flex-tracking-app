@@ -34,7 +34,7 @@ The brief left these points open, or a platform limit forced a choice. Each row 
 | Periodized plans | Ready-made plans ship in 1.1. A simple program builder (S53) is in 1.0. The periodization wizard waits for 2.0. | The brief lists the first as should-have and the second as version 2. |
 | Community exercise library | Shared exercise packs are files in the public GitHub repository, imported by hand. | A central library would need a server. |
 | Backup | Export and restore is added as a must-have. | With no cloud, a lost phone would otherwise mean lost history. |
-| Minimum versions | iOS 26 and watchOS 26. | iOS 26 brings [live workout sessions to iPhone](https://developer.apple.com/videos/play/wwdc2025/322) and [Apple’s on-device model](https://deployedwork.com/writing/apple-foundation-models-primer). |
+| Minimum versions | iOS 26 and watchOS 26. That covers Apple Watch Series 6 and later, every Ultra, and SE 2 and later. | iOS 26 brings [live workout sessions to iPhone](https://developer.apple.com/videos/play/wwdc2025/322) and [Apple’s on-device model](https://deployedwork.com/writing/apple-foundation-models-primer). |
 
 ## Releases
 
@@ -42,10 +42,11 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 
 | Release | Contents |
 | --- | --- |
-| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch, S46 streak page, S47 quick add, S48 ring timer, S49 circuit options, S50 bands, S51 routine and program page, S52 plan calendar, S53 simple program builder, S54 week strip and month view, S55 dot-art dumbbell, S56 two-part Profile, S57 workout details page, S58 dot-art poses, S59 muscle parts |
+| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch, S46 streak page, S47 quick add, S48 ring timer, S49 circuit options, S50 bands, S51 routine and program page, S52 plan calendar, S53 simple program builder, S54 week strip and month view, S55 dot-art dumbbell, S56 two-part Profile, S57 workout details page, S58 dot-art poses, S59 muscle parts, S60 rest alarm |
 | 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing |
 | 1.2 | S8 history import (Milestone 10), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
 | 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
+| Someday | C11 workout from a Reel or TikTok |
 
 **Not planned:** fitness instructors, celebrity routines, 90-day or 6-week transformation plans, running or marathon plans, an Android app, a social feed, accounts, an admin dashboard, any server that Dominic hosts or pays for, or an AI assistant that FLEX hosts or pays for.
 
@@ -170,6 +171,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S57 | Workout details page | A saved or finished workout opens on dot art, then its serif name, a small muscle map and the details below. A finished one shows what was logged, and a planned one shows the plan. Programs get the same page with S53, including start and end dates. This is the look for S51 too. |
 | S58 | Dot-art poses | The muscle map also comes running, jumping and in the classical statue pose, from the front and back, and the whole app uses them. Machine and cable exercises show the body at start and stop beside faint, solid equipment. iPhone and Apple Watch each get their own size. |
 | S59 | Muscle parts | The map also shows often overlooked muscles: hip flexors, rotator cuff, serratus and tibialis. In an exercise, the user can narrow a muscle to its parts, such as upper abs, lower abs or obliques, or wrist flexors or extensors. Only those parts light up. Volume and fatigue still count for the whole muscle. |
+| S60 | Rest alarm | When rest ends on a locked iPhone, a real alarm shows and sounds, even on silent or in a Focus. The user turns it on and gives permission once. Without permission, the ordinary notification still comes. Skipping, pausing or changing the rest changes the alarm too, and no alarm is left after the workout. |
 
 ### Could-have
 
@@ -185,6 +187,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | C8 | Periodization builder | Plans phases of building, loading, peaking and deloading toward a date, on top of S53. See “Mature programs” below. Version 2.0 or later |
 | C9 | Larger library with demos | A nice-to-have after the MVP. Goal: over 5,600 exercises, each with an animation or a picture. Needs a source whose license lets FLEX ship it. |
 | C10 | iCloud sync | Optional. Keeps the user's Apple devices in step through their own iCloud. No FLEX account or server. See “iCloud sync” below. |
+| C11 | Workout from a Reel or TikTok | Pie in the sky, for a mature product, with no release yet. From Instagram or TikTok, the user shares a workout video or a vlog to FLEX. A multimodal AI model reads the captions, speech and movements, and drafts a workout with exercises, sets, reps and rests. The user checks and edits it before it is saved. **To settle first:** the share usually passes only a link, not the video, and the apps' rules on reading the video. The AI must run on the iPhone or on the user's own Claude or ChatGPT, because FLEX hosts none. |
 
 ## Data model
 
@@ -332,7 +335,7 @@ It needs the paid Apple Developer Program, and the question below about Apple's 
 - [ ] **Exercise demos (C9), after the MVP:** use pictures or animations? Buy a licensed set, commission one, or have FLEX animate its own dot-art body for the most-used exercises?
 - [ ] Which open-source license should FLEX use? This decides whether openGym code could ever be reused.
 - [ ] Will you pay for the Apple Developer Program ($99 a year)? TestFlight and the App Store need it. The Mac mini can install FLEX on your own iPhone without it, for 7 days at a time.
-- [ ] Which Apple Watch model do you have, if any? It sets the smallest screen to design for.
+- [x] Which Apple Watch? Dominic has an Ultra 2. FLEX supports Series 6 and later, Ultra and later, and SE 2 and later. The smallest screen is 40 mm.
 - [ ] Do you have a real Hevy, Strong or Ladder export to test imports with?
 - [ ] Do ordinary workout logs count as “personal health information” under Apple’s iCloud rule? [A developer asked a similar question](https://developer.apple.com/forums/thread/844159) and Apple had not replied. Decide before adding any iCloud feature.
 - [ ] Has Apple approved the Family Controls permission that focus mode (S4) needs? [Distribution requires a request](https://developer.apple.com/documentation/xcode/configuring-family-controls.md), so send it early.

@@ -237,6 +237,11 @@ public final class FlexStore: Sendable {
         try writer.write { try $0.write(session) }
     }
 
+    /// Several at once, or none if one fails.
+    public func save(_ sessions: [Session]) throws {
+        try writer.write { db in try sessions.forEach(db.write) }
+    }
+
     /// Writes one completed set before the screen shows it as done. Saving the
     /// same set again updates it in place.
     public func log(_ set: SetLog, in sessionExerciseId: UUID) throws {
@@ -355,6 +360,38 @@ public final class FlexStore: Sendable {
     /// Sessions on these days, oldest first.
     public func sessions(from first: LocalDay, through last: LocalDay) throws -> [Session] {
         try writer.read { try $0.sessions(where: "local_day BETWEEN ? AND ?", [first.number, last.number]) }
+    }
+
+    /// How many workouts were finished on each day, for the activity grid (S15).
+    public func trainedDays() throws -> [LocalDay: Int] {
+        try writer.read { db in
+            let rows = try Row.fetchAll(db, sql: "SELECT local_day, COUNT(*) AS count FROM session WHERE end IS NOT NULL GROUP BY local_day")
+            return Dictionary(uniqueKeysWithValues: rows.map { (LocalDay(number: $0["local_day"]), $0["count"]) })
+        }
+    }
+
+    /// Finished workouts, newest first. `skip` is how many the list already has.
+    public func sessionSummaries(on day: LocalDay? = nil, skip: Int = 0, limit: Int = 50) throws -> [SessionSummary] {
+        try writer.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT id, name, start, end, pauses, local_day, gym_name, (
+                    SELECT COUNT(*) FROM session_block
+                    JOIN session_exercise ON session_exercise.block_id = session_block.id
+                    JOIN set_log ON set_log.session_exercise_id = session_exercise.id
+                    WHERE session_block.session_id = session.id
+                ) AS sets
+                FROM session WHERE end IS NOT NULL AND (?1 IS NULL OR local_day = ?1)
+                ORDER BY start DESC, id LIMIT ?2 OFFSET ?3
+                """, arguments: [day?.number, limit, skip]).map { row in
+                let session = Session(
+                    name: row["name"], start: Date(milliseconds: row["start"]), end: row.date("end"), pauses: try JSONColumn.list(row["pauses"])
+                )
+                return SessionSummary(
+                    id: row["id"], name: session.name, day: LocalDay(number: row["local_day"]),
+                    activeSeconds: Int(session.activeSeconds ?? 0), sets: row["sets"], gymName: row["gym_name"]
+                )
+            }
+        }
     }
 
     public func deleteSession(_ id: UUID) throws {

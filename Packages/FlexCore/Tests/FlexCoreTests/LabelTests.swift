@@ -60,7 +60,7 @@ import Testing
 }
 
 @Test(arguments: DetailScreen.allCases)
-func detailScreensOpenInWorkouts(screen: DetailScreen) {
+func detailScreensOpenInTheirTab(screen: DetailScreen) {
     let options = LaunchOptions(arguments: ["FLEX", "-FLEXScreen", screen.rawValue])
-    #expect(options.detail == screen && options.initialTab == .workouts)
+    #expect(options.detail == screen && options.initialTab == (screen == .session ? .logs : .workouts))
 }

@@ -62,6 +62,8 @@ final class PerformanceTests: XCTestCase {
 
     private func useEveryScreen() {
         for tab in ["Dash", "Logs", "Music", "Start"] { tap(app.buttons[tab]) }
+        useHistory()
+        tap(app.buttons["Start"])
         useALiveWorkout()
         tap(app.buttons["Workouts"])
 
@@ -119,17 +121,33 @@ final class PerformanceTests: XCTestCase {
         tap(app.navigationBars.buttons.firstMatch)
 
         open("Engine circuit")
+        tap(app.buttons["Edit"])
         open("Timing and order")
         for _ in 0..<2 { app.swipeUp(velocity: .fast) }
         tap(app.navigationBars.buttons.firstMatch)
         tap(app.buttons["Cancel"])
+        tap(app.navigationBars.buttons.firstMatch)
 
         open("Push and pull")
+        tap(app.buttons["Edit"])
         tap(app.buttons["Change order"])
         tap(app.buttons["Done"])
         tap(app.buttons["Cancel"])
+        tap(app.navigationBars.buttons.firstMatch)
         for _ in 0..<3 { app.swipeDown(velocity: .fast) } // the next round starts at the top
         XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 10))
+    }
+
+    /// Every finished workout, down past the first 50, then one workout's page.
+    private func useHistory() {
+        tap(app.buttons["Logs"])
+        XCTAssertTrue(app.descendants(matching: .any)["Activity grid"].firstMatch.waitForExistence(timeout: 15))
+        for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+        for _ in 0..<5 { app.swipeDown(velocity: .fast) }
+        open("Push and pull")
+        app.swipeUp(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        tap(app.navigationBars.buttons.firstMatch)
     }
 
     private func useALiveWorkout() {

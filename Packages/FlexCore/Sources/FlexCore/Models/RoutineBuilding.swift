@@ -11,20 +11,21 @@ public struct WeekSlot: Hashable, Identifiable, Sendable {
 }
 
 extension Routine {
-    /// Sunday to Saturday, with full rest days filled in.
-    public var week: [WeekSlot] {
-        (1...7).map { weekday in WeekSlot(weekday: weekday, days: days.filter { $0.weekday == weekday }) }
+    /// Seven days in the user's order, with full rest days filled in.
+    public func week(from start: WeekStart = .sunday) -> [WeekSlot] {
+        start.weekdays.map { weekday in WeekSlot(weekday: weekday, days: days.filter { $0.weekday == weekday }) }
     }
 
     /// Drags one weekday's plan to another place. The days in between move over
     /// by one. `offset` counts places before the move, as in a SwiftUI list.
-    public mutating func moveWeekday(at index: Int, toOffset offset: Int) {
-        var plans = week.map(\.days)
+    public mutating func moveWeekday(at index: Int, toOffset offset: Int, from start: WeekStart = .sunday) {
+        var plans = week(from: start).map(\.days)
         guard plans.indices.contains(index), (0...plans.count).contains(offset) else { return }
         let moved = plans.remove(at: index)
         plans.insert(moved, at: offset > index ? offset - 1 : offset)
-        days = plans.enumerated().flatMap { place, plan in
-            plan.map { RoutineDay(id: $0.id, weekday: place + 1, workoutId: $0.workoutId) }
+        let moves = Dictionary(uniqueKeysWithValues: zip(start.weekdays, plans))
+        days = (1...7).flatMap { weekday in
+            (moves[weekday] ?? []).map { RoutineDay(id: $0.id, weekday: weekday, workoutId: $0.workoutId) }
         }
     }
 

@@ -70,7 +70,7 @@ Buttons are pills at least 50 points tall. Every other tap target is at least 44
 
 **Floating bars.** The tab bar, the rest timer and the minimized workout are pills that float over the screen (`floating()`): `surface-raised` at 98%, a `border` line and a soft shadow, or solid with Reduce Transparency on. In dark mode START has a soft `accent` glow, and nothing else glows. Screens in a tab use `tabBarRoom()` so their last row can scroll clear of the bar.
 
-**Collapsing header.** On Workouts, Start, Exercise, Routine and Workout done, the large serif title scrolls away with the page. A small sans title then fades in at the top (`collapsingHeader()`): one word, or the name of the exercise or routine. What scrolls under it blurs and fades out, using the system's soft scroll edge effect with a fade to `background`. The buttons beside it stay in place. With Reduce Motion on, the small title appears at once.
+**Collapsing header.** On Workouts, Start, Logs, Exercise, Routine, Workout done and the workout pages, the large serif title scrolls away with the page. A small sans title then fades in at the top (`collapsingHeader()`): one word, or the name of the exercise or routine. What scrolls under it blurs and fades out, using the system's soft scroll edge effect with a fade to `background`. The buttons beside it stay in place. With Reduce Motion on, the small title appears at once.
 
 ## Messages
 
@@ -206,7 +206,7 @@ For S54, in Milestone 6. Seven upright capsules in one row, each with a small we
 
 ## Dot-art poses
 
-For S58. Four figures, each from the front and back, in the muscle map's dots and colors. The files and how to make more are in [assets/README.md](../assets/README.md). Screens start using them in Milestone 4.
+For S58. Four figures, each from the front and back, in the muscle map's dots and colors. The files and how to make more are in [assets/README.md](../assets/README.md). The app draws the poses from `Poses.json` in FlexCore, to light up the user’s own muscles (`PoseView`), and shows the exercises as pictures (`ExercisePictures`).
 
 | Figure | Use |
 | --- | --- |
@@ -219,13 +219,13 @@ For S58. Four figures, each from the front and back, in the muscle map's dots an
 
 ## Dot-art dumbbell
 
-For S55, in Milestone 4. A 3D dumbbell drawn from dots, in FLEX's own shapes. Dots nearer the viewer are larger and brighter, from `muscle-unused` up to `text`. It turns slowly, only while it is on screen, and stands still with Reduce Motion on. File 75 is openGym's, so take the idea and never the drawing.
+For S55. A 3D dumbbell drawn from dots, in FLEX's own shapes. Dots nearer the viewer are larger and brighter, from `muscle-unused` up to `text`. It turns slowly, only while it is on screen, and stands still with Reduce Motion on. File 75 is openGym's, so take the idea and never the drawing.
 
 Goal pills below it: `surface-raised`, or `text` with a `background` label when picked. Lime stays on Continue.
 
 ## Workout details page
 
-For S57, in Milestone 4. The same layout as the routine page: art at the top fading into `background`, a small label such as "Finished December 28", the serif name, a small muscle map, facts in a row, then every set. The art is dot art picked by workout type. The user's own photo can replace it in Milestone 7.
+For S57. The same layout as the routine page: art at the top fading into `background`, a small label such as "Finished December 28", the serif name, a small muscle map, facts in a row, then every set. The art is dot art picked by workout type. The user's own photo can replace it in Milestone 7.
 
 ## Profile
 

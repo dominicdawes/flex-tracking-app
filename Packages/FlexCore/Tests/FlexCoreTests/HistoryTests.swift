@@ -1,0 +1,113 @@
+import Foundation
+import Testing
+@testable import FlexCore
+
+// Dec 28, 2026, a Monday.
+private let today = LocalDay(number: 20_815)
+
+@Test func gridEndsTodayAndHidesDaysToCome() {
+    #expect(today.weekday == 2)
+    let sunday = ActivityGrid(today: today, start: .sunday, weeks: 3), monday = ActivityGrid(today: today, start: .monday, weeks: 3)
+    #expect(sunday.day(week: 2, row: 1) == today && sunday.day(week: 2, row: 2) == nil)
+    #expect(monday.day(week: 2, row: 0) == today && monday.day(week: 2, row: 1) == nil)
+    #expect(monday.day(week: 0, row: 0) == today - 14 && monday.day(week: 0, row: 0) == monday.first)
+    for (week, row) in [(-1, 0), (3, 0), (0, -1), (0, 7)] { #expect(monday.day(week: week, row: row) == nil) }
+}
+
+@Test func gridFindsTheDayUnderATap() {
+    let grid = ActivityGrid(today: today, start: .monday, weeks: 3)
+    #expect(grid.day(atX: 2 * 26 + 5, y: 3, pitch: 26) == today)
+    #expect(grid.day(atX: 26 + 1, y: 6 * 26 + 1, pitch: 26) == today - 1)
+    #expect(grid.day(atX: -1, y: 3, pitch: 26) == nil && grid.day(atX: 5, y: 3, pitch: 0) == nil)
+}
+
+@Test func gridNamesEachNewMonthOnce() {
+    let months = ActivityGrid(today: today, start: .sunday).months
+    #expect(months.count == 12)
+    #expect(Set(months.map(\.week)).count == 12)
+    #expect(months.last.map { $0.day.weekday } == 1)
+}
+
+@Test func dateOfADayIsRight() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    #expect(calendar.dateComponents([.year, .month, .day], from: today.utcDate) == DateComponents(year: 2026, month: 12, day: 28))
+}
+
+@Test func weekFollowsTheUsersFirstDay() {
+    #expect(WeekStart.sunday.weekdays == [1, 2, 3, 4, 5, 6, 7] && WeekStart.monday.weekdays == [2, 3, 4, 5, 6, 7, 1])
+    let a = UUID(), b = UUID()
+    var routine = Routine(name: "", days: [RoutineDay(weekday: 1, workoutId: a), RoutineDay(weekday: 2, workoutId: b)])
+    #expect(routine.week(from: .monday).map(\.weekday) == [2, 3, 4, 5, 6, 7, 1])
+    // Sunday is last here. Dragging it to the top moves every other day down by one.
+    routine.moveWeekday(at: 6, toOffset: 0, from: .monday)
+    #expect(routine.days.map(\.weekday) == [2, 3] && routine.days.map(\.workoutId) == [a, b])
+    #expect(routine.week().map(\.weekday) == Array(1...7))
+}
+
+@Test func setsReadAsText() {
+    let now = Date(timeIntervalSince1970: 0)
+    let weight = Load(Weight(hundredths: 15_500, unit: .lb))
+    #expect(SetLog(load: weight, reps: 8, completedAt: now).text == "155 lb × 8 reps")
+    #expect(SetLog(load: Load(Weight(hundredths: 0, unit: .lb)), reps: 1, completedAt: now).text == "1 rep")
+    #expect(SetLog(seconds: 45, completedAt: now).text == "45 s" && SetLog(meters: 400, completedAt: now).text == "400 m")
+    // A machine shows the weight that was picked, without its own.
+    #expect(SetLog(load: Load(parts: LoadParts(plates: 12_000, base: 1_500), unit: .lb), reps: 9, completedAt: now).text == "120 lb × 9 reps")
+}
+
+@Test func summariesReadAsText() {
+    func text(_ seconds: Int, _ sets: Int, _ gym: String? = nil) -> String {
+        SessionSummary(id: UUID(), name: "", day: today, activeSeconds: seconds, sets: sets, gymName: gym).details
+    }
+    #expect(text(3_300, 14, "Home") == "55 min · 14 sets · Home")
+    #expect(text(3_359, 1) == "55 min · 1 set" && text(40, 1) == "40 s · 1 set")
+}
+
+@Test func finishedSessionLightsUpWhatWasDone() {
+    let now = Date(timeIntervalSince1970: 0)
+    func exercise(_ muscle: Muscle, _ sets: [SetLog]) -> SessionExercise { SessionExercise(name: "", muscles: [MuscleUse(muscle, .primary)], sets: sets) }
+    func set(_ pounds: Int, _ type: SetType = .working) -> SetLog {
+        SetLog(type: type, load: Load(Weight(hundredths: pounds * 100, unit: .lb)), reps: 10, completedAt: now)
+    }
+    let session = Session(name: "", start: now, blocks: [SessionBlock(exercises: [
+        exercise(.chest, [set(100), set(100)]), exercise(.biceps, [set(40), set(40)]), exercise(.calves, []), exercise(.neck, [set(100, .warmUp)]),
+    ])])
+    #expect(Training.muscleShares(of: session).uses() == [MuscleUse(.chest, .primary), MuscleUse(.biceps, .secondary)])
+    #expect(Training.muscleShares(of: Session(name: "", start: now)).isEmpty)
+}
+
+// MARK: Dot art
+
+@Test(arguments: Pose.allCases, BodySide.allCases)
+func everyPoseHasDotsForItsMuscles(pose: Pose, side: BodySide) throws {
+    let figure = try #require(DotFigure.figure(pose, side))
+    #expect(figure.dots.count > 500)
+    #expect(figure.dots.allSatisfy { (0...figure.width).contains($0.x) && (0...figure.height).contains($0.y) })
+    let muscles = Set(figure.dots.compactMap(\.muscle))
+    #expect(muscles.contains(side == .front ? .quadriceps : .glutes))
+    #expect(figure.dots.contains { $0.muscle == nil })
+    #expect(figure.dots.allSatisfy { $0.part == nil || $0.part?.muscle == $0.muscle })
+}
+
+@Test func artFollowsTheKindOfWorkout() {
+    func workout(_ type: WorkoutType, _ blocks: BlockType..., activity: Activity? = nil) -> Pose {
+        Workout(name: "", type: type, activity: activity, blocks: blocks.map { Block(type: $0) }).pose
+    }
+    #expect(workout(.lifting, .straight, .superset, .tabata) == .classic)
+    #expect(workout(.circuit, .circuit) == .run && workout(.sprints, .tempoSprint) == .run && workout(.hiit) == .run)
+    #expect(workout(.lifting, .straight, activity: .rowing) == .run)
+    #expect(Session(name: "", start: .now, activity: .functionalStrength, blocks: [SessionBlock(type: .hyrox)]).pose == .run)
+}
+
+@Test func exercisePicturesAreFoundByName() {
+    #expect(ExerciseArt(exercise: "Leg Press") == .legPress && ExerciseArt(exercise: "cable crunch ") == .crunch)
+    #expect(ExerciseArt(exercise: "Narrow Stance Leg Press") == nil)
+}
+
+@Test func dumbbellShowsOnlyItsNearSide() {
+    for step in 0..<24 {
+        let dots = DotDumbbell.dots(turn: Double(step) * .pi / 12)
+        #expect((150...1_000).contains(dots.count), "\(dots.count) at step \(step)")
+        #expect(dots.allSatisfy { abs($0.x) < 0.6 && abs($0.y) < 0.5 && (0...1).contains($0.light) })
+    }
+}
