@@ -104,6 +104,21 @@ Sizes grow with Dynamic Type. Numbers in tables and set rows use `monospacedDigi
 - **Swipe:** Delete uses `error` with a trash icon. Copy uses `surface-raised`. Undo stays on screen for 5 seconds.
 - **Rest flash:** one slow fade to `accent` and back, at most twice. Never a strobe. With Reduce Motion on, a still `accent` banner replaces it.
 
+**Set row.** Number, weight, reps, effort, then a circle to complete the set. − and + sit inside the weight and reps fields, and tapping the number opens the keypad. The plates for each side are written under the weight: "25 + 2.5 + 1.25 per side". A completed row fades and its circle fills with `accent`.
+
+**Bands.** Chips under the row, each with a colored dot and the color's name. Dot colors are the user's own bands, not theme colors. The picked chip uses `surface-selected` and an `accent-text` border.
+
+**Ring timer.** One ring about two thirds of the screen wide, with `flexNumber` digits in equal slots.
+
+| Phase | Ring | Label |
+| --- | --- | --- |
+| Work | `accent-text` | Work |
+| Rest | `info-text` | Rest |
+| Warm-up, cool-down, get ready | `text-secondary` | Its name |
+| Last 3 seconds | `warning-text` | The phase name |
+
+The screen itself stays grey-black instead of filling with color, so lime still means "go". The timeline uses the same colors. With Reduce Motion on, the ring steps once a second.
+
 **Effort scale.** The number and sentence always show with the color.
 
 | RPE | RIR | Token | Sentence |
@@ -122,6 +137,7 @@ Sizes grow with Dynamic Type. Numbers in tables and set rows use `monospacedDigi
 - **First column:** Monday or Sunday, as the user chose.
 - **Rest or empty day:** `surface-raised`.
 - **Week complete:** check mark in an `accent` circle at the end of the row.
+- **Streak page (S46):** a large flame in FLEX's own drawing, the number of weeks in `flexNumber`, and this week's seven days below. Done days are `accent` circles with a check. Freezes use `info-text` and a snowflake, never lime.
 - **Streak in danger:** `warning`, with a graphic. Never only a color change.
 
 ## Muscle map
@@ -150,6 +166,19 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 | Overtrained | `strain-over` (red) | `#FF4D3D` | `#C81E1E` |
 
 Orange and red mean strain or effort here, never an app error. Name the state in words beside the map, because some people cannot tell lime from orange.
+
+## Routine and program page
+
+A tall header with the user's photo or the week's muscle map, fading into `background`. Then the name in the display style, the description, three facts in a row (days a week, usual length, gym), the week's schedule, and its workouts. Start is the one primary button, and stays at the bottom.
+
+## Watch
+
+Black background, one thing at a time, and numbers readable at arm's length.
+
+- **Before:** workout name, total time, the timeline as a thin bar, and a large Start.
+- **Intervals:** heart rate, a very large countdown in the phase color, the phase name, then set and round counts.
+- **Lifting:** exercise, weight and reps for the Digital Crown, and Done.
+- Pause, Skip and Lock are one swipe away, so a sleeve cannot press them.
 
 ## Motion
 

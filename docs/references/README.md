@@ -44,6 +44,20 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 | `38-posh-share-sheet.png` | Posh: near-black sheet with a search field and white pill buttons | Sheets, search |
 | `39-posh-calendar.png` | Posh: month calendar with a day sheet | Logs calendar (N4) |
 | `40-posh-discover.png` | Posh: large title, outlined filter pills, floating tab bar | Library filters, tab bar |
+| `41-opengym-swipe-set.jpg` | openGym: swiping a set left shows a red Delete at the right edge. Dominic drew arrows for both swipes. | Swipe a set (S34) |
+| `42-opengym-exercise-sheet.png` | openGym: exercise sheet with muscles, best, last time, "Add to my plan", History, and plate loading per side, single stack or off | Quick add (S47), plates (S25) |
+| `43-streak-screen.jpg` | Streak page: large flame, count, week row, rest day note, progress to a reward, streak freezes | Streak page (S46) |
+| `44-opengym-live-sets.png` | openGym: set rows with − and +, plates per side under the weight, Add set, Prev and Next | Live workout (S32, S25) |
+| `45-circuit-ring-timer.jpg` | Circuit timer: progress ring, round, work label, station with reps, what comes next, Pause, Done and Skip | Ring timer (S48) |
+| `46-band-picker.jpg` | Band chips by color under each set, exercise number strip, progress bar with volume | Bands (S50), live workout (S32) |
+| `47-watch-interval-summary.jpg` | Watch: interval session summary with a colored timeline and Start | Watch (M15) |
+| `48-training-calendar.jpg` | Training calendar: weeks as rows of days, with cards to move and Add on each day | Move a session (S30) |
+| `49-watch-interval-running.jpg` | Watch: running interval with heart rate, countdown, phase, set and cycle counts | Watch (M15) |
+| `50-interval-cards.jpg` | Interval builder: work and rest cards to drag, and a start delay | Circuit fields (S49) |
+| `51-interval-ring-colors.jpg` | Interval timer whose whole screen changes color with the phase, with time remaining | Ring timer (S48) |
+| `52-circuit-fields-bottom.jpg` | Circuit fields: order, randomization, rest, block rest, warm-up, cool-down, alerts, and a timeline with total time | Circuit fields (S49) |
+| `53-circuit-fields-top.jpg` | Circuit fields: name, sets per exercise, activity, and stations with their own times | Circuit fields (S49) |
+| `54-plan-home-page.jpg` | Plan home page: picture, description, level, place, length and schedule | Routine and program page (S51) |
 
 ## What Dominic wants to take
 
@@ -51,6 +65,7 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 - **Music integration page** (32).
 - **GitHub-style exercise tracker** (27, the grey one).
 - **Theme:** grey-black with white text and Sensia's pale lime. The rules are in [DESIGN.md](../DESIGN.md).
+- **From files 41–54:** bands, a gamified streak page, quick add, ring timers, swipes on a set, a home page for each routine and program, and Watch timers. For the circuit builder (52, 53), take only the fields, not the look.
 - **Circled details:** digits that roll into place (16), and the increase over last time shown on the set row (30).
 
 ### By image

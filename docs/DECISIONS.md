@@ -18,6 +18,9 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Import may call Hevy with a key the user pastes (S8, Milestone 10) | Dominic approved CSV, JSON and API key as the three ways in. |
 | Health Connect and the Android notification shade are left out | FLEX has no Android app. Apple Health and the Live Activity do the same jobs. |
 | Effort is stored as RPE, even when the user sees RIR | One stored scale keeps fatigue and charts consistent. |
+| References 41–54 became S46–S51 and additions to M15, S25, S30, S32 and S34 | Dominic's images of December 27, 2026. |
+| Streaks stay weekly, with freezes earned and never sold | Dominic wants them gamified. The reference counts days, which would punish rest days. |
+| Interval screens keep the grey-black background | The references fill the screen with color. In FLEX the ring carries the phase, so lime keeps its meaning. |
 | Deleting a workout removes its days from routines | An empty day means active rest, which the user did not choose. |
 
 ## Milestone 2
