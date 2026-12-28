@@ -14,8 +14,7 @@ final class TabBarTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60), app.debugDescription)
         shoot("1-floating")
-        checkLastRow()
-        shoot("2-end")
+        checkLastRow(shot: "2-end")
 
         tap(app.buttons["Start"])
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Push and pull'")).firstMatch)
@@ -23,8 +22,7 @@ final class TabBarTests: XCTestCase {
         let banner = app.buttons["Back to Push and pull"]
         XCTAssertTrue(banner.waitForExistence(timeout: 10), app.debugDescription)
         tap(app.buttons["Workouts"])
-        checkLastRow(above: banner)
-        shoot("3-minimized")
+        checkLastRow(above: banner, shot: "3-minimized")
         tap(banner)
         XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10), app.debugDescription)
     }
@@ -32,11 +30,13 @@ final class TabBarTests: XCTestCase {
     // MARK: Helpers
 
     /// Scrolls to the end, where the last saved workout must sit above the bars.
-    private func checkLastRow(above banner: XCUIElement? = nil) {
+    private func checkLastRow(above banner: XCUIElement? = nil, shot: String) {
         for _ in 0..<3 { app.swipeUp(velocity: .fast) }
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push and pull'")).firstMatch
+        shoot(shot)
+        // Only rows in the list, as the minimized workout has the same name.
+        let row = app.scrollViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push and pull'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertLessThanOrEqual(row.frame.maxY, (banner ?? app.buttons["Start"]).frame.minY, "The last row must clear the bars")
+        XCTAssertLessThanOrEqual(row.frame.maxY, (banner ?? app.buttons["Start"]).frame.minY, "The last row must clear the bars\n\(app.debugDescription)")
     }
 
     private func tap(_ element: XCUIElement) {

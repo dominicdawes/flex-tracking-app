@@ -66,7 +66,7 @@ Dark mode is the main design. Light mode uses the same names with the second val
 
 Buttons are pills at least 50 points tall. Every other tap target is at least 44 × 44.
 
-**Floating bars.** The tab bar, the rest timer and the minimized workout are pills that float over the screen (`floating()`): `surface-raised` at 94%, a `border` line and a soft shadow, or solid with Reduce Transparency on. Screens in a tab use `tabBarRoom()` so their last row can scroll clear of the bar.
+**Floating bars.** The tab bar, the rest timer and the minimized workout are pills that float over the screen (`floating()`): `surface-raised` at 98%, a `border` line and a soft shadow, or solid with Reduce Transparency on. Screens in a tab use `tabBarRoom()` so their last row can scroll clear of the bar.
 
 ## Messages
 

@@ -65,7 +65,7 @@ private struct Floating: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
         return content
             // No live blur, which would cost time on every scrolled frame.
-            .background { shape.fill(Theme.surfaceRaised.opacity(isSolid ? 1 : 0.94)).shadow(color: .black.opacity(0.3), radius: 12, y: 4) }
+            .background { shape.fill(Theme.surfaceRaised.opacity(isSolid ? 1 : 0.98)).shadow(color: .black.opacity(0.3), radius: 12, y: 4) }
             .overlay { shape.strokeBorder(Theme.border, lineWidth: 1).allowsHitTesting(false) }
     }
 }

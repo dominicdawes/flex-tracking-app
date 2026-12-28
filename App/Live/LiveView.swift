@@ -411,9 +411,6 @@ struct LiveBanner: View {
         }
         .buttonStyle(.plain)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Back to \(live.session.name)")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { app.showsLive = true }
     }
 }
