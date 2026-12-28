@@ -113,8 +113,9 @@ final class SmokeTests: XCTestCase {
         shoot("ring-2-paused")
         tap(app.buttons["Resume"])
         tap(app.buttons["Done"])
-        XCTAssertTrue(app.descendants(matching: .any)["Rest"].firstMatch.waitForExistence(timeout: 10))
-        shoot("ring-3-rest")
+        let isResting = app.descendants(matching: .any)["Rest"].firstMatch.waitForExistence(timeout: 10)
+        shoot("ring-3-rest") // first, so a failure shows what was on the screen
+        XCTAssertTrue(isResting, app.debugDescription)
         tap(app.buttons["Skip"])
         XCTAssertTrue(ring.waitForExistence(timeout: 10))
         tap(app.buttons["Workout options"])

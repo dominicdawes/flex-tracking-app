@@ -572,3 +572,92 @@ func tonesAreCleanSoundFiles(tone: Tone) {
     #expect(loudest > 12_000 && loudest < 32_000)
     #expect(abs(samples[0]) < 500 && abs(samples[samples.count - 1]) < 500)
 }
+
+// MARK: Timers that must end, reset and follow the clock
+
+/// Pause, Resume and Done, as the interval UI test taps them.
+@Test func doneAfterAPauseStartsTheRest() {
+    var run = run(block(.circuit, stations: 3) { block in
+        block.restSeconds = 15
+        for index in block.exercises.indices { block.exercises[index].setMeasure(.time, workSeconds: 45) }
+    })
+    run.pause(at: noon + 7)
+    run.resume(at: noon + 11)
+    let done = run.done(at: noon + 13)
+    #expect(done.map(\.seconds) == [9] && done.map(\.isDone) == [true])
+    #expect(run.current?.kind == .rest && !run.isPaused && run.remaining(at: noon + 13) == 15)
+    #expect(run.upcoming().first?.date == noon + 28)
+}
+
+@Test func aLateDoneDoesNotSkipTheRest() {
+    var run = run(block(.tabata))
+    let ended = run.done(at: noon + 20.2)
+    #expect(ended.map(\.phase.kind) == [.work] && run.current?.kind == .rest && run.remaining(at: noon + 20.2)! > 9)
+}
+
+@Test(arguments: BlockType.allCases.filter { !Block(new: $0).timeline.isEmpty || $0.usesRounds })
+func everyBlockEnds(type: BlockType) {
+    var run = run(block(type, stations: 3) { $0.options.warmUpSeconds = 60; $0.options.coolDownSeconds = 60 })
+    let phases = run.phases.count
+    var now = noon, steps = 0
+    while !run.isFinished, steps <= phases {
+        let dates = run.upcoming().map(\.date)
+        #expect(dates == dates.sorted() && dates.allSatisfy { $0 > now })
+        now = dates.first ?? now + 30
+        #expect(!(dates.isEmpty ? run.done(at: now) : run.advance(to: now)).isEmpty, "Every step must move on")
+        steps += 1
+    }
+    #expect(phases > 0 && run.isFinished && steps == phases)
+    #expect(run.upcoming().isEmpty && run.current == nil && run.done(at: now).isEmpty)
+}
+
+@Test func noRestIsLeftRunningWithNothingToDo() throws {
+    var live = LiveWorkout(Session(name: "Push", start: noon, blocks: [lifting([SetTarget(reps: 8), SetTarget(reps: 8)], rest: nil)]))
+    try finish(&live, live.order[0])
+    #expect(live.state.rest != nil)
+    live.delete(live.order[1])
+    #expect(live.state.rest == nil)
+}
+
+@Test func stoppingABlockMovesOnToAnOpenSet() {
+    let circuit = block(.circuit, stations: 2)
+    var live = LiveWorkout(Session(name: "Engine", start: noon, blocks: [circuit]))
+    let first = live.order[0]
+    live.state.run = run(circuit)
+    live.apply(live.finished(first, entry: SetEntry(reps: 8), at: noon)!)
+    live.stopRun()
+    #expect(live.state.run == nil && live.state.currentSetId == live.order.first { !live.isDone($0) } && live.state.currentSetId != first)
+}
+
+@Test func clockChangesAreNoticed() {
+    func change(_ now: Date, _ passed: TimeInterval?) -> TimeInterval { LiveWorkout.clockChange(from: noon, to: now, passed: passed) }
+    #expect(change(noon + 7_200, 7_200) == 0, "Two hours in a pocket")
+    #expect(change(noon + 60.5, 60) == 0, "Small corrections by the network")
+    #expect(change(noon + 3_660, 60) == 3_600 && change(noon - 3_540, 60) == -3_600)
+    // After a restart, a later time is just time that has passed.
+    #expect(change(noon + 3_600, nil) == 0 && change(noon - 3_600, nil) == -3_600)
+}
+
+@Test(arguments: [-3_600.0, 3_600])
+func everyClockSurvivesAClockChange(moved: TimeInterval) throws {
+    var live = LiveWorkout(Session(name: "Push", start: noon, blocks: [lifting([SetTarget(reps: 8), SetTarget(reps: 8)]), block(.tabata)]))
+    live.pause(at: noon + 10)
+    live.resume(at: noon + 30)
+    try finish(&live, live.order[0], at: noon + 60)
+    live.state.run = run(live.session.blocks[1])
+    live.state.run?.pause(at: noon + 5)
+    let before = live, now = noon + 70
+    live.shiftClocks(by: moved)
+    #expect(live.elapsed(at: now + moved) == before.elapsed(at: now) && before.elapsed(at: now) == 50)
+    #expect(live.state.rest?.remaining(at: now + moved) == 80)
+    #expect(live.state.run?.remaining(at: now + moved) == 15 && live.state.run?.isPaused == true)
+}
+
+@Test func liveStatesSavedBeforeTheLastTickStillOpen() throws {
+    var state = LiveState(sessionId: UUID())
+    state.lastTick = noon
+    var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(state)) as? [String: Any])
+    json["lastTick"] = nil
+    let old = try JSONDecoder().decode(LiveState.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(old.lastTick == nil && old.sessionId == state.sessionId)
+}

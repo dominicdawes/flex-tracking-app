@@ -59,6 +59,9 @@ public struct LiveState: Codable, Equatable, Sendable {
     public var currentSetId: UUID?
     public var rest: RestTimer?
     public var run: IntervalRun?
+    /// The phone's clock when this was last saved. An earlier time now means that
+    /// the clock was set back.
+    public var lastTick: Date?
 
     public init(sessionId: UUID) {
         self.sessionId = sessionId
@@ -356,6 +359,7 @@ public struct LiveWorkout: Equatable, Sendable {
         state.entries[setId] = nil
         if state.currentSetId == setId { state.currentSetId = next == setId ? nil : next }
         if state.rest?.setId == setId { state.rest = nil }
+        endRestIfNothingIsLeft()
         return removed
     }
 
@@ -366,6 +370,12 @@ public struct LiveWorkout: Equatable, Sendable {
         sets.forEach { state.entries[$0] = nil }
         if let current = state.currentSetId, sets.contains(current) { state.currentSetId = order.first { !isDone($0) } }
         if let rest = state.rest, sets.contains(rest.setId) { state.rest = nil }
+        endRestIfNothingIsLeft()
+    }
+
+    /// Without this, a rest that counts up would go on until the workout is finished.
+    private mutating func endRestIfNothingIsLeft() {
+        if order.allSatisfy(isDone) { state.rest = nil }
     }
 
     /// Moves a whole block up or down (S32).
@@ -492,6 +502,34 @@ public struct LiveWorkout: Equatable, Sendable {
             left -= done
             return done
         }
+    }
+
+    /// Ends the block before its last phase, and moves on to a set that is not done.
+    public mutating func stopRun() {
+        state.run = nil
+        if let id = state.currentSetId, isDone(id) { state.currentSetId = order.first { !isDone($0) } }
+    }
+
+    // MARK: The phone's clock
+
+    /// How far the clock was moved since the last tick, or 0. Dates are UTC, so
+    /// travel and daylight saving never count. `passed` is the real time since that
+    /// tick. It is nil after a restart, when only a clock set back can be noticed.
+    public static func clockChange(from lastTick: Date, to now: Date, passed: TimeInterval?) -> TimeInterval {
+        let change = now.timeIntervalSince(lastTick) - (passed ?? 0)
+        if passed == nil, change > 0 { return 0 }
+        return abs(change) > 2 ? change : 0
+    }
+
+    /// Moves every running clock with the phone's, so each shows the same time as before.
+    public mutating func shiftClocks(by seconds: TimeInterval) {
+        session.start += seconds
+        for index in session.pauses.indices {
+            session.pauses[index].start += seconds
+            session.pauses[index].end? += seconds
+        }
+        state.rest?.shift(by: seconds)
+        state.run?.shift(by: seconds)
     }
 
     // MARK: The whole workout

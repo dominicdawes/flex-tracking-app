@@ -48,6 +48,11 @@ public struct RestTimer: Codable, Equatable, Sendable {
         self.pausedAt = nil
     }
 
+    mutating func shift(by seconds: TimeInterval) {
+        start += seconds
+        pausedAt? += seconds
+    }
+
     /// −15 s and +15 s. Taking away more than is left ends the rest.
     public mutating func add(_ change: Int, at now: Date) {
         guard let seconds else { return }

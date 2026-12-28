@@ -39,7 +39,10 @@ struct RootView: View {
         .fullScreenCover(isPresented: $model.showsLive, onDismiss: { model.forgetLive() }) {
             if let live = model.live { LiveView(live: live) } else { ScreenBackground() }
         }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { model.live?.catchUp() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { model.live?.catchUp() }
+            if phase == .background { model.live?.saveTick() }
+        }
         .task { await openLiveDetail() }
     }
 
