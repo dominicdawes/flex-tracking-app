@@ -159,15 +159,10 @@ struct LiveView: View {
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
         ToolbarItem(placement: .topBarTrailing) {
-            Menu("Workout options", systemImage: "ellipsis") {
-                Button(live.isPaused ? "Resume workout" : "Pause workout", systemImage: live.isPaused ? "play" : "pause") { live.togglePause() }
-                if live.workout.state.run != nil {
-                    Button("Stop block", systemImage: "stop") { asksToStop = true }
-                } else {
-                    Button(showsList ? "Show one exercise" : "Show all exercises", systemImage: showsList ? "rectangle" : "list.bullet") { keepsList.toggle() }
-                }
-                Button("Workout note", systemImage: "note.text") { writesNote = true }
-            }
+            LiveMenu(
+                live: live, isPaused: live.isPaused, isRunning: live.workout.state.run != nil, showsList: showsList,
+                keepsList: $keepsList, asksToStop: $asksToStop, writesNote: $writesNote
+            )
         }
         ToolbarItem(placement: .confirmationAction) {
             Button("Finish") { live.showsFinish = true }
@@ -175,6 +170,30 @@ struct LiveView: View {
         ToolbarItemGroup(placement: .keyboard) {
             Spacer()
             Button("Close keyboard", systemImage: "keyboard.chevron.compact.down") { closeKeyboard() }
+        }
+    }
+}
+
+/// Gets plain values, so it is drawn again only when one of its items changes.
+/// A menu that is rebuilt while it is open can lose a tap.
+private struct LiveMenu: View {
+    let live: LiveModel
+    let isPaused: Bool
+    let isRunning: Bool
+    let showsList: Bool
+    @Binding var keepsList: Bool
+    @Binding var asksToStop: Bool
+    @Binding var writesNote: Bool
+
+    var body: some View {
+        Menu("Workout options", systemImage: "ellipsis") {
+            Button(isPaused ? "Resume workout" : "Pause workout", systemImage: isPaused ? "play" : "pause") { live.togglePause() }
+            if isRunning {
+                Button("Stop block", systemImage: "stop") { asksToStop = true }
+            } else {
+                Button(showsList ? "Show one exercise" : "Show all exercises", systemImage: showsList ? "rectangle" : "list.bullet") { keepsList.toggle() }
+            }
+            Button("Workout note", systemImage: "note.text") { writesNote = true }
         }
     }
 }

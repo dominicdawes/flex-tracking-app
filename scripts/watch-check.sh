@@ -10,13 +10,17 @@ SCREENS="${SCREENS:-today before lifting rest interval controls exercises finish
 APP=com.dominicdawes.flex.watchkitapp
 [ -d FLEX.xcodeproj ] || xcodegen generate
 
-# The newest model of a size, such as "Apple Watch SE 3 (40mm)".
-type_of() { xcrun simctl list devicetypes | grep -F "($1)" | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9-]+' | tail -1; }
+# Every model of a size. Xcode also lists models that this watchOS cannot run on.
+types_of() { xcrun simctl list devicetypes | grep -F "($1)" | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9-]+' || true; }
 start() { # size
-  local id type; type="$(type_of "$1")"
-  [ -n "$type" ] || { echo "error: no simulator with a $1 screen" >&2; exit 1; }
+  local id type
   id="$(xcrun simctl list devices available | grep -F "    FLEX Watch $1 (" | grep -oE '[0-9A-F-]{36}' | head -1 || true)"
-  [ -n "$id" ] || id="$(xcrun simctl create "FLEX Watch $1" "$type")"
+  for type in $(types_of "$1"); do
+    [ -z "$id" ] || break
+    id="$(xcrun simctl create "FLEX Watch $1" "$type" 2>/dev/null || true)"
+    [ -z "$id" ] || echo "Watch $1: $type" >&2
+  done
+  [ -n "$id" ] || { echo "error: no simulator with a $1 screen" >&2; return 1; }
   xcrun simctl boot "$id" 2>/dev/null || true # already on
   echo "$id"
 }
@@ -39,5 +43,6 @@ check() { # device, size
   xcrun simctl shutdown "$1" || true
 }
 check "$SMALL" 40mm
-check "$(start 49mm)" 49mm
+LARGE="$(start 49mm)"
+check "$LARGE" 49mm
 exit "$FAILED"
