@@ -43,10 +43,10 @@ struct BlockOptionsView: View {
 
     private func order(_ block: Binding<Block>) -> some View {
         Section {
-            Picker("Order", selection: block.options.order) {
+            MenuPicker(title: "Order", picked: block.wrappedValue.options.order.title, selection: block.options.order) {
                 ForEach(StationOrder.allCases, id: \.self) { Text($0.title) }
             }
-            Picker("Shuffle", selection: block.options.shuffle) {
+            MenuPicker(title: "Shuffle", picked: block.wrappedValue.options.shuffle.title, selection: block.options.shuffle) {
                 ForEach(Shuffle.allCases, id: \.self) { Text($0.title) }
             }
         } footer: {

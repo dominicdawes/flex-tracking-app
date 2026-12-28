@@ -22,6 +22,49 @@ struct ValueStepper: View {
     }
 }
 
+/// A menu of choices whose picked value wraps. The system one cuts off long
+/// choices at large text sizes.
+struct MenuPicker<Value: Hashable, Choices: View>: View {
+    let title: String
+    let picked: String
+    @Binding var selection: Value
+    @ViewBuilder let choices: Choices
+
+    var body: some View {
+        Menu {
+            Picker(title, selection: $selection) { choices }.pickerStyle(.inline).labelsHidden()
+        } label: {
+            LabeledContent {
+                HStack(spacing: 4) {
+                    Text(picked).multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote).accessibilityHidden(true)
+                }
+                .foregroundStyle(Theme.accentText)
+            } label: {
+                Text(title).foregroundStyle(Theme.text)
+            }
+            .contentShape(.rect)
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(picked)
+    }
+}
+
+/// An icon beside text that lines up when it wraps. The system one lets the
+/// second line slide under the icon.
+struct WrappingLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            configuration.icon
+            configuration.title.multilineTextAlignment(.leading)
+        }
+    }
+}
+
+extension LabelStyle where Self == WrappingLabelStyle {
+    static var wrapping: WrappingLabelStyle { WrappingLabelStyle() }
+}
+
 /// A time that can be turned off. Off is nil.
 struct OptionalTime: View {
     let title: String

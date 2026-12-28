@@ -61,6 +61,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(isEnabled ? Theme.accent : Theme.surfaceRaised, in: .capsule)
+            .overlay { Capsule().strokeBorder(Theme.border, lineWidth: isEnabled ? 0 : 1) }
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
@@ -75,6 +76,8 @@ struct SecondaryButtonStyle: ButtonStyle {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(Theme.surfaceRaised, in: .capsule)
+            // In light mode the bar at the bottom has the same grey.
+            .overlay { Capsule().strokeBorder(Theme.border, lineWidth: 1) }
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

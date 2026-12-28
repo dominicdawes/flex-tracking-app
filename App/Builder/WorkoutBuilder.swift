@@ -103,11 +103,13 @@ struct WorkoutBuilder: View {
             Picker("Type", selection: $draft.type) {
                 ForEach(WorkoutType.allCases, id: \.self) { Text($0.title) }
             }
-            Picker("Apple Health", selection: $draft.activity) {
+            MenuPicker(
+                title: "Apple Health activity", picked: draft.activity?.title ?? "Automatic: \(draft.type.usualActivity.title)",
+                selection: $draft.activity
+            ) {
                 Text("Automatic: \(draft.type.usualActivity.title)").tag(Activity?.none)
                 ForEach(Activity.allCases, id: \.self) { Text($0.title).tag(Activity?.some($0)) }
             }
-            .accessibilityLabel("Apple Health activity")
             TextField("Notes", text: $draft.notes, axis: .vertical)
                 .focused($typingIn, equals: .notes)
         }
