@@ -1,0 +1,55 @@
+import Foundation
+
+/// The colors in docs/DESIGN.md. Change them there and here together.
+public enum Palette {
+    public struct Pair: Hashable, Sendable {
+        public var dark: UInt32
+        public var light: UInt32
+    }
+
+    public static let background = Pair(dark: 0x0B0A0C, light: 0xF7F6F8)
+    public static let backgroundEnd = Pair(dark: 0x2D2528, light: 0xECEAEE)
+    public static let surface = Pair(dark: 0x1C1A1E, light: 0xFFFFFF)
+    public static let surfaceEnd = Pair(dark: 0x26232A, light: 0xF7F6F8)
+    public static let surfaceRaised = Pair(dark: 0x2C2A2E, light: 0xECEAEE)
+    public static let surfaceSelected = Pair(dark: 0x504F52, light: 0xD9D6DC)
+    public static let border = Pair(dark: 0x3B393E, light: 0xD9D6DC)
+
+    public static let text = Pair(dark: 0xFFFFFF, light: 0x0B0A0C)
+    public static let textSecondary = Pair(dark: 0xA9A7AC, light: 0x5C5A5E)
+
+    /// Fills only. Lime is too pale to read on white.
+    public static let accent = Pair(dark: 0xC5EC5D, light: 0xC5EC5D)
+    public static let onAccent = Pair(dark: 0x0B0A0C, light: 0x0B0A0C)
+    /// Accent text, icons, chart lines and tracker marks.
+    public static let accentText = Pair(dark: 0xC5EC5D, light: 0x4B6600)
+
+    /// Muscle map: how much an exercise uses each muscle, brightest first.
+    public static let musclePrimary = Pair(dark: 0xC5EC5D, light: 0x4B6600)
+    public static let muscleSecondary = Pair(dark: 0x8FB03A, light: 0x7A9A2B)
+    public static let muscleAuxiliary = Pair(dark: 0x5C7326, light: 0xA9C46A)
+    /// Strain map: muscles that need rest. Fresh ones use the limes above.
+    public static let strainHigh = Pair(dark: 0xFF9F43, light: 0xC25700)
+    public static let strainOver = Pair(dark: 0xFF4D3D, light: 0xC81E1E)
+
+    public static let warning = Pair(dark: 0xFFB340, light: 0xFFB340)
+    public static let onWarning = Pair(dark: 0x0B0A0C, light: 0x0B0A0C)
+    public static let warningText = Pair(dark: 0xFFB340, light: 0x8A5300)
+    public static let error = Pair(dark: 0xDF2626, light: 0xDF2626)
+    public static let onError = Pair(dark: 0xFFFFFF, light: 0xFFFFFF)
+    public static let errorText = Pair(dark: 0xFF7A7A, light: 0xB91C1C)
+    public static let infoText = Pair(dark: 0x8AB4FF, light: 0x1F5FBF)
+
+    /// The WCAG contrast ratio, from 1 to 21.
+    public static func contrast(_ a: UInt32, _ b: UInt32) -> Double {
+        func luminance(_ hex: UInt32) -> Double {
+            func channel(_ shift: UInt32) -> Double {
+                let value = Double((hex >> shift) & 0xFF) / 255
+                return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+        }
+        let (high, low) = (max(luminance(a), luminance(b)), min(luminance(a), luminance(b)))
+        return (high + 0.05) / (low + 0.05)
+    }
+}

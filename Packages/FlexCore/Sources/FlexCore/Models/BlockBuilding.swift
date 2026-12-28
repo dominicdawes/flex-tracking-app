@@ -1,0 +1,132 @@
+import Foundation
+
+extension BlockType {
+    /// Exercises done in turn, one set each per round. In other types each
+    /// exercise has its own list of sets.
+    public var usesRounds: Bool {
+        self != .straight && self != .pyramid
+    }
+
+    /// Runs on a work clock.
+    public var isTimed: Bool {
+        switch self {
+        case .hiit, .tabata, .tempoSprint, .emom, .amrap: true
+        default: false
+        }
+    }
+
+    public var minimumExercises: Int {
+        switch self {
+        case .superset, .circuit: 2
+        case .triSet: 3
+        case .giantSet, .fct: 4
+        default: 1
+        }
+    }
+
+    /// Nil means no limit.
+    public var maximumExercises: Int? {
+        switch self {
+        case .superset: 2
+        case .triSet: 3
+        case .fct: 4
+        default: nil
+        }
+    }
+}
+
+extension Block {
+    /// A new block with sensible starting values.
+    public init(new type: BlockType) {
+        self.init(type: type)
+        switch type {
+        case .straight, .pyramid: restSeconds = 120
+        case .superset, .triSet, .giantSet: (rounds, restSeconds) = (3, 90)
+        case .circuit: (rounds, restSeconds) = (3, 60)
+        case .hiit: (rounds, workSeconds, restSeconds) = (8, 40, 20)
+        case .tabata: (rounds, workSeconds, restSeconds) = (8, 20, 10)
+        case .tempoSprint: (rounds, workSeconds, restSeconds) = (8, 15, 45)
+        case .emom: (rounds, workSeconds) = (10, 60)
+        case .amrap: workSeconds = 600
+        case .hyrox: rounds = 8
+        case .fct: (rounds, restSeconds) = (4, 180)
+        }
+    }
+
+    public var canAddExercise: Bool {
+        type.maximumExercises.map { exercises.count < $0 } ?? true
+    }
+
+    public var missingExercises: Int {
+        max(0, type.minimumExercises - exercises.count)
+    }
+
+    /// Adds an exercise with starting targets that fit this block.
+    public mutating func add(_ exerciseId: UUID) {
+        let targets: [SetTarget] = switch type {
+        case .straight: (0..<3).map { _ in SetTarget(reps: 8) }
+        case .pyramid: [12, 10, 8, 6].map { SetTarget(reps: $0) }
+        case .hiit, .tabata, .tempoSprint:
+            (0..<rounds).map { _ in SetTarget(seconds: workSeconds) }
+        default: (0..<rounds).map { _ in SetTarget(reps: 8) }
+        }
+        exercises.append(BlockExercise(exerciseId: exerciseId, targets: targets))
+    }
+
+    /// Changes the rounds and keeps one target per round for every exercise.
+    /// New rounds copy the last one.
+    public mutating func setRounds(_ count: Int) {
+        rounds = max(1, count)
+        guard type.usesRounds else { return }
+        for index in exercises.indices {
+            while exercises[index].targets.count > rounds { exercises[index].targets.removeLast() }
+            while exercises[index].targets.count < rounds {
+                var target = exercises[index].targets.last ?? SetTarget(reps: 8)
+                target.id = UUID()
+                exercises[index].targets.append(target)
+            }
+        }
+    }
+
+    /// Changes the work time, and every target that was based on it.
+    public mutating func setWorkSeconds(_ seconds: Int) {
+        let old = workSeconds
+        workSeconds = max(5, seconds)
+        for exercise in exercises.indices {
+            for target in exercises[exercise].targets.indices
+            where exercises[exercise].targets[target].seconds == old && old != nil {
+                exercises[exercise].targets[target].seconds = workSeconds
+            }
+        }
+    }
+}
+
+extension BlockExercise {
+    /// "3 × 8", "12, 10, 8, 6" or "8 × 20 s".
+    public var summary: String {
+        let parts = targets.map { target in
+            if let reps = target.reps { return "\(reps)" }
+            if let seconds = target.seconds { return "\(seconds) s" }
+            return "–"
+        }
+        guard let first = parts.first else { return "No sets" }
+        return Set(parts).count == 1 ? "\(parts.count) × \(first)" : parts.joined(separator: ", ")
+    }
+}
+
+extension Workout {
+    /// Nil when the workout is ready to save, or the first thing to fix.
+    public var problem: Problem? {
+        if name.allSatisfy(\.isWhitespace) { return .noName }
+        if blocks.allSatisfy(\.exercises.isEmpty) { return .noExercises }
+        if let block = blocks.first(where: { $0.missingExercises > 0 }) {
+            return .needsExercises(block.type, block.missingExercises)
+        }
+        return nil
+    }
+
+    public enum Problem: Equatable, Sendable {
+        case noName, noExercises
+        case needsExercises(BlockType, Int)
+    }
+}

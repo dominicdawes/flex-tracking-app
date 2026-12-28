@@ -1,0 +1,130 @@
+import Foundation
+
+extension Muscle {
+    public var title: String {
+        switch self {
+        case .lowerBack: "Lower back"
+        case .middleBack: "Middle back"
+        default: rawValue.capitalized
+        }
+    }
+}
+
+extension MuscleRole {
+    public var title: String { rawValue.capitalized }
+}
+
+extension ExerciseCategory {
+    public var title: String {
+        switch self {
+        case .bodybuilding: "Bodybuilding"
+        case .athletic: "Athletic"
+        case .sportSpecific: "Sport-specific"
+        case .recovery: "PT and recovery"
+        }
+    }
+}
+
+extension MovementPattern {
+    public var title: String { rawValue.capitalized }
+}
+
+extension EquipmentKind {
+    public var title: String { rawValue.capitalized }
+}
+
+extension SetType {
+    public var title: String {
+        switch self {
+        case .warmUp: "Warm-up"
+        case .working: "Working"
+        case .drop: "Drop"
+        }
+    }
+}
+
+extension BlockType {
+    public var title: String {
+        switch self {
+        case .straight: "Straight sets"
+        case .pyramid: "Pyramid"
+        case .superset: "Superset"
+        case .triSet: "Tri-set"
+        case .giantSet: "Giant set"
+        case .circuit: "Circuit"
+        case .hiit: "HIIT"
+        case .tabata: "Tabata"
+        case .tempoSprint: "Tempo sprints"
+        case .emom: "EMOM"
+        case .amrap: "AMRAP"
+        case .hyrox: "Hyrox"
+        case .fct: "FCT"
+        }
+    }
+
+    public var explanation: String {
+        switch self {
+        case .straight: "All sets of one exercise, with rest between them"
+        case .pyramid: "The reps change with each set"
+        case .superset: "Two exercises back to back, then rest"
+        case .triSet: "Three exercises back to back, then rest"
+        case .giantSet: "Four or more exercises back to back, then rest"
+        case .circuit: "A round of exercises, repeated"
+        case .hiit: "Hard work and short rests, by the clock"
+        case .tabata: "20 seconds on, 10 seconds off, 8 rounds"
+        case .tempoSprint: "Short sprints with longer rests"
+        case .emom: "Start a new round every minute"
+        case .amrap: "As many rounds as possible before time runs out"
+        case .hyrox: "A run, then a station, repeated"
+        case .fct: "Four exercises in a row, then a long rest"
+        }
+    }
+}
+
+extension Exercise {
+    /// Whether the name holds every word of `search`, ignoring case and accents.
+    public func matches(_ search: String) -> Bool {
+        search.split(whereSeparator: \.isWhitespace).allSatisfy {
+            name.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+    }
+
+    public func muscles(_ role: MuscleRole) -> [Muscle] {
+        muscles.filter { $0.role == role }.map(\.muscle)
+    }
+
+    public func role(of muscle: Muscle) -> MuscleRole? {
+        muscles.first { $0.muscle == muscle }?.role
+    }
+
+    /// Steps a muscle from unused to primary to secondary and back.
+    public mutating func cycle(_ muscle: Muscle) {
+        guard let index = muscles.firstIndex(where: { $0.muscle == muscle }) else {
+            muscles.append(MuscleUse(muscle, .primary))
+            return
+        }
+        if muscles[index].role == .primary {
+            muscles[index].role = .secondary
+        } else {
+            muscles.remove(at: index)
+        }
+    }
+}
+
+extension Workout {
+    /// "2 blocks · 5 exercises"
+    public var summary: String {
+        func count(_ number: Int, _ word: String) -> String { "\(number) \(word)\(number == 1 ? "" : "s")" }
+        return count(blocks.count, "block") + " · " + count(blocks.reduce(0) { $0 + $1.exercises.count }, "exercise")
+    }
+}
+
+/// "45 s", "2 min" or "1 min 30 s".
+public func durationText(_ seconds: Int) -> String {
+    let (minutes, rest) = seconds.quotientAndRemainder(dividingBy: 60)
+    return switch (minutes, rest) {
+    case (0, _): "\(rest) s"
+    case (_, 0): "\(minutes) min"
+    default: "\(minutes) min \(rest) s"
+    }
+}

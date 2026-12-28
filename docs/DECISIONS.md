@@ -2,6 +2,30 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 2
+
+| Decision | Reason |
+| --- | --- |
+| Grey-black theme, white text, pale lime accent `#C5EC5D` | Dominic's choice. The rules are in [DESIGN.md](DESIGN.md). |
+| In light mode, lime is only a fill. Lime text and icons turn olive, `#4B6600`. | Lime text cannot be read on white. |
+| Instrument Serif for titles, timers and large numbers. Instrument Sans for the rest. | Dominic's choice of style, from the Sensia and workout card references. Both are free to ship in an app. |
+| Screenshots download to `results/screenshots/MMDDYYYY_HHMM`, not a temp folder | Dominic wants to see when they were taken. Older sets are kept, and Git ignores the folder. |
+| Every run checks for freezes, growing memory and leaks | Dominic: a seamless app is paramount. The test fails on a freeze over 1 second, 40 MB of growth, or any leak in FLEX code. The limits are loose because GitHub's simulators are slow, and get tighter on the Mac mini and a real iPhone. |
+| S15–S21 join version 1.0 | Dominic approved all seven ideas from the references. Dominic placed the welcome screens (S18, S19) in Milestone 3, the grid (S15) in 4 and the streak widget (S16) in 6. The rest are in 7. |
+| The welcome screens can be skipped | M1 says FLEX opens to Dash with no sign-in, so S18 and S19 must never block it. |
+| Milestone 3 is split into 3A, 3B and 3C | Dominic's addendum added the full data model and three creation flows. See [MILESTONE-3.md](MILESTONE-3.md). |
+| An exercise's previous weight is looked up, not stored | A stored copy could disagree with history. |
+| Programs point to routines for their days and exercises | Copying the same fields into both would let them drift apart. |
+| The Apple Health step of the welcome waits for Milestone 5 | FLEX cannot use the permission before then, and Apple expects apps to ask only for what they use. |
+| The starter library is read again only when its file changes | Later launches open the database in about 0.03 s instead of about 0.7 s for a first launch, measured on the laptop. |
+| FLEX has its own tab bar | The system bar cannot show a large center START button. |
+| "Change order" shows blocks first, then each block's exercises | iOS lists cannot drag whole sections, and one place for every handle is easier to find. |
+| UI tests use demo data. One test uses the real database. | Each run starts the same, and saving to disk is still checked. |
+| Screenshots add a pass at the largest text size | CLAUDE.md asks for this check, and nobody has a Mac to do it by hand. |
+| The Watch simulator starts only after all iPhone checks | Stopping it early put a "Simulator Sync Stalled" alert over every iPhone picture. The iPhone checks also get the whole Mac. |
+| The speed test fails on 3 freezes over 1 second in 5 rounds, or any over 4 seconds | One run had two single freezes, in different places. A freeze in FLEX comes back every round. The report still counts every one, and records where the app spends its time. |
+| FLEX draws its own dot-art body | It matches the reference style and needs no dependency. |
+
 ## Milestone 1
 
 The PRD and handoff left these open. Each is a starting choice that is easy to change.

@@ -5,7 +5,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.2.0"
+    MARKETING_VERSION: "0.3.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   FlexCore: { path: Packages/FlexCore }
@@ -23,6 +23,11 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        UIAppFonts:
+          - InstrumentSerif-Regular.ttf
+          - InstrumentSerif-Italic.ttf
+          - InstrumentSans-Regular.ttf
+          - InstrumentSans-Medium.ttf
         NSSupportsLiveActivities: true
         NSHealthShareUsageDescription: FLEX reads body weight, heart rate and workouts to show your progress.
         NSHealthUpdateUsageDescription: FLEX saves your finished workouts to Apple Health.
@@ -80,8 +85,20 @@ targets:
         com.apple.security.application-groups: [group.com.dominicdawes.flex]
     dependencies:
       - package: FlexCore
+  FLEXUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: true
+    dependencies:
+      - target: FLEX
 schemes:
   FLEX:
-    build: { targets: { FLEX: all } }
+    build: { targets: { FLEX: all, FLEXUITests: [test] } }
+    test: { targets: [FLEXUITests] }
   FLEXWatch:
     build: { targets: { FLEXWatch: all } }

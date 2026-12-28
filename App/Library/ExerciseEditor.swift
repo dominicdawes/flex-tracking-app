@@ -1,0 +1,175 @@
+import FlexCore
+import SwiftUI
+
+/// Creates or edits an exercise.
+struct ExerciseEditor: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @ScaledMetric private var chipWidth = 140.0
+    @State private var draft: Exercise
+    @State private var suggestions: [Exercise] = []
+    @State private var error: String?
+    @State private var asksToDiscard = false
+    private let original: Exercise
+    private let onSave: (Exercise) -> Void
+
+    init(exercise: Exercise, onSave: @escaping (Exercise) -> Void = { _ in }) {
+        original = exercise
+        _draft = State(initialValue: exercise)
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Exercise name", text: $draft.name)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                    if isDuplicate {
+                        Label("Another exercise has this name.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.flexFootnote)
+                            .foregroundStyle(Theme.warningText)
+                    }
+                }
+                .listRowBackground(Theme.surface)
+                musclesSection
+                Section {
+                    Picker("Category", selection: $draft.category) {
+                        ForEach(ExerciseCategory.allCases, id: \.self) { Text($0.title) }
+                    }
+                    Picker("Equipment", selection: $draft.defaultEquipment) {
+                        ForEach(EquipmentKind.allCases, id: \.self) { Text($0.title) }
+                    }
+                    Picker("Movement", selection: $draft.pattern) {
+                        Text("Not set").tag(MovementPattern?.none)
+                        ForEach(MovementPattern.allCases, id: \.self) { Text($0.title).tag(MovementPattern?.some($0)) }
+                    }
+                }
+                .listRowBackground(Theme.surface)
+                alternatesSection
+            }
+            .flexList()
+            .scrollDismissesKeyboard(.immediately)
+            .navigationTitle(model.exercise(original.id) == nil ? "New exercise" : "Edit exercise")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { if draft == original { dismiss() } else { asksToDiscard = true } }
+                        .confirmationDialog("Discard your changes?", isPresented: $asksToDiscard, titleVisibility: .visible) {
+                            Button("Discard changes", role: .destructive) { dismiss() }
+                        }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save).disabled(trimmedName.isEmpty || draft.muscles.isEmpty)
+                }
+            }
+        }
+        .flexStyle()
+        .interactiveDismissDisabled(draft != original)
+        .errorAlert($error)
+    }
+
+    private var musclesSection: some View {
+        Section {
+            BodyPairView(muscles: draft.muscles) { draft.cycle($0) }
+                .padding(.vertical, 8)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: 8)], spacing: 8) {
+                ForEach(Muscle.allCases, id: \.self, content: chip)
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text("Muscles").foregroundStyle(Theme.textSecondary)
+        } footer: {
+            Text("Tap once for a primary muscle, twice for a secondary one. Pick at least one to save.")
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .listRowBackground(Theme.surface)
+    }
+
+    private func chip(for muscle: Muscle) -> some View {
+        let role = draft.role(of: muscle)
+        return Button { draft.cycle(muscle) } label: {
+            VStack(spacing: 2) {
+                Text(muscle.title).font(role == nil ? .flexSubheadline : .flexSubheadlineMedium)
+                if let role { Text(role.title).font(.flexCaption) }
+            }
+            .foregroundStyle(role == .primary ? Theme.onAccent : Theme.text)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(
+                role == .primary ? Theme.accent : role == .secondary ? Theme.surfaceSelected : Theme.surfaceRaised,
+                in: .rect(cornerRadius: 8)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(muscle.title)
+        .accessibilityValue(role?.title ?? "Not used")
+    }
+
+    @ViewBuilder
+    private var alternatesSection: some View {
+        let chosen = draft.alternates.compactMap(model.exercise)
+        let shown = chosen + suggestions.filter { !draft.alternates.contains($0.id) }
+        Section {
+            ForEach(shown) { exercise in
+                let isChosen = draft.alternates.contains(exercise.id)
+                Button {
+                    if isChosen { draft.alternates.removeAll { $0 == exercise.id } } else { draft.alternates.append(exercise.id) }
+                } label: {
+                    HStack {
+                        ExerciseLabel(exercise: exercise)
+                        Spacer()
+                        Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundStyle(isChosen ? Theme.accentText : Theme.textSecondary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
+            }
+        } header: {
+            Text("Suggested alternates").foregroundStyle(Theme.textSecondary)
+        } footer: {
+            Text(shown.isEmpty ? "Pick a primary muscle to see suggestions." : "Check the ones to offer when a machine is taken.")
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .listRowBackground(Theme.surface)
+        .onChange(of: SuggestionInput(draft), initial: true) {
+            suggestions = draft.suggestedAlternates(from: model.activeExercises)
+        }
+    }
+
+    /// What suggestions depend on, so typing a name does not recompute them.
+    private struct SuggestionInput: Equatable {
+        let muscles: [MuscleUse], pattern: MovementPattern?, category: ExerciseCategory, equipment: EquipmentKind
+
+        init(_ exercise: Exercise) {
+            (muscles, pattern) = (exercise.muscles, exercise.pattern)
+            (category, equipment) = (exercise.category, exercise.defaultEquipment)
+        }
+    }
+
+    private var trimmedName: String {
+        draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var isDuplicate: Bool {
+        !trimmedName.isEmpty && model.exercises.contains {
+            $0.id != draft.id && $0.name.localizedCaseInsensitiveCompare(trimmedName) == .orderedSame
+        }
+    }
+
+    private func save() {
+        draft.name = trimmedName
+        do {
+            try model.save(draft)
+            onSave(draft)
+            dismiss()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}

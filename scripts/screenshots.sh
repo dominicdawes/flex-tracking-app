@@ -1,20 +1,53 @@
 #!/bin/bash
-# Mac only. Run after scripts/sim.sh. Saves one picture per screen and theme.
+# Mac only. Run after scripts/sim.sh. Saves one picture per screen and theme,
+# then the detail screens again at the largest text size.
+# Set PHONE_SCREENS, LARGE_SCREENS or WATCH_SCREENS to "" to skip that part.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:-build/results}/screenshots"
-PHONE_SCREENS="${PHONE_SCREENS:-dash workouts start logs music}"
-WATCH_SCREENS="${WATCH_SCREENS:-today}"
+TABS="dash workouts start logs music"
+DETAILS="library exercise new-exercise workout workout-order block-types targets profile"
+PHONE_SCREENS="${PHONE_SCREENS-$TABS $DETAILS}"
+LARGE_SCREENS="${LARGE_SCREENS-workouts $DETAILS}"
+WATCH_SCREENS="${WATCH_SCREENS-today}"
 WAIT="${WAIT:-4}"
 source build/devices.env
 mkdir -p "$OUT"
-shoot() { # device, bundle, screen, file
+FAILED=0
+open_app() { # device, bundle, screen
   xcrun simctl launch --terminate-running-process "$1" "$2" -FLEXDemo YES -FLEXScreen "$3" >/dev/null
   sleep "$WAIT"
-  xcrun simctl io "$1" screenshot "$OUT/$4.png"
 }
-for theme in light dark; do
-  xcrun simctl ui "$PHONE" appearance "$theme"
-  for s in $PHONE_SCREENS; do shoot "$PHONE" com.dominicdawes.flex "$s" "iphone-$s-$theme"; done
-done
+is_blank() { [ "$(wc -c < "$1")" -lt 120000 ]; } # an empty launch screen is about 70 KB
+shoot() { # device, bundle, screen, file
+  local try pid
+  for try in 1 2 3; do
+    open_app "$1" "$2" "$3"
+    for _ in 1 2 3 4; do
+      xcrun simctl io "$1" screenshot "$OUT/$4.png" >/dev/null 2>&1
+      if [ "$1" != "$PHONE" ] || ! is_blank "$OUT/$4.png"; then return 0; fi
+      sleep 3
+    done
+    # Record what the app was doing, to tell a freeze in FLEX from a slow simulator.
+    mkdir -p "$OUT/../stuck"
+    pid="$(xcrun simctl spawn "$1" launchctl list | awk -v b="$2[" 'index($0, b) {print $1; exit}')" || true
+    { echo "load: $(uptime)"; sample "$pid" 2 2>&1; } > "$OUT/../stuck/$4-$try.txt" || true
+    echo "warning: $4 was still blank after 15 seconds, try $try"
+  done
+  echo "error: $4 never appeared" >&2
+  FAILED=1
+}
+phone_pass() { # name, appearance, text size, screens
+  [ -n "$4" ] || return 0
+  xcrun simctl ui "$PHONE" appearance "$2"
+  xcrun simctl ui "$PHONE" content_size "$3"
+  # The first launch after a change is slow and once left the Home Screen in the picture.
+  open_app "$PHONE" com.dominicdawes.flex dash
+  for s in $4; do shoot "$PHONE" com.dominicdawes.flex "$s" "iphone-$s-$1"; done
+}
 for s in $WATCH_SCREENS; do shoot "$WATCH" com.dominicdawes.flex.watchkitapp "$s" "watch-$s"; done
+phone_pass light light large "$PHONE_SCREENS"
+phone_pass dark dark large "$PHONE_SCREENS"
+phone_pass largest-text dark accessibility-extra-extra-extra-large "$LARGE_SCREENS"
+[ -z "$PHONE_SCREENS$LARGE_SCREENS" ] || xcrun simctl ui "$PHONE" content_size large
+exit "$FAILED"

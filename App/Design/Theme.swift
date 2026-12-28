@@ -1,0 +1,47 @@
+import FlexCore
+import SwiftUI
+import UIKit
+
+/// The colors in docs/DESIGN.md. Each follows light and dark mode.
+enum Theme {
+    static let background = color(Palette.background)
+    static let backgroundEnd = color(Palette.backgroundEnd)
+    static let surface = color(Palette.surface)
+    static let surfaceEnd = color(Palette.surfaceEnd)
+    static let surfaceRaised = color(Palette.surfaceRaised)
+    static let surfaceSelected = color(Palette.surfaceSelected)
+    static let border = color(Palette.border)
+    static let text = color(Palette.text)
+    static let textSecondary = color(Palette.textSecondary)
+    static let accent = color(Palette.accent)
+    static let onAccent = color(Palette.onAccent)
+    static let accentText = color(Palette.accentText)
+    static let musclePrimary = color(Palette.musclePrimary)
+    static let muscleSecondary = color(Palette.muscleSecondary)
+    static let warningText = color(Palette.warningText)
+    static let errorText = color(Palette.errorText)
+
+    private static func color(_ pair: Palette.Pair) -> Color {
+        Color(uiColor: UIColor { traits in
+            let hex = traits.userInterfaceStyle == .dark ? pair.dark : pair.light
+            return UIColor(
+                red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1
+            )
+        })
+    }
+}
+
+enum Appearance: String, CaseIterable {
+    case system, light, dark
+
+    var title: String { rawValue.capitalized }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}

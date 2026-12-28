@@ -6,7 +6,7 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 ## Commands
 - Logic tests, on Linux or in Git Bash on Windows (Docker must be running): `scripts/test-core.sh`. Run one: `scripts/test-core.sh --filter <name>`
 - Database tests: `PACKAGE=FlexStore scripts/test-core.sh`. Run both suites at the same time.
-- Push to build both apps on GitHub's Macs. When the run ends: `scripts/get-shots.sh`, then open the PNGs in /tmp/flex-shots
+- Push to build both apps on GitHub's Macs. When the run ends: `scripts/get-shots.sh`, then open the PNGs in the new `results/screenshots/MMDDYYYY_HHMM` folder (local time, ignored by Git)
 - Check run status: `gh api repos/{owner}/{repo}/actions/runs?branch=<branch>`
 - On a Mac only: `scripts/sim.sh both`, then `scripts/screenshots.sh`
 
@@ -17,6 +17,7 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - Put logic in FlexCore, with tests. FlexCore imports Foundation only. No UIKit, SwiftUI, HealthKit or GRDB.
 - Put Apple frameworks behind protocols, with a fake for tests.
 - Follow "Rules that protect user data" in HANDOFF.md. Ask before breaking one.
+- Follow docs/DESIGN.md. Use its color names, never a raw hex code.
 - Give every control an accessibility label. UI tests and VoiceOver both use them.
 - Check every new screen in light and dark, at the largest text size, and with Reduce Motion on.
 - Do not add a dependency, network call, analytics, login or server without asking.
@@ -25,3 +26,13 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - One milestone per branch. Name the requirement IDs in each pull request, with screenshots.
 - Record decisions and surprises in docs/DECISIONS.md.
 - Add every change a user would notice to CHANGELOG.md. Each milestone raises the minor version in project.yml.
+
+## Speed and memory
+A seamless app matters most. Check this for every new screen, and before every pull request.
+- **Main thread:** no database reads of whole tables, file work or long loops in a view's `body`, `init` or `onAppear`. Load in the background, then update in memory.
+- **Lists:** use `List` or a lazy stack for anything that can grow. Rows get ready values and stable IDs. Never fetch, sort or filter inside a row.
+- **Redraws:** cache costly results in `@State` with `onChange`. Keep `Canvas` and charts in small views without closures, so typing elsewhere does not redraw them.
+- **Loops:** no `onChange` or `didSet` that changes the value it watches. Every timer and `Task` stops when its screen closes.
+- **Leaks:** closures and tasks kept by a class capture `[weak self]`. Close every sheet and session object.
+- **Tests:** add each new screen to `UITests/PerformanceTests.swift`. It fails on a freeze, growing memory or a leak in FLEX code. Read "Speed and memory" in the run's report.
+- A simulator cannot measure real scrolling. Do not call a screen smooth on iPhone until Instruments shows it on a real one.
