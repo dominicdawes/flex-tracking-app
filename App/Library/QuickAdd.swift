@@ -26,6 +26,7 @@ struct QuickAddSheet: View {
                 if let live = model.live {
                     Section {
                         Button("\(live.session.name), now", systemImage: "figure.strengthtraining.traditional") { add(to: live) }
+                            .labelStyle(.wrapping)
                             .foregroundStyle(Theme.accentText)
                     } header: {
                         Text("Running workout").foregroundStyle(Theme.textSecondary)

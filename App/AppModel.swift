@@ -236,6 +236,12 @@ final class AppModel {
         machines = try store.gymMachines()
     }
 
+    /// How long each workout usually takes, from past sessions.
+    func usualSeconds() async -> [UUID: Int] {
+        let store = store
+        return await Task.detached { (try? store.usualSeconds()) ?? [:] }.value
+    }
+
     // MARK: Quick add
 
     func lastTime(_ exerciseId: UUID) async -> LastPerformance? {

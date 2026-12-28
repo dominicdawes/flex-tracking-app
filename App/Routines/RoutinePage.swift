@@ -142,6 +142,7 @@ struct RoutinePage: View {
 private struct RoutineFacts: View {
     @Environment(AppModel.self) private var model
     let routine: Routine
+    @State private var past: [UUID: Int] = [:]
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -149,6 +150,7 @@ private struct RoutineFacts: View {
             VStack(alignment: .leading, spacing: 12) { facts }
         }
         .card()
+        .task(id: model.live == nil) { past = await model.usualSeconds() }
     }
 
     @ViewBuilder
@@ -171,7 +173,7 @@ private struct RoutineFacts: View {
 
     private var length: String {
         let known = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0) })
-        return routine.usualLength(known)?.text ?? "Not known"
+        return routine.usualLength(known, past: past)?.text ?? "Not known"
     }
 
     private var gym: String {

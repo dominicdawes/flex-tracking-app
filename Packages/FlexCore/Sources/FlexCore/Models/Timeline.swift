@@ -163,9 +163,12 @@ extension Workout {
 }
 
 extension Routine {
-    /// The average workout of the week, or nil with no workouts.
-    public func usualLength(_ workouts: [UUID: Workout]) -> PlannedLength? {
-        let lengths = days.compactMap { $0.workoutId.flatMap { workouts[$0]?.length } }
+    /// The average workout of the week, or nil with no workouts. `past` holds the
+    /// seconds each workout usually took, which beat a guess from the plan.
+    public func usualLength(_ workouts: [UUID: Workout], past: [UUID: Int] = [:]) -> PlannedLength? {
+        let lengths = days.compactMap(\.workoutId).compactMap { id in
+            past[id].map { PlannedLength(seconds: $0, isEstimate: true) } ?? workouts[id]?.length
+        }
         guard !lengths.isEmpty else { return nil }
         return PlannedLength(
             seconds: lengths.reduce(0) { $0 + $1.seconds } / lengths.count,

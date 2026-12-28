@@ -354,7 +354,7 @@ private struct PlateEditor: View {
             }
         }
         .alert("Bar weight", isPresented: $typesBar) {
-            TextField("Weight in \(unit.rawValue)", text: $typedBar).keyboardType(.decimalPad)
+            TextField("Bar weight in \(unit.rawValue)", text: $typedBar).keyboardType(.decimalPad)
             Button("Cancel", role: .cancel) {}
             Button("Set") {
                 guard let bar = Weight(text: typedBar.replacingOccurrences(of: ",", with: "."), unit: unit), bar.hundredths >= 0 else { return }

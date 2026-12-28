@@ -269,6 +269,27 @@ public final class FlexStore: Sendable {
         }
     }
 
+    /// How long each workout usually takes, in seconds without pauses: the middle
+    /// one of its last five sessions.
+    public func usualSeconds() throws -> [UUID: Int] {
+        try writer.read { db in
+            var lengths: [UUID: [TimeInterval]] = [:]
+            let rows = try Row.fetchCursor(db, sql: """
+                SELECT workout_id, start, end, pauses FROM session
+                WHERE workout_id IS NOT NULL AND end IS NOT NULL ORDER BY start DESC
+                """)
+            while let row = try rows.next() {
+                let id: UUID = row["workout_id"]
+                guard lengths[id, default: []].count < 5 else { continue }
+                let session = Session(
+                    name: "", start: Date(milliseconds: row["start"]), end: row.date("end"), pauses: try JSONColumn.list(row["pauses"])
+                )
+                if let seconds = session.activeSeconds { lengths[id, default: []].append(seconds) }
+            }
+            return lengths.compactMapValues { all in all.isEmpty ? nil : Int(all.sorted()[all.count / 2]) }
+        }
+    }
+
     /// The workouts done most recently, newest first, each once.
     public func recentWorkouts(limit: Int = 5) throws -> [UUID] {
         try writer.read { db in

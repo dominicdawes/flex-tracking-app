@@ -90,6 +90,15 @@ private enum Fixture {
     #expect(try reopened.unfinishedSession() == nil)
     #expect(try reopened.lastSession(of: workout.id, before: start + 60)?.id == session.id)
     #expect(try reopened.lastSession(of: workout.id, before: start) == nil)
+    #expect(try reopened.usualSeconds() == [workout.id: 600])
+    for (index, minutes) in [40, 50].enumerated() {
+        let day = start + Double(index + 1) * 86_400
+        var next = try #require(try reopened.startSession(workoutId: workout.id, at: day))
+        next.pauses = [Pause(start: day + 60, end: day + 120)]
+        next.end = day + Double(minutes) * 60 + 60
+        try reopened.save(next)
+    }
+    #expect(try reopened.usualSeconds() == [workout.id: 2_400], "The middle session, without its pause")
     #expect(try reopened.recentWorkouts() == [workout.id])
 }
 
