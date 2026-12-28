@@ -16,6 +16,10 @@ rm -rf "$PERF"; mkdir -p "$PERF"
 measure() {
   local pid name
   while sleep 1; do
+    if [ -f "$PERF/profile.ask" ] && [ ! -f "$PERF/profile.txt" ]; then
+      pid="$(xcrun simctl spawn "$PHONE" launchctl list | awk '/com\.dominicdawes\.flex\[/ {print $1; exit}')" || true
+      sample "$pid" 40 5 -mayDie -file "$PERF/profile.txt" >/dev/null 2>&1 || true
+    fi
     for name in before after; do
       if [ ! -f "$PERF/$name.ask" ] || [ -f "$PERF/$name.done" ]; then continue; fi
       pid="$(xcrun simctl spawn "$PHONE" launchctl list | awk '/com\.dominicdawes\.flex\[/ {print $1; exit}')" || true

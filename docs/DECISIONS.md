@@ -40,6 +40,8 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | "Change order" shows blocks first, then each block's exercises | iOS lists cannot drag whole sections, and one place for every handle is easier to find. |
 | UI tests use demo data. One test uses the real database. | Each run starts the same, and saving to disk is still checked. |
 | Screenshots add a pass at the largest text size | CLAUDE.md asks for this check, and nobody has a Mac to do it by hand. |
+| The Watch simulator starts only after all iPhone checks | Stopping it early put a "Simulator Sync Stalled" alert over every iPhone picture. The iPhone checks also get the whole Mac. |
+| The speed test fails on 3 freezes over 1 second in 5 rounds, or any over 4 seconds | One run had two single freezes, in different places. A freeze in FLEX comes back every round. The report still counts every one, and records where the app spends its time. |
 | FLEX draws its own dot-art body | It matches the reference style and needs no dependency. |
 
 ## Milestone 1

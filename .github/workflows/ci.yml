@@ -25,7 +25,7 @@ jobs:
   apple:
     needs: core
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       # GitHub often has no free xcode-27 Mac, and macos-26 stops at Xcode 26.6.
       # For Xcode 27: runs-on xcode-27, Xcode_27.2.app, and Series 12 (46mm).
@@ -41,17 +41,25 @@ jobs:
             brew install xcodegen
             xcodegen generate
           fi
-      - name: Build both apps and start them
+      - name: Build both apps and start the iPhone
         run: |
           set -o pipefail
-          bash scripts/sim.sh both 2>&1 | tee results/build.log
-      - name: Take screenshots
-        run: bash scripts/screenshots.sh results
+          bash scripts/sim.sh phone 2>&1 | tee results/build.log
+      - name: Take iPhone screenshots
+        run: WATCH_SCREENS="" bash scripts/screenshots.sh results
       - name: Run the UI tests
         if: ${{ !cancelled() && hashFiles('build/devices.env') != '' }}
         run: |
           set -o pipefail
           bash scripts/ui-test.sh results 2>&1 | tee results/ui-test.log
+      # Last, because GitHub's Macs are slow with two simulators, and stopping
+      # the Watch early puts an alert over the iPhone's screen.
+      - name: Take Watch screenshots
+        if: ${{ !cancelled() && hashFiles('build/devices.env') != '' }}
+        run: |
+          set -o pipefail
+          bash scripts/sim.sh watch 2>&1 | tee results/watch.log
+          PHONE_SCREENS="" LARGE_SCREENS="" bash scripts/screenshots.sh results
       - name: Publish results
         if: ${{ !cancelled() }}
         env:

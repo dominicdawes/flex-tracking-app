@@ -10,10 +10,11 @@ struct ExerciseList<Row: View>: View {
     @State private var equipment: EquipmentKind?
     @State private var category: ExerciseCategory?
     @State private var showsArchived = false
+    /// Kept, so redrawing the list does not search the library again.
+    @State private var found: [Exercise] = []
     @ViewBuilder let row: (Exercise) -> Row
 
     var body: some View {
-        let found = results
         List {
             Section {
                 ForEach(found) { exercise in
@@ -45,6 +46,16 @@ struct ExerciseList<Row: View>: View {
             text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises"
         )
         .autocorrectionDisabled()
+        .onChange(of: query, initial: true) { found = results }
+        .onChange(of: model.exercises) { found = results }
+    }
+
+    private struct Query: Equatable {
+        let search: String, muscle: Muscle?, equipment: EquipmentKind?, category: ExerciseCategory?, showsArchived: Bool
+    }
+
+    private var query: Query {
+        Query(search: search, muscle: muscle, equipment: equipment, category: category, showsArchived: showsArchived)
     }
 
     private var results: [Exercise] {

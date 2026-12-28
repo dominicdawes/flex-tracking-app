@@ -39,12 +39,18 @@ final class WorkoutBuilderTests: XCTestCase {
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Face Pull'")).firstMatch)
         XCTAssertTrue(app.staticTexts["Face Pull"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Add exercise to Superset"].exists, "A superset holds two exercises")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "The keyboard must stay away after picking")
         shoot("4-superset")
 
         tap(app.buttons["Change order"])
         let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'"))
         XCTAssertTrue(handles.firstMatch.waitForExistence(timeout: 10))
-        let grant = app.staticTexts["Grant Rows"], face = app.staticTexts["Face Pull"]
+        // iOS adds the row's delete button to its label.
+        func row(_ name: String) -> XCUIElement {
+            app.staticTexts.matching(NSPredicate(format: "label IN %@", [name, "Remove, \(name)"])).firstMatch
+        }
+        let grant = row("Grant Rows"), face = row("Face Pull")
+        XCTAssertTrue(face.waitForExistence(timeout: 10))
         XCTAssertLessThan(grant.frame.minY, face.frame.minY)
         handles.element(boundBy: 2).press(forDuration: 0.6, thenDragTo: handles.element(boundBy: 1))
         shoot("5-reordered")
@@ -63,8 +69,10 @@ final class WorkoutBuilderTests: XCTestCase {
         app.launchArguments = ["-FLEXScreen", "workouts"]
         app.launch()
         tap(app.buttons["Create exercise"], timeout: 60)
-        type(name, into: app.textFields["Exercise name"])
+        // Return closes the keyboard, which would cover the muscles.
+        type(name + "\n", into: app.textFields["Exercise name"])
         tap(reveal(app.buttons["Lats"]))
+        XCTAssertEqual(app.buttons["Lats"].value as? String, "Primary")
         tap(app.buttons["Save"])
         XCTAssertTrue(app.textFields["Exercise name"].waitForNonExistence(timeout: 10))
 
