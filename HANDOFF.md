@@ -665,9 +665,9 @@ Finish each milestone before starting the next. Milestones 0–3 can be done in 
 | 3 | Live workout on iPhone: timer, set rows, rest timer, notes, Alt, interval engine | M5–M7, M12, M13, N2, S7, S9, S14 | A UI test shows a workout surviving a force-quit, and every block type runs correctly |
 | Mini | Phase 2 setup from section 2, at any point after January 4 | | Both simulators run live from Windows, the project is committed as JSON, Dominic has tried Milestones 0–3 by hand, and Instruments shows no hangs, hitches or leaks on his iPhone |
 | 4 | Watch app and sync, first on paired simulators, then on Dominic's devices | M15 | A Watch-only workout reaches the iPhone once |
-| 5 | Apple Health, Live Activity and grid widget | M8, M9, S5 | One workout appears in Health, and the Lock Screen stays correct on a real phone |
-| 6 | Dash, Logs, charts, calendar, fatigue, training load, log a past workout | M3, M4, N1, N3, N4 | Totals match across every screen |
-| 7 | Presets, wizard, Adjusted copies, photo sharing, music, profile | N5–N7, S10–S13 | Dominic posts a workout photo to an Instagram Story from his own iPhone |
+| 5 | Apple Health, Live Activity and grid and streak widgets | M8, M9, S5, S16 | One workout appears in Health, and the Lock Screen stays correct on a real phone |
+| 6 | Dash, Logs, charts, calendar, fatigue, training load, activity grid, log a past workout | M3, M4, N1, N3, N4, S15 | Totals match across every screen |
+| 7 | Presets, wizard, Adjusted copies, equipment checklist, welcome screens, camera and photo sharing, music, profile | N5–N7, S10–S13, S17–S21 | Dominic posts a workout photo to an Instagram Story from his own iPhone |
 | 8 | TestFlight, accessibility, speed, privacy text and four weeks of real use | PRD success goals | Version 1.0 is ready for App Review |
 
 After 1.0, follow the release table in the PRD. Create the `program` tables in Milestone 1 even though ready-made plans arrive in 1.1.

@@ -42,7 +42,7 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 
 | Release | Contents |
 | --- | --- |
-| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout |
+| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts |
 | 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S8 history import, C2 PR medals, C3 split sharing |
 | 1.2 | C1 exercise packs, C4 Strava workout upload, C5 readiness score |
 | 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
@@ -60,13 +60,15 @@ The bottom bar has five tabs in this order: Dash, Workouts, START, Logs, Music. 
 | START | Next scheduled session first, then the five most recent workouts, then an empty workout. A smaller “Log a past workout” button sits below. |
 | Live workout | Elapsed time with pause and stop, current block, set rows (weight, reps, RPE), last time’s numbers, rest timer, Alt, notes, reorder |
 | Finish | Summary, new records, workout note, save to Apple Health, share |
-| Logs | History list, ring-style calendar, streak detail, per-exercise history and progress charts, body weight, sets and volume by muscle, weekly muscle load |
-| Music | Apple Music player and playlists, open-app shortcuts for Spotify and Audible |
-| Profile and settings | Name and photo, units, theme, equipment and machine weights, Apple Health access, import, export, erase all data |
+| Logs | History list, ring-style calendar, streak detail, per-exercise history and progress charts, body weight, sets and volume by muscle, weekly muscle load, GitHub-style activity grid |
+| Music | Apple Music player and playlists, open-app shortcuts for Spotify, Audible and other audio apps the user picks |
+| Profile and settings | Name and photo, units, theme, available equipment, machine weights, body weight, body fat estimate, Apple Health access, import, export, erase all data |
 
 **Apple Watch:** pick today’s workout, see the current exercise and target, change weight and reps with the Digital Crown, complete a set, run the rest timer with haptics, and see heart rate and elapsed time. Building and editing workouts stays on iPhone.
 
-**Outside the app:** a Home Screen widget with a GitHub-style daily training grid, and a Lock Screen Live Activity with elapsed time, set number, weight, reps and rest countdown.
+**First launch:** a short welcome for units, body weight and body fat. Every step can be skipped, and nothing needs an account.
+
+**Outside the app:** a Home Screen widget with a GitHub-style daily training grid, a widget that warns when a streak is in danger, and a Lock Screen Live Activity with elapsed time, set number, weight, reps and rest countdown.
 
 ## Requirements
 
@@ -123,6 +125,13 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S12 | Modify from the card menu | The three-dot menu on a routine card has Modify, which creates an Adjusted copy. |
 | S13 | Photo sharing | The user takes or picks a photo, adds workout charts, and sends it to Instagram Stories, TikTok, Strava or the share sheet. |
 | S14 | Increase during a live workout | Each completed set shows its change from the same set the last time the user did this same workout, such as “+10 lb”. The long-term view of each exercise is M3, in Logs. |
+| S15 | Activity grid in the app | Logs shows a GitHub-style grid of training days. It matches the calendar and the M9 widget, and tapping a day opens it. |
+| S16 | Streak-in-danger widget | The Home Screen widget changes its picture and words when the weekly streak will be lost without another session, and changes back after one. |
+| S17 | Equipment checklist | The routine builder asks what equipment the user has. Generated plans and Alt (S9) then use only that equipment. The answer can be changed in Profile. |
+| S18 | Body weight picker | A ruler-style picker sets the first body weight, in lb or kg, during a short welcome that can be skipped. |
+| S19 | Body fat picker | The user picks the closest picture from rough ranges, or types a number. It is optional, dated, labeled as an estimate and never used as medical advice. |
+| S20 | In-app camera | The user takes a photo inside FLEX, adds an overlay and sends it with S13 to an Instagram or TikTok Story. Without camera access, the photo picker still works. |
+| S21 | More music shortcuts | The user chooses which audio apps appear in the Music tab, such as YouTube Music, TIDAL, SoundCloud, Pocket Casts and Overcast. Each one opens its app. |
 
 ### Could-have
 
