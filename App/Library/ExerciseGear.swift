@@ -132,7 +132,7 @@ struct BarPicker: View {
                 .listRowBackground(Theme.surface)
                 if kind != .none {
                     Section {
-                        LabeledContent("Weight (\(fieldUnit.rawValue))") {
+                        FieldRow(title: "Weight (\(fieldUnit.rawValue))") {
                             TextField(kind.usualWeight(fieldUnit).text, text: $typed)
                                 .keyboardType(.decimalPad)
                                 .multilineTextAlignment(.trailing)

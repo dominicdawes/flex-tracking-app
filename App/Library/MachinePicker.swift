@@ -287,7 +287,7 @@ struct UnloadedWeightField: View {
     let unit: WeightUnit
 
     var body: some View {
-        LabeledContent("Unloaded weight (\(unit.rawValue))") {
+        FieldRow(title: "Unloaded weight (\(unit.rawValue))") {
             TextField("Optional", text: $text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)

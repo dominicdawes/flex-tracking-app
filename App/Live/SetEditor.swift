@@ -521,7 +521,7 @@ struct BandPicker: View {
                 .listRowBackground(Theme.surface)
                 Section {
                     TextField("Color, such as Red", text: $name).accessibilityLabel("Band color")
-                    LabeledContent("Resistance (\(unit.rawValue))") {
+                    FieldRow(title: "Resistance (\(unit.rawValue))") {
                         TextField("Optional", text: $resistance)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
