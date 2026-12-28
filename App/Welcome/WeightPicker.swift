@@ -41,6 +41,9 @@ struct WeightPicker: View {
 private struct RulerView: View {
     let ruler: WeightRuler
     @Binding var weight: Weight
+    @State private var position = ScrollPosition()
+    /// Only the user's own scrolling changes the weight.
+    @State private var isMoving = false
     private let spacing = 12.0
 
     var body: some View {
@@ -49,18 +52,27 @@ private struct RulerView: View {
                 LazyHStack(alignment: .top, spacing: 0) {
                     ForEach(ruler.ticks, id: \.self) { RulerMark(tick: $0, spacing: spacing) }
                 }
-                .scrollTargetLayout()
+                // Padding instead of content margins, which iOS leaves out when it
+                // places the first position. Now the offset is the tick times the spacing.
+                .padding(.horizontal, max(0, (geometry.size.width - spacing) / 2))
             }
             .scrollIndicators(.hidden)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: position, anchor: .center)
-            .contentMargins(.horizontal, max(0, (geometry.size.width - spacing) / 2), for: .scrollContent)
+            .scrollTargetBehavior(SnapToTicks(spacing: spacing))
+            .scrollPosition($position)
+            .onScrollPhaseChange { _, phase in isMoving = phase != .idle }
+            .onScrollGeometryChange(for: Int.self) { [spacing] scroll in
+                Int((scroll.contentOffset.x / spacing).rounded())
+            } action: { _, index in
+                if isMoving { pick(index) }
+            }
             .overlay(alignment: .top) {
                 Capsule().fill(Theme.accentText).frame(width: 3, height: 64).allowsHitTesting(false)
             }
         }
         .frame(height: 96)
         .dynamicTypeSize(...DynamicTypeSize.xLarge) // the number above shows the value large
+        .onAppear(perform: showWeight)
+        .onChange(of: weight) { if !isMoving { showWeight() } }
         .sensoryFeedback(.selection, trigger: weight)
         .accessibilityElement()
         .accessibilityLabel("Body weight")
@@ -74,14 +86,22 @@ private struct RulerView: View {
 
     /// Scrolling only writes when it reaches another mark. A weight between
     /// marks, such as 160.2, stays as typed until the user moves the ruler.
-    private var position: Binding<Int?> {
-        Binding(
-            get: { ruler.tick(nearest: weight) },
-            set: { tick in
-                guard let tick, tick != ruler.tick(nearest: weight) else { return }
-                weight = ruler.weight(at: tick)
-            }
-        )
+    private func pick(_ index: Int) {
+        let tick = min(max(ruler.ticks.lowerBound + index, ruler.ticks.lowerBound), ruler.ticks.upperBound)
+        if tick != ruler.tick(nearest: weight) { weight = ruler.weight(at: tick) }
+    }
+
+    private func showWeight() {
+        position.scrollTo(x: Double(ruler.tick(nearest: weight) - ruler.ticks.lowerBound) * spacing)
+    }
+}
+
+/// Stops the ruler on a mark, never between two.
+private struct SnapToTicks: ScrollTargetBehavior {
+    let spacing: Double
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        target.rect.origin.x = (target.rect.origin.x / spacing).rounded() * spacing
     }
 }
 

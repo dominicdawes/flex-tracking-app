@@ -39,6 +39,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Interval screens keep the grey-black background | The references fill the screen with color. In FLEX the ring carries the phase, so lime keeps its meaning. |
 | Deleting a workout removes its days from routines | An empty day means active rest, which the user did not choose. |
 
+- `contentMargins` with `scrollPosition(id:anchor: .center)` puts the first position off by the margin. The weight ruler pointed at 171 while the number said 178.5, and every test passed. The ruler now uses padding and exact offsets, and a UI test drags it a known distance.
 - Passing a method straight to a `Binding` (`set: switchUnit`) crashes the Swift compiler in Xcode 26.6. The log shows a stack dump and no error line. Use a closure.
 
 ## Milestone 2
