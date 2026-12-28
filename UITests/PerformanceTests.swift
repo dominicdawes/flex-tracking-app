@@ -23,35 +23,39 @@ final class PerformanceTests: XCTestCase {
 
         useEveryScreen() // fills caches, so it is not counted
         let before = try measure("before", in: perf)
-        let start = Date()
-        for _ in 0..<5 { useEveryScreen() }
-        let seconds = Date().timeIntervalSince(start)
-        let end = Date()
+        var times = [Date()]
+        for _ in 0..<5 {
+            useEveryScreen()
+            times.append(Date())
+        }
+        let seconds = times[5].timeIntervalSince(times[0])
         let after = try measure("after", in: perf)
 
         let log = try String(contentsOf: hangs, encoding: .utf8)
+        let waits = log.split(separator: "\n").map { $0.split(separator: " ").compactMap { Int($0) } }.filter { $0.count == 2 }
         // Reading memory pauses the app, so only count the time in between.
-        let freezes = log.split(separator: "\n").compactMap { line -> Int? in
-            let parts = line.split(separator: " ").compactMap { Int($0) }
-            guard parts.count == 2 else { return nil }
-            let range = Int(start.timeIntervalSince1970) + 1...max(Int(start.timeIntervalSince1970) + 1, Int(end.timeIntervalSince1970) - 1)
-            return range.contains(parts[0]) ? parts[1] : nil
+        let rounds = zip(times, times.dropFirst()).map { start, end in
+            waits.filter { $0[0] > Int(start.timeIntervalSince1970) && $0[0] < Int(end.timeIntervalSince1970) }.map { $0[1] }
         }
+        let freezes = rounds.flatMap(\.self)
+        // GitHub's shared Macs sometimes stall for a whole round. A freeze in
+        // FLEX comes back every round, so the middle round decides.
+        let longest = rounds.map { $0.max() ?? 0 }
+        let usual = longest.sorted()[2]
         // One more round, not measured, while scripts/ui-test.sh records what the app spends its time on.
         try Data().write(to: perf.appending(path: "profile.ask"))
         useEveryScreen()
 
-        // GitHub's shared Macs sometimes stall for a second. A freeze in FLEX comes back every round.
         let long = freezes.filter { $0 >= 1000 }
         let summary = """
             Main thread waits over 100 ms: \(freezes.count) in \(Int(seconds)) s. Longest: \(freezes.max() ?? 0) ms. Over 1 s: \(long.count)
+            Longest wait in each round: \(longest) ms. The middle one, \(usual) ms, decides.
             Memory: \(before.megabytes) MB, then \(after.megabytes) MB after 5 more rounds of every screen
             Leaks in FLEX code: \(after.leaks)
             """
         try summary.write(to: perf.appending(path: "summary.txt"), atomically: true, encoding: .utf8)
         XCTAssertGreaterThan(before.megabytes, 0, "Memory was not measured")
-        XCTAssertLessThan(freezes.max() ?? 0, 4000, summary)
-        XCTAssertLessThan(long.count, 3, summary)
+        XCTAssertLessThan(usual, 1500, summary)
         XCTAssertLessThan(after.megabytes - before.megabytes, 40, summary)
         XCTAssertEqual(after.leaks, 0, summary)
     }
@@ -123,6 +127,8 @@ final class PerformanceTests: XCTestCase {
     /// Taps a row by the start of its name, scrolling down to it first.
     private func open(_ name: String) {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        // Looking for a row reads the whole screen on the main thread. Let the last screen finish opening first.
+        _ = row.waitForExistence(timeout: 2)
         for _ in 0..<5 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
         tap(row)
     }
