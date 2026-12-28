@@ -50,6 +50,8 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The speed test fails on 3 freezes over 1 second in 5 rounds, or any over 4 seconds | One run had two single freezes, in different places. A freeze in FLEX comes back every round. The report still counts every one, and records where the app spends its time. |
 | FLEX draws its own dot-art body | It matches the reference style and needs no dependency. |
 
+- Blank launch pictures come from an overloaded Mac, not a freeze in FLEX. During one, the Mac's load was 194 and FLEX's main thread was idle.
+
 ## Milestone 1
 
 The PRD and handoff left these open. Each is a starting choice that is easy to change.
