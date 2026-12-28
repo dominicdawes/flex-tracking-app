@@ -1,0 +1,16 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "FLEX: get screenshots (Windows)", "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts/get-shots.ps1", "problemMatcher": [] },
+    { "label": "FLEX: run iPhone and Watch (mini)", "type": "shell",
+      "command": "bash scripts/sim.sh both", "problemMatcher": [] },
+    { "label": "FLEX: run iPhone (mini)", "type": "shell",
+      "command": "bash scripts/sim.sh phone", "problemMatcher": [] },
+    { "label": "FLEX: run Watch (mini)", "type": "shell",
+      "command": "bash scripts/sim.sh watch", "problemMatcher": [] },
+    { "label": "FLEX: test logic (mini or Windows)", "type": "shell",
+      "command": "swift test --package-path Packages/FlexCore",
+      "windows": { "command": "& 'C:\\Program Files\\Git\\bin\\bash.exe' scripts/test-core.sh" }, "problemMatcher": [] }
+  ]
+}

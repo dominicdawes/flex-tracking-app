@@ -1,0 +1,87 @@
+name: FLEX
+options:
+  bundleIdPrefix: com.dominicdawes
+  deploymentTarget: { iOS: "26.0", watchOS: "26.0" }
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  FlexCore: { path: Packages/FlexCore }
+  FlexStore: { path: Packages/FlexStore }
+targets:
+  FLEX:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex, TARGETED_DEVICE_FAMILY: "1" }
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        NSSupportsLiveActivities: true
+        NSHealthShareUsageDescription: FLEX reads body weight, heart rate and workouts to show your progress.
+        NSHealthUpdateUsageDescription: FLEX saves your finished workouts to Apple Health.
+        LSApplicationQueriesSchemes: [instagram-stories]
+    entitlements:
+      path: App/FLEX.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.security.application-groups: [group.com.dominicdawes.flex]
+    dependencies:
+      - package: FlexCore
+      - package: FlexStore
+      - target: FLEXWatch
+      - target: FLEXWidgets
+  FLEXWatch:
+    type: application
+    platform: watchOS
+    sources: [Watch, Shared]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex.watchkitapp }
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: FLEX
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.dominicdawes.flex
+        WKBackgroundModes: [workout-processing]
+        NSHealthShareUsageDescription: FLEX reads heart rate during workouts.
+        NSHealthUpdateUsageDescription: FLEX saves your finished workouts to Apple Health.
+    entitlements:
+      path: Watch/FLEXWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    dependencies:
+      - package: FlexCore
+      - package: FlexStore
+  FLEXWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex.widgets, TARGETED_DEVICE_FAMILY: "1" }
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: FLEX
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    entitlements:
+      path: Widgets/FLEXWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.dominicdawes.flex]
+    dependencies:
+      - package: FlexCore
+schemes:
+  FLEX:
+    build: { targets: { FLEX: all } }
+  FLEXWatch:
+    build: { targets: { FLEXWatch: all } }

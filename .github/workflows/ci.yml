@@ -1,0 +1,55 @@
+name: CI
+on:
+  push:
+    branches-ignore: ["ci-results/**"]
+    paths-ignore: ["docs/**", "**.md"]
+permissions:
+  contents: write
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    name: ${{ matrix.package }} tests
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
+    strategy:
+      matrix:
+        package: [FlexCore, FlexStore]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SQLite headers for GRDB
+        if: matrix.package == 'FlexStore'
+        run: apt-get update -qq && apt-get install -yqq libsqlite3-dev
+      - run: swift test --package-path Packages/${{ matrix.package }}
+  apple:
+    needs: core
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      # GitHub often has no free xcode-27 Mac, and macos-26 stops at Xcode 26.6.
+      # For Xcode 27: runs-on xcode-27, Xcode_27.2.app, and Series 12 (46mm).
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      WATCH_TYPE: Apple Watch Series 11 (46mm)
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version && xcrun simctl list runtimes
+      - name: Generate the project
+        run: |
+          mkdir -p results
+          if [ ! -d FLEX.xcodeproj ]; then
+            brew install xcodegen
+            xcodegen generate
+          fi
+      - name: Build both apps and start them
+        run: |
+          set -o pipefail
+          bash scripts/sim.sh both 2>&1 | tee results/build.log
+      - name: Take screenshots
+        run: bash scripts/screenshots.sh results
+      - name: Publish results
+        if: ${{ !cancelled() }}
+        env:
+          BRANCH: ${{ github.ref_name }}
+          STATUS: ${{ job.status }}
+        run: bash scripts/ci-report.sh results "$BRANCH" "$GITHUB_SHA" "$STATUS"
