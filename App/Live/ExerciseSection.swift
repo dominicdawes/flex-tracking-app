@@ -53,6 +53,7 @@ struct ExerciseSection: View {
                     }
                     if isOpen(item.id) { SetEditor(live: live, exercise: exercise, item: item, scale: scale, bands: app.bands) }
                 }
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 } // otherwise it starts at the first text
                 .swipeActions(edge: .leading) {
                     Button("Copy", systemImage: "plus.square.on.square") { live.copy(item.id) }.tint(Theme.surfaceSelected)
                 }
@@ -99,8 +100,10 @@ struct ExerciseSection: View {
                     Text("Alt")
                         .font(.flexSubheadlineMedium)
                         .foregroundStyle(Theme.text)
+                        .padding(.horizontal, 12)
                         .frame(minWidth: 48, minHeight: 44)
                         .background(Theme.surfaceRaised, in: .capsule)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(backup.map { "Swap \(exercise.name) for \($0.name)" } ?? "Swap \(exercise.name)")
@@ -171,7 +174,9 @@ struct ExerciseSection: View {
     }
 
     private func start(_ block: SessionBlock) -> some View {
-        Button("Start \(block.type.title)") { live.startRun(block) }.buttonStyle(PrimaryButtonStyle())
+        Button("Start \(block.type.title)") { live.startRun(block) }
+            .buttonStyle(PrimaryButtonStyle())
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     }
 
     // MARK: Alt (S9)

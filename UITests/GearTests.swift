@@ -50,7 +50,9 @@ final class GearTests: XCTestCase {
         let machine = button("Machine: Home Planet Fitness")
         for _ in 0..<8 where !(machine.exists && machine.isHittable) { app.swipeUp(velocity: .slow) }
         tap(machine)
-        tap(app.textFields["Brand"])
+        let brand = app.textFields["Brand"]
+        for _ in 0..<4 where !(brand.exists && brand.isHittable) { app.swipeUp(velocity: .slow) }
+        tap(brand)
         app.textFields["Brand"].typeText("Hammer\n")
         shoot("5-pick")
         let add = app.buttons["Add machine"]

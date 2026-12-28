@@ -24,9 +24,10 @@ struct FinishView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     DisplayTitle(lead: "Workout", accent: progress.done == 0 ? "empty" : "done")
                     ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 16) { facts(progress.done) }
+                        HStack(alignment: .top, spacing: 32) { facts(progress.done) }
                         VStack(alignment: .leading, spacing: 12) { facts(progress.done) }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .card()
                     if progress.done < progress.planned {
                         let left = progress.planned - progress.done
@@ -86,7 +87,7 @@ struct FinishView: View {
             Text(name).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
             Text(value).font(.flexReps).foregroundStyle(Theme.text).dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .lineLimit(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
         .accessibilityValue(value)
