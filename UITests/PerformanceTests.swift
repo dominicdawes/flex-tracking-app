@@ -163,6 +163,8 @@ final class PerformanceTests: XCTestCase {
     /// Taps a row by the start of its name, scrolling down to it first.
     private func open(_ name: String) {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        // Looking for a row reads the whole screen on the main thread. Let the last screen finish opening first.
+        _ = row.waitForExistence(timeout: 2)
         for _ in 0..<5 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
         tap(row)
     }
