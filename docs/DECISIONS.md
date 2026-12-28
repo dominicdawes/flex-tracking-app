@@ -24,6 +24,8 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Interval screens keep the grey-black background | The references fill the screen with color. In FLEX the ring carries the phase, so lime keeps its meaning. |
 | Deleting a workout removes its days from routines | An empty day means active rest, which the user did not choose. |
 
+- Passing a method straight to a `Binding` (`set: switchUnit`) crashes the Swift compiler in Xcode 26.6. The log shows a stack dump and no error line. Use a closure.
+
 ## Milestone 2
 
 | Decision | Reason |

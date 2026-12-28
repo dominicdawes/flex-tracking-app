@@ -9,7 +9,8 @@ struct WeightPicker: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Picker("Weight unit", selection: Binding(get: { weight.unit }, set: switchUnit)) {
+            // Passing `switchUnit` itself crashes the compiler in Xcode 26.6.
+            Picker("Weight unit", selection: Binding(get: { weight.unit }, set: { switchUnit(to: $0) })) {
                 Text("Pounds").tag(WeightUnit.lb)
                 Text("Kilograms").tag(WeightUnit.kg)
             }
