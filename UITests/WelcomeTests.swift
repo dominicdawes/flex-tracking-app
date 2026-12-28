@@ -32,6 +32,16 @@ final class WelcomeTests: XCTestCase {
 
         let ruler = app.descendants(matching: .any)["Body weight"].firstMatch
         XCTAssertTrue(ruler.waitForExistence(timeout: 10))
+        func pounds() -> Double { (ruler.value as? String)?.split(separator: " ").first.flatMap { Double($0) } ?? 0 }
+        // Marks are 12 points apart and half a pound each, so 120 points is about 5 lb.
+        // More means the ruler was not showing the weight, and jumped when touched.
+        let start = pounds()
+        let middle = ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
+        middle.press(
+            forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: -120, dy: 0)),
+            withVelocity: .slow, thenHoldForDuration: 0.5
+        )
+        XCTAssertEqual(pounds() - start, 5, accuracy: 1.5, "The ruler must start at the weight shown")
         let before = ruler.value as? String
         ruler.swipeLeft()
         wait(for: [expectation(for: NSPredicate(format: "value != %@", before ?? ""), evaluatedWith: ruler)], timeout: 10)

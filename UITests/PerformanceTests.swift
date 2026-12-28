@@ -66,7 +66,10 @@ final class PerformanceTests: XCTestCase {
             let page = app.navigationBars[answer]
             XCTAssertTrue(page.buttons["Save"].waitForExistence(timeout: 10))
             if answer == "Body weight" {
-                let ruler = app.descendants(matching: .any)["Body weight"].firstMatch
+                // The title has the same label, and a swipe on it goes back.
+                let ruler = app.descendants(matching: .any)
+                    .matching(NSPredicate(format: "label == 'Body weight' AND value CONTAINS 'pounds'")).firstMatch
+                XCTAssertTrue(ruler.waitForExistence(timeout: 10))
                 ruler.swipeLeft(velocity: .fast)
                 ruler.swipeRight(velocity: .fast)
             }
