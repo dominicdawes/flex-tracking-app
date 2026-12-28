@@ -237,7 +237,7 @@ The direction for C8, after the simple builder (S53) and ready-made plans (S2). 
 - **Analysis:** sets, volume and estimated max for each muscle and lift by week, planned against done, with the deload marked
 - **Customizing:** every phase, week, day and number can be changed
 
-FLEX takes structure from published methods, not from another app's plans. The research goes in `docs/Program_periodization.md`.
+FLEX takes structure from published methods, not from another app's plans. The research is in [Program_periodization.md](Program_periodization.md).
 
 ### Progression rules
 
