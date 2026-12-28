@@ -246,7 +246,11 @@ Black background, one thing at a time, and numbers readable at arm's length.
 - **Before:** workout name, total time, the timeline as a thin bar, and a large Start.
 - **Intervals:** heart rate, a very large countdown in the phase color, the phase name, then set and round counts.
 - **Lifting:** exercise, weight and reps for the Digital Crown, and Done.
+- **Rest:** the info blue fills the screen and drains from the top, with the countdown in large serif digits. The last three seconds turn amber. Below it: the next set, and the effort of the set just done, which the Crown changes.
+- **The number the Crown changes** has a lime outline and lime digits. Tapping another number picks it.
+- Three pages: buttons on the left, the workout in the middle, every exercise on the right.
 - Pause, Skip and Lock are one swipe away, so a sleeve cannot press them.
+- Check every screen at 40 mm and at 49 mm.
 
 ## Motion
 

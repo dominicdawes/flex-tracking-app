@@ -1,0 +1,142 @@
+import FlexCore
+import SwiftUI
+
+/// The one main button of a screen.
+struct WatchPrimaryStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.flexHeadline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(isEnabled ? Theme.onAccent : Theme.textSecondary)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(isEnabled ? Theme.accent : Theme.surfaceRaised, in: .capsule)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+struct WatchSecondaryStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.flexHeadline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Theme.surfaceRaised, in: .capsule)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+extension View {
+    func watchCard() -> some View {
+        padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.surface, in: .rect(cornerRadius: 16))
+            .contentShape(.rect)
+    }
+
+    func errorAlert(_ message: Binding<String?>) -> some View {
+        alert("That could not be saved", isPresented: Binding(
+            get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(message.wrappedValue ?? "")
+        }
+    }
+
+    /// Calls `onStep` for each click of the Digital Crown. Only one view on the
+    /// screen may have this on at a time.
+    func crownSteps(isOn: Bool, onStep: @escaping (Int) -> Void) -> some View {
+        modifier(CrownSteps(isOn: isOn, onStep: onStep))
+    }
+}
+
+/// Reports differences, never a value, so a number that changes for another
+/// reason cannot set off the Crown, and the Crown cannot loop.
+private struct CrownSteps: ViewModifier {
+    let isOn: Bool
+    let onStep: (Int) -> Void
+    @State private var turn = 0.0
+    @State private var last = 0
+    @FocusState private var hasCrown: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focusable(isOn)
+            .focused($hasCrown)
+            .focusEffectDisabled()
+            .digitalCrownRotation($turn, from: -100_000, through: 100_000, by: 1, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
+            .digitalCrownAccessory(.hidden)
+            .onChange(of: turn) {
+                let now = Int(turn.rounded())
+                guard now != last else { return }
+                let steps = now - last
+                last = now
+                if isOn { onStep(steps) }
+            }
+            .onAppear { hasCrown = isOn }
+            .onChange(of: isOn) { hasCrown = isOn }
+    }
+}
+
+/// "♥ 128", beside the clock.
+struct PulseLabel: View {
+    @Environment(WatchModel.self) private var model
+
+    var body: some View {
+        if let pulse = model.pulse {
+            HStack(spacing: 4) {
+                Image(systemName: "heart.fill").foregroundStyle(Theme.strainOver)
+                Text("\(Int(pulse.bpm.rounded()))").monospacedDigit().foregroundStyle(Theme.text)
+            }
+            .font(.flexSubheadlineMedium)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Heart rate")
+            .accessibilityValue("\(Int(pulse.bpm.rounded())) beats a minute")
+        }
+    }
+}
+
+/// Fills the screen from below and drains as the time runs out.
+struct DrainingFill: View {
+    /// 1 is full.
+    let part: Double
+    let color: Color
+
+    var body: some View {
+        GeometryReader { screen in
+            Rectangle()
+                .fill(color.opacity(0.28))
+                .frame(height: screen.size.height * min(max(part, 0), 1))
+                .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// A set's effort, changed with the Crown.
+struct EffortChip: View {
+    let scale: EffortScale
+    let rpe: Double?
+    let empty: String
+
+    var body: some View {
+        Text(rpe.map(scale.text) ?? empty)
+            .font(.flexSubheadlineMedium)
+            .foregroundStyle(rpe.map(Effort.color) ?? Theme.textSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 30)
+            .background(Theme.surfaceRaised, in: .capsule)
+            .accessibilityLabel("Effort")
+            .accessibilityValue(rpe.map(scale.text) ?? "Not rated")
+    }
+}

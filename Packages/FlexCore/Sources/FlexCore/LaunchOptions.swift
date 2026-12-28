@@ -35,6 +35,11 @@ public struct LaunchOptions: Equatable, Sendable {
         screen.flatMap(DetailScreen.init(rawValue:))
     }
 
+    /// The Watch screen to open, for the Watch app.
+    public var watchScreen: WatchScreen {
+        screen.flatMap(WatchScreen.init(rawValue:)) ?? .today
+    }
+
     /// The welcome step to open directly, such as `welcome-height`.
     public var welcomeStep: WelcomeStep? {
         guard let screen, screen.hasPrefix("welcome-") else { return nil }
@@ -58,6 +63,12 @@ public struct LaunchOptions: Equatable, Sendable {
 
 public enum DemoFile: String, Sendable {
     case new = "NEW", keep = "KEEP"
+}
+
+/// Watch screens that screenshots can open directly. Raw values are
+/// `FLEXScreen` names in scripts/watch-check.sh.
+public enum WatchScreen: String, CaseIterable, Sendable {
+    case today, before, lifting, rest, interval, controls, exercises, finish, complications
 }
 
 /// Screens inside a tab that screenshots can open directly.

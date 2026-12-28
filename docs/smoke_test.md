@@ -31,8 +31,12 @@ Each step checks the screen, then saves a picture. Tap every control by its acce
 
 The stock workout needs a set rest on its first block, so that Pause and Skip are shown.
 
+## On the Watch
+
+`UITestsWatch/WatchSmokeTests.swift` does the same on a 40 mm and a 49 mm Watch, with pictures named `watchtest-<size>-`. Start, change weight and reps with the Crown, Done, rate the set, pause, skip, lock, force-quit, reopen and finish. A second test runs a circuit.
+
 ## After every run
 
-1. Fetch the pictures with `scripts/get-shots.sh`.
+1. Fetch the pictures with `scripts/get-shots.sh`, and the Watch's with `scripts/get-shots.sh <branch>-watch`.
 2. Open every `uitest-smoke-` picture. A passing test does not prove that a screen looks right.
 3. Send all of them to Dominic, in order, and say what passed or failed.

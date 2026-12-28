@@ -6,9 +6,10 @@ import GRDB
 public final class FlexStore: Sendable {
     private let writer: any DatabaseWriter
 
-    /// Opens the database file, creating and updating it as needed.
-    public convenience init(path: String) throws {
-        try self.init(writer: DatabasePool(path: path))
+    /// Opens the database file, creating and updating it as needed. The Watch
+    /// leaves out the starter library, because the iPhone sends what it needs.
+    public convenience init(path: String, addsLibrary: Bool = true) throws {
+        try self.init(writer: DatabasePool(path: path), addsLibrary: addsLibrary)
     }
 
     /// A temporary database, for tests and demo data.
@@ -16,10 +17,10 @@ public final class FlexStore: Sendable {
         try FlexStore(writer: DatabaseQueue())
     }
 
-    init(writer: any DatabaseWriter) throws {
+    init(writer: any DatabaseWriter, addsLibrary: Bool = true) throws {
         self.writer = writer
         try Schema.migrator.migrate(writer)
-        try addStarterLibrary()
+        if addsLibrary { try addStarterLibrary() }
     }
 
     // MARK: Library

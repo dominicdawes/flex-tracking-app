@@ -117,19 +117,6 @@ struct EffortPicker: View {
     }
 }
 
-extension Effort {
-    /// The effort scale in docs/DESIGN.md.
-    static func color(_ rpe: Double) -> Color {
-        switch rpe {
-        case ..<6.5: Theme.textSecondary
-        case ..<7.5: Theme.muscleSecondary
-        case ..<8.5: Theme.accentText
-        case ..<9.5: Theme.strainHigh
-        default: Theme.strainOver
-        }
-    }
-}
-
 /// A note for a workout, an exercise or a set (M13).
 struct NoteSheet: View {
     @Environment(\.dismiss) private var dismiss

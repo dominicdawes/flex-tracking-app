@@ -7,6 +7,7 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - Logic tests, on Linux or in Git Bash on Windows (Docker must be running): `scripts/test-core.sh`. Run one: `scripts/test-core.sh --filter <name>`
 - Database tests: `PACKAGE=FlexStore scripts/test-core.sh`. Run both suites at the same time.
 - Push to build both apps on GitHub's Macs. When the run ends: `scripts/get-shots.sh`, then open the PNGs in the new `results/screenshots/MMDDYYYY_HHMM` folder (local time, ignored by Git)
+- The Watch app is checked on a Mac of its own by `scripts/watch-check.sh`. Its pictures: `scripts/get-shots.sh <branch>-watch`
 - Check run status: `gh api repos/{owner}/{repo}/actions/runs?branch=<branch>`
 - Smoke test: follow [docs/smoke_test.md](docs/smoke_test.md) on every Mac build once the live workout exists (Milestone 3C). Send Dominic its pictures.
 - On a Mac only: `scripts/sim.sh both`, then `scripts/screenshots.sh`
@@ -20,6 +21,7 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - Follow "Rules that protect user data" in HANDOFF.md. Ask before breaking one.
 - Follow docs/DESIGN.md. Use its color names, never a raw hex code.
 - Give every control an accessibility label. UI tests and VoiceOver both use them.
+- Check every Watch screen at 40 mm and 49 mm.
 - Check every new screen in light and dark, at the largest text size, and with Reduce Motion on.
 - Do not add a dependency, network call, analytics, login or server without asking.
 - Do not copy code or media from openGym (AGPL-3.0, separately licensed media).

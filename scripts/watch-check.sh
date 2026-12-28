@@ -1,0 +1,43 @@
+#!/bin/bash
+# Mac only. Builds the Watch app, then takes pictures and runs the smoke test on
+# the smallest and the largest screen that FLEX supports, one at a time.
+# Usage: scripts/watch-check.sh [results folder]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p "${1:-build/results}/screenshots"
+SHOTS="$(cd "${1:-build/results}/screenshots" && pwd)"
+SCREENS="${SCREENS:-today before lifting rest interval controls exercises finish complications}"
+APP=com.dominicdawes.flex.watchkitapp
+[ -d FLEX.xcodeproj ] || xcodegen generate
+
+# The newest model of a size, such as "Apple Watch SE 3 (40mm)".
+type_of() { xcrun simctl list devicetypes | grep -F "($1)" | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9-]+' | tail -1; }
+start() { # size
+  local id type; type="$(type_of "$1")"
+  [ -n "$type" ] || { echo "error: no simulator with a $1 screen" >&2; exit 1; }
+  id="$(xcrun simctl list devices available | grep -F "    FLEX Watch $1 (" | grep -oE '[0-9A-F-]{36}' | head -1 || true)"
+  [ -n "$id" ] || id="$(xcrun simctl create "FLEX Watch $1" "$type")"
+  xcrun simctl boot "$id" 2>/dev/null || true # already on
+  echo "$id"
+}
+
+SMALL="$(start 40mm)"
+xcodebuild build-for-testing -project FLEX.xcodeproj -scheme FLEXWatch -derivedDataPath build \
+  -destination "id=$SMALL" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+FAILED=0
+check() { # device, size
+  xcrun simctl bootstatus "$1" -b
+  xcrun simctl install "$1" build/Build/Products/Debug-watchsimulator/FLEXWatch.app
+  xcrun simctl launch "$1" "$APP" -FLEXDemo YES >/dev/null; sleep 20 # the first launch is slow
+  for s in $SCREENS; do
+    xcrun simctl launch --terminate-running-process "$1" "$APP" -FLEXDemo YES -FLEXScreen "$s" >/dev/null
+    sleep "${WAIT:-8}"
+    xcrun simctl io "$1" screenshot "$SHOTS/watch-$2-$s.png" >/dev/null 2>&1
+  done
+  TEST_RUNNER_SHOTS_DIR="$SHOTS" TEST_RUNNER_SIZE="$2" xcodebuild test-without-building -project FLEX.xcodeproj -scheme FLEXWatch \
+    -derivedDataPath build -destination "id=$1" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO || FAILED=1
+  xcrun simctl shutdown "$1" || true
+}
+check "$SMALL" 40mm
+check "$(start 49mm)" 49mm
+exit "$FAILED"

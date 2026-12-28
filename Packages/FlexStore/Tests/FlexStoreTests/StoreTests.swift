@@ -63,6 +63,21 @@ private func temporaryPath() -> String {
     #expect(try reopened.exercises().count == FlexStore.starterLibrary().count)
 }
 
+/// The Watch keeps only what the iPhone sends, and logs a whole workout with it.
+@Test func aStoreWithoutTheLibraryRunsAWorkout() throws {
+    let store = try FlexStore(path: temporaryPath(), addsLibrary: false)
+    #expect(try store.exercises().isEmpty)
+    let press = Exercise(name: "Press", category: .bodybuilding, pattern: .push, defaultEquipment: .barbell, muscles: [])
+    let workout = Workout(name: "Push", blocks: [Block(exercises: [BlockExercise(exerciseId: press.id, targets: [SetTarget(reps: 8)])])])
+    try store.save(press)
+    try store.save(workout)
+    let session = try #require(try store.startSession(workoutId: workout.id, at: .now, owner: .watch))
+    #expect(session.owner == .watch)
+    let exercise = session.blocks[0].exercises[0]
+    try store.log(SetLog(id: exercise.targets[0].id, reps: 8, completedAt: .now), in: exercise.id)
+    #expect(try store.unfinishedSession()?.allSets.count == 1)
+}
+
 // MARK: Machine weight (M10) and copied history
 
 @Test func changingAMachineLeavesOldSessionsAlone() throws {

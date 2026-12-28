@@ -106,30 +106,3 @@ private struct TimelineRow: View {
 }
 
 /// Every phase in proportion to its length.
-private struct TimelineBar: View {
-    let phases: [TimelinePhase]
-
-    var body: some View {
-        Canvas { context, size in
-            let total = Double(max(1, phases.reduce(0) { $0 + $1.seconds }))
-            var x = 0.0
-            for phase in phases {
-                let width = Double(phase.seconds) / total * size.width
-                let bar = CGRect(x: x, y: 0, width: max(0.5, width - 1), height: size.height)
-                context.fill(Path(roundedRect: bar, cornerRadius: min(3, width / 3)), with: .color(phase.kind.color))
-                x += width
-            }
-        }
-    }
-}
-
-extension TimelinePhase.Kind {
-    /// The ring timer's colors in docs/DESIGN.md.
-    var color: Color {
-        switch self {
-        case .work: Theme.accentText
-        case .rest, .roundRest: Theme.infoText
-        case .startDelay, .warmUp, .coolDown: Theme.textSecondary
-        }
-    }
-}
