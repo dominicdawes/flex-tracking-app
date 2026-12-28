@@ -2,6 +2,30 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 1
+
+The PRD and handoff left these open. Each is a starting choice that is easy to change.
+
+| Topic | Decision | Reason |
+| --- | --- | --- |
+| Large and small muscles | Large: chest, lats, middle back, lower back, glutes, quadriceps, hamstrings. The rest are small. | The PRD gives two fade rates but does not list the muscles. |
+| Fatigue for secondary muscles | Half, the same as volume | The PRD only states this for volume. |
+| Fatigue outside RPE 6–10 | An RPE below 6 counts as 6 | The PRD's scale starts at 6. |
+| Session load with no RPE at all | RPE 7.25 | It gives the same effort as the PRD's 0.75 for a set with no RPE. |
+| Assisted bodyweight sets | Stored as a negative load and count as zero volume | Real volume needs body weight on that day. Revisit with body weight in Milestone 6. |
+| Dumbbells | Entered per hand. The total counts both hands, or one for single-arm work. | Keeps volume comparable with a barbell. |
+| Calendar day | Each session keeps its time zone and local day | Travel and daylight saving never move a past workout to another day. |
+| Dates | Whole milliseconds, in the database and in exports | Export then restore is exact. |
+| Export file | One JSON file with a format version. A file from a later version is refused. | Restoring half of an unknown format could lose data. |
+| Restore | Replaces everything in one transaction | A bad file changes nothing. |
+| Starter library | 897 exercises from free-exercise-db, without its instructions or photos. Built by `scripts/build-library.py`. | FLEX does not teach beginners, and draws its own muscle maps. |
+| Movement pattern | Push, pull or hold | It is all the source data has. Alt suggestions may need finer patterns in Milestone 3. |
+
+- Saving a template rewrites its rows, so its positions are spaced again on each save. One-row drags arrive with the workout builder in Milestone 2.
+- `FlexStore.save(Session)` rewrites the whole session. During a live workout, use `log` for sets.
+- v1 is the first database version, so there is no older file to migrate yet. Save a real v1 file as a test fixture before writing v2.
+- In a debug build on Linux, the 2,500-session test exported in 2.6 seconds and restored in 9.7.
+
 ## Milestone 0
 
 ### Phase 1 checks

@@ -13,7 +13,7 @@ let package = Package(
         .target(name: "FlexStore", dependencies: [
             "FlexCore",
             .product(name: "GRDB", package: "GRDB.swift"),
-        ]),
-        .testTarget(name: "FlexStoreTests", dependencies: ["FlexStore"]),
+        ], resources: [.process("Resources")]),
+        .testTarget(name: "FlexStoreTests", dependencies: ["FlexStore", "FlexCore", .product(name: "GRDB", package: "GRDB.swift")]),
     ]
 )

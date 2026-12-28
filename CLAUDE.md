@@ -24,3 +24,4 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - Never commit secrets. Signing keys live only in GitHub Actions secrets.
 - One milestone per branch. Name the requirement IDs in each pull request, with screenshots.
 - Record decisions and surprises in docs/DECISIONS.md.
+- Add every change a user would notice to CHANGELOG.md. Each milestone raises the minor version in project.yml.

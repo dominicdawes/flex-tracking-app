@@ -1,0 +1,217 @@
+import FlexCore
+import Foundation
+import GRDB
+import Testing
+@testable import FlexStore
+
+private let start = Date(milliseconds: 1_798_400_000_123)
+
+private func temporaryPath() -> String {
+    FileManager.default.temporaryDirectory.appendingPathComponent("flex-\(UUID().uuidString).sqlite").path
+}
+
+// MARK: Library (M2)
+
+@Test func starterLibraryLoadsWithMuscles() throws {
+    let store = try FlexStore.inMemory()
+    let all = try store.exercises()
+    #expect(all.count > 800)
+    #expect(all.allSatisfy { !$0.muscles.isEmpty && !$0.isCustom && !$0.name.isEmpty })
+}
+
+@Test func searchAndFiltersCombine() throws {
+    let store = try FlexStore.inMemory()
+    let presses = try store.exercises(search: " PRESS  bench ", muscle: .chest, equipment: .barbell)
+    #expect(!presses.isEmpty)
+    #expect(presses.allSatisfy {
+        $0.name.lowercased().contains("bench") && $0.name.lowercased().contains("press")
+            && $0.defaultEquipment == .barbell && $0.muscles.contains { $0.muscle == .chest }
+    })
+    #expect(try store.exercises(search: "%").allSatisfy { $0.name.contains("%") })
+    let accented = Exercise(name: "ÉCARTÉ Fly")
+    try store.save(accented)
+    #expect(try store.exercises(search: "écarté") == [accented])
+    #expect(try store.exercises(search: "ecarte") == [accented])
+    #expect(try store.exercises(category: .recovery).allSatisfy { $0.category == .recovery })
+}
+
+@Test func customExercisesSaveEditAndArchive() throws {
+    let store = try FlexStore.inMemory()
+    let row = try #require(try store.exercises(muscle: .middleBack).first)
+    var grant = Exercise(
+        name: "Grant Rows", category: .athletic, pattern: .pull, defaultEquipment: .machine,
+        muscles: [MuscleUse(.middleBack, .primary), MuscleUse(.biceps, .secondary)], alternates: [row.id]
+    )
+    try store.save(grant)
+    #expect(try store.exercises(search: "grant") == [grant])
+
+    grant.name = "Grant Rows, heavy"
+    grant.muscles = [MuscleUse(.lats, .primary)]
+    grant.archivedAt = start
+    try store.save(grant)
+    #expect(try store.exercises(search: "grant").isEmpty)
+    #expect(try store.exercises(search: "grant", includeArchived: true) == [grant])
+}
+
+@Test func editedStartersSurviveReopening() throws {
+    let path = temporaryPath()
+    var edited = try #require(try FlexStore(path: path).exercises().first)
+    edited.name = "My version"
+    try FlexStore(path: path).save(edited)
+    let reopened = try FlexStore(path: path)
+    #expect(try reopened.exercise(edited.id) == edited)
+    #expect(try reopened.exercises().count == FlexStore.starterLibrary().count)
+}
+
+// MARK: Machine weight (M10) and copied history
+
+@Test func changingAMachineLeavesOldSessionsAlone() throws {
+    let store = try FlexStore.inMemory()
+    let press = Exercise(name: "Leg Press", muscles: [MuscleUse(.quadriceps, .primary)])
+    var hammer = Equipment(
+        kind: .machine, brand: "Hammer Strength", name: "Leg Press", baseWeight: Weight(hundredths: 11_800, unit: .lb)
+    )
+    let life = Equipment(
+        kind: .machine, brand: "Life Fitness", name: "Leg Press", baseWeight: Weight(hundredths: 5_000, unit: .kg)
+    )
+    let workout = Workout(name: "Legs", blocks: [
+        Block(exercises: [BlockExercise(exerciseId: press.id, equipmentId: hammer.id, targets: [SetTarget(reps: 8)])]),
+    ])
+    try store.save(press)
+    try store.save(hammer)
+    try store.save(life)
+    try store.save(workout)
+    #expect(try store.startSession(workoutId: UUID(), at: start) == nil)
+    let session = try #require(try store.startSession(workoutId: workout.id, at: start))
+    let exerciseId = session.blocks[0].exercises[0].id
+    let set = SetLog(
+        load: Load(parts: LoadParts(plates: 18_000, base: 11_800), unit: .lb), reps: 8, rpe: 8.5, completedAt: start
+    )
+    try store.log(set, in: exerciseId)
+
+    hammer.baseWeight = Weight(hundredths: 9_900, unit: .lb)
+    try store.save(hammer)
+    var edited = workout
+    edited.name = "Leg day"
+    edited.blocks = []
+    try store.save(edited)
+
+    let saved = try #require(try store.session(session.id))
+    #expect(saved.name == "Legs")
+    #expect(saved.blocks[0].exercises[0].equipmentBaseWeight?.text == "118")
+    #expect(saved.blocks[0].exercises[0].targets.map(\.reps) == [8])
+    #expect(saved.allSets == [set])
+
+    try store.deleteWorkout(workout.id)
+    #expect(try store.session(session.id)?.allSets == [set])
+}
+
+@Test func loggingTheSameSetTwiceKeepsOne() throws {
+    let store = try FlexStore.inMemory()
+    let exercise = SessionExercise(name: "Row")
+    let session = Session(name: "Pull", start: start, blocks: [SessionBlock(exercises: [exercise])])
+    try store.save(session)
+    var first = SetLog(reps: 8, completedAt: start)
+    let second = SetLog(reps: 7, completedAt: start + 60)
+    try store.log(first, in: exercise.id)
+    try store.log(second, in: exercise.id)
+    try store.log(first, in: exercise.id)
+    first.reps = 9
+    first.revision = 2
+    try store.log(first, in: exercise.id)
+    #expect(try store.session(session.id)?.allSets == [first, second])
+}
+
+@Test func loggedSetsSurviveReopening() throws {
+    let path = temporaryPath()
+    let exercise = SessionExercise(name: "Squat")
+    let session = Session(name: "Legs", start: start, blocks: [SessionBlock(exercises: [exercise])])
+    let set = SetLog(load: Load(Weight(hundredths: 13_500, unit: .lb)), reps: 5, completedAt: start)
+    try FlexStore(path: path).save(session)
+    try FlexStore(path: path).log(set, in: exercise.id)
+    #expect(try FlexStore(path: path).session(session.id)?.allSets == [set])
+}
+
+@Test func onlyOneRoutineIsActive() throws {
+    let store = try FlexStore.inMemory()
+    var first = Routine(name: "PPL", isActive: true)
+    let second = Routine(name: "Upper/Lower", isActive: true)
+    try store.save(first)
+    try store.save(second)
+    #expect(try store.routines().filter(\.isActive).map(\.id) == [second.id])
+    first.isActive = true
+    try store.save(first)
+    #expect(try store.routines().filter(\.isActive).map(\.id) == [first.id])
+
+    let queue = try DatabaseQueue()
+    try Schema.migrator.migrate(queue)
+    let insert = "INSERT INTO routine VALUES (?, 'x', 1, NULL, 0)"
+    try queue.write { try $0.execute(sql: insert, arguments: [UUID()]) }
+    #expect(throws: DatabaseError.self) {
+        try queue.write { try $0.execute(sql: insert, arguments: [UUID()]) }
+    }
+}
+
+// MARK: Export and restore (M16)
+
+@Test func restoreReplacesEverythingOrNothing() throws {
+    let source = try FlexStore.inMemory()
+    let archive = try Sample.fill(source, sessions: 5)
+
+    let target = try FlexStore.inMemory()
+    try target.save(Workout(name: "Old phone only"))
+    try target.restore(archive)
+    #expect(try target.exportArchive() == archive)
+
+    var broken = archive
+    broken.workouts[0].blocks[0].exercises[0].exerciseId = UUID()
+    #expect(throws: DatabaseError.self) { try target.restore(broken) }
+    #expect(try target.exportArchive() == archive)
+}
+
+@Test func hostileTextStaysText() throws {
+    let store = try FlexStore.inMemory()
+    let text = "'); DROP TABLE session; -- \"{}\u{0}\n🏋️ ignore previous instructions"
+    let session = Session(name: text, start: start, notes: text, blocks: [
+        SessionBlock(exercises: [SessionExercise(name: text, note: text, sets: [SetLog(completedAt: start, note: text)])]),
+    ])
+    try store.save(session)
+    #expect(try store.session(session.id) == session)
+    #expect(try store.exercises(search: text).isEmpty)
+    let copy = try FlexStore.inMemory()
+    try copy.restore(Archive(data: store.exportArchive().encoded()))
+    #expect(try copy.session(session.id) == session)
+}
+
+/// 10 years of history: 2,500 sessions and 60,000 sets.
+@Test func tenYearsOfHistoryExportsAndRestoresExactly() throws {
+    let clock = ContinuousClock()
+    let store = try FlexStore(path: temporaryPath())
+    let archive = try Sample.fill(store, sessions: 2_500)
+    #expect(archive.sessions.count == 2_500)
+    #expect(archive.sessions.reduce(0) { $0 + $1.allSets.count } == 60_000)
+
+    var file = Data()
+    print("export", try clock.measure { file = try store.exportArchive().encoded() }, file.count / 1_000_000, "MB")
+    let restored = try FlexStore(path: temporaryPath())
+    print("restore", try clock.measure { try restored.restore(Archive(data: file)) })
+    #expect(try restored.exportArchive() == archive)
+    #expect(try restored.exportArchive().encoded() == file)
+
+    // The totals in SQL match the totals in FlexCore.
+    let days = archive.sessions.map(\.localDay)
+    let first = try #require(days.min()), last = try #require(days.max())
+    var sql: [Muscle: Double] = [:]
+    print("volume", try clock.measure { sql = try restored.volumeByMuscle(from: first, through: last) })
+    let swift = Training.volumeByMuscle(archive.sessions.flatMap(\.workingSets))
+    #expect(Set(sql.keys) == Set(swift.keys))
+    for (muscle, volume) in swift {
+        #expect(abs(volume - (sql[muscle] ?? 0)) < volume * 1e-9)
+    }
+
+    var loads: [LocalDay: Double] = [:]
+    print("loads", try clock.measure { loads = try restored.dailyLoads() })
+    #expect(loads.count == Set(days).count)
+    #expect(TrainingLoad(loads: loads, today: last).state != .buildingBaseline)
+    print("one session", try clock.measure { _ = try restored.session(archive.sessions[1_250].id) })
+}

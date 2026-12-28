@@ -42,7 +42,7 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 
 | Release | Contents |
 | --- | --- |
-| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing |
+| 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout |
 | 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S8 history import, C2 PR medals, C3 split sharing |
 | 1.2 | C1 exercise packs, C4 Strava workout upload, C5 readiness score |
 | 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
@@ -122,6 +122,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S11 | Routine builder wizard | The steps are name, days, split or custom, generated plan or day-by-day build with Add Exercise search, then finish. |
 | S12 | Modify from the card menu | The three-dot menu on a routine card has Modify, which creates an Adjusted copy. |
 | S13 | Photo sharing | The user takes or picks a photo, adds workout charts, and sends it to Instagram Stories, TikTok, Strava or the share sheet. |
+| S14 | Increase during a live workout | Each completed set shows its change from the same set the last time the user did this same workout, such as “+10 lb”. The long-term view of each exercise is M3, in Logs. |
 
 ### Could-have
 

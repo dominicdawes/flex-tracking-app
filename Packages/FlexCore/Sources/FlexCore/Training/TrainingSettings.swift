@@ -1,0 +1,36 @@
+import Foundation
+
+/// Every number behind the training calculations. These are starting values, not
+/// validated science, and never medical advice. Change them here.
+public struct TrainingSettings: Sendable {
+    public var maxRepsForOneRepMax = 12
+    public var secondaryMuscleShare = 0.5
+
+    public var fatigueAtRPE6 = 0.5
+    public var fatigueAtRPE10 = 1.3
+    public var fatigueWithoutRPE = 0.75
+    public var largeMuscleHalfLife: TimeInterval = 48 * 3600
+    public var smallMuscleHalfLife: TimeInterval = 36 * 3600
+
+    /// Used when neither the session nor any set has an RPE. It gives the same
+    /// effort as `fatigueWithoutRPE`.
+    public var sessionRPEWhenUnknown = 7.25
+
+    public var shortWindow = 7
+    public var longWindow = 28
+    public var highWindow = 84
+    public var overtrainedRatio = 1.5
+    public var overtrainedDays = 7
+    public var riskRatio = 1.3
+    public var detrainedRatio = 0.6
+    public var detrainedDays = 14
+    public var peakingRatio = 0.9
+    public var peakingShareOfHigh = 0.9
+    public var risingRatio = 1.05
+
+    public init() {}
+
+    func share(of role: MuscleRole) -> Double {
+        role == .primary ? 1 : secondaryMuscleShare
+    }
+}
