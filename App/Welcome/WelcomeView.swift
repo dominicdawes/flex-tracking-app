@@ -33,8 +33,7 @@ struct WelcomeView: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) { header }
-        .safeAreaInset(edge: .bottom, spacing: 0) { buttons }
-        .background(ScreenBackground())
+        .screenBackground { buttons }
         .errorAlert($error)
     }
 
@@ -79,7 +78,6 @@ struct WelcomeView: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, 16)
         .padding(.top, 8)
-        .background(Theme.backgroundEnd.ignoresSafeArea(edges: .bottom))
     }
 
     private func save() {

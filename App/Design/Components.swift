@@ -2,6 +2,10 @@ import FlexCore
 import SwiftUI
 
 struct ScreenBackground: View {
+    var body: some View { ScreenGradient().ignoresSafeArea() }
+}
+
+private struct ScreenGradient: View {
     var body: some View {
         LinearGradient(
             stops: [
@@ -10,7 +14,56 @@ struct ScreenBackground: View {
             ],
             startPoint: .top, endPoint: .bottom
         )
-        .ignoresSafeArea()
+    }
+}
+
+extension View {
+    /// The screen's background, with buttons that stay at the bottom. Content
+    /// fades out above them, and the background runs on without an edge.
+    func screenBackground<Bar: View>(@ViewBuilder bottomBar: () -> Bar) -> some View {
+        modifier(BottomBarScreen(bar: bottomBar()))
+    }
+}
+
+private struct BottomBarScreen<Bar: View>: ViewModifier {
+    let bar: Bar
+    @State private var screen = CGRect.zero
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) { bar.background { BarFade(screen: screen) } }
+            .background {
+                ScreenGradient().onGeometryChange(for: CGRect.self) { $0.frame(in: .named(BarFade.space)) } action: { screen = $0 }
+                    .ignoresSafeArea()
+            }
+            .coordinateSpace(.named(BarFade.space))
+    }
+}
+
+/// Draws the same part of the background again, in the same place, so it hides
+/// what scrolls under the buttons but cannot be seen itself.
+private struct BarFade: View {
+    nonisolated static let space = "screen"
+    private static let height: CGFloat = 32
+
+    let screen: CGRect
+
+    var body: some View {
+        GeometryReader { bar in
+            ScreenGradient()
+                .frame(width: bar.size.width, height: screen.height)
+                .offset(y: screen.minY - bar.frame(in: .named(Self.space)).minY)
+        }
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: Self.height)
+                Color.black
+            }
+        }
+        .padding(.top, -Self.height)
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

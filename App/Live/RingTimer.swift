@@ -35,7 +35,7 @@ struct RingTimer: View {
             .frame(maxWidth: .infinity)
             .padding(16)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { buttons }
+        .screenBackground { buttons }
     }
 
     /// UI tests wait for the screen to be still, so demo data moves once a second too.
@@ -125,7 +125,6 @@ struct RingTimer: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(16)
-        .background(Theme.backgroundEnd)
     }
 }
 

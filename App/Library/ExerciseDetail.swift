@@ -46,15 +46,13 @@ struct ExerciseDetail: View {
                 .padding(16)
             }
             .undoBanner($undo)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .screenBackground {
                 Button("Add to workout") { adds = true }
                     .buttonStyle(PrimaryButtonStyle())
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .background(Theme.backgroundEnd)
             }
-            .background(ScreenBackground())
             .sheet(isPresented: $adds, onDismiss: {
                 newWorkout = pendingWorkout
                 pendingWorkout = nil

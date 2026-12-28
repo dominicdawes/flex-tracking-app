@@ -55,16 +55,14 @@ struct FinishView: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .screenBackground {
                 Button("Save workout") { live.finish(rpe: rpe, notes: notes.trimmingCharacters(in: .whitespacesAndNewlines)) }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(progress.done == 0)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .background(Theme.backgroundEnd)
             }
-            .background(ScreenBackground())
             .navigationTitle(live.session.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
