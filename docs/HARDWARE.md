@@ -83,7 +83,7 @@ It needs an Apple chip, macOS 26.6 or later, an administrator password and about
 2. In Terminal:
 
    ```bash
-   git clone -b milestone-5 https://github.com/dominicdawes/flex-tracking-app.git ~/flex
+   git clone -b milestone-9d https://github.com/dominicdawes/flex-tracking-app.git ~/flex
    cd ~/flex && bash scripts/mac-setup.sh
    ```
 

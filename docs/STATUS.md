@@ -10,8 +10,8 @@ Each branch contains the ones above it. **`milestone-9d` has everything.** Check
 
 | Branch | What it adds | Compiled by Xcode | Pull request |
 | --- | --- | --- | --- |
-| `main` | Milestones 1 to 4B | Yes, all checks passed | Merged, #1 to #12 |
-| `milestone-4c` | Sync between iPhone and Watch (M15) | Yes. iPhone and Watch checks passed, the paired sync check did not. | #13, open |
+| `main` | Milestones 1 to 4C | Yes. iPhone and Watch checks passed, the paired sync check did not. | Merged, #1 to #13 |
+| `milestone-4c` | Sync between iPhone and Watch (M15) | Yes. iPhone and Watch checks passed, the paired sync check did not. | #13, merged |
 | `milestone-5` | Apple Health, Lock Screen card, widget, rest alarm (M8, M9, S5, S45, S60) | Yes | None yet |
 | `milestone-6a` | Dash, charts, muscle maps, streaks, body weight goals (M3, M4, N1, S16, S40, S41, S46) | Yes | None yet |
 | `milestone-6b` | Correcting past workouts, and the plan as a week, month and weeks ahead (N3, N4, S52, S54) | No | None yet |
@@ -54,7 +54,6 @@ The fix is the commit "Fix the photo button's label for Xcode". Pull requests fo
 
 ## Waiting for Dominic
 
-- Merge #13 now, or after sync works on real devices
 - A real export file from Hevy and one from Strong
 - A coach to read the season plans before 1.1 ships
 - A Meta app ID for Instagram Stories, the TikTok app, the license, and the Apple Developer Program
