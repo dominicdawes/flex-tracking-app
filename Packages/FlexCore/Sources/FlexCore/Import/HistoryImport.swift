@@ -131,7 +131,7 @@ public struct HistoryImport: Sendable {
         if columns[.date] == nil { missing.append("date") }
         if columns[.exercise] == nil { missing.append("exercise") }
         if [Field.weight, .pounds, .kilograms, .reps, .seconds].allSatisfy({ columns[$0] == nil }) { missing.append("weight or reps") }
-        guard missing.isEmpty, let dateColumn = columns[.date], let exerciseColumn = columns[.exercise] else { throw ReadError.missing(missing) }
+        guard missing.isEmpty, let dateColumn = columns[.date], columns[.exercise] != nil else { throw ReadError.missing(missing) }
 
         self.timeZone = timeZone
         app = if columns[.superset] != nil || header.contains("exercisetitle") { .hevy }

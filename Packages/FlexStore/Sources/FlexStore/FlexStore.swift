@@ -235,7 +235,7 @@ public final class FlexStore: Sendable {
     // MARK: Drafts
 
     /// Keeps what the user is building, so quitting never loses it. Nil removes it.
-    public func saveDraft<Draft: Codable>(_ draft: Draft?, as kind: DraftKind) throws {
+    public func saveDraft<Draft: Codable & Sendable>(_ draft: Draft?, as kind: DraftKind) throws {
         let text = try draft.map(JSONColumn.text)
         try writer.write { db in
             if let text {
@@ -249,7 +249,7 @@ public final class FlexStore: Sendable {
     }
 
     /// A draft that this version cannot read counts as none.
-    public func draft<Draft: Codable>(_ kind: DraftKind, as type: Draft.Type = Draft.self) throws -> Draft? {
+    public func draft<Draft: Codable & Sendable>(_ kind: DraftKind, as type: Draft.Type = Draft.self) throws -> Draft? {
         let text = try writer.read {
             try String.fetchOne($0, sql: "SELECT data FROM draft WHERE kind = ?", arguments: [kind.rawValue])
         }
@@ -552,7 +552,8 @@ public final class FlexStore: Sendable {
 
     // MARK: Export and restore
 
-    public func exportArchive() throws -> Archive {
+    /// Everything. Spreadsheets leave the pictures out, because they can take a lot of memory.
+    public func exportArchive(withPictures: Bool = true) throws -> Archive {
         try writer.read { db in
             var archive = Archive()
             archive.exercises = try db.exercises()
@@ -568,6 +569,10 @@ public final class FlexStore: Sendable {
             archive.profile = try db.profile()
             let moves = try db.moves()
             archive.moves = moves.isEmpty ? nil : moves
+            if withPictures {
+                let progress = try db.progressEntries().map { ProgressRecord(entry: $0, picture: try db.progressPicture($0.id)) }
+                archive.progress = progress.isEmpty ? nil : progress
+            }
             return archive
         }
     }
@@ -590,7 +595,7 @@ public final class FlexStore: Sendable {
 
     private static let userTables = [
         "session", "program", "routine", "plan_move", "workout", "exercise", "equipment", "gym", "body_weight", "body_fat", "profile", "draft",
-        "import_batch", "import_pick",
+        "import_batch", "import_pick", "progress_entry",
     ]
 
     /// Replaces everything on this device with the archive. If any part fails,
@@ -614,6 +619,7 @@ public final class FlexStore: Sendable {
             try archive.sessions.forEach(db.write)
             try archive.bodyWeights.forEach(db.write)
             try archive.bodyFats.forEach(db.write)
+            try archive.progress?.forEach(db.write)
             try db.write(archive.profile)
         }
         try addStarterLibrary()

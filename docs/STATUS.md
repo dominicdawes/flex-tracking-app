@@ -6,7 +6,7 @@ Development is paused. Dominic decides what comes next.
 
 ## Branches
 
-Each branch contains the ones above it. **`milestone-9d` has everything.** Check GitHub Actions for its newest build result.
+Each branch contains the ones above it. **`milestone-9e` has everything.** Check GitHub Actions for its newest build result.
 
 | Branch | What it adds | Compiled by Xcode | Pull request |
 | --- | --- | --- | --- |
@@ -23,6 +23,7 @@ Each branch contains the ones above it. **`milestone-9d` has everything.** Check
 | `milestone-9b` | Plan files, PDF, split pictures, strength balance (S42, S43, C3) | No | None yet |
 | `milestone-9c` | Plans that build to a date (S2) | No | None yet |
 | `milestone-9d` | Gym detection and reminder (S38), and the fix for the Share screen | **Yes.** Watch and paired sync checks passed. The last GitHub run had 11 failing iPhone UI tests. The two for Share are fixed since. | #14, merged with the Share crash. The fix needs a new one. |
+| `milestone-9e` | Progress pictures and sprint times (C7) | Yes, on a Mac. GitHub has not run it yet. | None yet |
 
 The fix is the commit "Fix the photo button's label for Xcode". Pull requests for 7C to 9C need it too.
 
@@ -62,7 +63,6 @@ Commit `0defb41` on `milestone-9d`, December 28, 2026. It compiled, and the smok
 | What | Why it waits |
 | --- | --- |
 | S3, connector for Claude and ChatGPT | In 1.2, see "Releases" in [PRD.md](PRD.md#releases) |
-| C7, progress pictures | Moved into 1.1 on December 29, 2026. The only 1.0 or 1.1 feature not built. |
 | One-tap Instagram and TikTok | In 1.2. They need a Meta app ID and a TikTok developer app. |
 | S4, focus mode | In 1.2. How it works without far-reaching access is open. |
 | Milestone 8, TestFlight | Needs the paid Apple Developer Program, which is on hold |

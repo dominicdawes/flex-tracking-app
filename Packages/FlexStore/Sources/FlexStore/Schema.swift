@@ -14,6 +14,7 @@ enum Schema {
         migrator.registerMigration("v8") { db in try db.execute(sql: v8) }
         migrator.registerMigration("v9") { db in try db.execute(sql: v9) }
         migrator.registerMigration("v10") { db in try db.execute(sql: v10) }
+        migrator.registerMigration("v11") { db in try db.execute(sql: v11) }
         return migrator
     }
 
@@ -440,5 +441,25 @@ enum Schema {
         ALTER TABLE exercise ADD COLUMN progression TEXT;
         ALTER TABLE routine ADD COLUMN progression TEXT;
         ALTER TABLE session_exercise ADD COLUMN reason TEXT;
+        """
+
+    /// Progress pictures and sprint times. A time is in hundredths of a second.
+    /// The large picture comes last, so a list never has to read past it.
+    private static let v11 = """
+        CREATE TABLE progress_entry (
+            id BLOB PRIMARY KEY NOT NULL,
+            date INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            note TEXT NOT NULL,
+            distance TEXT,
+            time INTEGER CHECK (time > 0),
+            CHECK ((distance IS NULL) = (time IS NULL))
+        );
+        CREATE INDEX progress_entry_date ON progress_entry(date);
+        CREATE TABLE progress_picture (
+            id BLOB PRIMARY KEY NOT NULL REFERENCES progress_entry(id) ON DELETE CASCADE,
+            thumbnail BLOB NOT NULL,
+            picture BLOB NOT NULL
+        );
         """
 }

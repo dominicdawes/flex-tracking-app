@@ -33,6 +33,7 @@ extension FlexStore {
             try store.save(BodyWeight(date: date - Double(week) * 7 * 86_400, weight: Weight(hundredths: pounds, unit: .lb)))
         }
         try store.save(BodyFat(date: date, percent: 15))
+        try store.fillWithDemoProgress(from: date)
         let gym = Gym(name: "Home Planet Fitness")
         try store.save(gym)
         let rowMachine = Equipment(

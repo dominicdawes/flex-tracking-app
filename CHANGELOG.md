@@ -2,6 +2,12 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.14.0 (Milestone 9E, unreleased)
+
+- Progress pictures, in Profile: keep physique and dunk pictures on a timeline, and drag a line between any two to compare them
+- Sprint times over common distances, with the fastest marked and an optional picture
+- Pictures stay in FLEX on your iPhone, without their location. "Everything" in Your data includes them, and Erase deletes them.
+
 ## 0.13.0 (Milestone 9D, unreleased)
 
 - Find my gym, in Profile > My gyms: save a gym's place once, and FLEX picks that gym when you walk in, with its machines and weights

@@ -10,13 +10,25 @@ Dominic's decision. The scope is under "Releases" in [PRD.md](PRD.md#releases).
 | --- | --- |
 | File import stays visible | Dominic would hide it unless the format could be tested without a Hevy subscription. It can: on December 29, 2026 FLEX read public sample files from the openweight project, two of them named as real exports. For the five files counted separately, workouts, sets, reps and volume all matched. The samples are not in this repo. The tests use made-up files with the same columns. No export from an account of our own has been tried. |
 | 1.0 and 1.1 are what works offline inside FLEX. Connections to other apps and services wait for 1.2, after testing on real hardware. | The core has to be proven in a gym first |
-| Progress pictures (C7) move from 2.0 to 1.1 | They stay on the iPhone and need no service. Not built yet. |
+| Progress pictures (C7) move from 2.0 to 1.1 | They stay on the iPhone and need no service. Built in Milestone 9E. |
 | Focus mode (S4) is in 1.2. It was dropped earlier the same day. | **How is still open.** Blocking other apps needs Family Controls and Apple's approval, and Dominic wants as little access as possible. Using the iPhone's own Focus would avoid that. Ask before building. |
 | The connector for Claude and ChatGPT (S3) is in 1.2, AI coaching in v2 | The connector only reads a file that the user exports |
 | The share sheet stays in the app before 1.2 | It is Apple's own, already works, and needs no account. Only Save to Photos has to pass on a real iPhone. |
 | Every permission stays optional, and is asked for only when its feature is first used | The same reason |
 | The Apple Developer Program is on hold | Dominic will say when. Until then FLEX installs from Xcode, for 7 days at a time. |
 | Checks on a real iPhone and Watch: Dominic has both ready | Ask when a build is ready for "Session 1" in `docs/HARDWARE.md` |
+
+## Milestone 9E: progress pictures (December 29, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Pictures are in the database, not in files beside it | Saving, restoring and erasing then handle an entry and its picture together, or not at all |
+| FLEX keeps a copy of at most 1,600 points on its long side, and a small one for lists | A photo can be 48 million dots. The copy is sharp on an iPhone and keeps the export small. |
+| The copy holds none of the photo's own data | It could tell where the photo was taken. Only the date is read, so an old photo lands on the right day. |
+| "Everything" includes the pictures, and the page says so. Spreadsheets and plan files never do. | One file must restore all of FLEX (M16), but the user should know before sending it to someone |
+| Pictures do not go to the Watch | It has no use for them |
+| They open from Profile, not from Dash | Dash is on screen in a gym, where others can see it |
+| Sprint times use fixed distances | Times are only comparable over the same distance |
 
 ## Milestone 9D: gym detection and reminder (December 28, 2026)
 

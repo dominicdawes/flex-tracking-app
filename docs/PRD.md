@@ -207,7 +207,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | C4 | Strava workout upload | Sends sets, reps and weights. Never reads Strava data. |
 | C5 | Fatigue, recovery and readiness score | Uses Apple Health data only, including what WHOOP and others write there |
 | C6 | Workouts Wrapped | Version 2.0 or later |
-| C7 | Progress pictures | Physique, dunk progress and sprint times on a timeline, with a before-and-after slider. Pictures stay in FLEX's own data on the iPhone. Version 1.1, not built yet |
+| C7 | Progress pictures | Physique, dunk progress and sprint times on a timeline, with a before-and-after slider. Pictures stay in FLEX's own data on the iPhone. Version 1.1 |
 | C8 | Periodization builder | Plans phases of building, loading, peaking and deloading toward a date, on top of S53. See “Mature programs” below. Version 2.0 or later |
 | C9 | Larger library with demos | A nice-to-have after the MVP. Goal: over 5,600 exercises, each with an animation or a picture. Needs a source whose license lets FLEX ship it. |
 | C10 | iCloud sync | Optional. Keeps the user's Apple devices in step through their own iCloud. No FLEX account or server. See “iCloud sync” below. |

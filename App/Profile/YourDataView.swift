@@ -31,7 +31,7 @@ struct YourDataView: View {
             } header: {
                 Text("Export").foregroundStyle(Theme.textSecondary)
             } footer: {
-                Text("Everything is one JSON file that FLEX can restore. Spreadsheets are CSV files for Numbers, Excel or Google Sheets. Heart rates are Health data, so they stay out of every file.")
+                Text("Everything is one JSON file that FLEX can restore. It includes your progress pictures, so think about who you send it to. Spreadsheets are CSV files for Numbers, Excel or Google Sheets. Heart rates are Health data, so they stay out of every file.")
                     .foregroundStyle(Theme.textSecondary)
             }
             .listRowBackground(Theme.surface)
@@ -44,7 +44,7 @@ struct YourDataView: View {
             Section {
                 Button("Erase all data", systemImage: "trash", role: .destructive) { asksToErase = true }.foregroundStyle(Theme.errorText)
             } footer: {
-                Text(model.running == nil ? "Deletes your workouts, plans, body data and settings from this iPhone. Your Watch clears its copy the next time they connect. Workouts in Apple Health stay there."
+                Text(model.running == nil ? "Deletes your workouts, plans, body data, progress pictures and settings from this iPhone. Your Watch clears its copy the next time they connect. Workouts in Apple Health stay there."
                     : "Finish your workout first, then you can restore or erase.").foregroundStyle(Theme.textSecondary)
             }
             .listRowBackground(Theme.surface)
@@ -165,7 +165,7 @@ enum Export {
     static func write(_ kind: Kind, from store: FlexStore) throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let day = Date.now.formatted(.iso8601.year().month().day())
-        let archive = try store.exportArchive()
+        let archive = try store.exportArchive(withPictures: kind == .everything)
         let (name, data) = switch kind {
         case .everything: ("FLEX backup \(day).json", try archive.encoded())
         case .sets: ("FLEX workouts \(day).csv", Data(Spreadsheet.sets(archive.sessions.filter { $0.end != nil }).utf8))

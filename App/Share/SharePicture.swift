@@ -1,3 +1,4 @@
+import AVFoundation
 import Photos
 import SwiftUI
 import UIKit
@@ -71,6 +72,10 @@ struct ShareSheet: UIViewControllerRepresentable {
 
 /// The iPhone's own camera screen (S20).
 struct CameraPicker: UIViewControllerRepresentable {
+    static let notAllowed = "FLEX may not use the camera. You can allow it in Settings, or pick a photo instead."
+
+    static func isAllowed() async -> Bool { await AVCaptureDevice.requestAccess(for: .video) }
+
     /// Nil when the user cancels.
     let onTake: (UIImage?) -> Void
 

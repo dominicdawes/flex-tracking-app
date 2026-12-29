@@ -1,4 +1,3 @@
-import AVFoundation
 import FlexCore
 import PhotosUI
 import SwiftUI
@@ -138,11 +137,7 @@ struct ShareView: View {
 
     private func openCamera() {
         Task {
-            if await AVCaptureDevice.requestAccess(for: .video) {
-                showsCamera = true
-            } else {
-                error = "FLEX may not use the camera. You can allow it in Settings, or pick a photo instead."
-            }
+            if await CameraPicker.isAllowed() { showsCamera = true } else { error = CameraPicker.notAllowed }
         }
     }
 

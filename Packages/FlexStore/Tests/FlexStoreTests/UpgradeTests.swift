@@ -368,3 +368,14 @@ func upgradedDatabaseMatchesANewOne(from file: String) throws {
     try phone.restore(Archive(data: file))
     #expect(try phone.exportArchive() == upgraded)
 }
+
+@Test func version10DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v10.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 145 && upgraded.routines.contains { $0.progression != nil })
+    #expect(upgraded.progress == nil)
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v10-export.json"))
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
+    try store.save(ProgressEntry(date: start, kind: .physique, thumbnail: Data([1])), picture: Data([2]))
+    #expect(try store.progressEntries().count == 1)
+}

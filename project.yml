@@ -5,7 +5,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.13.0"
+    MARKETING_VERSION: "0.14.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   FlexCore: { path: Packages/FlexCore }
@@ -41,7 +41,7 @@ targets:
         NSAppleMusicUsageDescription: FLEX plays, pauses and skips your music, and lists your playlists.
         NSLocationWhenInUseUsageDescription: FLEX picks the gym you are in. Your location stays on this iPhone.
         NSLocationAlwaysAndWhenInUseUsageDescription: FLEX reminds you to start when you walk into your gym, also while it is closed. Your location stays on this iPhone.
-        NSCameraUsageDescription: FLEX takes a photo that you can share with your workout.
+        NSCameraUsageDescription: FLEX takes photos that you can share with your workout or keep as progress pictures.
         NSPhotoLibraryAddUsageDescription: FLEX saves the picture you made to your photos.
         # A free ID from developers.facebook.com. Without it, Instagram is only in the share sheet.
         FLEXMetaAppID: ""

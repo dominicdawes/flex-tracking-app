@@ -51,6 +51,7 @@ struct ProfileView: View {
                 case .gym(let id): GymPage(id: id)
                 }
             }
+            .progressPages()
             .onAppear(perform: openDetail)
             .navigationTitle("Profile")
             .toolbar {
@@ -92,6 +93,8 @@ struct ProfileView: View {
             Text("Body fat is a rough estimate, not medical advice.").foregroundStyle(Theme.textSecondary)
         }
         .listRowBackground(Theme.surface)
+        Section { NavigationLink("Progress pictures", value: ProgressRoute.all) }
+            .listRowBackground(Theme.surface)
         Section {
             NavigationLink(value: GymRoute.all) { LabeledContent("My gyms", value: "\(model.activeGyms.count)") }
             NavigationLink(value: ProfileRoute.equipment) { LabeledContent("Equipment", value: equipment) }
@@ -142,6 +145,10 @@ struct ProfileView: View {
         case .equipment: path.append(ProfileRoute.equipment)
         case .importHistory, .importPreview: path.append(ProfileRoute.history)
         case .yourData: path.append(ProfileRoute.data)
+        case .progressPictures, .progressNew: path.append(ProgressRoute.all)
+        case .progressCompare:
+            path.append(ProgressRoute.all)
+            path.append(ProgressRoute.compare(.physique))
         case .myGyms, .gymPage:
             path.append(GymRoute.all)
             if detail == .gymPage, let gym = model.activeGyms.first { path.append(GymRoute.gym(gym.id)) }
