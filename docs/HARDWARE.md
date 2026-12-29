@@ -9,12 +9,12 @@ Simulators on GitHub build and check most of FLEX. This page lists what they can
 | Milestone | Can be built without hardware | Blocked until a device check |
 | --- | --- | --- |
 | 3 Live workout | Yes, merged | Sounds on silent, vibration, scrolling, timers on a locked phone |
-| 4 Watch and sync | Yes | Digital Crown feel, wrist taps, real heart rate, sync out of range |
+| 4 Watch and sync | Yes. Simulators cannot prove sync: they often do not connect, and one of two workouts never left the Watch. | Digital Crown feel, wrist taps, real heart rate, sync out of range |
 | 5 Health, Lock Screen, alarm, widget | Yes | Alarm on a silent locked phone, one workout in Health, the Lock Screen over a whole workout |
 | 6 Dash, charts, calendar, load | **Yes, all of it** | Only smooth scrolling |
 | 7 Presets, programs, camera, photo sharing, music | 7A and 7B yes. 7C is built, but only a real iPhone can prove it. | Camera, Instagram and TikTok, Apple Music and Spotify |
 | 8 TestFlight and four weeks of use | No | All of it. Needs the paid Apple Developer Program. |
-| 9 Release 1.1 | Partly. 9A (progression rules, medals) and 9B (plan files, PDF, split pictures, strength balance) and 9C (plans that build to a date) are built. | On-device AI (needs an Apple Intelligence iPhone), focus mode (needs Apple's approval) |
+| 9 Release 1.1 | 9A (progression rules, medals), 9B (plan files, PDF, split pictures, strength balance) and 9C (plans that build to a date) are built. Gym detection (S38) can be built. The connector for Claude and ChatGPT (S3) needs Dominic's OK first. | Focus mode (S4) needs Apple's approval. Gym detection needs a walk into a gym. On-device AI needs an Apple Intelligence iPhone. |
 | 10 Import from Hevy and Strong | **Yes, all of it.** Built. | Nothing, but it needs a real export file from each app |
 
 ## Session 1: the borrowed Mac
