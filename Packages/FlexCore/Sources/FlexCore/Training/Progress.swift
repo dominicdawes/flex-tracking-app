@@ -15,6 +15,22 @@ public struct ExerciseSet: Equatable, Sendable {
     }
 }
 
+/// One finished workout, seen from one of its exercises.
+public struct ExerciseVisit: Hashable, Identifiable, Sendable {
+    /// The workout's.
+    public var id: UUID
+    public var name: String
+    public var day: LocalDay
+    public var sets: [SetLog]
+
+    public init(_ session: Session, exerciseId: UUID) {
+        id = session.id
+        name = session.name
+        day = session.localDay
+        sets = session.blocks.flatMap(\.exercises).filter { $0.exerciseId == exerciseId }.flatMap(\.sets)
+    }
+}
+
 public enum ProgressPeriod: String, CaseIterable, Sendable {
     case day, week, month, year
 

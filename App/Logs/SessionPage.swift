@@ -8,8 +8,15 @@ struct SessionPage: View {
     @AppStorage("effortScale") private var scale = EffortScale.rpe
     @State private var page: AppModel.SessionDetails?
     @State private var isMissing = false
+    @State private var hasOpenedEditor = false
     @State private var titleBottom: CGFloat = 0
+    @State private var edit: SessionEdit?
+    @State private var asksToDelete = false
+    @State private var error: String?
+    @Environment(\.dismiss) private var dismiss
     let id: UUID
+
+    private struct Reload: Equatable { let version: Int, id: UUID }
 
     var body: some View {
         ScrollView {
@@ -38,10 +45,36 @@ struct SessionPage: View {
         .tabBarRoom()
         .background(ScreenBackground())
         .navigationTitle("Workout")
-        .task(id: id) {
+        .toolbar {
+            if let page {
+                ToolbarItem(placement: .primaryAction) { Button("Edit") { edit = SessionEdit(page.session) } }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Delete workout", systemImage: "trash", role: .destructive) { asksToDelete = true }
+                }
+            }
+        }
+        .confirmationDialog("Delete this workout from your history?", isPresented: $asksToDelete, titleVisibility: .visible) {
+            Button("Delete workout", role: .destructive, action: delete)
+        } message: {
+            Text("Your totals and records change with it. You cannot undo this. A copy in Apple Health stays there.")
+        }
+        .sheet(item: $edit) { SessionEditor(edit: $0) }
+        .errorAlert($error)
+        .task(id: Reload(version: model.historyVersion, id: id)) {
             page = await model.sessionDetails(id)
             isMissing = page == nil
+            if LaunchOptions.current.detail == .editSession, !hasOpenedEditor, let page {
+                hasOpenedEditor = true
+                edit = SessionEdit(page.session)
+            }
         }
+    }
+
+    private func delete() {
+        do {
+            try model.deleteSession(id)
+            dismiss()
+        } catch { self.error = error.localizedDescription }
     }
 
     private func facts(_ session: Session, _ heart: HeartRange?) -> [FactRow.Fact] {

@@ -373,22 +373,27 @@ public final class FlexStore: Sendable {
 
     /// Finished workouts, newest first. `skip` is how many the list already has.
     public func sessionSummaries(on day: LocalDay? = nil, skip: Int = 0, limit: Int = 50) throws -> [SessionSummary] {
+        try sessionSummaries(from: day ?? LocalDay(number: -1_000_000), through: day ?? LocalDay(number: 1_000_000), skip: skip, limit: limit)
+    }
+
+    /// Finished workouts of these days, newest first.
+    public func sessionSummaries(from first: LocalDay, through last: LocalDay, skip: Int = 0, limit: Int = -1) throws -> [SessionSummary] {
         try writer.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT id, name, start, end, pauses, local_day, gym_name, (
+                SELECT id, workout_id, name, start, end, pauses, local_day, gym_name, (
                     SELECT COUNT(*) FROM session_block
                     JOIN session_exercise ON session_exercise.block_id = session_block.id
                     JOIN set_log ON set_log.session_exercise_id = session_exercise.id
                     WHERE session_block.session_id = session.id
                 ) AS sets
-                FROM session WHERE end IS NOT NULL AND (?1 IS NULL OR local_day = ?1)
-                ORDER BY start DESC, id LIMIT ?2 OFFSET ?3
-                """, arguments: [day?.number, limit, skip]).map { row in
+                FROM session WHERE end IS NOT NULL AND local_day BETWEEN ?1 AND ?2
+                ORDER BY start DESC, id LIMIT ?3 OFFSET ?4
+                """, arguments: [first.number, last.number, limit, skip]).map { row in
                 let session = Session(
                     name: row["name"], start: Date(milliseconds: row["start"]), end: row.date("end"), pauses: try JSONColumn.list(row["pauses"])
                 )
                 return SessionSummary(
-                    id: row["id"], name: session.name, day: LocalDay(number: row["local_day"]),
+                    id: row["id"], workoutId: row["workout_id"], name: session.name, day: LocalDay(number: row["local_day"]),
                     activeSeconds: Int(session.activeSeconds ?? 0), sets: row["sets"], gymName: row["gym_name"]
                 )
             }

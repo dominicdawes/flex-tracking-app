@@ -2,6 +2,19 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 6B: calendar and past workouts (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Days before today show only what was done, never what was planned | The routine may have been another one then. A guess would look like a missed day. |
+| Moving a workout moves its sets and pauses with it, and a new length scales them | Fatigue and heart rate use the time of each set. |
+| A workout from paper starts with the plan's sets and last time's weights | Changing a few numbers is quicker than typing them all. Nothing is saved until Save. |
+| Corrections and workouts from paper are not sent to Apple Health | FLEX saves each workout there once, when it is finished. Dominic can ask for more later. |
+| A finished workout can be deleted, after a warning | Needed when one was logged twice. The PRD does not ask for it. |
+| A corrected Watch workout keeps the iPhone's version | Its revision goes up, so an older copy from the Watch is ignored. |
+| The calendar already reads programs ("Week 3 of 8") | Nothing can create one until Milestone 7. It is tested in FlexCore only. |
+| Dragging a session to another day (S30) waits for Milestone 7 | The handoff puts it there. |
+
 ## Milestone 6A: Dash, charts and streaks (December 28, 2026)
 
 Milestone 6 is two branches: 6A (M3, M4, N1, S16, S40, S41, S46) and 6B (N3, N4, S52, S54).

@@ -79,9 +79,13 @@ final class DashTests: XCTestCase {
     }
 
     private func shoot(_ name: String) {
-        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        picture.name = "dash-\(name)"
-        picture.lifetime = .keepAlways
-        add(picture)
+        let screenshot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
+        let file = URL(filePath: folder).appending(path: "uitest-dash-\(name).png")
+        XCTAssertNoThrow(try screenshot.pngRepresentation.write(to: file))
     }
 }

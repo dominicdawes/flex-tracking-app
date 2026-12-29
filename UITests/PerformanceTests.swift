@@ -154,6 +154,13 @@ final class PerformanceTests: XCTestCase {
     private func useHistory() {
         tap(app.buttons["Logs"])
         XCTAssertTrue(app.descendants(matching: .any)["Activity grid"].firstMatch.waitForExistence(timeout: 15))
+        tap(app.buttons["Show month"])
+        for _ in 0..<3 { tap(app.buttons["Previous month"]) }
+        tap(app.buttons["Show activity grid"])
+        tap(app.buttons["Log past workout"])
+        tap(app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push and pull'")).firstMatch)
+        tap(app.navigationBars["Log past workout"].buttons["Cancel"])
+        tap(app.buttons["Discard workout"])
         for _ in 0..<4 { app.swipeUp(velocity: .fast) }
         for _ in 0..<5 { app.swipeDown(velocity: .fast) }
         open("Push and pull")

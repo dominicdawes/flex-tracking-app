@@ -10,6 +10,9 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Each exercise has a chart of its top set, estimated max, volume and reps by day, week, month or year.
 - Three muscle maps: where your volume went, what is still recovering, and what you have not trained. Tap a muscle to see its past 12 weeks.
 - A body weight chart with a goal, a range and your weekly rate
+- Log a workout you did on paper, or correct any finished one: name, day, time, sets and exercises. Every total and record follows.
+- Your active routine shows its week, a month, and the weeks ahead. Logs has a month view too.
+- Each exercise lists every workout you did it in
 - The total weight you have ever lifted, and your best lifts as a share of your body weight
 
 ## 0.6.0 (Milestone 5, unreleased)

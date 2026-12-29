@@ -24,6 +24,23 @@ extension FlexStore {
         }
     }
 
+    /// Finished workouts with this exercise and what was logged, newest first (N4).
+    public func exerciseHistory(_ id: UUID, skip: Int = 0, limit: Int = 20) throws -> [ExerciseVisit] {
+        try writer.read { db in
+            let ids = try UUID.fetchAll(db, sql: """
+                SELECT id FROM session WHERE end IS NOT NULL AND id IN (
+                    SELECT session_id FROM session_block
+                    JOIN session_exercise ON session_exercise.block_id = session_block.id
+                    WHERE exercise_id = ? AND EXISTS (SELECT 1 FROM set_log WHERE session_exercise_id = session_exercise.id)
+                ) ORDER BY start DESC, id LIMIT ? OFFSET ?
+                """, arguments: [id, limit, skip])
+            guard !ids.isEmpty else { return [] }
+            let marks = Array(repeating: "?", count: ids.count).joined(separator: ", ")
+            let sessions = Dictionary(uniqueKeysWithValues: try db.sessions(where: "id IN (\(marks))", StatementArguments(ids)).map { ($0.id, $0) })
+            return ids.compactMap { sessions[$0] }.map { ExerciseVisit($0, exerciseId: id) }
+        }
+    }
+
     /// Working sets since `first`, with the muscles they worked.
     public func datedSets(from first: LocalDay) throws -> [DatedSet] {
         try sessions(from: first, through: LocalDay(number: 1_000_000)).filter { $0.end != nil }.flatMap { session in

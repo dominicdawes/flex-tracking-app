@@ -27,6 +27,7 @@ struct RoutinePage: View {
                         if !routine.details.isEmpty { Text(routine.details).foregroundStyle(Theme.textSecondary) }
                     }
                     RoutineFacts(routine: routine)
+                    if routine.isActive { PlanView() }
                     schedule(routine)
                     workouts(routine)
                 }

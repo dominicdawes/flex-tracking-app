@@ -154,7 +154,7 @@ struct WorkoutsView: View {
             )
         case .workout, .workoutOrder, .blockTypes, .targets, .gyms, .machine: open("Push and pull")
         case .blockOptions: open("Engine circuit")
-        case .routine: if let first = model.routines.first { path.append(Route.routine(first.id)) }
+        case .routine, .planCalendar: if let first = model.routines.first { path.append(Route.routine(first.id)) }
         case .routineName, .routineDays, .routineFill, .routineWeek, .routineFinish: openRoutineStep(detail)
         default: break
         }

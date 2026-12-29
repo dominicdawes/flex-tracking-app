@@ -27,6 +27,7 @@ struct ExerciseDetail: View {
                         ExerciseGear(exercise: exercise)
                     }
                     ExerciseProgress(exerciseId: id)
+                    ExerciseHistory(exerciseId: id)
                     if let art = ExerciseArt(exercise: exercise.name) { ExercisePictures(art: art).card() }
                     VStack(alignment: .leading, spacing: 16) {
                         BodyPairView(muscles: exercise.muscles)

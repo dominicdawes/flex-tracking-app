@@ -280,7 +280,7 @@ final class AppModel: LiveHost {
     /// A workout from the Watch was saved.
     func didReceiveWorkout() { historyChanged() }
 
-    private func historyChanged() {
+    func historyChanged() {
         lastKilograms = nil
         historyVersion += 1
         shareGrid()
