@@ -27,6 +27,11 @@ extension PlanCalendar.Mark {
 }
 
 extension PlanCalendar.Item {
+    /// "Lifting"
+    var kindTitle: String? {
+        type.map { $0 == .hiit ? "HIIT" : $0.rawValue.capitalized }
+    }
+
     /// Finished work without a saved workout has no type.
     var symbol: String {
         switch kind {

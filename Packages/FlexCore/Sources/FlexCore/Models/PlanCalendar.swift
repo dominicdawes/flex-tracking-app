@@ -111,15 +111,21 @@ public struct PlanCalendar: Equatable, Sendable {
         return Day(day: day, items: items)
     }
 
+    /// "2 of 4 sessions done", or nil in a week without any.
+    public static func progress(of week: [Day]) -> String? {
+        let marks = week.flatMap(\.items).map(\.mark), done = marks.count { $0 == .done }, all = done + marks.count { $0 == .planned }
+        return all == 0 ? nil : "\(done) of \(all) \(all == 1 ? "session" : "sessions") done"
+    }
+
     public func week(of day: LocalDay, start: WeekStart) -> [Day] {
         let first = day.weekStart(firstWeekday: start.weekday)
         return (0..<7).map { self.day(first + $0) }
     }
 
-    /// The weeks to list ahead: a program to its end, or eight weeks of a routine.
+    /// The weeks to list ahead: a program to its end, or four weeks of a routine.
     public func weeksAhead(start: WeekStart) -> [[Day]] {
         let first = today.weekStart(firstWeekday: start.weekday)
-        var count = 8
+        var count = 4
         if let program, let programStart {
             let last = programStart + program.phases.reduce(0) { $0 + $1.weeks.count } * 7 - 1
             count = last < today ? 1 : (last.weekStart(firstWeekday: start.weekday) - first) / 7 + 1

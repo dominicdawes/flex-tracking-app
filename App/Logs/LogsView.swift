@@ -14,6 +14,7 @@ struct LogsView: View {
     @State private var showsMonth = LaunchOptions.current.detail == .logsMonth
     @State private var month = LocalDay(.now, in: .current)
     @State private var calendar: PlanCalendar?
+    @State private var showsWeeks = false
     @State private var picksPast = false
     @State private var picked: SessionEdit?
     @State private var past: SessionEdit?
@@ -56,6 +57,7 @@ struct LogsView: View {
             past = picked
             picked = nil
         }) { PastWorkoutPicker { picked = $0 } }
+        .sheet(isPresented: $showsWeeks) { WeeksAheadView(start: weekStart) }
         .sheet(item: $past) { SessionEditor(edit: $0) }
         .task(id: MonthReload(shows: showsMonth, version: model.historyVersion, month: month, routines: model.routines)) {
             guard showsMonth else { return }
@@ -91,6 +93,8 @@ struct LogsView: View {
                     }
                     .swipesPages(move)
                     CalendarKey()
+                    Button("Weeks ahead", systemImage: "calendar.day.timeline.left") { showsWeeks = true }
+                        .foregroundStyle(Theme.accentText).frame(minHeight: 44).buttonStyle(.plain)
                 }
             } else {
                 ActivityGridView(grid: ActivityGrid(today: history.today, start: weekStart), trained: history.days, onOpen: open)

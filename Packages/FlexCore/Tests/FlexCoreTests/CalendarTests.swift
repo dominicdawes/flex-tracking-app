@@ -22,7 +22,8 @@ private func done(_ day: LocalDay, _ workout: Workout) -> SessionSummary {
     #expect(week[3].text == "Active rest" && week[1].text == "Rest")
     #expect(calendar.day(monday - 7).marks == [.rest], "The past never shows a plan")
     #expect(calendar.day(monday + 7).text == "Push day, planned")
-    #expect(calendar.stage(on: monday) == nil && calendar.weeksAhead(start: .monday).count == 8 && calendar.name == "Split")
+    #expect(calendar.stage(on: monday) == nil && calendar.weeksAhead(start: .monday).count == 4 && calendar.name == "Split")
+    #expect(PlanCalendar.progress(of: week) == "2 of 3 sessions done" && PlanCalendar.progress(of: []) == nil)
     #expect(PlanCalendar(routines: [], workouts: [], done: [], today: monday).day(monday).marks == [.rest])
 }
 

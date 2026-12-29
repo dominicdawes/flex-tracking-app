@@ -134,6 +134,8 @@ struct WeeksAheadView: View {
     private struct Week: Identifiable {
         let id: Int
         let title: String
+        /// "Dec 27 – Jan 2 · 2 of 4 sessions done"
+        let detail: String
         let days: [PlanCalendar.Day]
     }
 
@@ -143,8 +145,11 @@ struct WeeksAheadView: View {
                 LazyVStack(alignment: .leading, spacing: 24) {
                     ForEach(weeks) { week in
                         VStack(alignment: .leading, spacing: 12) {
-                            Text(week.title).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-                            VStack(alignment: .leading, spacing: 14) { ForEach(week.days) { row($0) } }.card()
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(week.title).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                                Text(week.detail).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+                            }
+                            ForEach(week.days) { row($0) }
                         }
                     }
                 }
@@ -162,28 +167,56 @@ struct WeeksAheadView: View {
             weeks = calendar.weeksAhead(start: start).enumerated().map { index, days in
                 // The stage of a day in the middle, because a program can start on any weekday.
                 let stage = calendar.stage(on: days[3].day) ?? calendar.stage(on: days[6].day)
-                let plain = index == 0 ? "This week" : index == 1 ? "Next week" : "Week of \(days[0].day.text(.short))"
-                return Week(id: days[0].id, title: stage.map { "\($0.text) · \($0.phase.rawValue.capitalized)" } ?? plain, days: days)
+                let plain = index == 0 ? "This week" : index == 1 ? "Next week" : "In \(index) weeks"
+                let dates = "\(days[0].day.text(.short)) – \(days[6].day.text(.short))"
+                return Week(
+                    id: days[0].id, title: stage.map { "\($0.text) · \($0.phase.rawValue.capitalized)" } ?? plain,
+                    detail: [dates, PlanCalendar.progress(of: days)].compactMap(\.self).joined(separator: " · "), days: days
+                )
             }
         }
     }
 
+    /// The date, then a card for each workout. Rest is one quiet line.
     private func row(_ day: PlanCalendar.Day) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(day.day.text(.short)).foregroundStyle(day.day == LocalDay(.now, in: .current) ? Theme.accentText : Theme.textSecondary)
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 4) {
-                if day.items.isEmpty { Text("Rest").foregroundStyle(Theme.textSecondary) }
+        let isToday = day.day == LocalDay(.now, in: .current)
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 0) {
+                Text(Weekday.letter(day.day.weekday)).font(.flexCaption).foregroundStyle(Theme.textSecondary)
+                Text(day.day.number(style: .day))
+                    .font(.flexHeadline)
+                    .foregroundStyle(isToday ? Theme.onAccent : Theme.text)
+                    .frame(width: 34, height: 34)
+                    .background(isToday ? Theme.accent : .clear, in: .circle)
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            VStack(alignment: .leading, spacing: 8) {
+                if day.items.isEmpty { quiet("Rest") }
                 ForEach(day.items) { item in
-                    HStack(spacing: 6) {
-                        if item.mark == .done { Image(systemName: "checkmark").font(.flexFootnote).foregroundStyle(Theme.accentText) }
-                        Text(item.name).foregroundStyle(Theme.text).multilineTextAlignment(.trailing)
-                    }
+                    if item.kind == .activeRest { quiet(item.name) } else { card(item) }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(day.day.text(.short))
+        .accessibilityLabel(isToday ? "Today, \(day.day.text(.short))" : day.day.text(.short))
         .accessibilityValue(day.text)
+    }
+
+    private func quiet(_ text: String) -> some View {
+        Text(text).foregroundStyle(Theme.textSecondary).frame(minHeight: 48)
+    }
+
+    private func card(_ item: PlanCalendar.Item) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: item.symbol).foregroundStyle(Theme.textSecondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name).font(.flexHeadline).foregroundStyle(Theme.text)
+                if let kind = item.kindTitle { Text(kind).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
+            }
+            Spacer(minLength: 0)
+            if item.mark == .done { Image(systemName: "checkmark").foregroundStyle(Theme.accentText) }
+        }
+        .card()
     }
 }
