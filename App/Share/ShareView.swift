@@ -96,7 +96,7 @@ struct ShareView: View {
                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
                     round("Take a photo", "camera") { openCamera() }
                 }
-                PhotosPicker(selection: $picked, matching: .images) { icon("photo.on.rectangle") }.accessibilityLabel("Pick a photo")
+                PhotosPicker(selection: $picked, matching: .images) { RoundIcon("photo.on.rectangle") }.accessibilityLabel("Pick a photo")
                 round("Save to Photos", "square.and.arrow.down") { save() }
                 if Instagram.isReady { round("Instagram Story", "circle.dashed") { sendToInstagram() } }
                 round("Strava", "figure.run") { sendToStrava() }
@@ -108,17 +108,8 @@ struct ShareView: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    private func icon(_ symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 20))
-            .foregroundStyle(Theme.text)
-            .frame(width: 52, height: 52)
-            .background(Theme.surfaceRaised, in: .circle)
-            .contentShape(.circle)
-    }
-
     private func round(_ label: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { icon(symbol) }.buttonStyle(.plain).accessibilityLabel(label)
+        Button(action: action) { RoundIcon(symbol) }.buttonStyle(.plain).accessibilityLabel(label)
     }
 
     // MARK: Photos in
@@ -299,5 +290,21 @@ struct ShareCanvas: View {
                 }
             }
         }
+    }
+}
+
+/// A view of its own, because a photo picker makes its label outside the main actor.
+private struct RoundIcon: View {
+    private let symbol: String
+
+    nonisolated init(_ symbol: String) { self.symbol = symbol }
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 20))
+            .foregroundStyle(Theme.text)
+            .frame(width: 52, height: 52)
+            .background(Theme.surfaceRaised, in: .circle)
+            .contentShape(.circle)
     }
 }
