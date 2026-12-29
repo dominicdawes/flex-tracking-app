@@ -44,6 +44,8 @@ Commit `0defb41` on `milestone-9d`, December 28, 2026. It compiled, and the smok
 
 **The speed test passed on `milestone-9f`** (December 29, 2026, on a Mac with nothing else running, iOS 27.3 simulator, Debug build). In five measured rounds of every screen, 31 minutes, the longest wait on the main thread was 0.25 seconds, memory went from 94 to 113 MB (up to 40 MB more is allowed), and there were no leaks in FLEX code. It says nothing about scrolling on a real iPhone. The test had stopped early three times before that. Each time the test was at fault: it did not scroll to a row, tapped the tab bar over a row, and could not choose between two Back buttons.
 
+**All 53 iPhone UI tests passed on `milestone-9f`**, on iOS 26.5 and again on 27.3 (December 29, 2026, on a Mac). The speed test ran on its own.
+
 **Still open**
 - The `iphone-plan-preview-dark` picture showed the Workouts tab, not the plan file, with a second tab bar behind the first. This could not be repeated: on a Mac the plan file opened in 16 of 16 launches, on iOS 26.5 and 27.3. Nothing was changed for it. Look again in the next GitHub run.
 - GitHub has not run any of this yet.
