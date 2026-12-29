@@ -37,6 +37,8 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
 @Test func theOverlayStaysInsideThePicture() {
     #expect(ShareSpot().moved(x: 9, y: 9) == ShareSpot(x: 0.8, y: 0.86))
     #expect(ShareSpot().moved(x: -9, y: -9) == ShareSpot(x: 0.2, y: 0.2))
+    // A drag divided by a size of zero, before the screen has its layout
+    #expect(ShareSpot().moved(x: .nan, y: .nan) == ShareSpot())
 }
 
 @Test func audioAppsAreSavedAsText() {

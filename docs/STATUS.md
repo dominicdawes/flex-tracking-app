@@ -22,13 +22,13 @@ Each branch contains the ones above it. **`milestone-9d` has everything.** Check
 | `milestone-9a` | Progression rules, medals (S39, C2) | No | None yet |
 | `milestone-9b` | Plan files, PDF, split pictures, strength balance (S42, S43, C3) | No | None yet |
 | `milestone-9c` | Plans that build to a date (S2) | No | None yet |
-| `milestone-9d` | Gym detection and reminder (S38), and the fix for the Share screen | **Yes.** Watch and paired sync checks passed. 11 iPhone UI tests failed. | None yet |
+| `milestone-9d` | Gym detection and reminder (S38), and the fix for the Share screen | **Yes.** Watch and paired sync checks passed. The last GitHub run had 11 failing iPhone UI tests. The two for Share are fixed since. | #14, merged with the Share crash. The fix needs a new one. |
 
 The fix is the commit "Fix the photo button's label for Xcode". Pull requests for 7C to 9C need it too.
 
 ## Next steps
 
-1. Fix the Share crash, then get `milestone-9d` to pass its iPhone UI tests (see "The last iPhone run"). On a Mac, `scripts/sim.sh both` is much faster than waiting for GitHub.
+1. Get `milestone-9d` to pass its iPhone UI tests (see "The last iPhone run"). On a Mac, `scripts/sim.sh both` is much faster than waiting for GitHub.
 2. Look at the pictures of every screen that is new since `milestone-5`. Nobody has seen most of them on a simulator yet.
 3. Open the pull requests in the order above, with requirement IDs and pictures. Merge only when Dominic says so.
 4. Run "Session 1" in [HARDWARE.md](HARDWARE.md) on a real iPhone and Apple Watch. It proves sync, sounds, alarms, Health and the Lock Screen.
@@ -37,7 +37,7 @@ The fix is the commit "Fix the photo button's label for Xcode". Pull requests fo
 
 Commit `0defb41` on `milestone-9d`, December 28, 2026. It compiled, and the smoke test passed. 11 UI tests failed, and the speed test stopped early, so **there is no speed or memory result for this branch.**
 
-**A real crash:** opening Share closes FLEX, every time. It happens for a workout and for a split (`-FLEXScreen share` and `share-split`), and fails `testSharesAWorkout` and `testSharesASplitAndAddsAPlan`. The likely cause and a proposed fix are in [SHARE_CRASH.md](SHARE_CRASH.md). Neither has been tested.
+**Fixed on December 29, 2026: opening Share closed FLEX** on iOS 26.5, for a workout and for a split. It never happened on iOS 27.3, so test Share on both. With the fix, both screens open in light, dark and the largest text size. Moving the text, picking a photo, Save to Photos and the share sheet work on an iOS 26.5 simulator. This was checked on a Mac with Xcode 27.3. GitHub has not run it yet, and no real iPhone has. See [DECISIONS.md](DECISIONS.md).
 
 **May be a real bug**
 - `testTheActiveRoutineShowsItsWeekAndMonth`: a tap on "Weeks ahead" on a routine's page opened nothing. Dash and Logs have the same button.

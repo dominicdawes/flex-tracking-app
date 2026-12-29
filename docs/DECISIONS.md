@@ -14,6 +14,13 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Two gyms close together: the nearest wins. A fix worse than 200 m changes nothing. | Indoor locations are often rough. |
 | A workout started on the Watch keeps the workout's own gym | The place never leaves the iPhone. Sending only the current gym is possible later. |
 
+### The Share crash (December 29, 2026)
+
+- `GeometryReader` can report no size on its first layout. `ShareView` divided the drag by it, and 0 / 0 is NaN, which passes through `min` and `max`. iOS 26.5 then closed FLEX with "view origin is invalid: (nan, …)". Now nothing is divided before there is a size, and `ShareSpot` ignores a move that is not a number.
+- iOS 27.3 did not crash with the same build. **Test on the oldest iOS as well as the newest.** On a Mac: `xcodebuild -downloadPlatform iOS -buildVersion 26.5`.
+- The simulator wrote no crash report. The reason was only in the app's output: `xcrun simctl launch --console-pty`.
+- Two core tests failed by accident, not because of the app. The season plan test only passed near GMT. The plan file test looked for "4400" and found it in a random id, about 4 times in 1,000 runs.
+
 ## Milestone 9C: plans that build to a date (December 28, 2026)
 
 | Decision | Reason |

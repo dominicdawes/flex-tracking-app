@@ -131,5 +131,9 @@ public struct ShareSpot: Equatable, Sendable {
         self.y = min(max(y, 0.2), 0.86)
     }
 
-    public func moved(x: Double, y: Double) -> ShareSpot { ShareSpot(x: self.x + x, y: self.y + y) }
+    /// A move that is not a number changes nothing, because iOS closes an app that draws at such a place.
+    public func moved(x: Double, y: Double) -> ShareSpot {
+        guard x.isFinite, y.isFinite else { return self }
+        return ShareSpot(x: self.x + x, y: self.y + y)
+    }
 }

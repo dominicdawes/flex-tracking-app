@@ -19,7 +19,9 @@ private func plan() -> (Routine, [Workout]) {
     let data = try PlanFile(routine, workouts: workouts, exercises: [bench, own, Exercise(name: "Unused")]).encoded()
     let text = try #require(String(data: data, encoding: .utf8)), file = try PlanFile(data: data)
     #expect(file.workouts.map(\.name) == ["Push"] && Set(file.exercises.map(\.name)) == ["Bench Press", "Grant Rows"])
-    #expect(!text.contains("18500") && !text.contains("4400") && !text.contains("gymId") && !text.contains("equipmentId"), "No weights, gyms or machines")
+    // Random ids can hold any digits, so look for the weights without them.
+    let facts = text.replacing(/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}/, with: "")
+    #expect(!facts.contains("18500") && !facts.contains("4400") && !text.contains("gymId") && !text.contains("equipmentId"), "No weights, gyms or machines")
     #expect(!file.routines[0].isActive && file.workouts[0].blocks[0].exercises[0].targets.map(\.reps) == [8, 8])
 }
 

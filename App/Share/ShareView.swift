@@ -80,8 +80,10 @@ struct ShareView: View {
         }
     }
 
+    /// The first layout can have no size yet, and a drag divided by zero is not a place.
     private func dragged(_ scale: CGFloat) -> ShareSpot {
-        spot.moved(x: drag.width / (ShareCanvas.size.width * scale), y: drag.height / (ShareCanvas.size.height * scale))
+        guard scale > 0 else { return spot }
+        return spot.moved(x: drag.width / (ShareCanvas.size.width * scale), y: drag.height / (ShareCanvas.size.height * scale))
     }
 
     // MARK: Buttons

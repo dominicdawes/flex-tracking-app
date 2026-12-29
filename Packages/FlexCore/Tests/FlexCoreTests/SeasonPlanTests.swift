@@ -45,8 +45,9 @@ func seasonPlansAreReadyToSave(id: String) throws {
         #expect(block.exercises.allSatisfy { $0.targets.count == block.rounds }, "One target a round")
     }
     // The last week ends on the event, after two free days.
-    let start = try #require(made.program.startDate)
-    #expect(calendar.dateComponents([.day], from: start, to: event).day == 83)
+    // Both are saved at noon in this device's time zone, so count in that one.
+    let start = try #require(made.program.startDate), target = try #require(made.program.targetDate)
+    #expect(Calendar.current.dateComponents([.day], from: start, to: target).day == 83)
     let taper = try #require(made.routines.last), peak = made.routines[made.routines.count - 2]
     #expect(taper.days.allSatisfy { ![5, 6, 7].contains($0.weekday) })
     func sets(_ routine: Routine) -> Int { routine.days.compactMap { $0.workoutId.flatMap { workouts[$0] } }.flatMap(\.blocks).flatMap(\.exercises).reduce(0) { $0 + $1.targets.count } }

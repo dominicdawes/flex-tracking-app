@@ -48,6 +48,28 @@ final class ShareTests: XCTestCase {
         shoot("7-share-sheet")
     }
 
+    /// The text moves with a finger, a photo goes behind it, and the picture is saved (S13).
+    func testMovesTheTextPicksAPhotoAndSaves() {
+        open("share")
+        let picture = app.descendants(matching: .any)["Picture, Stats"].firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 60), app.debugDescription)
+        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            .press(forDuration: 0.1, thenDragTo: picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        shoot("15-share-moved")
+        tap(app.buttons["Pick a photo"])
+        let first = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 30), app.debugDescription)
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let hasPhoto = expectation(for: NSPredicate(format: "value == 'With your photo'"), evaluatedWith: picture)
+        wait(for: [hasPhoto], timeout: 30)
+        shoot("16-share-photo")
+        tap(app.buttons["Save to Photos"])
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        XCTAssertTrue(app.staticTexts["Saved to Photos"].waitForExistence(timeout: 20), app.debugDescription)
+        shoot("17-share-saved")
+    }
+
     /// A made-up Strong file, because a test cannot pick one from Files (S8).
     func testImportsHistoryAndUndoesIt() {
         open("import-preview")
