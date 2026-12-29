@@ -145,7 +145,7 @@ struct LogsView: View {
 
     /// Opens the page named in the launch arguments, for screenshots.
     private func openDetail() {
-        guard !hasOpenedDetail, [.session, .editSession].contains(LaunchOptions.current.detail) else { return }
+        guard !hasOpenedDetail, [.session, .editSession, .share].contains(LaunchOptions.current.detail) else { return }
         hasOpenedDetail = true
         // The newest one when it is not the demo's history, for the sync check.
         let page = history?.sessions.first { !LaunchOptions.current.usesDemoData || $0.name == "Leg day" }

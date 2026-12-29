@@ -58,7 +58,7 @@ struct YourDataView: View {
         .flexList()
         .navigationTitle("Your data")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $shared, onDismiss: Export.clean) { ShareSheet(file: $0.file) }
+        .sheet(item: $shared, onDismiss: Export.clean) { ShareSheet(items: [$0.file]) }
         .fileImporter(isPresented: $picksFile, allowedContentTypes: [.json]) { result in
             switch result {
             case .success(let file): read(file)
@@ -177,12 +177,4 @@ enum Export {
     }
 
     static func clean() { try? FileManager.default.removeItem(at: folder) }
-}
-
-/// Apple's share sheet: AirDrop, Files, Mail and other apps.
-private struct ShareSheet: UIViewControllerRepresentable {
-    let file: URL
-
-    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [file], applicationActivities: nil) }
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

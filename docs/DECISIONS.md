@@ -2,6 +2,21 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 7C: photo sharing and music (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Instagram's direct button stays hidden until `FLEXMetaAppID` in project.yml has an ID | Meta requires one, and only Dominic can make it. Until then, Instagram is in the share sheet. |
+| TikTok goes through the share sheet | Its Share Kit is a dependency and needs a TikTok developer account. Dominic has not decided on either. |
+| Strava saves the picture, copies a caption and opens Strava | Strava takes no picture from other apps. The handoff plans it this way. |
+| The shared picture is drawn new, at 1080 × 1920 | It cannot carry the photo's place or other hidden data. |
+| A shared picture never shows the gym or the notes | A post is public. |
+| A record is a better estimated max than in every earlier workout. The first time is not one | Otherwise a new exercise would always be a record. |
+| The camera is the iPhone's own screen | It has flash, flip and zoom, and works with VoiceOver. A custom one can come later if Dominic wants it. |
+| Music uses the MediaPlayer framework, not MusicKit | It controls the Music app without a developer token or a network call of FLEX's own. |
+| FLEX asks about Apple Music only when the user taps Connect | Nobody else should see the question. |
+| The split overlay waits for C3 | C3 is about sharing splits, in a later release. |
+
 ## Milestone 7B: flexible plans and gym weights (December 28, 2026)
 
 | Decision | Reason |

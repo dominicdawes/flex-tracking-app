@@ -38,6 +38,11 @@ targets:
         NSAlarmKitUsageDescription: FLEX rings when your rest is over, also when your iPhone is on silent.
         NSHealthShareUsageDescription: FLEX shows your heart rate, body weight, steps and workouts. They stay in Apple Health.
         NSHealthUpdateUsageDescription: FLEX saves your finished workouts to Apple Health.
+        NSAppleMusicUsageDescription: FLEX plays, pauses and skips your music, and lists your playlists.
+        NSCameraUsageDescription: FLEX takes a photo that you can share with your workout.
+        NSPhotoLibraryAddUsageDescription: FLEX saves the picture you made to your photos.
+        # A free ID from developers.facebook.com. Without it, Instagram is only in the share sheet.
+        FLEXMetaAppID: ""
         LSApplicationQueriesSchemes: [instagram-stories]
     entitlements:
       path: App/FLEX.entitlements

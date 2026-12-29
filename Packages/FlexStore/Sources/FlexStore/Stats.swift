@@ -76,14 +76,15 @@ extension FlexStore {
     }
 
     /// The best estimated max of each exercise, heaviest first. Matches `Training.oneRepMax`.
-    public func bestLifts(settings: TrainingSettings = .init()) throws -> [LiftBest] {
+    /// With a date, only from workouts that started before it.
+    public func bestLifts(before date: Date? = nil, settings: TrainingSettings = .init()) throws -> [LiftBest] {
         try writer.read { db in
             try Row.fetchAll(db, sql: """
                 SELECT exercise.id, exercise.name, MAX(\(Self.kilograms) * CASE reps WHEN 1 THEN 1 ELSE 1 + reps / 30.0 END) AS best
                 FROM session \(Self.joins) JOIN exercise ON exercise.id = exercise_id
-                WHERE end IS NOT NULL AND set_log.type <> 'warmUp' AND set_log.load > 0 AND reps BETWEEN 1 AND ?
+                WHERE end IS NOT NULL AND set_log.type <> 'warmUp' AND set_log.load > 0 AND reps BETWEEN 1 AND ? AND session.start < ?
                 GROUP BY exercise.id ORDER BY best DESC, exercise.name
-                """, arguments: [settings.maxRepsForOneRepMax]).map { LiftBest(id: $0["id"], name: $0["name"], kilograms: $0["best"]) }
+                """, arguments: [settings.maxRepsForOneRepMax, date?.milliseconds ?? Int64.max]).map { LiftBest(id: $0["id"], name: $0["name"], kilograms: $0["best"]) }
         }
     }
 }

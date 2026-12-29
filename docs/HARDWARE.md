@@ -12,7 +12,7 @@ Simulators on GitHub build and check most of FLEX. This page lists what they can
 | 4 Watch and sync | Yes | Digital Crown feel, wrist taps, real heart rate, sync out of range |
 | 5 Health, Lock Screen, alarm, widget | Yes | Alarm on a silent locked phone, one workout in Health, the Lock Screen over a whole workout |
 | 6 Dash, charts, calendar, load | **Yes, all of it** | Only smooth scrolling |
-| 7 Presets, programs, camera, photo sharing, music | 7A and 7B yes. 7C only in part. | Camera, Instagram and TikTok, Apple Music and Spotify |
+| 7 Presets, programs, camera, photo sharing, music | 7A and 7B yes. 7C is built, but only a real iPhone can prove it. | Camera, Instagram and TikTok, Apple Music and Spotify |
 | 8 TestFlight and four weeks of use | No | All of it. Needs the paid Apple Developer Program. |
 | 9 Release 1.1 | Partly | On-device AI (needs an Apple Intelligence iPhone), focus mode (needs Apple's approval) |
 | 10 Import from Hevy and Strong | **Yes, all of it** | Nothing, but it needs a real export file from each app |
@@ -40,6 +40,12 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 
 - [ ] Export everything to Files, and open a spreadsheet export in Numbers. *Blocks 7*
 - [ ] Drag a session to another day in the weeks ahead, while the list also scrolls. *Blocks 7*
+- [ ] Take a photo in Share, move the text, and send it from the share sheet. *Blocks 7*
+- [ ] Post a workout photo to an Instagram Story. The direct button needs a Meta app ID first. *Blocks 7*
+- [ ] Refuse the camera: picking a photo still works. *Blocks 7*
+- [ ] Strava: the picture is in Photos, the caption can be pasted, and Strava opens. *Blocks 7*
+- [ ] Apple Music: connect, then play, pause and skip during a workout. A playlist starts. *Blocks 7*
+- [ ] Every audio app you have opens from the Music tab. *Blocks 7*
 - [ ] Erase all data, then restore that export: everything is back. **Keep the export until you have checked.** *Blocks 7*
 
 **With the Ultra 2**

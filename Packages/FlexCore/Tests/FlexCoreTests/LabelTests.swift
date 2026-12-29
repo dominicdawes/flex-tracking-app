@@ -63,6 +63,6 @@ import Testing
 func detailScreensOpenInTheirTab(screen: DetailScreen) {
     let options = LaunchOptions(arguments: ["FLEX", "-FLEXScreen", screen.rawValue])
     let dash: [DetailScreen] = [.streak, .muscles, .trainingLoad, .bodyWeight, .weightGoal, .lifts]
-    let tab: AppTab = [.session, .editSession, .logsMonth].contains(screen) ? .logs : dash.contains(screen) ? .dash : .workouts
+    let tab: AppTab = [.session, .editSession, .share, .logsMonth].contains(screen) ? .logs : screen == .musicApps ? .music : dash.contains(screen) ? .dash : .workouts
     #expect(options.detail == screen && options.initialTab == tab)
 }

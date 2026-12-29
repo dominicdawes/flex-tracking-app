@@ -14,6 +14,9 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - An equipment checklist in Profile. FLEX only suggests exercises you can do.
 - Routines without weekdays: your workouts repeat in order, and the next one waits for you
 - Move a session to another day in the weeks ahead: drag it, or tap it. Reset puts the week back.
+- Share a finished workout: take or pick a photo, put your stats, top lifts, muscles or a new record on it, and send it anywhere
+- The Music tab plays, pauses and skips Apple Music and starts your playlists. The same buttons are in the menu of a running workout.
+- Open Spotify, Audible and eight other audio apps from the Music tab. You choose which ones show.
 - Each gym can have its own plates, dumbbells and bars, and each machine its own pins. Suggestions and the + and − buttons follow them.
 - Nine more exercises, such as Wall Ball, Ski Erg and Sled Pull
 

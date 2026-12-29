@@ -10,6 +10,7 @@ struct LiveView: View {
     @AppStorage(AlertSetting.flash) private var flashes = false
     @State private var undo: UndoMessage?
     @State private var writesNote = false
+    @State private var showsMusic = LaunchOptions.current.detail == .liveMusic
     @State private var adds = false
     @State private var asksToStop = false
     @State private var page: LivePage?
@@ -36,6 +37,7 @@ struct LiveView: View {
         .sheet(isPresented: $writesNote) {
             NoteSheet(title: "Workout note", text: live.session.notes) { live.setNotes($0) }
         }
+        .sheet(isPresented: $showsMusic) { MusicSheet(music: app.music) }
         .sheet(isPresented: $adds) {
             ExercisePicker { exercise in live.add(exercise, block: Block(quickAdding: exercise.id, last: nil)) }
         }
@@ -164,7 +166,7 @@ struct LiveView: View {
         ToolbarItem(placement: .topBarTrailing) {
             LiveMenu(
                 live: live, isPaused: live.isPaused, isRunning: live.workout.state.run != nil, showsList: showsList,
-                keepsList: $keepsList, asksToStop: $asksToStop, writesNote: $writesNote
+                keepsList: $keepsList, asksToStop: $asksToStop, writesNote: $writesNote, showsMusic: $showsMusic
             )
         }
         ToolbarItem(placement: .confirmationAction) {
@@ -204,6 +206,7 @@ private struct LiveMenu: View {
     @Binding var keepsList: Bool
     @Binding var asksToStop: Bool
     @Binding var writesNote: Bool
+    @Binding var showsMusic: Bool
 
     var body: some View {
         Menu("Workout options", systemImage: "ellipsis") {
@@ -214,6 +217,7 @@ private struct LiveMenu: View {
                 Button(showsList ? "Show one exercise" : "Show all exercises", systemImage: showsList ? "rectangle" : "list.bullet") { keepsList.toggle() }
             }
             Button("Workout note", systemImage: "note.text") { writesNote = true }
+            Button("Music", systemImage: "music.note") { showsMusic = true }
         }
     }
 }

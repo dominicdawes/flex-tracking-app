@@ -1,0 +1,103 @@
+import Foundation
+
+/// What can lie on top of a shared photo (S13).
+public enum ShareOverlay: String, CaseIterable, Sendable {
+    case stats, lifts, muscles, record
+
+    public var title: String {
+        switch self {
+        case .stats: "Stats"
+        case .lifts: "Top lifts"
+        case .muscles: "Muscles"
+        case .record: "Record"
+        }
+    }
+}
+
+/// The facts of one finished workout for a shared photo. No gym and no notes,
+/// because a post is public.
+public struct ShareCard: Equatable, Sendable {
+    public struct Lift: Equatable, Identifiable, Sendable {
+        public var id: UUID
+        public var name: String
+        /// "185 lb × 8 reps"
+        public var text: String
+        /// Its estimated max, in kilograms.
+        public var kilograms: Double
+        public var isRecord: Bool
+    }
+
+    public var name: String
+    public var day: LocalDay
+    public var seconds: Int
+    public var sets: Int
+    public var exercises: Int
+    public var kilograms: Double
+    /// The best set of each exercise, heaviest first.
+    public var lifts: [Lift]
+    public var muscles: [MuscleUse]
+
+    /// `before` holds the best estimated max of each exercise up to this workout.
+    /// The first time ever is not a record.
+    public init(_ session: Session, before: [UUID: Double] = [:], settings: TrainingSettings = .init()) {
+        name = session.name
+        day = session.localDay
+        seconds = Int(session.activeSeconds ?? 0)
+        sets = session.allSets.count
+        kilograms = session.workingSets.reduce(0) { $0 + $1.volume }
+        muscles = Training.muscleShares(of: session).uses()
+        var best: [UUID: Lift] = [:], names: Set<String> = []
+        for exercise in session.blocks.flatMap(\.exercises) where !exercise.sets.isEmpty {
+            names.insert(exercise.name)
+            let id = exercise.exerciseId ?? exercise.id
+            for set in exercise.sets where set.type != .warmUp {
+                guard let load = set.load, let reps = set.reps,
+                      let max = Training.oneRepMax(kilograms: load.total.kilograms, reps: reps, settings: settings), max > best[id]?.kilograms ?? 0
+                else { continue }
+                best[id] = Lift(id: id, name: exercise.name, text: set.text, kilograms: max, isRecord: before[id].map { max > $0 + 0.01 } ?? false)
+            }
+        }
+        exercises = names.count
+        lifts = best.values.sorted { ($0.kilograms, $1.name) > ($1.kilograms, $0.name) }
+    }
+
+    public var records: [Lift] { lifts.filter(\.isRecord) }
+
+    /// Only the ones with something to show.
+    public var overlays: [ShareOverlay] {
+        ShareOverlay.allCases.filter { overlay in
+            switch overlay {
+            case .stats: true
+            case .lifts: !lifts.isEmpty
+            case .muscles: !muscles.isEmpty
+            case .record: !records.isEmpty
+            }
+        }
+    }
+
+    public func volume(in unit: WeightUnit) -> Int {
+        Weight(hundredths: Int((kilograms * 100).rounded()), unit: .kg).converted(to: unit).hundredths / 100
+    }
+
+    /// For apps that take a picture without its words, such as Strava.
+    public func caption(in unit: WeightUnit) -> String {
+        let volume = volume(in: unit)
+        let facts = [
+            seconds >= 60 ? "\(seconds / 60) min" : nil, "\(sets) \(sets == 1 ? "set" : "sets")", volume > 0 ? "\(volume.formatted()) \(unit.rawValue)" : nil,
+        ]
+        return ([name, facts.compactMap(\.self).joined(separator: " · ")] + records.prefix(3).map { "New best: \($0.name), \($0.text)" }).joined(separator: "\n")
+    }
+}
+
+/// Where the overlay lies, as a share of the picture. It always stays inside.
+public struct ShareSpot: Equatable, Sendable {
+    public private(set) var x: Double
+    public private(set) var y: Double
+
+    public init(x: Double = 0.5, y: Double = 0.76) {
+        self.x = min(max(x, 0.2), 0.8)
+        self.y = min(max(y, 0.2), 0.86)
+    }
+
+    public func moved(x: Double, y: Double) -> ShareSpot { ShareSpot(x: self.x + x, y: self.y + y) }
+}

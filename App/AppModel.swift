@@ -53,6 +53,7 @@ final class AppModel: LiveHost {
     /// Whether FLEX uses Apple Health (M8). Off until the user turns it on.
     private(set) var usesHealth: Bool
     let health: any HealthReader
+    let music: MusicModel
     /// The newest heart rate of the running workout. Nil without a sensor.
     private(set) var pulse: HeartReading?
     private var pulseEnd: Task<Void, Never>?
@@ -135,6 +136,7 @@ final class AppModel: LiveHost {
         let options = LaunchOptions.current, isDemo = options.usesDemoData
         usesHealth = isDemo || UserDefaults.standard.bool(forKey: Self.healthKey)
         health = isDemo ? FakeHealth() : AppleHealth()
+        music = MusicModel(isDemo ? FakeMusic() : AppleMusic())
         sensor = isDemo ? FakeSensor() : HealthSensor()
         lockScreen = options.showsOutside ? LiveActivityScreen() : NoLockScreen()
         sensor.onReading = { [weak self] in self?.receive($0) }
@@ -574,6 +576,15 @@ final class AppModel: LiveHost {
                 heart = HeartLog(of: session, readings: await health.heartRates(from: session.start, to: end))
             }
             return SessionDetails(session: session, muscles: Training.muscleShares(of: session).uses(), heart: heart)
+        }.value
+    }
+
+    /// What a shared photo shows (S13).
+    func shareCard(_ session: Session) async -> ShareCard {
+        let store = store
+        return await Task.detached {
+            let before = (try? store.bestLifts(before: session.start)) ?? []
+            return ShareCard(session, before: Dictionary(before.map { ($0.id, $0.kilograms) }) { first, _ in first })
         }.value
     }
 

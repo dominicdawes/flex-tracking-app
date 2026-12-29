@@ -62,6 +62,16 @@ import Testing
     #expect(try phone.moves().isEmpty, "A move goes with its workout")
 }
 
+@Test func bestLiftsCanStopBeforeAWorkout() throws {
+    let store = try FlexStore.inMemory()
+    _ = try Sample.fill(store, sessions: 6)
+    let sessions = try store.sessionSummaries().compactMap { try store.session($0.id) }
+    let first = try #require(sessions.last), all = try store.bestLifts()
+    #expect(!all.isEmpty)
+    #expect(try store.bestLifts(before: first.start).isEmpty)
+    #expect(try store.bestLifts(before: .distantFuture) == all)
+}
+
 /// The Watch follows a moved session, then a rotation, also before the iPhone has its workout.
 @Test func theWatchFollowsMovesAndRotations() throws {
     let phone = try FlexStore.inMemory(), watch = try FlexStore(writer: DatabaseQueue(), addsLibrary: false)

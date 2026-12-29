@@ -33,7 +33,8 @@ public struct LaunchOptions: Equatable, Sendable {
 
     /// The tab to open first. An unknown name falls back to Dash.
     public var initialTab: AppTab {
-        if let detail, [.session, .editSession, .logsMonth].contains(detail) { return .logs }
+        if let detail, [.session, .editSession, .share, .logsMonth].contains(detail) { return .logs }
+        if detail == .musicApps { return .music }
         if let detail, [.streak, .muscles, .trainingLoad, .bodyWeight, .weightGoal, .lifts].contains(detail) { return .dash }
         if detail != nil { return .workouts }
         return screen.flatMap(AppTab.init(rawValue:)) ?? .dash
@@ -119,6 +120,10 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case programBuilder = "program-builder"
     case planMaker = "plan-maker"
     case rotation, equipment
+    /// Photo sharing, and the audio apps.
+    case share
+    case musicApps = "music-apps"
+    case liveMusic = "live-music"
     case settings
     case yourData = "your-data"
     /// Apple Health, and what FLEX shows outside the app.
