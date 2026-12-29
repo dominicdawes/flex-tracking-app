@@ -57,7 +57,7 @@ private func plan() -> (Routine, [Workout]) {
     #expect(throws: PlanFile.ReadError.tooLarge) { try PlanFile(data: Data(count: PlanFile.largestFile + 1)) }
     var (routine, workouts) = plan()
     var file = PlanFile(routine, workouts: workouts, exercises: [bench, own])
-    file.formatVersion = 2
+    file.formatVersion = PlanFile.currentVersion + 1
     #expect(throws: PlanFile.ReadError.tooNew) { try PlanFile(data: try file.encoded()) }
     file.formatVersion = 1
     file.workouts.append(file.workouts[0])

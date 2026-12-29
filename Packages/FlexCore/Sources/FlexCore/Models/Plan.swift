@@ -111,13 +111,14 @@ public struct Block: Codable, Hashable, Identifiable, Sendable {
 /// Suggests blocks and the timer when a workout is built. Each block still
 /// decides how it runs.
 public enum WorkoutType: String, Codable, CaseIterable, Sendable {
-    case lifting, hiit, sprints, circuit
+    case lifting, hybrid, sportSpecific, hiit, sprints, circuit, mobility, pilates, recovery
 }
 
 /// The workout type written to Apple Health.
 public enum Activity: String, Codable, CaseIterable, Sendable {
     case strength, functionalStrength, core, hiit, mixedCardio, crossTraining
     case running, cycling, rowing, stairClimbing, jumpRope, elliptical
+    case flexibility, pilates, recovery
 }
 
 /// A one-day template.

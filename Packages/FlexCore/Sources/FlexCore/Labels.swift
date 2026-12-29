@@ -188,6 +188,11 @@ extension WorkoutType {
     public var title: String {
         switch self {
         case .lifting: "Lifting"
+        case .hybrid: "Hybrid training"
+        case .sportSpecific: "Sport-specific"
+        case .mobility: "Mobility"
+        case .pilates: "Pilates"
+        case .recovery: "Recovery"
         case .hiit: "HIIT"
         case .sprints: "Sprints"
         case .circuit: "Circuit"
@@ -253,6 +258,9 @@ extension Activity {
         case .stairClimbing: "Stair climbing"
         case .jumpRope: "Jump rope"
         case .elliptical: "Elliptical"
+        case .flexibility: "Flexibility"
+        case .pilates: "Pilates"
+        case .recovery: "Recovery"
         }
     }
 }

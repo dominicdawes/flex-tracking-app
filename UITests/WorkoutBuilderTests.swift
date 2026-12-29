@@ -10,6 +10,31 @@ final class WorkoutBuilderTests: XCTestCase {
     }
 
     /// Milestone 2's "done when": a superset workout with "Grant Rows".
+    /// Lifts and sprints in one workout: both kinds of block are offered first.
+    func testPicksHybridTraining() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60))
+        app.buttons["Create workout"].tap()
+        let type = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Type'")).firstMatch
+        XCTAssertTrue(type.waitForExistence(timeout: 15), app.debugDescription)
+        type.tap()
+        XCTAssertTrue(app.buttons["Hybrid training"].waitForExistence(timeout: 10), app.debugDescription)
+        for name in ["Sport-specific", "Mobility", "Pilates", "Recovery"] { XCTAssertTrue(app.buttons[name].exists, name) }
+        types("1-types")
+        app.buttons["Hybrid training"].tap()
+        XCTAssertTrue(app.buttons["Add block"].waitForExistence(timeout: 10))
+        app.buttons["Add block"].tap()
+        XCTAssertTrue(app.buttons["Tempo sprints"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["Straight sets"].exists)
+        types("2-hybrid-blocks")
+    }
+
+    private func types(_ name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
+        try? app.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "uitest-types-\(name).png"))
+    }
+
     func testBuildsASupersetWithGrantRows() throws {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
         app.launch()

@@ -255,3 +255,10 @@ func everyBlockTypeIsOfferedOnce(type: WorkoutType) {
     #expect((1...7).map(Weekday.letter) == ["S", "M", "T", "W", "Th", "F", "Sa"])
     #expect(Weekday.name(1) == "Sunday" && Weekday.name(7) == "Saturday")
 }
+
+@Test func aHybridWorkoutOffersLiftsAndSprints() {
+    let first = WorkoutType.hybrid.suggestedBlocks
+    #expect(first.contains(.straight) && first.contains(.tempoSprint) && first.contains(.hiit))
+    #expect(WorkoutType.allCases.count == 9 && Set(WorkoutType.allCases.map(\.title)).count == 9)
+    #expect(WorkoutType.recovery.usualActivity == .recovery && WorkoutType.hybrid.usualActivity == .crossTraining)
+}

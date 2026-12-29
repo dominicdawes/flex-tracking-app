@@ -4,6 +4,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 
 ## 0.15.0 (Milestone 9F, unreleased)
 
+- New workout types: Hybrid training, Sport-specific, Mobility, Pilates and Recovery. Each suggests its own blocks and goes to Apple Health as the right activity.
 - Put several things on a shared picture at once: the name, stats, top lifts, muscles, a record or your split. Drag each one, pinch to size it and twist to turn it.
 - VoiceOver can move, size and turn them too
 - Fixed: in Profile, the corners of the title and of the line under "You" were cut off

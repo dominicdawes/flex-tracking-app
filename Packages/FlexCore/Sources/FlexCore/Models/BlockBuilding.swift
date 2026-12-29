@@ -150,6 +150,10 @@ extension WorkoutType {
     public var suggestedBlocks: [BlockType] {
         switch self {
         case .lifting: [.straight, .pyramid, .superset, .triSet, .giantSet, .fct]
+        // Lifts and hard efforts in one workout, so both kinds of block come first.
+        case .hybrid: [.straight, .superset, .hiit, .tempoSprint, .circuit, .emom, .amrap, .hyrox]
+        case .sportSpecific: [.straight, .fct, .tempoSprint, .hiit, .circuit]
+        case .mobility, .pilates, .recovery: [.straight, .circuit]
         case .hiit: [.hiit, .tabata, .emom, .amrap, .circuit]
         case .sprints: [.tempoSprint, .hiit, .tabata]
         case .circuit: [.circuit, .hyrox, .amrap, .emom, .hiit]
@@ -166,7 +170,11 @@ extension WorkoutType {
         case .lifting: .strength
         case .hiit: .hiit
         case .sprints: .running
-        case .circuit: .functionalStrength
+        case .circuit, .sportSpecific: .functionalStrength
+        case .hybrid: .crossTraining
+        case .mobility: .flexibility
+        case .pilates: .pilates
+        case .recovery: .recovery
         }
     }
 }

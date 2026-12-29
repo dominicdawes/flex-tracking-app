@@ -16,7 +16,7 @@ extension PlanCalendar.Mark {
 extension PlanCalendar.Item {
     /// "Lifting"
     var kindTitle: String? {
-        type.map { $0 == .hiit ? "HIIT" : $0.rawValue.capitalized }
+        type?.title
     }
 
     /// Finished work without a saved workout has no type.
@@ -26,6 +26,11 @@ extension PlanCalendar.Item {
         case .session, .workout:
             switch type {
             case .lifting, nil: "dumbbell.fill"
+            case .hybrid: "figure.mixed.cardio"
+            case .sportSpecific: "sportscourt.fill"
+            case .mobility: "figure.flexibility"
+            case .pilates: "figure.pilates"
+            case .recovery: "figure.mind.and.body"
             case .hiit: "bolt.fill"
             case .sprints: "figure.run"
             case .circuit: "arrow.triangle.2.circlepath"

@@ -3,7 +3,8 @@ import Foundation
 /// A routine or program in a small file for another FLEX user (S43). It holds
 /// no weights, gyms, machines, dates or history, because those are personal.
 public struct PlanFile: Codable, Equatable, Sendable {
-    public static let currentVersion = 1
+    public static let currentVersion = 2
+    /// Version 2 added workout types. Version 1 files still open.
     public static let fileExtension = "flexplan"
     /// A plan is a few kilobytes. Anything much larger is something else.
     public static let largestFile = 5_000_000

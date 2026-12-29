@@ -188,6 +188,9 @@ extension Activity? {
         case .stairClimbing: .stairClimbing
         case .jumpRope: .jumpRope
         case .elliptical: .elliptical
+        case .flexibility: .flexibility
+        case .pilates: .pilates
+        case .recovery: .preparationAndRecovery
         }
     }
 }
