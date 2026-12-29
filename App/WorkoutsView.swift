@@ -192,7 +192,7 @@ struct WorkoutsView: View {
         switch detail {
         case .library: path.append(Route.library)
         case .workoutPage: if let legs = model.workouts.first(where: { $0.name == "Leg day" }) { path.append(Route.workout(legs.id)) }
-        case .exercise, .quickAdd, .exerciseMachine, .exerciseBar, .bar, .exerciseArt:
+        case .exercise, .quickAdd, .exerciseMachine, .exerciseBar, .bar, .exerciseArt, .progression:
             let name = detail == .exerciseArt ? "Standing Cable Chest Press" : [.exerciseBar, .bar].contains(detail) ? "Barbell Bench Press - Medium Grip" : "Seated Cable Rows"
             if let exercise = model.exercises.first(where: { $0.name == name }) { path.append(exercise.id) }
         case .newExercise:

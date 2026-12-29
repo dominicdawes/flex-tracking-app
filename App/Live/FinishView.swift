@@ -38,6 +38,7 @@ struct FinishView: View {
                         Text("\(left) planned \(left == 1 ? "set was" : "sets were") not done.").foregroundStyle(Theme.textSecondary)
                     }
                     if progress.done > 0 {
+                        medals
                         exercises
                         if scale != .hidden {
                             VStack(alignment: .leading, spacing: 12) {
@@ -96,6 +97,28 @@ struct FinishView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
         .accessibilityValue(value)
+    }
+
+    @ViewBuilder
+    private var medals: some View {
+        let won = live.workout.allMedals
+        if !won.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Records").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                ForEach(Array(won.enumerated()), id: \.offset) { _, record in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Image(systemName: "medal.fill").foregroundStyle(Theme.accentText).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(record.name).foregroundStyle(Theme.text)
+                            Text(record.medals.map(\.title).joined(separator: " · ")).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        }
     }
 
     private var exercises: some View {

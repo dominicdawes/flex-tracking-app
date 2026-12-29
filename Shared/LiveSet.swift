@@ -12,11 +12,12 @@ struct LiveSet: Identifiable, Equatable {
     let measure: Measure
     let isDone: Bool
     let change: SetChange?
+    let medals: [Medal]
     let setup: LoadSetup
 
     @MainActor
     static func all(of exercise: SessionExercise, in live: LiveModel) -> [LiveSet] {
-        let setup = live.setup(exercise)
+        let setup = live.setup(exercise), medals = live.workout.medals(of: exercise)
         var working = 0, others: [SetType: Int] = [:]
         return exercise.targets.map { target in
             let entry = live.workout.entry(for: target.id, setup: setup)
@@ -35,7 +36,7 @@ struct LiveSet: Identifiable, Equatable {
             }
             return LiveSet(
                 id: target.id, name: name, badge: badge, entry: entry, measure: target.measure,
-                isDone: live.workout.isDone(target.id), change: live.workout.change(of: target.id), setup: setup
+                isDone: live.workout.isDone(target.id), change: live.workout.change(of: target.id), medals: medals[target.id] ?? [], setup: setup
             )
         }
     }

@@ -129,6 +129,8 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case share
     case musicApps = "music-apps"
     case liveMusic = "live-music"
+    /// The rule sheet of an exercise.
+    case progression
     case importHistory = "import"
     /// The check before an import, with a small sample file.
     case importPreview = "import-preview"

@@ -104,6 +104,9 @@ public struct LiveWorkout: Equatable, Sendable {
     /// The same workout last time.
     public var lastSession: Session?
 
+    /// By exercise. Empty where the whole history is not known, such as on the Watch.
+    public var records: [UUID: LiftRecords] = [:]
+
     public init(_ session: Session, state: LiveState? = nil, lastTimes: [UUID: LastPerformance] = [:], lastSession: Session? = nil) {
         self.session = session
         self.state = state?.sessionId == session.id ? state! : LiveState(sessionId: session.id)
@@ -435,6 +438,7 @@ public struct LiveWorkout: Equatable, Sendable {
     /// done are worked out again with the new machine's own weight.
     public mutating func setMachine(_ machine: Equipment?, for exerciseId: UUID, setup: LoadSetup) {
         edit(exercise: exerciseId) {
+            if $0.equipmentId != machine?.id { $0.reason = nil } // it was about the other machine
             $0.equipmentId = machine?.id
             $0.equipmentName = machine?.fullName
             $0.equipmentBaseWeight = machine?.baseWeight
@@ -581,6 +585,22 @@ public struct LiveWorkout: Equatable, Sendable {
     }
 
     // MARK: Compared with last time (S14)
+
+    /// Today's medals of one exercise, by set (C2). An exercise done twice counts as one.
+    public func medals(of exercise: SessionExercise) -> [UUID: [Medal]] {
+        guard let id = exercise.exerciseId, let best = records[id] else { return [:] }
+        return best.medals(for: exercises.filter { $0.exerciseId == id }.flatMap(\.sets))
+    }
+
+    /// Every medal of this workout, with the exercise's name, in order.
+    public var allMedals: [(name: String, medals: [Medal])] {
+        var seen: Set<UUID> = []
+        return exercises.compactMap { exercise in
+            guard let id = exercise.exerciseId, seen.insert(id).inserted else { return nil }
+            let won = Set(medals(of: exercise).values.joined())
+            return won.isEmpty ? nil : (exercise.name, Medal.allCases.filter(won.contains))
+        }
+    }
 
     public func change(of setId: UUID) -> SetChange? {
         guard let exercise = exercise(ofSet: setId), let now = log(setId), now.type != .warmUp else { return nil }

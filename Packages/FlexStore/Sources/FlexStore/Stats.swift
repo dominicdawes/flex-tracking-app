@@ -13,12 +13,12 @@ extension FlexStore {
     private static let kilograms = "set_log.load / 100.0 * CASE set_log.unit WHEN 'lb' THEN 0.45359237 ELSE 1 END"
 
     /// Every set of an exercise except warm-ups, oldest first (M3).
-    public func exerciseSets(_ id: UUID) throws -> [ExerciseSet] {
+    public func exerciseSets(_ id: UUID, before date: Date? = nil) throws -> [ExerciseSet] {
         try writer.read { db in
             try Row.fetchAll(db, sql: """
                 SELECT local_day, \(Self.kilograms) AS kilograms, reps, seconds FROM session \(Self.joins)
-                WHERE exercise_id = ? AND end IS NOT NULL AND set_log.type <> 'warmUp' ORDER BY session.start, completed_at
-                """, arguments: [id]).map {
+                WHERE exercise_id = ? AND end IS NOT NULL AND set_log.type <> 'warmUp' AND session.start < ? ORDER BY session.start, completed_at
+                """, arguments: [id, date?.milliseconds ?? Int64.max]).map {
                 ExerciseSet(day: LocalDay(number: $0["local_day"]), kilograms: $0["kilograms"], reps: $0["reps"], seconds: $0["seconds"])
             }
         }

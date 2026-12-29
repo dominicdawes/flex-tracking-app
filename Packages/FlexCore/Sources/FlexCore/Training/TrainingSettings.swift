@@ -2,7 +2,7 @@ import Foundation
 
 /// Every number behind the training calculations. These are starting values, not
 /// validated science, and never medical advice. Change them here.
-public struct TrainingSettings: Sendable {
+public struct TrainingSettings: Equatable, Sendable {
     public var maxRepsForOneRepMax = 12
     public var secondaryMuscleShare = 0.5
     public var auxiliaryMuscleShare = 0.25

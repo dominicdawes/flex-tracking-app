@@ -2,6 +2,21 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 9A: progression rules and medals (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Targets are worked out when a workout starts, and saved with it | The plan stays as the user wrote it. History shows what was asked and why. |
+| An exercise's rule wins over the routine's | One lift can climb slower than the rest. |
+| Only the same machine counts, and the same workout or the same planned reps | A light day must not follow a heavy day. Squats on day A and day B share their progress. |
+| A skipped set is a miss | Missed reps never add weight. |
+| A new weight is rounded up to one that exists, and a deload down | Rounding down would turn "+5 lb" into nothing on a 15 lb pin stack. |
+| Intervals and circuits have no rules | They run on a clock. |
+| The Watch gets the last three workouts of each exercise with a rule | It then finds the same stall as the iPhone. A test compares both. |
+| Medals show on the iPhone only | The Watch knows a few workouts, so its records would be wrong. |
+| The first time gives no medals | Everything would be a record. |
+| The first workout after an import follows no rule | Old apps do not say what was planned, only what was done. |
+
 ## Milestone 10: import (December 28, 2026)
 
 It was built before Milestones 8 and 9 because it needs no hardware. They need real use and the paid developer program.

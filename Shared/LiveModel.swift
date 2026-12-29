@@ -75,10 +75,15 @@ final class LiveModel {
             guard let id = exercise.exerciseId else { continue }
             lastTimes[exercise.id] = try store.lastPerformance(of: id, on: exercise.equipmentId, before: session.start)
         }
-        return LiveWorkout(
+        var workout = LiveWorkout(
             session, state: try store.draft(.live), lastTimes: lastTimes,
             lastSession: try session.workoutId.flatMap { try store.lastSession(of: $0, before: session.start) }
         )
+        #if os(iOS)
+        // The Watch only knows the last few workouts, so its medals would be wrong.
+        workout.records = try store.records(of: Set(session.blocks.flatMap(\.exercises).compactMap(\.exerciseId)), before: session.start)
+        #endif
+        return workout
     }
 
     // MARK: Reading
@@ -329,8 +334,13 @@ final class LiveModel {
         guard let exercise = workout.exercises.first(where: { $0.id == sessionExerciseId }), let id = exercise.exerciseId else { return }
         let store = store, start = session.start
         Task { [weak self] in
-            let last = await Task.detached { try? store.lastPerformance(of: id, on: exercise.equipmentId, before: start) }.value
+            let (last, records) = await Task.detached {
+                (try? store.lastPerformance(of: id, on: exercise.equipmentId, before: start), try? store.records(of: [id], before: start))
+            }.value
             self?.workout.lastTimes[sessionExerciseId] = last
+            #if os(iOS)
+            self?.workout.records[id] = records?[id]
+            #endif
         }
     }
 

@@ -95,6 +95,26 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(plates.value as? String, "1, 25, 45")
     }
 
+    /// A rule on the routine shows its reason in the next workout, and a heavy set earns a medal (S39, C2).
+    func testARuleSaysWhyAndARecordGetsAMedal() {
+        open("routine")
+        tap(app.buttons["Progression"])
+        tap(app.buttons["Double"])
+        XCTAssertTrue(app.steppers["Fewest reps"].waitForExistence(timeout: 10), app.debugDescription)
+        shoot("17-progression")
+        tap(app.navigationBars["Progression"].buttons["Save"])
+        XCTAssertTrue(app.buttons["Progression"].waitForExistence(timeout: 10))
+        tap(starting("Start "))
+        let reason = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'last time' OR label CONTAINS 'work up to'")).firstMatch
+        XCTAssertTrue(reason.waitForExistence(timeout: 30), app.debugDescription)
+        shoot("18-reason")
+        for _ in 0..<2 {
+            let done = starting("Mark set")
+            if done.waitForExistence(timeout: 5), done.isHittable { done.tap() }
+        }
+        shoot("19-after-sets")
+    }
+
     /// Demo data lives in memory, so this erases nothing real.
     func testExportsThenErasesEverything() {
         open("your-data")

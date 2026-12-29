@@ -31,6 +31,12 @@ struct SetRow: View {
                             .font(.flexFootnote)
                             .foregroundStyle(change.isUp ? Theme.accentText : Theme.textSecondary)
                     }
+                    if !item.medals.isEmpty {
+                        Label(item.medals.map(\.title).joined(separator: " · "), systemImage: "medal.fill")
+                            .labelStyle(.wrapping)
+                            .font(.flexFootnote)
+                            .foregroundStyle(Theme.accentText)
+                    }
                     if !item.entry.note.isEmpty {
                         Text(item.entry.note).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
                     }
@@ -69,7 +75,7 @@ struct SetRow: View {
     private var color: Color { item.isDone ? Theme.textSecondary : Theme.text }
 
     private var summary: String {
-        [item.name, item.weight, item.amount, scale == .hidden ? nil : item.entry.rpe.map(scale.text), isOpen ? nil : item.detail, item.change?.text]
+        [item.name, item.weight, item.amount, scale == .hidden ? nil : item.entry.rpe.map(scale.text), isOpen ? nil : item.detail, item.change?.text, item.medals.isEmpty ? nil : "Record: " + item.medals.map(\.title).joined(separator: ", ")]
             .compactMap(\.self).joined(separator: ", ")
     }
 

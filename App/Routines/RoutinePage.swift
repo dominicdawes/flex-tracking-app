@@ -10,6 +10,8 @@ struct RoutinePage: View {
     @State private var muscles: [MuscleUse] = []
     @State private var edits: RoutineDraft?
     @State private var asksToDelete = false
+    @State private var picksRule = false
+    @AppStorage("weightUnit") private var unit = WeightUnit.lb
     @State private var error: String?
     @State private var titleBottom: CGFloat = 0
     @AppStorage("weekStart") private var weekStart = WeekStart.local
@@ -30,6 +32,7 @@ struct RoutinePage: View {
                         if !routine.details.isEmpty { Text(routine.details).foregroundStyle(Theme.textSecondary) }
                     }
                     RoutineFacts(routine: routine)
+                    ProgressionRow(value: routine.progression?.summary(in: unit) ?? "No rule") { picksRule = true }.card()
                     if routine.isActive { PlanView() }
                     schedule(routine)
                     workouts(routine)
@@ -59,6 +62,13 @@ struct RoutinePage: View {
             }
             .fullScreenCover(item: $edits) { RoutineFlow(draft: $0) }
             .errorAlert($error)
+            .sheet(isPresented: $picksRule) {
+                ProgressionPicker(rule: routine.progression, none: "No rule", noneHelp: "Targets stay as you planned them.") { rule in
+                    var changed = routine
+                    changed.progression = rule
+                    try model.save(changed)
+                }
+            }
             .task(id: Contents(routine: routine, workouts: model.workouts)) { muscles = await model.muscles(of: routine) }
         }
     }

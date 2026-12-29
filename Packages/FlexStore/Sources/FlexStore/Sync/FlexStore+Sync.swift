@@ -59,6 +59,9 @@ extension FlexStore {
                 SELECT workout_id, id, MAX(start) FROM session WHERE workout_id IS NOT NULL AND end IS NOT NULL GROUP BY workout_id
                 """)
             while let row = try last.next() { if ids.contains(row["workout_id"]) { sessions.insert(row["id"]) } }
+            // A stall is three misses in a row, so exercises with a rule need more than their last time.
+            let growing = exerciseIds.filter { id in plan.routine?.progression != nil || plan.exercises.contains { $0.id == id && $0.progression != nil } }
+            for id in growing { sessions.formUnion(try db.newestSessions(with: id, before: .distantFuture, limit: ProgressionRule.missesForStall)) }
             plan.history = try db.sessions(where: "id IN (\(sessions.marks))", StatementArguments(Array(sessions))).reversed()
             plan.received = try Row.fetchAll(db, sql: "SELECT * FROM sync_receipt ORDER BY received_at DESC, session_id LIMIT 200")
                 .map { Receipt(sessionId: $0["session_id"], revision: $0["revision"]) }

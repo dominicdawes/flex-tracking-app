@@ -13,6 +13,7 @@ enum Schema {
         migrator.registerMigration("v7") { db in try db.execute(sql: v7) }
         migrator.registerMigration("v8") { db in try db.execute(sql: v8) }
         migrator.registerMigration("v9") { db in try db.execute(sql: v9) }
+        migrator.registerMigration("v10") { db in try db.execute(sql: v10) }
         return migrator
     }
 
@@ -432,5 +433,12 @@ enum Schema {
         ) WITHOUT ROWID;
         CREATE TABLE import_pick (name TEXT PRIMARY KEY NOT NULL, exercise_id BLOB NOT NULL REFERENCES exercise(id) ON DELETE CASCADE);
         CREATE INDEX import_pick_exercise ON import_pick(exercise_id);
+        """
+
+    /// Progression rules, and why a workout's targets were what they were.
+    private static let v10 = """
+        ALTER TABLE exercise ADD COLUMN progression TEXT;
+        ALTER TABLE routine ADD COLUMN progression TEXT;
+        ALTER TABLE session_exercise ADD COLUMN reason TEXT;
         """
 }

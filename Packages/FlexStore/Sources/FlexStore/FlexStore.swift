@@ -259,13 +259,21 @@ public final class FlexStore: Sendable {
             let exercises = Dictionary(uniqueKeysWithValues: try db.exercises().map { ($0.id, $0) })
             let equipment = Dictionary(uniqueKeysWithValues: try db.equipment().map { ($0.id, $0) })
             let gym = try (gymId ?? workout.gymId).flatMap { try db.gyms(where: "id = ?", [$0]).first }
-            let session = Session(
+            var session = Session(
                 starting: workout, exercises: exercises, equipment: equipment,
                 gym: gym, machines: gym == nil ? [] : try db.gymMachines(), at: start, timeZone: timeZone, owner: owner
             )
+            try db.progress(&session, exercises: exercises, equipment: equipment, gear: gym?.gear)
             try db.write(session)
             return session
         }
+    }
+
+    /// The best of these exercises before a workout (C2).
+    public func records(of exerciseIds: Set<UUID>, before date: Date, settings: TrainingSettings = .init()) throws -> [UUID: LiftRecords] {
+        try Dictionary(uniqueKeysWithValues: exerciseIds.compactMap { id in
+            LiftRecords(try exerciseSets(id, before: date), settings: settings).map { (id, $0) }
+        })
     }
 
     public func save(_ session: Session) throws {

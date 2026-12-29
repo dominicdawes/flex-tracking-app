@@ -411,6 +411,7 @@ private struct ExercisesPage: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(exercise.name).font(.flexSubheadlineMedium).foregroundStyle(isDone ? Theme.textSecondary : Theme.text).lineLimit(2)
                                 Text("\(exercise.sets.count) of \(exercise.targets.count) sets").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                                if let reason = exercise.reason { Text(reason).font(.flexCaption).foregroundStyle(Theme.accentText) }
                             }
                             Spacer(minLength: 0)
                             if isDone { Image(systemName: "checkmark").foregroundStyle(Theme.accentText).accessibilityHidden(true) }

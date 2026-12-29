@@ -356,3 +356,15 @@ func upgradedDatabaseMatchesANewOne(from file: String) throws {
     #expect(try store.profile() == profile)
     #expect(throws: DatabaseError.self) { try store.save(BodyFat(date: start, percent: 0)) }
 }
+
+@Test func version9DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v9.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 145 && upgraded.routines.allSatisfy { $0.progression == nil })
+    #expect(try store.imports().map(\.workouts) == [1] && store.importPicks().count == 1, "An older import can still be undone")
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v9-export.json"))
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
+    let phone = try FlexStore.inMemory()
+    try phone.restore(Archive(data: file))
+    #expect(try phone.exportArchive() == upgraded)
+}

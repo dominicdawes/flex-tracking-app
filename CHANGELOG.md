@@ -2,6 +2,12 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.10.0 (Milestone 9A, unreleased)
+
+- Progression rules for a routine or one exercise: linear, Greyskull LP, double, triple and time. Every target says why it is that number, such as "+5 lb: you hit 3 × 8 last time".
+- Three misses in a row take 10% off, and new weights are always ones your gym has
+- Medals as you train: heaviest weight, best estimated max, most reps at a weight and most volume in a day
+
 ## 0.9.0 (Milestone 10, unreleased)
 
 - Import from another app, in Profile: Hevy, Strong, FitNotes, Fitbod or any CSV file. Check the totals, the unit and the exercises first, then undo it if you change your mind.
