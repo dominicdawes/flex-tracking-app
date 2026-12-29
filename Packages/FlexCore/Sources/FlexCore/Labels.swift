@@ -130,12 +130,19 @@ extension BlockType {
     }
 }
 
+extension String {
+    /// Whether every word of `search` is in here, in any order, ignoring case and accents.
+    public func holdsEveryWord(of search: String) -> Bool {
+        search.split(whereSeparator: \.isWhitespace).allSatisfy {
+            range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+    }
+}
+
 extension Exercise {
     /// Whether the name holds every word of `search`, ignoring case and accents.
     public func matches(_ search: String) -> Bool {
-        search.split(whereSeparator: \.isWhitespace).allSatisfy {
-            name.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-        }
+        name.holdsEveryWord(of: search)
     }
 
     public func muscles(_ role: MuscleRole) -> [Muscle] {

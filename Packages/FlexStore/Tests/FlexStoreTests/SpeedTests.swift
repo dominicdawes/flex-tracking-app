@@ -33,3 +33,15 @@ import Testing
     try store.restore(Archive())
     #expect(try store.exercises().count == FlexStore.starterLibrary().count)
 }
+
+/// Each pause in typing reads every note, over 2,500 workouts. The limit is generous, as above.
+@Test func searchingNotesIsFast() throws {
+    let store = try FlexStore.inMemory()
+    _ = try Sample.fill(store, sessions: 2_500)
+    let clock = ContinuousClock()
+    var found = 0
+    let some = try clock.measure { found = try store.notes(matching: "knee").count }
+    let none = try clock.measure { _ = try store.notes(matching: "nowhere") }
+    print("speed: notes found \(some), notes not found \(none)")
+    #expect(found == 100 && some < .seconds(1) && none < .seconds(1))
+}

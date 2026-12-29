@@ -452,6 +452,45 @@ public final class FlexStore: Sendable {
         }
     }
 
+    /// Notes of finished workouts, their exercises and their sets that hold every
+    /// word of `search`, newest first (M13).
+    public func notes(matching search: String, limit: Int = 100) throws -> [NoteMatch] {
+        guard search.contains(where: { !$0.isWhitespace }) else { return [] }
+        return try writer.read { db in
+            let rows = try Row.fetchCursor(db, sql: """
+                SELECT id, id AS session_id, name, local_day, NULL AS exercise, notes AS note, start, 0 AS block, 0 AS slot, 0 AS place
+                FROM session WHERE end IS NOT NULL AND notes <> ''
+                UNION ALL
+                SELECT session_exercise.id, session.id, session.name, local_day, session_exercise.name, note, start,
+                    session_block.position + 1, session_exercise.position, 0
+                FROM session_exercise
+                JOIN session_block ON session_block.id = block_id
+                JOIN session ON session.id = session_id
+                WHERE end IS NOT NULL AND note <> ''
+                UNION ALL
+                SELECT set_log.id, session.id, session.name, local_day, session_exercise.name, set_log.note, start,
+                    session_block.position + 1, session_exercise.position, set_log.position + 1
+                FROM set_log
+                JOIN session_exercise ON session_exercise.id = session_exercise_id
+                JOIN session_block ON session_block.id = block_id
+                JOIN session ON session.id = session_id
+                WHERE end IS NOT NULL AND set_log.note <> ''
+                ORDER BY start DESC, session_id, block, slot, place
+                """)
+            // SQLite only ignores case for English letters, so match in Swift.
+            var found: [NoteMatch] = []
+            while found.count < limit, let row = try rows.next() {
+                let note: String = row["note"]
+                guard note.holdsEveryWord(of: search) else { continue }
+                found.append(NoteMatch(
+                    id: row["id"], sessionId: row["session_id"], sessionName: row["name"], day: LocalDay(number: row["local_day"]),
+                    exerciseName: row["exercise"], note: note, search: search
+                ))
+            }
+            return found
+        }
+    }
+
     public func deleteSession(_ id: UUID) throws {
         try writer.write { try $0.execute(sql: "DELETE FROM session WHERE id = ?", arguments: [id]) }
     }

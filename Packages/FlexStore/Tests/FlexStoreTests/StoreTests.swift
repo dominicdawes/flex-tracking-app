@@ -230,3 +230,25 @@ private func temporaryPath() -> String {
     #expect(TrainingLoad(loads: loads, today: last).state != .buildingBaseline)
     print("one session", try clock.measure { _ = try restored.session(archive.sessions[1_250].id) })
 }
+
+/// Words in workout, exercise and set notes, in any order (M13).
+@Test func notesAreFoundByTheirWords() throws {
+    let store = try FlexStore.inMemory()
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    func session(_ name: String, day: Double, notes: String = "", exercise: String = "", set: String = "", isOver: Bool = true) -> Session {
+        let at = start + day * 86_400
+        return Session(name: name, start: at, end: isOver ? at + 3_600 : nil, notes: notes, blocks: [
+            SessionBlock(exercises: [SessionExercise(name: "Rows", note: exercise, sets: [SetLog(completedAt: at, note: set)])]),
+        ])
+    }
+    let old = session("Old", day: 0, notes: "Élbow hurt, wide GRIP"), new = session("New", day: 1, exercise: "Grip slipped", set: "grip gave out")
+    for session in [old, new, session("Running", day: 2, notes: "grip", isOver: false), session("Quiet", day: 3)] { try store.save(session) }
+
+    let grip = try store.notes(matching: "grip")
+    #expect(grip.map(\.text) == ["Grip slipped", "grip gave out", "Élbow hurt, wide GRIP"], "Newest first, without the one still running")
+    #expect(grip.map(\.exerciseName) == ["Rows", "Rows", nil] && grip.map(\.sessionId) == [new.id, new.id, old.id])
+    #expect(Set(grip.map(\.id)).count == 3)
+    #expect(try store.notes(matching: " grip  elbow ").map(\.sessionName) == ["Old"], "Every word, in any order")
+    #expect(try store.notes(matching: "100%").isEmpty && store.notes(matching: "  ").isEmpty)
+    #expect(try store.notes(matching: "grip", limit: 1).count == 1)
+}

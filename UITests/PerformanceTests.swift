@@ -182,6 +182,12 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Show month"])
         for _ in 0..<3 { tap(app.buttons["Previous month"]) }
         tap(app.buttons["Show activity grid"])
+        tap(app.buttons["Search notes"])
+        tap(app.searchFields.firstMatch)
+        app.searchFields.firstMatch.typeText("elbow")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'elbow'")).firstMatch.waitForExistence(timeout: 10))
+        app.terminateSearch()
+        tap(app.navigationBars["Notes"].buttons.firstMatch)
         tap(app.buttons["Log past workout"])
         tap(app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push and pull'")).firstMatch)
         tap(app.navigationBars["Log past workout"].buttons["Cancel"])

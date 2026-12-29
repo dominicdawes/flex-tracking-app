@@ -21,6 +21,12 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 - The simulator wrote no crash report. The reason was only in the app's output: `xcrun simctl launch --console-pty`.
 - Two core tests failed by accident, not because of the app. The season plan test only passed near GMT. The plan file test looked for "4400" and found it in a random id, about 4 times in 1,000 runs.
 
+### Searching notes (December 29, 2026)
+
+- M13 asks for searchable notes. It was left for Milestone 4 and then forgotten, so it is built here. Only the notes of finished workouts are searched, because that is where a user looks back.
+- It is a page of its own behind a button in Logs. A search field in Logs would push the large title down.
+- Every note is read again after a pause in typing, in the background. SQLite only ignores case for English letters, so Swift compares the words. The newest 100 are shown.
+
 ## Milestone 9C: plans that build to a date (December 28, 2026)
 
 | Decision | Reason |

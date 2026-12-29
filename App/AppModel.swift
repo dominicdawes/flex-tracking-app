@@ -629,6 +629,11 @@ final class AppModel: LiveHost {
         return await Task.detached { (try? store.sessionSummaries(on: day)) ?? [] }.value
     }
 
+    func notes(matching search: String) async -> [NoteMatch] {
+        let store = store
+        return await Task.detached { (try? store.notes(matching: search)) ?? [] }.value
+    }
+
     func sessionDetails(_ id: UUID) async -> SessionDetails? {
         let store = store, health = usesHealth ? health : nil
         return await Task.detached {

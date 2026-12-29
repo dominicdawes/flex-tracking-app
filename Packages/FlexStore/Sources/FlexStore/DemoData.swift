@@ -95,6 +95,7 @@ extension FlexStore {
         // The newest session, so "last time" has something to show.
         if var past = try store.startSession(workoutId: upper.id, at: date) {
             past.end = date + 3_300
+            past.notes = "Slept badly, so I kept it light. Left elbow felt better with a wider grip."
             for (index, reps) in [10, 9, 8].enumerated() {
                 past.blocks[1].exercises[0].sets.append(SetLog(
                     load: Load(parts: LoadParts(plates: 12_000, base: 1_500), unit: .lb), reps: reps,

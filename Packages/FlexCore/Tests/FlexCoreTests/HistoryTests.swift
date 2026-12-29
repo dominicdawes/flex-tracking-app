@@ -111,3 +111,14 @@ func everyPoseHasDotsForItsMuscles(pose: Pose, side: BodySide) throws {
         #expect(dots.allSatisfy { abs($0.x) < 0.6 && abs($0.y) < 0.5 && (0...1).contains($0.light) })
     }
 }
+
+@Test func aLongNoteShowsThePartThatWasFound() {
+    func text(_ note: String, _ search: String) -> String {
+        NoteMatch(id: UUID(), sessionId: UUID(), sessionName: "", day: LocalDay(number: 0), note: note, search: search).text
+    }
+    #expect(text("Short\nnote", "note") == "Short note")
+    let long = String(repeating: "word ", count: 60) + "elbow " + String(repeating: "more ", count: 60)
+    let part = text(long, "ELBOW")
+    #expect(part.hasPrefix("…word ") && part.contains("elbow") && part.hasSuffix("…") && part.count <= 162)
+    #expect(text(long, "word").hasPrefix("word "))
+}

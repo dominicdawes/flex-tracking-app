@@ -19,7 +19,7 @@ struct LogsView: View {
     @State private var picked: SessionEdit?
     @State private var past: SessionEdit?
 
-    enum Route: Hashable { case session(UUID), day(LocalDay) }
+    enum Route: Hashable { case session(UUID), day(LocalDay), notes }
 
     private struct Reload: Equatable { let version: Int, isActive: Bool }
     private struct MonthReload: Equatable { let shows: Bool, version: Int, month: LocalDay, plan: Int }
@@ -39,6 +39,9 @@ struct LogsView: View {
             .collapsingHeader("Logs", below: titleBottom)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
+                    Button { path = [.notes] } label: { Image(systemName: "magnifyingglass").foregroundStyle(Theme.text) }.accessibilityLabel("Search notes")
+                }
+                ToolbarItem(placement: .primaryAction) {
                     Button { picksPast = true } label: { Image(systemName: "plus").foregroundStyle(Theme.text) }.accessibilityLabel("Log past workout")
                 }
             }
@@ -49,6 +52,7 @@ struct LogsView: View {
                 switch route {
                 case .session(let id): SessionPage(id: id)
                 case .day(let day): DayPage(day: day)
+                case .notes: NoteSearchPage()
                 }
             }
         }
@@ -145,6 +149,10 @@ struct LogsView: View {
 
     /// Opens the page named in the launch arguments, for screenshots.
     private func openDetail() {
+        if !hasOpenedDetail, LaunchOptions.current.detail == .searchNotes {
+            hasOpenedDetail = true
+            path = [.notes]
+        }
         guard !hasOpenedDetail, [.session, .editSession, .share].contains(LaunchOptions.current.detail) else { return }
         hasOpenedDetail = true
         // The newest one when it is not the demo's history, for the sync check.

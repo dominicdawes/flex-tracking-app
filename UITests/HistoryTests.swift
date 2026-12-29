@@ -69,6 +69,24 @@ final class HistoryTests: XCTestCase {
         XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 15), app.debugDescription)
     }
 
+    /// A word from a note finds its workout (M13).
+    func testSearchFindsANote() {
+        open([])
+        tap(app.buttons["Search notes"])
+        let field = app.searchFields.firstMatch
+        tap(field)
+        field.typeText("zzz")
+        XCTAssertTrue(app.staticTexts["No notes found"].waitForExistence(timeout: 10), app.debugDescription)
+        shoot("6-no-notes")
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "GRIP elbow")
+        let note = app.buttons.matching(NSPredicate(format: "label CONTAINS 'wider grip'")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("7-notes-found")
+        tap(note)
+        XCTAssertTrue(starting("Finished ", in: app.staticTexts).waitForExistence(timeout: 10), app.debugDescription)
+        shoot("8-note-workout")
+    }
+
     // MARK: Helpers
 
     private func open(_ options: [String]) {

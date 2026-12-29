@@ -7,6 +7,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Find my gym, in Profile > My gyms: save a gym's place once, and FLEX picks that gym when you walk in, with its machines and weights
 - Remind me to start: a notification when you arrive at your gym, at most once a day and never after training
 - Both are off until you turn them on. Your gyms' places stay on the iPhone, outside backups and exports.
+- Search your notes: tap the magnifying glass in Logs to find words in workout, exercise and set notes
 - Fixed: FLEX closed when you opened Share on iOS 26
 
 ## 0.12.0 (Milestone 9C, unreleased)
