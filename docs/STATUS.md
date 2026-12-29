@@ -6,7 +6,7 @@ Development is paused. Dominic decides what comes next.
 
 ## Branches
 
-Each branch contains the ones above it. **`milestone-9e` has everything.** Check GitHub Actions for its newest build result.
+Each branch contains the ones above it. **`milestone-9f` has everything.** Check GitHub Actions for its newest build result.
 
 | Branch | What it adds | Compiled by Xcode | Pull request |
 | --- | --- | --- | --- |
@@ -24,15 +24,15 @@ Each branch contains the ones above it. **`milestone-9e` has everything.** Check
 | `milestone-9c` | Plans that build to a date (S2) | No | None yet |
 | `milestone-9d` | Gym detection and reminder (S38), and the fix for the Share screen | **Yes.** Watch and paired sync checks passed. The last GitHub run had 11 failing iPhone UI tests. The two for Share are fixed since. | #14, merged with the Share crash. The fix needs a new one. |
 | `milestone-9e` | Progress pictures and sprint times (C7) | Yes, on a Mac. GitHub has not run it yet. | None yet |
+| `milestone-9f` | Several stickers on one story, each moved, resized and turned (S13) | Yes, on a Mac. GitHub has not run it yet. | None yet |
 
 The fix is the commit "Fix the photo button's label for Xcode". Pull requests for 7C to 9C need it too.
 
 ## Next steps
 
-1. Run the speed test on a Mac that does nothing else (see "The last iPhone run").
-2. Look at the pictures of every screen that is new since `milestone-5`. Nobody has seen most of them on a simulator yet.
-3. Open the pull requests in the order above, with requirement IDs and pictures. Merge only when Dominic says so.
-4. Run "Session 1" in [HARDWARE.md](HARDWARE.md) on a real iPhone and Apple Watch. It proves sync, sounds, alarms, Health and the Lock Screen.
+1. Look at the pictures of every screen that is new since `milestone-5`. Nobody has seen most of them on a simulator yet.
+2. Open the pull requests in the order above, with requirement IDs and pictures. Merge only when Dominic says so.
+3. Run "Session 1" in [HARDWARE.md](HARDWARE.md) on a real iPhone and Apple Watch. It proves sync, sounds, alarms, Health and the Lock Screen.
 
 ## The last iPhone run
 
@@ -42,9 +42,10 @@ Commit `0defb41` on `milestone-9d`, December 28, 2026. It compiled, and the smok
 
 **The other failing UI tests are fixed too** (December 29, 2026, on a Mac). Two were real faults in FLEX: controls whose name VoiceOver read twice, and text buttons that only took a tap on the words ("Weeks ahead", "Add set", "Add load", "Skip", "Set up later"). The rest were mistakes in the tests. The iPhone UI tests ran on iOS 26.5 and 27.3, 76 passes and 3 failures. The two tests behind those failures were corrected, and then passed in repeated runs on both.
 
+**The speed test passed on `milestone-9f`** (December 29, 2026, on a Mac with nothing else running, iOS 27.3 simulator, Debug build). In five measured rounds of every screen, 31 minutes, the longest wait on the main thread was 0.25 seconds, memory went from 94 to 113 MB (up to 40 MB more is allowed), and there were no leaks in FLEX code. It says nothing about scrolling on a real iPhone. The test had stopped early three times before that. Each time the test was at fault: it did not scroll to a row, tapped the tab bar over a row, and could not choose between two Back buttons.
+
 **Still open**
-- `testStaysFastAndSmallWithUse` has not been run again. It needs the Mac to itself.
-- The `iphone-plan-preview-dark` picture shows the Workouts tab, not the plan file, with a second tab bar behind the first.
+- The `iphone-plan-preview-dark` picture showed the Workouts tab, not the plan file, with a second tab bar behind the first. This could not be repeated: on a Mac the plan file opened in 16 of 16 launches, on iOS 26.5 and 27.3. Nothing was changed for it. Look again in the next GitHub run.
 - GitHub has not run any of this yet.
 
 ## Known problems
@@ -54,7 +55,6 @@ Commit `0defb41` on `milestone-9d`, December 28, 2026. It compiled, and the smok
 - On `milestone-5` and `milestone-6a`, the pictures named `iphone-health-*` show the Workouts tab. `milestone-9d` has the fix.
 - `milestone-5` and `milestone-6a` passed every UI test but one: the same Apple Health bug, fixed there since. That fix has not been through a full build of its own.
 - The Watch check on `milestone-5` failed once at 49 mm, in `testAnIntervalBlockRuns`. The swipe to the controls did not register, and the test does not try again. The same test passed at 40 mm, and at both sizes on `milestone-4c`. Let the test swipe again when "Done early" is missing.
-- On the Training load page, the numbers on the left of the chart overlap the first bar.
 - The picture `uitest-outside-island` shows no Dynamic Island. Check it on a real iPhone.
 - Some speed rounds have one freeze of 5 to 22 seconds. In the two builds checked closely (`main` and `milestone-5`), the longest ones came while the UI test was reading the screen through accessibility ("Find the … Button"), not while FLEX was handling a tap. That points to the test on a busy Mac, but does not prove it. Settle it with Instruments on a real iPhone, and once with VoiceOver on, which reads screens the same way. The middle round, which decides, is under 1 second in both.
 

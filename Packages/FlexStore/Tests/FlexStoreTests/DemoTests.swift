@@ -49,3 +49,14 @@ import Testing
     #expect(try store.sessionSummaries(limit: 1_000).count == count)
     #expect(try store.trainedDays() == days)
 }
+
+/// The rules find a set by its planned set. Without that link every set is a miss.
+@Test func demoHistoryIsTiedToItsPlan() throws {
+    let store = try FlexStore.demo()
+    for summary in try store.sessionSummaries(limit: 20) {
+        let session = try #require(try store.session(summary.id))
+        for exercise in session.blocks.flatMap(\.exercises) {
+            #expect(Set(exercise.sets.map(\.id)).isSubset(of: Set(exercise.targets.map(\.id))), "\(summary.name)")
+        }
+    }
+}

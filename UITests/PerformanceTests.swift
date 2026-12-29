@@ -143,6 +143,11 @@ final class PerformanceTests: XCTestCase {
         XCTAssertTrue(app.textFields["Exercise name"].waitForExistence(timeout: 10))
         tap(app.buttons["Cancel"])
 
+        usePlans()
+    }
+
+    /// Ready-made plans, a program, a routine and two saved workouts.
+    private func usePlans() {
         open("Ready-made plans")
         open("PPL")
         XCTAssertTrue(app.buttons["Use this plan"].waitForExistence(timeout: 10))
@@ -160,7 +165,8 @@ final class PerformanceTests: XCTestCase {
         app.swipeDown(velocity: .fast)
         tap(app.buttons["Edit"])
         XCTAssertTrue(app.buttons["Change Monday"].waitForExistence(timeout: 10))
-        tap(app.buttons["Back"])
+        // The page behind the editor has a Back button too.
+        app.buttons.matching(NSPredicate(format: "label == 'Back'")).allElementsBoundByIndex.first(where: \.isHittable)?.tap()
         tap(app.buttons["Build a plan for me"])
         XCTAssertTrue(app.navigationBars["Build a plan"].waitForExistence(timeout: 10))
         tap(app.navigationBars["Build a plan"].buttons["Cancel"])
