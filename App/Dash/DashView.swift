@@ -16,7 +16,7 @@ struct DashView: View {
     /// Goes to the START tab.
     let onStart: () -> Void
 
-    enum Route: Hashable { case streak, muscles, load, weight, addWeight, lifts, session(UUID) }
+    enum Route: Hashable { case streak, muscles, load, weight, addWeight, lifts, balance, session(UUID) }
 
     private struct Reload: Equatable {
         let version: Int, isActive: Bool, weight: BodyWeight?, start: WeekStart, sessions: Int
@@ -59,6 +59,7 @@ struct DashView: View {
         case .weight: WeightPage(weights: data.weights)
         case .addWeight: AnswerPage(step: .weight, model: model)
         case .lifts: LiftsPage(data: data)
+        case .balance: BalancePage(lifts: data.lifts)
         case .session(let id): SessionPage(id: id)
         }
     }
@@ -208,6 +209,7 @@ struct DashView: View {
         case .trainingLoad: path = [.load]
         case .bodyWeight, .weightGoal: path = [.weight]
         case .lifts: path = [.lifts]
+        case .strengthBalance: path = [.lifts, .balance]
         default: break
         }
     }

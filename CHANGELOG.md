@@ -2,6 +2,12 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.11.0 (Milestone 9B, unreleased)
+
+- Send a routine or program to another FLEX user as a small file, or save it as a PDF. Weights, gyms, machines and dates stay out. A file you get is shown first, and only added when you tap Add.
+- Share your split as a picture
+- Strength balance: your best lifts next to ratios published by Christian Thibaudeau, Charles Poliquin and ATG, with a link to each source
+
 ## 0.10.0 (Milestone 9A, unreleased)
 
 - Progression rules for a routine or one exercise: linear, Greyskull LP, double, triple and time. Every target says why it is that number, such as "+5 lb: you hit 3 × 8 last time".

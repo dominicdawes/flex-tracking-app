@@ -22,6 +22,7 @@ struct ProgramPage: View {
     @State private var muscles: [MuscleUse] = []
     @State private var edits: ProgramDraft?
     @State private var asksToDelete = false
+    @State private var shared: PlanShare?
     @State private var error: String?
     @State private var titleBottom: CGFloat = 0
 
@@ -46,6 +47,7 @@ struct ProgramPage: View {
             .navigationTitle("Program")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) { Button("Edit") { edits = ProgramDraft(editing: program, now: .now) } }
+                PlanShareMenu(card: nil, plan: { model.planFile(program) }, shared: $shared)
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Delete program", systemImage: "trash", role: .destructive) { asksToDelete = true }
                 }
@@ -57,6 +59,7 @@ struct ProgramPage: View {
             }
             .fullScreenCover(item: $edits) { ProgramBuilder(draft: $0) }
             .errorAlert($error)
+            .sheet(item: $shared) { PlanShareSheet(share: $0) }
             .task(id: Contents(program: program, routines: model.routines, workouts: model.workouts)) {
                 let used = Set(program.weeks.compactMap(\.routineId))
                 let ids = Set(model.routines.filter { used.contains($0.id) }.flatMap(\.workoutIds))

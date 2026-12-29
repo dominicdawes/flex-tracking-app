@@ -66,6 +66,22 @@ final class ShareTests: XCTestCase {
         shoot("10-undone")
     }
 
+    /// A split as a picture, a plan from someone else, and lifts next to ratios (C3, S42, S43).
+    func testSharesASplitAndAddsAPlan() {
+        open("share-split")
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 60), app.debugDescription)
+        shoot("11-split")
+        open("plan-preview")
+        XCTAssertTrue(app.navigationBars["Add a plan"].waitForExistence(timeout: 60), app.debugDescription)
+        shoot("12-plan-file")
+        tap(app.navigationBars["Add a plan"].buttons["Add"])
+        XCTAssertTrue(app.buttons["Make active"].waitForExistence(timeout: 20), "The new routine must open\n\(app.debugDescription)")
+        shoot("13-plan-added")
+        open("strength-balance")
+        XCTAssertTrue(app.navigationBars["Strength balance"].waitForExistence(timeout: 60), app.debugDescription)
+        shoot("14-balance")
+    }
+
     // MARK: Helpers
 
     private func open(_ screen: String) {

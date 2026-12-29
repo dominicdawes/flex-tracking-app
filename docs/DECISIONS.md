@@ -2,6 +2,21 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 9B: plan files, split pictures and strength balance (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Plan files end in `.flexplan` and hold JSON | A tap in Messages, Mail or Files opens FLEX. |
+| No weights, gyms, machines, dates or history in a plan file | Those are personal, and someone else's weights are no use. |
+| Everything in a received file is checked and cut to size, and gets new ids | A file can come from anyone. It can never replace a workout or exercise you have. |
+| Exercises match by id, then by name. Others become your own. | Two FLEX users share the starter library, but not the exercises they made. |
+| A PDF is black on white, on letter or A4 by region | It is for paper. |
+| Ratios: Thibaudeau from his article on T-Nation's forum, ATG from Ben Patrick's own newsletter | Both are the author's own words. |
+| Poliquin's numbers come from a blog that quotes him, and FLEX says so | His own article is no longer online. Other sites give other numbers, such as 64% or 66% for one lift. |
+| No dips or pull-ups in the ratios | The published ratios count body weight, and FLEX logs only the added weight. |
+| ATG's targets for several reps are turned into a max with FLEX's own formula | It makes 100% for 6 reps comparable with any set. |
+| "Around the target" is within 5% | An estimated max is no more exact than that. |
+
 ## Milestone 9A: progression rules and medals (December 28, 2026)
 
 | Decision | Reason |

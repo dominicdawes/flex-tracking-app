@@ -14,7 +14,7 @@ Simulators on GitHub build and check most of FLEX. This page lists what they can
 | 6 Dash, charts, calendar, load | **Yes, all of it** | Only smooth scrolling |
 | 7 Presets, programs, camera, photo sharing, music | 7A and 7B yes. 7C is built, but only a real iPhone can prove it. | Camera, Instagram and TikTok, Apple Music and Spotify |
 | 8 TestFlight and four weeks of use | No | All of it. Needs the paid Apple Developer Program. |
-| 9 Release 1.1 | Partly. 9A (progression rules, medals) is built. | On-device AI (needs an Apple Intelligence iPhone), focus mode (needs Apple's approval) |
+| 9 Release 1.1 | Partly. 9A (progression rules, medals) and 9B (plan files, PDF, split pictures, strength balance) are built. | On-device AI (needs an Apple Intelligence iPhone), focus mode (needs Apple's approval) |
 | 10 Import from Hevy and Strong | **Yes, all of it.** Built. | Nothing, but it needs a real export file from each app |
 
 ## Session 1: the borrowed Mac
@@ -46,6 +46,7 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] Strava: the picture is in Photos, the caption can be pasted, and Strava opens. *Blocks 7*
 - [ ] Apple Music: connect, then play, pause and skip during a workout. A playlist starts. *Blocks 7*
 - [ ] Every audio app you have opens from the Music tab. *Blocks 7*
+- [ ] Send a plan to another iPhone with AirDrop. A tap on the file opens FLEX and shows the plan. *Blocks 9*
 - [ ] Import a real Hevy or Strong export from Files. The totals match the old app, a second import adds nothing, and Undo takes all of it out. *Blocks 10*
 - [ ] Erase all data, then restore that export: everything is back. **Keep the export until you have checked.** *Blocks 7*
 

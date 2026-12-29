@@ -304,6 +304,9 @@ final class AppModel: LiveHost {
         for id in ids where !used.contains(id) && running?.session.workoutId != id { try? deleteWorkout(id) }
     }
 
+    /// A plan file that waits for the Workouts tab.
+    var planToOpen: URL?
+
     var activeProgram: Program? { programs.first(where: \.isActive) }
 
     // MARK: Ready-made plans
@@ -318,6 +321,20 @@ final class AppModel: LiveHost {
         refreshMuscles()
         return routine
     }
+
+    /// Adds a plan from another FLEX user (S43). It returns the routine, or nil for a program.
+    func add(_ plan: PlanFile) throws -> Routine? {
+        let copies = plan.copies(library: exercises, takenRoutines: Set(routines.map(\.name)), takenPrograms: Set(programs.map(\.name)))
+        try store.save(copies)
+        for exercise in copies.exercises where self.exercise(exercise.id) == nil { try save(exercise) }
+        workouts = try store.workouts()
+        try loadPlans()
+        refreshMuscles()
+        return copies.program == nil ? copies.routines.first : nil
+    }
+
+    func planFile(_ routine: Routine) -> PlanFile { PlanFile(routine, workouts: workouts, exercises: exercises) }
+    func planFile(_ program: Program) -> PlanFile { PlanFile(program, routines: routines, workouts: workouts, exercises: exercises) }
 
     /// Makes the user's own copy, such as "PPL Adjusted" (S10). It takes over
     /// from an original in use. The original itself never changes.

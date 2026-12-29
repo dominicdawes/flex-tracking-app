@@ -218,6 +218,16 @@ public final class FlexStore: Sendable {
         }
     }
 
+    /// A plan from a file, all of it or none.
+    public func save(_ copies: PlanFile.Copies) throws {
+        try writer.write { db in
+            try copies.exercises.forEach(db.write)
+            try copies.workouts.forEach(db.write)
+            try copies.routines.forEach(db.write)
+            if let program = copies.program { try db.write(program) }
+        }
+    }
+
     public func deleteRoutine(_ id: UUID) throws {
         try writer.write { try $0.execute(sql: "DELETE FROM routine WHERE id = ?", arguments: [id]) }
     }

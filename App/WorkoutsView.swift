@@ -12,6 +12,8 @@ struct WorkoutsView: View {
     @State private var asksAboutWorkout = false
     @State private var asksAboutRoutine = false
     @State private var hasOpenedDetail = false
+    @State private var picksPlan = false
+    @State private var openedPlan: OpenedPlan?
     @State private var titleBottom: CGFloat = 0
 
     enum Route: Hashable { case library, routine(UUID), workout(UUID), program(UUID), presets, preset(String) }
@@ -39,6 +41,10 @@ struct WorkoutsView: View {
                     .padding(.top, 12)
                     NavigationLink(value: Route.presets) {
                         row { titles("Ready-made plans", "\(PlanPreset.all.count) plans, such as PPL and 5×5") }
+                    }
+                    .buttonStyle(.plain)
+                    Button { picksPlan = true } label: {
+                        row { titles("Add a plan from a file", "From another FLEX user") }
                     }
                     .buttonStyle(.plain)
                     .padding(.bottom, 12)
@@ -93,6 +99,17 @@ struct WorkoutsView: View {
         .fullScreenCover(item: $routineDraft) { RoutineFlow(draft: $0) }
         .fullScreenCover(item: $programDraft) { ProgramBuilder(draft: $0) }
         .errorAlert($error)
+        .fileImporter(isPresented: $picksPlan, allowedContentTypes: [.flexPlan, .json]) { result in
+            switch result {
+            case .success(let file): model.planToOpen = file
+            case .failure(let failure): error = failure.localizedDescription
+            }
+        }
+        // From the picker, or from a file that was tapped in Messages, Mail or Files.
+        .task(id: model.planToOpen) { await openPlan() }
+        .sheet(item: $openedPlan) { opened in
+            PlanFilePreview(opened: opened) { routine in if let routine { show(routine, edits: false) } }
+        }
         .sheet(item: $newExercise) { ExerciseEditor(exercise: $0) }
         .onAppear(perform: openDetail)
     }
@@ -159,6 +176,17 @@ struct WorkoutsView: View {
         return ProgramDraft(start: Calendar.current.date(byAdding: .day, value: days, to: .now) ?? .now)
     }
 
+    private func openPlan() async {
+        guard let file = model.planToOpen else { return }
+        do {
+            let opened = try await OpenedPlan.read(file, library: model.exercises)
+            openedPlan = opened
+        } catch {
+            self.error = OpenedPlan.text(error)
+        }
+        model.planToOpen = nil
+    }
+
     /// The card's menu (S12): makes the copy, and opens it.
     private func modify(_ routine: Routine) {
         do { show(try model.modify(routine), edits: true) } catch { self.error = error.localizedDescription }
@@ -202,7 +230,12 @@ struct WorkoutsView: View {
             )
         case .workout, .workoutOrder, .blockTypes, .targets, .gyms, .machine: open("Push and pull")
         case .blockOptions: open("Engine circuit")
-        case .routine, .planCalendar: if let first = model.routines.first { path.append(Route.routine(first.id)) }
+        case .planPreview:
+            // Sent under another name, so its own exercise is new here.
+            if let routine = model.routines.first(where: { !$0.workoutIds.isEmpty }) {
+                openedPlan = OpenedPlan(model.planFile(routine), library: model.exercises.filter { $0.createdBy == .flex })
+            }
+        case .routine, .planCalendar, .shareSplit: if let first = model.routines.first { path.append(Route.routine(first.id)) }
         case .presets: path.append(Route.presets)
         case .preset: path.append(Route.preset(PlanPreset.all[0].id))
         case .program:

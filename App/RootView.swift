@@ -46,6 +46,11 @@ struct RootView: View {
             if phase == .background { model.enterBackground() }
         }
         .task { await openLiveDetail() }
+        .onOpenURL { link in
+            guard link.isFileURL, link.pathExtension.lowercased() == PlanFile.fileExtension else { return }
+            selection = .workouts
+            model.planToOpen = link
+        }
         .task(priority: .utility) { await Task.detached { _ = DotFigure.all }.value } // ready before a page needs it
         .task { await followClock() }
     }

@@ -11,6 +11,7 @@ struct RoutinePage: View {
     @State private var edits: RoutineDraft?
     @State private var asksToDelete = false
     @State private var picksRule = false
+    @State private var shared: PlanShare?
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
     @State private var error: String?
     @State private var titleBottom: CGFloat = 0
@@ -51,6 +52,7 @@ struct RoutinePage: View {
                         Button("Edit") { edits = unfinished(routine) ?? RoutineDraft(editing: routine) }
                     }
                 }
+                PlanShareMenu(card: { card(routine) }, plan: { model.planFile(routine) }, shared: $shared)
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Delete routine", systemImage: "trash", role: .destructive) { asksToDelete = true }
                 }
@@ -62,6 +64,8 @@ struct RoutinePage: View {
             }
             .fullScreenCover(item: $edits) { RoutineFlow(draft: $0) }
             .errorAlert($error)
+            .sheet(item: $shared) { PlanShareSheet(share: $0) }
+            .onAppear { if LaunchOptions.current.detail == .shareSplit, shared == nil { shared = .picture(card(routine)) } }
             .sheet(isPresented: $picksRule) {
                 ProgressionPicker(rule: routine.progression, none: "No rule", noneHelp: "Targets stay as you planned them.") { rule in
                     var changed = routine
@@ -71,6 +75,13 @@ struct RoutinePage: View {
             }
             .task(id: Contents(routine: routine, workouts: model.workouts)) { muscles = await model.muscles(of: routine) }
         }
+    }
+
+    private func card(_ routine: Routine) -> ShareCard {
+        ShareCard(
+            routine, workouts: Dictionary(uniqueKeysWithValues: model.workouts.map { ($0.id, $0) }), muscles: muscles,
+            weekdays: Calendar.current.shortWeekdaySymbols, firstWeekday: weekStart.weekday
+        )
     }
 
     private func unfinished(_ routine: Routine) -> RoutineDraft? {

@@ -2,10 +2,11 @@ import Foundation
 
 /// What can lie on top of a shared photo (S13).
 public enum ShareOverlay: String, CaseIterable, Sendable {
-    case stats, lifts, muscles, record
+    case split, stats, lifts, muscles, record
 
     public var title: String {
         switch self {
+        case .split: "Split"
         case .stats: "Stats"
         case .lifts: "Top lifts"
         case .muscles: "Muscles"
@@ -27,6 +28,19 @@ public struct ShareCard: Equatable, Sendable {
         public var isRecord: Bool
     }
 
+    public struct SplitDay: Equatable, Identifiable, Sendable {
+        /// "Mon", or "Day 1" in a rotation
+        public var id: String
+        public var name: String
+
+        public init(id: String, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
+    /// A routine's days (C3). Empty for a finished workout.
+    public var split: [SplitDay] = []
     public var name: String
     public var day: LocalDay
     public var seconds: Int
@@ -61,13 +75,30 @@ public struct ShareCard: Equatable, Sendable {
         lifts = best.values.sorted { ($0.kilograms, $1.name) > ($1.kilograms, $0.name) }
     }
 
+    /// A routine, for sharing a split.
+    public init(_ routine: Routine, workouts: [UUID: Workout], muscles: [MuscleUse], weekdays: [String], firstWeekday: Int) {
+        (name, day, seconds, sets, kilograms, lifts) = (routine.name, LocalDay(number: 0), 0, 0, 0, [])
+        self.muscles = muscles
+        exercises = 0
+        let days = routine.rotation == nil ? routine.days.sorted { ($0.weekday - firstWeekday + 7) % 7 < ($1.weekday - firstWeekday + 7) % 7 } : routine.days
+        split = days.enumerated().map { index, day in
+            let when = routine.rotation == nil && weekdays.count == 7 ? weekdays[(day.weekday - 1) % 7] : "Day \(index + 1)"
+            return SplitDay(id: when, name: day.workoutId.map { workouts[$0]?.name ?? "Workout" } ?? "Active rest")
+        }
+        // Two workouts on one day share its line.
+        split = split.reduce(into: []) { days, day in
+            if let last = days.indices.last, days[last].id == day.id { days[last].name += " and \(day.name)" } else { days.append(day) }
+        }
+    }
+
     public var records: [Lift] { lifts.filter(\.isRecord) }
 
     /// Only the ones with something to show.
     public var overlays: [ShareOverlay] {
         ShareOverlay.allCases.filter { overlay in
             switch overlay {
-            case .stats: true
+            case .split: !split.isEmpty
+            case .stats: split.isEmpty
             case .lifts: !lifts.isEmpty
             case .muscles: !muscles.isEmpty
             case .record: !records.isEmpty
@@ -81,6 +112,7 @@ public struct ShareCard: Equatable, Sendable {
 
     /// For apps that take a picture without its words, such as Strava.
     public func caption(in unit: WeightUnit) -> String {
+        if !split.isEmpty { return ([name] + split.map { "\($0.id): \($0.name)" }).joined(separator: "\n") }
         let volume = volume(in: unit)
         let facts = [
             seconds >= 60 ? "\(seconds / 60) min" : nil, "\(sets) \(sets == 1 ? "set" : "sets")", volume > 0 ? "\(volume.formatted()) \(unit.rawValue)" : nil,

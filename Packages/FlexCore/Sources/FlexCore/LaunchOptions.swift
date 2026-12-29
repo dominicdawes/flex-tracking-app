@@ -35,7 +35,7 @@ public struct LaunchOptions: Equatable, Sendable {
     public var initialTab: AppTab {
         if let detail, [.session, .editSession, .share, .logsMonth].contains(detail) { return .logs }
         if detail == .musicApps { return .music }
-        if let detail, [.streak, .muscles, .trainingLoad, .bodyWeight, .weightGoal, .lifts].contains(detail) { return .dash }
+        if let detail, [.streak, .muscles, .trainingLoad, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
         if detail != nil { return .workouts }
         return screen.flatMap(AppTab.init(rawValue:)) ?? .dash
     }
@@ -129,6 +129,10 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case share
     case musicApps = "music-apps"
     case liveMusic = "live-music"
+    case strengthBalance = "strength-balance"
+    case shareSplit = "share-split"
+    /// A plan file, before it is added.
+    case planPreview = "plan-preview"
     /// The rule sheet of an exercise.
     case progression
     case importHistory = "import"

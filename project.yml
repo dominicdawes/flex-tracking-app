@@ -5,7 +5,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.10.0"
+    MARKETING_VERSION: "0.11.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   FlexCore: { path: Packages/FlexCore }
@@ -44,6 +44,17 @@ targets:
         # A free ID from developers.facebook.com. Without it, Instagram is only in the share sheet.
         FLEXMetaAppID: ""
         LSApplicationQueriesSchemes: [instagram-stories]
+        # Plans that another FLEX user sends. A tapped file opens FLEX.
+        LSSupportsOpeningDocumentsInPlace: true
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.dominicdawes.flex.plan
+            UTTypeDescription: FLEX plan
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification: { public.filename-extension: [flexplan] }
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: FLEX plan
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.dominicdawes.flex.plan]
     entitlements:
       path: App/FLEX.entitlements
       properties:

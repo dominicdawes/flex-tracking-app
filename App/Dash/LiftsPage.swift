@@ -17,6 +17,22 @@ struct LiftsPage: View {
                 }
                 .card()
                 .accessibilityElement(children: .combine)
+                if !data.lifts.isEmpty {
+                    NavigationLink(value: DashView.Route.balance) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Strength balance").font(.flexTitle).foregroundStyle(Theme.text)
+                                Text("Your lifts next to published ratios").font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+                            }
+                            .multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
+                        }
+                        .card()
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
                 Text("Best lifts").font(.flexTitle).foregroundStyle(Theme.text).padding(.top, 12).accessibilityAddTraits(.isHeader)
                 Text(data.lifts.isEmpty ? "Log a set of 1 to 12 reps with a weight to see your estimated max." : "Estimated one-rep max, from sets of 1 to 12 reps.")
                     .font(.flexSubheadline).foregroundStyle(Theme.textSecondary)

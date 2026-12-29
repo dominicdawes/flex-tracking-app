@@ -10,7 +10,7 @@ struct ShareView: View {
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
     let card: ShareCard
     @State private var photo: UIImage?
-    @State private var overlay = ShareOverlay.stats
+    @State private var overlay: ShareOverlay
     @State private var spot = ShareSpot()
     @State private var drag = CGSize.zero
     @State private var picked: PhotosPickerItem?
@@ -19,6 +19,11 @@ struct ShareView: View {
     @State private var done: String?
     @State private var error: String?
     @State private var isBusy = false
+
+    init(card: ShareCard) {
+        self.card = card
+        _overlay = State(initialValue: card.overlays.first ?? .stats)
+    }
 
     private struct SharedFile: Identifiable { let id = UUID(), file: URL }
 
@@ -240,6 +245,7 @@ struct ShareCanvas: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(card.name).font(.flexTitle).foregroundStyle(Theme.text).lineLimit(2)
             switch overlay {
+            case .split: split
             case .stats: stats
             case .lifts: lifts(card.lifts.prefix(3))
             case .muscles: BodyPairView(muscles: card.muscles).frame(height: 200)
@@ -249,6 +255,18 @@ struct ShareCanvas: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// At most seven lines, so a long rotation still fits.
+    private var split: some View {
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
+            ForEach(card.split.prefix(7)) { day in
+                GridRow {
+                    Text(day.id).font(.flexFootnote).foregroundStyle(Theme.text)
+                    Text(day.name).font(.flexHeadline).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.6)
+                }
+            }
+        }
     }
 
     private var stats: some View {

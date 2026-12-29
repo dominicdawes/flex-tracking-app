@@ -59,3 +59,23 @@ private let start = Date(milliseconds: 1_798_400_000_123)
     #expect(try store.records(of: ids, before: .distantPast).isEmpty)
     #expect(try store.records(of: ids, before: .distantFuture).count == ids.count)
 }
+
+@Test func aPlanFileGoesFromOnePhoneToAnother() throws {
+    let sender = try FlexStore.inMemory(), receiver = try FlexStore.inMemory()
+    try sender.fillWithDemoData()
+    try receiver.fillWithDemoData()
+    let routines = try sender.routines(), routine = try #require(routines.first { !$0.workoutIds.isEmpty })
+    let file = try PlanFile(data: PlanFile(routine, workouts: sender.workouts(), exercises: sender.exercises()).encoded())
+    let before = try receiver.exportArchive()
+    let copies = file.copies(library: before.exercises, takenRoutines: Set(before.routines.map(\.name)), takenPrograms: [])
+    try receiver.save(copies)
+    let after = try receiver.exportArchive()
+    #expect(after.routines.count == before.routines.count + 1 && after.workouts.count == before.workouts.count + file.workouts.count)
+    #expect(before.workouts.allSatisfy(after.workouts.contains) && before.exercises.allSatisfy(after.exercises.contains) && before.sessions == after.sessions)
+    #expect(after.routines.filter(\.isActive).count == before.routines.filter(\.isActive).count)
+}
+
+@Test func theLibraryHasEveryLiftWithARatio() throws {
+    let lifts = try FlexStore.starterLibrary().map { LiftBest(id: $0.id, name: $0.name, kilograms: 100) }
+    #expect(StrengthBalance.tables(lifts, bodyWeight: Weight(hundredths: 8_000, unit: .kg)).map(\.rows.count) == [5, 6, 3, 5])
+}
