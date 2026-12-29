@@ -157,7 +157,7 @@ HANDOFF.md
 project.yml      phase 1 only
 docs/            PRD.md, DECISIONS.md, references/ (Dominic's screenshots)
 scripts/         cloud-setup.sh, test-core.sh, sim.sh, screenshots.sh, ci-report.sh,
-                 get-shots.sh, get-shots.ps1, mini-setup.sh, watch-check.sh, sync-check.sh
+                 get-shots.sh, get-shots.ps1, mini-setup.sh, watch-check.sh, sync-check.sh, mac-setup.sh, device.sh
 .github/workflows/ci.yml
 .vscode/tasks.json
 Packages/
@@ -724,7 +724,9 @@ Add your screenshots to `docs/references/` and say what you like about each one:
 
 - [ ] **Memory and disk.** Do both simulators and a build fit without heavy slowdown?
 - [ ] **Screen sharing.** Is it smooth enough to judge layout and taps from Windows?
-- [ ] **Free Apple account.** Does it allow Apple Health and App Groups on your iPhone? Apple's comparison page does not say. If not, join the paid program before Milestone 5.
+- [ ] **Free Apple account.** [Apple's list of capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios/) allows Apple Health and App Groups without the paid program. Confirm it on your iPhone.
+
+Everything that waits for a Mac or a device is in [docs/HARDWARE.md](docs/HARDWARE.md).
 
 ## 8. Known risks
 
