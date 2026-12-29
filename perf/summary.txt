@@ -1,0 +1,4 @@
+Main thread waits over 100 ms: 1243 in 1776 s. Longest: 1048 ms. Over 1 s: 2
+Longest wait in each round: [1048, 763, 947, 894, 690] ms. The middle one, 894 ms, decides.
+Memory: 118.6 MB, then 125.3 MB after 5 more rounds of every screen
+Leaks in FLEX code: 0
