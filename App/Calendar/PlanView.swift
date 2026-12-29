@@ -45,9 +45,7 @@ struct PlanView: View {
                     Text("Your workouts go in order. The next one waits until you do it.").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
                 } else {
                     Button("Weeks ahead", systemImage: "calendar.day.timeline.left") { showsWeeks = true }
-                        .foregroundStyle(Theme.accentText)
-                        .frame(minHeight: 44)
-                        .buttonStyle(.plain)
+                        .buttonStyle(TextButtonStyle())
                 }
             }
         }

@@ -51,7 +51,7 @@ struct WelcomeView: View {
                 .opacity(step.previous == nil ? 0 : 1)
                 .disabled(step.previous == nil)
                 Spacer()
-                Button("Set up later", action: finish).frame(minHeight: 44)
+                Button("Set up later", action: finish).buttonStyle(TextButtonStyle(color: Theme.text))
             }
             .foregroundStyle(Theme.text)
             ProgressView(value: Double(step.number), total: Double(WelcomeStep.allCases.count))
@@ -79,8 +79,7 @@ struct WelcomeView: View {
                 .disabled(!answers.isReady(step) || isAsking)
             Button(step == .health ? "Not now" : "Skip", action: advance)
                 .font(.flexHeadline)
-                .foregroundStyle(Theme.text)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(TextButtonStyle(color: Theme.text, maxWidth: .infinity))
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, 16)

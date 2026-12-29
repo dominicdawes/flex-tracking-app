@@ -181,17 +181,15 @@ private struct SetTargetRow: View {
             ForEach(SetType.allCases, id: \.self) { Text($0.title) }
         }
         if let reps = target.reps {
-            Stepper(value: Binding(get: { target.reps ?? reps }, set: { target.reps = $0 }), in: 1...200) {
-                LabeledContent("Reps") { Text("\(reps)").foregroundStyle(Theme.text) }.monospacedDigit()
-            }
-            .accessibilityLabel("\(name) reps")
-            .accessibilityValue("\(reps)")
+            ValueStepper(
+                title: "Reps", value: "\(reps)", range: 1...200, step: 1,
+                amount: Binding(get: { target.reps ?? reps }, set: { target.reps = $0 }), spokenTitle: "\(name) reps", titleColor: Theme.text
+            )
         } else if let seconds = target.seconds {
-            Stepper(value: Binding(get: { target.seconds ?? seconds }, set: { target.seconds = $0 }), in: 5...3600, step: 5) {
-                LabeledContent("Time") { Text(durationText(seconds)).foregroundStyle(Theme.text) }.monospacedDigit()
-            }
-            .accessibilityLabel("\(name) time")
-            .accessibilityValue(durationText(seconds))
+            ValueStepper(
+                title: "Time", value: durationText(seconds), range: 5...3600, step: 5,
+                amount: Binding(get: { target.seconds ?? seconds }, set: { target.seconds = $0 }), spokenTitle: "\(name) time", titleColor: Theme.text
+            )
         } else if let meters = target.meters {
             ValueStepper(
                 title: "\(name) distance", value: "\(Int(meters)) m", range: 10...50_000, step: meters >= 1000 ? 100 : 10,

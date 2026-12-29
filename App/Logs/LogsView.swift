@@ -98,7 +98,7 @@ struct LogsView: View {
                     .swipesPages(move)
                     CalendarKey()
                     Button("Weeks ahead", systemImage: "calendar.day.timeline.left") { showsWeeks = true }
-                        .foregroundStyle(Theme.accentText).frame(minHeight: 44).buttonStyle(.plain)
+                        .buttonStyle(TextButtonStyle())
                 }
             } else {
                 ActivityGridView(grid: ActivityGrid(today: history.today, start: weekStart), trained: history.days, onOpen: open)

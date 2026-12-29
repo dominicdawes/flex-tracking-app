@@ -8,6 +8,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Remind me to start: a notification when you arrive at your gym, at most once a day and never after training
 - Both are off until you turn them on. Your gyms' places stay on the iPhone, outside backups and exports.
 - Search your notes: tap the magnifying glass in Logs to find words in workout, exercise and set notes
+- Fixed: VoiceOver said the names of some controls twice, and "Weeks ahead", "Add set", "Add load" and the welcome's "Skip" and "Set up later" were easy to miss with a tap
 - Fixed: FLEX closed when you opened Share on iOS 26
 
 ## 0.12.0 (Milestone 9C, unreleased)

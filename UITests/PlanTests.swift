@@ -28,6 +28,7 @@ final class PlanTests: XCTestCase {
         tap(app.buttons["Discard changes"])
         XCTAssertTrue(app.staticTexts["PPL Adjusted"].waitForExistence(timeout: 10), app.debugDescription)
         tap(app.navigationBars["Routine"].buttons.firstMatch)
+        tap(app.navigationBars["Ready-made plans"].buttons.firstMatch)
         XCTAssertTrue(starting("PPL Adjusted, Active").waitForExistence(timeout: 10), "The copy takes over\n\(app.debugDescription)")
         XCTAssertTrue(app.buttons["More for PPL"].waitForExistence(timeout: 10), "The original stays")
         shoot("5-both")
@@ -63,9 +64,9 @@ final class PlanTests: XCTestCase {
         tap(starting("Push, pull, legs"))
         tap(app.switches["Barbell and plates"].switches.firstMatch)
         shoot("12-plan-maker")
-        tap(starting("Build "))
+        tap(app.buttons["Build 6 workouts"]) // "Build a plan for me" is still behind the sheet
         XCTAssertTrue(app.buttons["Change workout 1"].waitForExistence(timeout: 20), app.debugDescription)
-        XCTAssertTrue(app.staticTexts["Push"].exists, app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Push A"].exists, app.debugDescription) // six workouts are A and B of each
         shoot("13-order")
     }
 
@@ -105,7 +106,7 @@ final class PlanTests: XCTestCase {
         tap(app.navigationBars["Progression"].buttons["Save"])
         XCTAssertTrue(app.buttons["Progression"].waitForExistence(timeout: 10))
         tap(starting("Start "))
-        let reason = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'last time' OR label CONTAINS 'work up to'")).firstMatch
+        let reason = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'last time' OR label CONTAINS 'work up to' OR label CONTAINS 'misses in a row'")).firstMatch
         XCTAssertTrue(reason.waitForExistence(timeout: 30), app.debugDescription)
         shoot("18-reason")
         for _ in 0..<2 {
@@ -149,10 +150,13 @@ final class PlanTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
 
-    /// Scrolls down to it if needed.
+    /// Scrolls down to it if needed, also out from under the tab bar, which would get the tap.
     private func tap(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 60), "Missing: \(element)\n\(app.debugDescription)")
-        for _ in 0..<8 where !element.isHittable { app.swipeUp(velocity: .slow) }
+        let tabBar = app.otherElements["Tab bar"]
+        for _ in 0..<8 where !element.isHittable || (tabBar.isHittable && !tabBar.frame.contains(element.frame) && tabBar.frame.intersects(element.frame)) {
+            app.swipeUp(velocity: .slow)
+        }
         element.tap()
     }
 

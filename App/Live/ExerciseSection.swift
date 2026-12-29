@@ -62,9 +62,7 @@ struct ExerciseSection: View {
                 }
             }
             Button("Add set", systemImage: "plus") { live.addSet(to: exercise.id) }
-                .foregroundStyle(Theme.accentText)
-                .frame(minHeight: 44)
-                .buttonStyle(.plain)
+                .buttonStyle(TextButtonStyle())
         }
         .listRowBackground(Theme.surface)
         .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 8))

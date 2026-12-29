@@ -52,7 +52,10 @@ final class WelcomeTests: XCTestCase {
         tap(app.buttons["18 to 22 percent"])
         XCTAssertEqual(app.textFields["Body fat percentage"].value as? String, "20")
         tap(app.buttons["Continue"])
-        tap(app.buttons["Get stronger"])
+        // FLEX keeps earlier answers, so a second run on the same simulator finds this one picked.
+        let goal = app.buttons["Get stronger"]
+        XCTAssertTrue(goal.waitForExistence(timeout: 15))
+        if !goal.isSelected { tap(goal) }
         tap(app.buttons["Continue"])
         tap(app.buttons["Not now"])
 

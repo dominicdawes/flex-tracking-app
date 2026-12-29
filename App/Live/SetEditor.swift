@@ -129,9 +129,7 @@ struct SetEditor: View {
                 weight
             } else {
                 Button("Add load", systemImage: "plus") { live.setWeight(0, of: item.id) }
-                    .foregroundStyle(Theme.accentText)
-                    .frame(minHeight: 44)
-                    .buttonStyle(.plain)
+                    .buttonStyle(TextButtonStyle())
             }
             amount
             if !bands.isEmpty || item.setup.kind == .band || item.setup.kind == .bodyweight { bandChips }

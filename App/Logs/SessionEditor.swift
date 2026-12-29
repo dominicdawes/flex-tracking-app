@@ -63,7 +63,7 @@ struct SessionEditor: View {
         NavigationStack {
             List {
                 Section {
-                    FieldRow(title: "Name") { TextField("Workout name", text: $edit.name).multilineTextAlignment(.trailing) }
+                    FieldRow(title: "Name") { TextField("Workout name", text: $edit.name).multilineTextAlignment(.trailing).accessibilityLabel("Workout name") }
                     DatePicker("Started", selection: $edit.start, in: ...Date.now)
                     FieldRow(title: "Minutes") {
                         TextField("60", text: $minutes).keyboardType(.numberPad).multilineTextAlignment(.trailing).accessibilityLabel("Minutes")

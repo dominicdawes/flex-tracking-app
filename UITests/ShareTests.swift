@@ -12,7 +12,7 @@ final class ShareTests: XCTestCase {
     func testMusicPlaysDuringAWorkout() {
         open("live")
         tap(app.buttons["Workout options"])
-        tap(app.buttons["Music"].firstMatch)
+        tap(app.collectionViews.buttons["Music"]) // the menu, not the tab behind the workout
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Warm Up'")).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         tap(app.buttons["Pause music"])
         XCTAssertTrue(app.buttons["Play music"].waitForExistence(timeout: 5), app.debugDescription)
@@ -27,9 +27,12 @@ final class ShareTests: XCTestCase {
         open("music")
         XCTAssertTrue(app.buttons["Open Spotify"].waitForExistence(timeout: 60), app.debugDescription)
         tap(app.buttons["Choose apps"])
-        tap(app.switches["Overcast"].switches.firstMatch)
+        let overcast = app.switches["Overcast"].switches.firstMatch
+        XCTAssertTrue(overcast.waitForExistence(timeout: 10), app.debugDescription)
+        if overcast.value as? String == "0" { tap(overcast) } // an earlier run may have left it on
         shoot("2-audio-apps")
         tap(app.navigationBars["Audio apps"].buttons["Done"])
+        XCTAssertTrue(app.navigationBars["Audio apps"].waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.buttons["Open Overcast"].waitForExistence(timeout: 10), app.debugDescription)
         tap(app.buttons["Open Overcast"])
         XCTAssertTrue(app.alerts["That app did not open"].waitForExistence(timeout: 10), app.debugDescription)
@@ -113,7 +116,11 @@ final class ShareTests: XCTestCase {
 
     private func tap(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 60), "Missing: \(element)\n\(app.debugDescription)")
-        for _ in 0..<8 where !element.isHittable { app.swipeUp(velocity: .slow) }
+        // Also out from under the tab bar, which would get the tap.
+        let tabBar = app.otherElements["Tab bar"]
+        for _ in 0..<8 where !element.isHittable || (tabBar.isHittable && !tabBar.frame.contains(element.frame) && tabBar.frame.intersects(element.frame)) {
+            app.swipeUp(velocity: .slow)
+        }
         element.tap()
     }
 

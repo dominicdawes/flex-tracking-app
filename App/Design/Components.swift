@@ -251,6 +251,21 @@ struct TabHeader: View {
     }
 }
 
+/// Words without a background that take a tap over 44 points of height. A frame
+/// around a plain button only adds empty space, and taps there do nothing.
+struct TextButtonStyle: ButtonStyle {
+    var color = Theme.accentText
+    var maxWidth: CGFloat?
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(color)
+            .frame(maxWidth: maxWidth, minHeight: 44)
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 

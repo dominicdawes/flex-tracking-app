@@ -8,29 +8,37 @@ struct ValueStepper: View {
     let range: ClosedRange<Int>
     let step: Int
     @Binding var amount: Int
+    /// For VoiceOver, when the title alone does not say which set it belongs to.
+    var spokenTitle: String?
+    var titleColor = Theme.textSecondary
 
     var body: some View {
-        Stepper(value: $amount, in: range, step: step) {
+        // A stepper reads out everything in its label, so its name and value are
+        // drawn beside it. Otherwise VoiceOver says both twice.
+        HStack(spacing: 8) {
             LabeledContent {
                 Text(value).monospacedDigit().foregroundStyle(Theme.text)
             } label: {
-                Text(title).foregroundStyle(Theme.textSecondary)
+                Text(title).foregroundStyle(titleColor)
             }
+            .accessibilityHidden(true)
+            Stepper(spokenTitle ?? title, value: $amount, in: range, step: step)
+                .labelsHidden()
+                .accessibilityValue(value)
         }
-        .accessibilityLabel(title)
-        .accessibilityValue(value)
     }
 }
 
 /// A name with a text field beside it. A tap anywhere on the row starts typing,
-/// because the field itself is only as wide as its text.
+/// because the field itself is only as wide as its text. The field needs its own
+/// accessibility label, because VoiceOver would otherwise say both names.
 struct FieldRow<Field: View>: View {
     let title: String
     @ViewBuilder let field: Field
     @FocusState private var isTyping: Bool
 
     var body: some View {
-        LabeledContent(title) { field.focused($isTyping) }
+        LabeledContent { field.focused($isTyping) } label: { Text(title).accessibilityHidden(true) }
             .frame(minHeight: 28)
             .contentShape(.rect)
             .simultaneousGesture(TapGesture().onEnded { isTyping = true })
