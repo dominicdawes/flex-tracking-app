@@ -125,6 +125,8 @@ struct TimeChart: View {
             }
         }
         .chartYScale(domain: .automatic(includesZero: style == .bars))
+        // Half of the first bar would otherwise lie on the numbers beside it.
+        .chartXScale(range: .plotDimension(padding: style == .bars ? barWidth / 2 + 4 : 0))
         .chartXSelection(value: $selected)
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) { _ in

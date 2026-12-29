@@ -61,7 +61,7 @@ Dominic's decision, December 29, 2026.
 | Before v2 | Where it stands |
 | --- | --- |
 | A workout photo as a story post | Built (S13, S20). Save to Photos is what 1.0 promises. The share sheet is there too. One-tap Instagram and TikTok are in 1.2. |
-| Stickers on the story: overlays to place on the photo | Partly built. One overlay (stats, top lifts, muscles, record or split) can be moved. Several at once, resizing and turning are not. |
+| Stickers on the story: overlays to place on the photo | Built in Milestone 9F. Name, stats, top lifts, muscles, record and split can be shown together, and each can be moved, resized and turned. |
 | Export all data as JSON, to the iPhone or Google Drive | Built (M16), through the share sheet: Save to Files, or Google Drive when its app is installed. Saving to Drive has not been tried. FLEX never connects to Google itself. |
 | Other extras | Added here as Dominic picks them |
 
@@ -301,7 +301,7 @@ All AI is optional, and every feature works without it.
 
 ## Sharing
 
-Sharing is the only social feature. The user takes a photo, picks a chart overlay (top lifts, volume, muscle map, personal record or split), moves it, and chooses where to send it.
+Sharing is the only social feature. The user takes a photo, picks one or more overlays (name, stats, top lifts, muscle map, personal record or split), moves, resizes and turns each, and chooses where to send it.
 
 | Destination | What happens | Needs |
 | --- | --- | --- |

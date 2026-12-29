@@ -34,11 +34,46 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
     #expect(ShareCard(today, before: [id: max - 1]).caption(in: .lb).hasSuffix("New best: Bench, 185 lb × 8 reps"))
 }
 
-@Test func theOverlayStaysInsideThePicture() {
-    #expect(ShareSpot().moved(x: 9, y: 9) == ShareSpot(x: 0.8, y: 0.86))
-    #expect(ShareSpot().moved(x: -9, y: -9) == ShareSpot(x: 0.2, y: 0.2))
+@Test func aStickerStaysInsideThePicture() {
+    let sticker = ShareSticker(.stats), far = sticker.changed(x: 9_000, y: 9_000), near = sticker.changed(x: -9_000, y: -9_000)
+    #expect((far.x, far.y) == (336, 616) && (near.x, near.y) == (24, 24))
     // A drag divided by a size of zero, before the screen has its layout
-    #expect(ShareSpot().moved(x: .nan, y: .nan) == ShareSpot())
+    for bad in [Double.nan, .infinity] {
+        #expect(sticker.changed(x: bad) == sticker && sticker.changed(y: bad) == sticker)
+        #expect(sticker.changed(zoom: bad) == sticker && sticker.changed(turn: bad) == sticker)
+    }
+    #expect(sticker.changed(zoom: 0) == sticker && sticker.changed(zoom: -1) == sticker)
+}
+
+@Test func aStickerGrowsAndTurnsWithinLimits() {
+    let sticker = ShareSticker(.stats)
+    #expect(sticker.changed(zoom: 1.5).scale == 1.5 && sticker.changed(zoom: 99).scale == 2.5 && sticker.changed(zoom: 0.01).scale == 0.4)
+    #expect(sticker.changed(turn: 30).turn == 30 && sticker.changed(turn: 170).changed(turn: 20).turn == -170)
+    #expect(sticker.changed(turn: 3).turn == 0, "Almost level becomes level")
+    #expect(sticker.changed(turn: 30).changed(x: 1).turn == 30)
+}
+
+@Test func theFrontStickerUnderAFingerIsPicked() {
+    var board = ShareBoard([.name, .stats, .lifts, .muscles])
+    #expect(board.stickers.map(\.overlay) == [.name, .stats] && board.selected == .stats)
+    let sizes: [ShareOverlay: (width: Double, height: Double)] = [.name: (120, 30), .stats: (200, 150), .lifts: (200, 260)]
+    #expect(board.sticker(atX: 180, y: 550, sizes: sizes) == .stats && board.sticker(atX: 180, y: 300, sizes: sizes) == nil)
+    #expect(board.sticker(atX: 180, y: 84 + 28, sizes: sizes) == .name, "A thin one has room for a finger")
+
+    board.toggle(.lifts)
+    #expect(board.selected == .lifts && board.has(.lifts))
+    #expect(board.sticker(atX: 180, y: 485, sizes: sizes) == .lifts)
+    board.select(.stats)
+    #expect(board.stickers.last?.overlay == .stats && board.sticker(atX: 180, y: 485, sizes: sizes) == .stats)
+
+    // Turned upright, it is tall and narrow.
+    board.put(board[.stats]!.changed(turn: 90))
+    #expect(board.sticker(atX: 180, y: 640, sizes: sizes) == .stats && board.sticker(atX: 260, y: 550, sizes: sizes) == nil)
+
+    for overlay in [ShareOverlay.stats, .lifts, .name] { board.toggle(overlay) }
+    #expect(board.stickers.isEmpty && board.selected == nil)
+    board.toggle(.name)
+    #expect(board[.name] == ShareSticker(.name))
 }
 
 @Test func audioAppsAreSavedAsText() {

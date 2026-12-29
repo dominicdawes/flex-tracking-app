@@ -92,11 +92,11 @@ final class PerformanceTests: XCTestCase {
             }
             tap(page.buttons.firstMatch)
         }
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'My gyms'")).firstMatch)
+        open("My gyms") // the list only makes the rows it shows
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Home Planet Fitness'")).firstMatch)
         XCTAssertTrue(app.textFields["Gym name"].waitForExistence(timeout: 10))
         for page in ["Gym", "My gyms"] { tap(app.navigationBars[page].buttons.firstMatch) }
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Equipment'")).firstMatch)
+        open("Equipment")
         XCTAssertTrue(app.switches["Dumbbells"].firstMatch.waitForExistence(timeout: 10))
         tap(app.navigationBars["Equipment"].buttons.firstMatch)
         tap(app.buttons["Progress pictures"])
@@ -109,9 +109,10 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Add a picture"])
         tap(app.navigationBars["New entry"].buttons["Cancel"])
         tap(app.navigationBars["Progress pictures"].buttons.firstMatch)
-        tap(app.buttons["Import from another app"])
+        open("Import from another app")
         XCTAssertTrue(app.buttons["Choose a file"].waitForExistence(timeout: 10))
         tap(app.navigationBars["Import"].buttons.firstMatch)
+        for _ in 0..<4 where !app.buttons["Settings"].isHittable { app.swipeDown(velocity: .slow) }
         tap(app.buttons["Settings"])
         tap(app.buttons["Your data"])
         XCTAssertTrue(app.buttons["Erase all data"].waitForExistence(timeout: 10))
@@ -244,6 +245,12 @@ final class PerformanceTests: XCTestCase {
         // Looking for a row reads the whole screen on the main thread. Let the last screen finish opening first.
         _ = row.waitForExistence(timeout: 2)
         for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        // The tab bar floats over the list, and would get the tap.
+        for _ in 0..<3 where row.exists && row.frame.midY > app.frame.maxY - 130 {
+            let place = row.frame.minY
+            app.swipeUp(velocity: .slow)
+            if row.exists, row.frame.minY == place { break } // the end of the list
+        }
         tap(row)
     }
 

@@ -92,7 +92,7 @@ private func plan() -> (Routine, [Workout]) {
     let (routine, workouts) = plan(), known = Dictionary(uniqueKeysWithValues: workouts.map { ($0.id, $0) })
     let days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
     let card = ShareCard(routine, workouts: known, muscles: [], weekdays: days, firstWeekday: 5)
-    #expect(card.split.map(\.id) == ["Thu", "Sat", "Mon"] && card.overlays == [.split])
+    #expect(card.split.map(\.id) == ["Thu", "Sat", "Mon"] && card.overlays == [.name, .split])
     #expect(card.caption(in: .lb) == "Two days\nThu: Push\nSat: Active rest\nMon: Push")
 }
 

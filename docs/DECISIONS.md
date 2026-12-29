@@ -18,6 +18,18 @@ Dominic's decision. The scope is under "Releases" in [PRD.md](PRD.md#releases).
 | The Apple Developer Program is on hold | Dominic will say when. Until then FLEX installs from Xcode, for 7 days at a time. |
 | Checks on a real iPhone and Watch: Dominic has both ready | Ask when a build is ready for "Session 1" in `docs/HARDWARE.md` |
 
+## Milestone 9F: several stickers on one picture (December 29, 2026)
+
+| Decision or surprise | Reason |
+| --- | --- |
+| One gesture covers the whole picture, not one on each sticker | A pinch needs two fingers, and a small sticker has no room for both. The first finger picks the sticker. A pinch that starts beside them changes the last one picked. |
+| Buttons add and take away stickers, in place of a picker | Several can be on at once. Each shows a check mark, so color is not the only signal. |
+| The name is a sticker of its own | Every overlay used to repeat it. |
+| Starting places leave room for name, muscles, top lifts and stats together | A record starts where the muscles do, so those two overlap until one is moved. |
+| VoiceOver gets actions to move, size and turn | It cannot pinch or twist. |
+| Demo workouts now tie each set to its planned set | They did not, so the demo wrongly said "3 misses in a row". |
+| The speed test scrolls to rows in Profile | The new Progress pictures row pushed "My gyms" below the edge, and a list only makes the rows it shows. |
+
 ## Milestone 9E: progress pictures (December 29, 2026)
 
 | Decision | Reason |

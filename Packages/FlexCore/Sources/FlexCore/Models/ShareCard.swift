@@ -2,10 +2,11 @@ import Foundation
 
 /// What can lie on top of a shared photo (S13).
 public enum ShareOverlay: String, CaseIterable, Sendable {
-    case split, stats, lifts, muscles, record
+    case name, split, stats, lifts, muscles, record
 
     public var title: String {
         switch self {
+        case .name: "Name"
         case .split: "Split"
         case .stats: "Stats"
         case .lifts: "Top lifts"
@@ -97,6 +98,7 @@ public struct ShareCard: Equatable, Sendable {
     public var overlays: [ShareOverlay] {
         ShareOverlay.allCases.filter { overlay in
             switch overlay {
+            case .name: !name.isEmpty
             case .split: !split.isEmpty
             case .stats: split.isEmpty
             case .lifts: !lifts.isEmpty
@@ -118,22 +120,5 @@ public struct ShareCard: Equatable, Sendable {
             seconds >= 60 ? "\(seconds / 60) min" : nil, "\(sets) \(sets == 1 ? "set" : "sets")", volume > 0 ? "\(volume.formatted()) \(unit.rawValue)" : nil,
         ]
         return ([name, facts.compactMap(\.self).joined(separator: " · ")] + records.prefix(3).map { "New best: \($0.name), \($0.text)" }).joined(separator: "\n")
-    }
-}
-
-/// Where the overlay lies, as a share of the picture. It always stays inside.
-public struct ShareSpot: Equatable, Sendable {
-    public private(set) var x: Double
-    public private(set) var y: Double
-
-    public init(x: Double = 0.5, y: Double = 0.76) {
-        self.x = min(max(x, 0.2), 0.8)
-        self.y = min(max(y, 0.2), 0.86)
-    }
-
-    /// A move that is not a number changes nothing, because iOS closes an app that draws at such a place.
-    public func moved(x: Double, y: Double) -> ShareSpot {
-        guard x.isFinite, y.isFinite else { return self }
-        return ShareSpot(x: self.x + x, y: self.y + y)
     }
 }

@@ -99,7 +99,7 @@ extension FlexStore {
             past.notes = "Slept badly, so I kept it light. Left elbow felt better with a wider grip."
             for (index, reps) in [10, 9, 8].enumerated() {
                 past.blocks[1].exercises[0].sets.append(SetLog(
-                    load: Load(parts: LoadParts(plates: 12_000, base: 1_500), unit: .lb), reps: reps,
+                    id: past.blocks[1].exercises[0].targets[index].id, load: Load(parts: LoadParts(plates: 12_000, base: 1_500), unit: .lb), reps: reps,
                     completedAt: date + 900 + Double(index) * 150
                 ))
             }
@@ -123,8 +123,9 @@ extension FlexStore {
                         finished += 120
                         let isWeighted = exercises[exercise.exerciseId ?? UUID()]?.defaultEquipment != .bodyweight && target.reps != nil
                         let pounds = 6_000 + (exercise.name.contains("Squat") ? 12_500 : 0) + place * 1_000 - daysAgo / 14 * 500
+                        // As in a real workout, a set has the id of its target.
                         return SetLog(
-                            load: isWeighted ? Load(Weight(hundredths: max(2_000, pounds), unit: .lb)) : nil,
+                            id: target.id, load: isWeighted ? Load(Weight(hundredths: max(2_000, pounds), unit: .lb)) : nil,
                             reps: target.reps, seconds: target.seconds, meters: target.meters,
                             rpe: place == exercise.targets.count - 1 ? 9 : nil, completedAt: finished
                         )

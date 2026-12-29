@@ -41,8 +41,12 @@ final class ShareTests: XCTestCase {
 
     func testSharesAWorkout() {
         open("share")
+        let picture = app.descendants(matching: .any)["Picture"].firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertEqual(picture.value as? String, "No photo, Name and Stats")
         for (index, name) in ["Top lifts", "Muscles", "Stats"].enumerated() {
             tap(app.buttons[name].firstMatch)
+            XCTAssertEqual((picture.value as? String)?.contains(name), name != "Stats", "A tap adds it, or takes it away")
             shoot("\(index + 4)-share-\(name.lowercased().replacingOccurrences(of: " ", with: "-"))")
         }
         XCTAssertTrue(app.buttons["Pick a photo"].exists, app.debugDescription)
@@ -54,16 +58,19 @@ final class ShareTests: XCTestCase {
     /// The text moves with a finger, a photo goes behind it, and the picture is saved (S13).
     func testMovesTheTextPicksAPhotoAndSaves() {
         open("share")
-        let picture = app.descendants(matching: .any)["Picture, Stats"].firstMatch
+        let picture = app.descendants(matching: .any)["Picture"].firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 60), app.debugDescription)
-        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
             .press(forDuration: 0.1, thenDragTo: picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
         shoot("15-share-moved")
+        picture.pinch(withScale: 1.5, velocity: 1)
+        picture.rotate(0.5, withVelocity: 1)
+        shoot("18-share-sized-and-turned")
         tap(app.buttons["Pick a photo"])
-        let first = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        let first = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo,'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 30), app.debugDescription)
         first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        let hasPhoto = expectation(for: NSPredicate(format: "value == 'With your photo'"), evaluatedWith: picture)
+        let hasPhoto = expectation(for: NSPredicate(format: "value BEGINSWITH 'With your photo'"), evaluatedWith: picture)
         wait(for: [hasPhoto], timeout: 30)
         shoot("16-share-photo")
         tap(app.buttons["Save to Photos"])

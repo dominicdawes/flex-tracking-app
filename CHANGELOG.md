@@ -2,6 +2,12 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.15.0 (Milestone 9F, unreleased)
+
+- Put several things on a shared picture at once: the name, stats, top lifts, muscles, a record or your split. Drag each one, pinch to size it and twist to turn it.
+- VoiceOver can move, size and turn them too
+- Fixed: on the Training load chart, the numbers on the left covered the first bar
+
 ## 0.14.0 (Milestone 9E, unreleased)
 
 - Progress pictures, in Profile: keep physique and dunk pictures on a timeline, and drag a line between any two to compare them
