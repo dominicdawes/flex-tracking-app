@@ -77,7 +77,8 @@ extension Database {
             "id": routine.id, "name": routine.name, "is_active": routine.isActive,
             "source_preset": routine.sourcePreset, "is_adjusted": routine.isAdjusted,
             "details": routine.details, "created_by": routine.createdBy.rawValue,
-            "visibility": routine.visibility.rawValue,
+            "visibility": routine.visibility.rawValue, "rotation": routine.rotation,
+            "progression": try routine.progression.map { try JSONColumn.text($0) },
         ])
         try execute(sql: "DELETE FROM routine_day WHERE routine_id = ?", arguments: [routine.id])
         for (index, day) in routine.days.enumerated() {
@@ -96,9 +97,27 @@ extension Database {
             Routine(
                 id: row["id"], name: row["name"], isActive: row["is_active"], sourcePreset: row["source_preset"],
                 isAdjusted: row["is_adjusted"], details: row["details"], createdBy: try row.value("created_by"),
-                visibility: try row.value("visibility"), days: days[row["id"]] ?? []
+                visibility: try row.value("visibility"), days: days[row["id"]] ?? [], rotation: row["rotation"],
+                progression: try (row["progression"] as String?).map { try JSONColumn.value($0) }
             )
         }
+    }
+
+    func write(_ move: PlanMove) throws {
+        try upsert("plan_move", ["id": move.id, "workout_id": move.workoutId, "from_day": move.from.number, "to_day": move.to.number])
+    }
+
+    func moves() throws -> [PlanMove] {
+        try Row.fetchAll(self, sql: "SELECT * FROM plan_move ORDER BY from_day, to_day, id").map { row in
+            PlanMove(id: row["id"], workoutId: row["workout_id"], from: LocalDay(number: row["from_day"]), to: LocalDay(number: row["to_day"]))
+        }
+    }
+
+    /// The plans of the newest finished workouts, oldest first. A rotation goes on from them.
+    func finishedWorkoutIds(limit: Int = 60) throws -> [UUID] {
+        try UUID.fetchAll(self, sql: """
+            SELECT workout_id FROM session WHERE end IS NOT NULL AND workout_id IS NOT NULL ORDER BY start DESC, id LIMIT ?
+            """, arguments: [limit]).reversed()
     }
 
     /// Only one routine or program is active at a time.
@@ -146,6 +165,41 @@ extension Database {
                 visibility: try row.value("visibility"), startDate: row.date("start_date"),
                 targetDate: row.date("target_date"), phases: phases[row["id"]] ?? []
             )
+        }
+    }
+}
+
+// Progression rules (S39)
+
+extension Database {
+    /// The newest finished workouts where this exercise was logged, newest first.
+    func newestSessions(with exerciseId: UUID, before date: Date, limit: Int) throws -> [UUID] {
+        try UUID.fetchAll(self, sql: """
+            SELECT session.id FROM session_exercise
+            JOIN session_block ON session_block.id = session_exercise.block_id
+            JOIN session ON session.id = session_block.session_id
+            WHERE exercise_id = ? AND end IS NOT NULL AND start < ?
+                AND EXISTS (SELECT 1 FROM set_log WHERE session_exercise_id = session_exercise.id)
+            GROUP BY session.id ORDER BY start DESC, session.id LIMIT ?
+            """, arguments: [exerciseId, date.milliseconds, limit])
+    }
+
+    /// Sets the targets of a workout that is about to start. An exercise's own rule wins over the routine's.
+    func progress(_ session: inout Session, exercises: [UUID: Exercise], equipment: [UUID: Equipment], gear: GymGear?) throws {
+        let plan = try routines().filter { routine in routine.progression != nil && routine.days.contains { $0.workoutId == session.workoutId } }
+        let shared = (plan.first(where: \.isActive) ?? plan.first)?.progression
+        var rules: [UUID: ProgressionRule] = [:]
+        for id in session.blocks.flatMap(\.exercises).compactMap(\.exerciseId) { rules[id] = exercises[id]?.progression ?? shared }
+        guard !rules.isEmpty else { return }
+        // Two workouts can share an exercise, so look further back than the three that make a stall.
+        let ids = Set(try rules.keys.flatMap { try newestSessions(with: $0, before: session.start, limit: 8) })
+        let marks = Array(repeating: "?", count: ids.count).joined(separator: ", ")
+        let past = ids.isEmpty ? [] : try sessions(where: "id IN (\(marks))", StatementArguments(Array(ids))).sorted { $0.start > $1.start }
+        session.progress(rules: rules, past: past) { exercise in
+            let last = past.lazy.flatMap(\.blocks).flatMap(\.exercises).first { $0.exerciseId == exercise.exerciseId && $0.equipmentId == exercise.equipmentId }?.sets.last?.load
+            let kind = exercise.exerciseId.flatMap { exercises[$0] }?.defaultEquipment ?? .other
+            return LoadSetup(kind: kind, unit: last?.total.unit ?? .lb, base: exercise.equipmentBaseWeight, last: last)
+                .fitted(to: gear, stack: exercise.equipmentId.flatMap { equipment[$0] }?.stack)
         }
     }
 }

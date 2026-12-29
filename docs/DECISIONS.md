@@ -2,6 +2,182 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 9D: gym detection and reminder (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Gym places are in one file on the iPhone, not in the database | The PRD keeps location out of exports. A file also keeps it out of backups, plan files and the Watch. |
+| The user saves a place by tapping "I am here now" at the gym | Searching an address would send it to Apple's map service. |
+| FLEX takes one location when it opens, and nothing keeps running | Detection only matters when starting a workout, and costs almost no battery this way. |
+| The reminder needs the "Always" permission. Finding the gym does not. | iOS then opens FLEX when the user arrives, so FLEX can check whether they trained today. Apple's location notification needs less, but cannot do that check. |
+| The gym the user picks by hand stays until they walk into another gym | FLEX would otherwise undo their choice each time it opens. |
+| Two gyms close together: the nearest wins. A fix worse than 200 m changes nothing. | Indoor locations are often rough. |
+| A workout started on the Watch keeps the workout's own gym | The place never leaves the iPhone. Sending only the current gym is possible later. |
+
+## Milestone 9C: plans that build to a date (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Weeks are filled backward: taper, peak, build, then base | Rule 17 in docs/Program_periodization.md. A short plan loses its base first. |
+| The last week has half the sets at the same weight, and two free days before the event | Rule 14, the best-supported part of the research. |
+| Plans of 9 weeks or more get one light week before the build | Rule 12. |
+| 4 to 16 weeks | Shorter leaves no time to build, and longer needs more than one peak. |
+| The base and build use progression rules (S39) | FLEX has no targets in percent of a max yet, so weights grow from what was lifted. |
+| The wrestling and bodybuilding plans say what they leave out | Weight cuts can be dangerous, and FLEX gives no advice on them. |
+| A season plan's routines are on its program's page, not in the list of routines | Five extra routines and twenty workouts would bury the user's own. |
+| **A coach should read these plans before 1.1 ships** | The exercises and sets are common practice, written by Claude, and nobody has trained them. |
+
+## Milestone 9B: plan files, split pictures and strength balance (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Plan files end in `.flexplan` and hold JSON | A tap in Messages, Mail or Files opens FLEX. |
+| No weights, gyms, machines, dates or history in a plan file | Those are personal, and someone else's weights are no use. |
+| Everything in a received file is checked and cut to size, and gets new ids | A file can come from anyone. It can never replace a workout or exercise you have. |
+| Exercises match by id, then by name. Others become your own. | Two FLEX users share the starter library, but not the exercises they made. |
+| A PDF is black on white, on letter or A4 by region | It is for paper. |
+| Ratios: Thibaudeau from his article on T-Nation's forum, ATG from Ben Patrick's own newsletter | Both are the author's own words. |
+| Poliquin's numbers come from a blog that quotes him, and FLEX says so | His own article is no longer online. Other sites give other numbers, such as 64% or 66% for one lift. |
+| No dips or pull-ups in the ratios | The published ratios count body weight, and FLEX logs only the added weight. |
+| ATG's targets for several reps are turned into a max with FLEX's own formula | It makes 100% for 6 reps comparable with any set. |
+| "Around the target" is within 5% | An estimated max is no more exact than that. |
+
+## Milestone 9A: progression rules and medals (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Targets are worked out when a workout starts, and saved with it | The plan stays as the user wrote it. History shows what was asked and why. |
+| An exercise's rule wins over the routine's | One lift can climb slower than the rest. |
+| Only the same machine counts, and the same workout or the same planned reps | A light day must not follow a heavy day. Squats on day A and day B share their progress. |
+| A skipped set is a miss | Missed reps never add weight. |
+| A new weight is rounded up to one that exists, and a deload down | Rounding down would turn "+5 lb" into nothing on a 15 lb pin stack. |
+| Intervals and circuits have no rules | They run on a clock. |
+| The Watch gets the last three workouts of each exercise with a rule | It then finds the same stall as the iPhone. A test compares both. |
+| Medals show on the iPhone only | The Watch knows a few workouts, so its records would be wrong. |
+| The first time gives no medals | Everything would be a record. |
+| The first workout after an import follows no rule | Old apps do not say what was planned, only what was done. |
+
+## Milestone 10: import (December 28, 2026)
+
+It was built before Milestones 8 and 9 because it needs no hardware. They need real use and the paid developer program.
+
+| Decision | Reason |
+| --- | --- |
+| FLEX finds the old app from the column names | Picking the wrong app then does no harm. The picker only shows how to export. |
+| The formats come from public sample files, not from openGym | The rule in CLAUDE.md. **No real export of Dominic's has been tried yet.** |
+| One bad line refuses the whole file, and names the line | Half a history looks complete, and nobody would notice. |
+| Each workout gets an ID made from the old app, its date and its name | The same file twice adds nothing, and a newer export adds only what is new. |
+| Workouts on a day that already has one stay out, with a switch | Many people use two apps for a while. The preview says how many. |
+| A name matches only when every word fits, or from a list of 100 common names | A wrong match would mix two exercises in every chart. Close ones are offered, never chosen. |
+| Unknown names become the user's own exercises, without muscles | Nothing is lost. The user can add muscles later, but old workouts keep none. |
+| Weights stay as the old app wrote them | FLEX does not guess whether a dumbbell weight was for one hand or both. The totals match the old app this way. |
+| "3/4/2026" follows the rest of the file, then the iPhone's region | A day above 12 anywhere in the file settles it. |
+| Workouts without a length get 2.5 minutes for each set | The file gives none, and charts need an end. |
+| Undo stays available until the workouts are gone | Problems often show up days later. It is not in the export file, so a restored iPhone cannot undo older imports. |
+| The Hevy API key is not built yet | It is a network call and needs a Hevy Pro account to test. The file does the same. |
+
+## Milestone 7C: photo sharing and music (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Instagram's direct button stays hidden until `FLEXMetaAppID` in project.yml has an ID | Meta requires one, and only Dominic can make it. Until then, Instagram is in the share sheet. |
+| TikTok goes through the share sheet | Its Share Kit is a dependency and needs a TikTok developer account. Dominic has not decided on either. |
+| Strava saves the picture, copies a caption and opens Strava | Strava takes no picture from other apps. The handoff plans it this way. |
+| The shared picture is drawn new, at 1080 × 1920 | It cannot carry the photo's place or other hidden data. |
+| A shared picture never shows the gym or the notes | A post is public. |
+| A record is a better estimated max than in every earlier workout. The first time is not one | Otherwise a new exercise would always be a record. |
+| The camera is the iPhone's own screen | It has flash, flip and zoom, and works with VoiceOver. A custom one can come later if Dominic wants it. |
+| Music uses the MediaPlayer framework, not MusicKit | It controls the Music app without a developer token or a network call of FLEX's own. |
+| FLEX asks about Apple Music only when the user taps Connect | Nobody else should see the question. |
+| The split overlay waits for C3 | C3 is about sharing splits, in a later release. |
+
+## Milestone 7B: flexible plans and gym weights (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| A rotation has no dates, so it has no weeks ahead | Its next workout waits until it is done. Any date would be a guess. |
+| A workout done out of turn carries the rotation on from there | It is the simplest rule, and nothing is done twice in a row. |
+| A rotation asks for sessions a week | The streak needs a weekly goal, and a rotation has no weekdays to count. |
+| Moving a session is saved apart from the routine | The weekly plan stays the same, and Reset only has to drop the move. |
+| A session can also be moved from a menu | Dragging does not work with VoiceOver, or to a day that is off the screen. |
+| A move stops counting when its workout leaves the routine | Otherwise a deleted day would come back. |
+| The plan generator is a fixed list, best exercise first | It works offline and always gives the same answer. Every exercise is in the library, and a test checks it. |
+| A generated plan is ordinary workouts | The user can change all of it. Discarding the routine deletes the ones nothing else uses. |
+| Sizes are typed as text, such as "5-50 by 5, 60" | One field covers even and uneven steps. Adding 20 sizes one by one would be slow. |
+| Only suggestions are changed to what a gym has | What the user typed or lifted is never changed. |
+| The Watch gets two weeks of dates with their workouts | Moves and the next program week now reach it early. This removes the limit from 7A, where the Watch could show last week's routine. |
+| Exports are now format 7, the database version 8 | New fields for rotations, moves, gear and equipment. A real version 7 database is a test. |
+
+## Milestone 7A: plans, programs and your data (December 28, 2026)
+
+Milestone 7 is three branches: 7A (N6, N7, S10, S12, S44, S53, S56), 7B (S11, S17, S30, S31, S37) and 7C (N5, S13, S20, S21), which mostly needs real hardware.
+
+| Decision | Reason |
+| --- | --- |
+| Ready-made plans live in the app's code, not in the database | Nothing the user does can change one. "Use this plan" saves an ordinary routine. |
+| Changing a ready-made routine or workout makes the Adjusted copy first | This covers Edit, Modify and "Add to workout". A single function makes the copy, so no screen can skip it. |
+| An Adjusted copy takes over when the original was in use, also in a running program | Someone who changes today's plan wants to train the changed one. |
+| A user's own routine that holds a ready-made workout switches to the changed copy | Otherwise their change would not show in their routine. |
+| The plans' sets and reps are our own starting points | The names are common property. The French Contrast plan follows the ranges in Program_periodization.md. |
+| Nine exercises joined the library, such as Wall Ball, Ski Erg and Sled Pull | Hyrox and French Contrast need most of them. Diverging Seated Row, Cable Lunge and Torso Rotation Machine come from Dominic's gym photos. |
+| A program stores its dates at noon | At midnight, a flight west would move the start to the day before. |
+| A week without a phase is saved as `general` | The database needs a value. No screen shows the word. Exports are now format 6. |
+| The Watch gets the routine of the program's current week | It changes when FLEX opens or wakes on the iPhone. If neither happens after a week ends, the Watch shows last week's routine until then. |
+| After an erase, FLEX keeps the random IDs of workouts that came from the Watch | The Watch would send them all back otherwise. An ID says nothing about the workout. |
+| A restore keeps no such IDs | The Watch may hold newer workouts than the backup, and should send them. |
+| Exports leave out heart rates, and say so | Rule 9 in the handoff: Health data stays out of exports. |
+| Spreadsheet text that starts like a formula gets an apostrophe | A note such as `=1+1` would run in Excel. |
+| Restore and erase wait until the running workout is finished | Both replace the database under it. |
+
+## Milestone 6B: calendar and past workouts (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Days before today show only what was done, never what was planned | The routine may have been another one then. A guess would look like a missed day. |
+| Moving a workout moves its sets and pauses with it, and a new length scales them | Fatigue and heart rate use the time of each set. |
+| A workout from paper starts with the plan's sets and last time's weights | Changing a few numbers is quicker than typing them all. Nothing is saved until Save. |
+| Corrections and workouts from paper are not sent to Apple Health | FLEX saves each workout there once, when it is finished. Dominic can ask for more later. |
+| A finished workout can be deleted, after a warning | Needed when one was logged twice. The PRD does not ask for it. |
+| A corrected Watch workout keeps the iPhone's version | Its revision goes up, so an older copy from the Watch is ignored. |
+| The calendar already reads programs ("Week 3 of 8") | Nothing can create one until Milestone 7. It is tested in FlexCore only. |
+| Dragging a session to another day (S30) waits for Milestone 7 | The handoff puts it there. |
+
+## Milestone 6A: Dash, charts and streaks (December 28, 2026)
+
+Milestone 6 is two branches: 6A (M3, M4, N1, S16, S40, S41, S46) and 6B (N3, N4, S52, S54).
+
+| Decision | Reason |
+| --- | --- |
+| Each week keeps the goal it had | Making a harder routine active would otherwise break a streak that was earned. Goals are stored on the profile from this version on. Older weeks use the first stored goal. |
+| Without an active routine, the goal is 3 sessions a week, and can be changed on the streak page | The PRD ties the streak to the plan, but not everyone has one. |
+| Several sessions on one day all count | A routine can plan two in a day. |
+| "In danger" means every day left is needed | The PRD does not give a time. This leaves one last chance each day. |
+| The widget gets the streak's parts, not a finished text | It works out later days by itself, so the warning comes even if FLEX is not opened. |
+| Body weight is optional everywhere | Percentages of body weight hide until there is one. |
+| "Untrained" ignores muscles that only got light help | Otherwise a muscle that is never trained directly would look recent. |
+| Muscle charts end today, in blocks of 7 days | Calendar weeks would show a low last bar every Monday. |
+| Totals and best lifts are added up in SQL | With ten years of history (2,500 sessions) each takes under 0.1 seconds on Linux. |
+| Schema 7 adds two columns to `profile` | Both may be empty, so exports from older versions still open. A version 6 database and export are kept as tests. |
+| Apple's Swift Charts | It is part of iOS, so it is not a new dependency. |
+
+## Milestone 5: Apple Health, Lock Screen, alarm and widgets (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| The iPhone uses Apple's workout session, like the Watch | [Apple allows it on iPhone from iOS 26](https://developer.apple.com/documentation/healthkit/hkworkoutsession). It gives one Health workout, live heart rate from AirPods Pro 3 or a strap, and keeps FLEX running so the Lock Screen follows a circuit. |
+| Only with Apple Health turned on in FLEX | The user decides. Without it everything else works, and iOS puts FLEX to sleep as before. |
+| The Lock Screen card holds dates and what comes next, never seconds | iOS runs the clocks while FLEX sleeps, and draws the card again when the timer ends |
+| Asleep, the card knows one step ahead | Enough for a rest. In a circuit without Apple Health it shows the next station and then waits until FLEX wakes up. |
+| Each Lock Screen button carries the set it was drawn for | A second tap, or one on an old card, does nothing |
+| A card the user swipes away does not come back in that workout | They closed it on purpose |
+| The rest alarm is a plain alarm at a fixed time | AlarmKit's own countdown would put a second FLEX card on the Lock Screen. Still to be checked on a real iPhone. |
+| With FLEX open, the alarm is cancelled 1.5 seconds before it rings | FLEX beeps and dings itself then |
+| Alarm or notification, never both. If iOS refuses the alarm, the notification comes. | One rest, one alert |
+| FLEX reads Apple Health when a page opens and saves nothing of it | Rule 9. Body weight from Health is shown, not copied into the weight chart. |
+| Workouts from FLEX and its Watch app are left out of "Workouts from other apps" | Rule 8 |
+| FLEX cannot see that reading was refused | Apple hides it on purpose. The page says where to look. |
+| The Mac now signs simulator builds for itself | The App Group and Apple Health need a signature. It uses no Apple account, and falls back to an unsigned build. |
+
 ## Milestone 4C: sync (December 28, 2026)
 
 | Decision | Reason |

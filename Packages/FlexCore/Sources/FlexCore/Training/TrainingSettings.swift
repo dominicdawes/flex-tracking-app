@@ -2,7 +2,7 @@ import Foundation
 
 /// Every number behind the training calculations. These are starting values, not
 /// validated science, and never medical advice. Change them here.
-public struct TrainingSettings: Sendable {
+public struct TrainingSettings: Equatable, Sendable {
     public var maxRepsForOneRepMax = 12
     public var secondaryMuscleShare = 0.5
     public var auxiliaryMuscleShare = 0.25
@@ -15,6 +15,10 @@ public struct TrainingSettings: Sendable {
     public var fatigueAtRPE6 = 0.5
     public var fatigueAtRPE10 = 1.3
     public var fatigueWithoutRPE = 0.75
+    /// Levels on the recovery map. One hard set adds about 1.
+    public var lightFatigue = 0.75
+    public var mediumFatigue = 2.0
+    public var strongFatigue = 4.0
     public var largeMuscleHalfLife: TimeInterval = 48 * 3600
     public var smallMuscleHalfLife: TimeInterval = 36 * 3600
 

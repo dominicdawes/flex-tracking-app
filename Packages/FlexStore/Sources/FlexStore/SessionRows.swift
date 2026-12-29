@@ -29,7 +29,7 @@ extension Database {
                     "equipment_id": try known(exercise.equipmentId, in: "equipment"), "equipment_name": exercise.equipmentName,
                     "base_weight": exercise.equipmentBaseWeight?.hundredths,
                     "unit": exercise.equipmentBaseWeight?.unit.rawValue,
-                    "backup_exercise_id": try known(exercise.backupExerciseId, in: "exercise"), "goal": exercise.goal,
+                    "backup_exercise_id": try known(exercise.backupExerciseId, in: "exercise"), "goal": exercise.goal, "reason": exercise.reason,
                     "targets": try JSONColumn.listText(exercise.targets), "note": exercise.note,
                 ])
                 for (index, use) in exercise.muscles.enumerated() {
@@ -97,7 +97,7 @@ extension Database {
             SessionExercise(
                 id: row["id"], exerciseId: row["exercise_id"], name: row["name"], muscles: muscles[row["id"]] ?? [],
                 equipmentId: row["equipment_id"], equipmentName: row["equipment_name"], equipmentBaseWeight: try row.weight("base_weight"),
-                backupExerciseId: row["backup_exercise_id"], goal: row["goal"],
+                backupExerciseId: row["backup_exercise_id"], goal: row["goal"], reason: row["reason"],
                 targets: try JSONColumn.list(row["targets"]), note: row["note"], sets: sets[row["id"]] ?? []
             )
         }

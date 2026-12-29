@@ -3,6 +3,7 @@ import Foundation
 /// A finished workout in the history list, without its sets.
 public struct SessionSummary: Hashable, Identifiable, Sendable {
     public var id: UUID
+    public var workoutId: UUID?
     public var name: String
     public var day: LocalDay
     /// Without pauses.
@@ -10,8 +11,9 @@ public struct SessionSummary: Hashable, Identifiable, Sendable {
     public var sets: Int
     public var gymName: String?
 
-    public init(id: UUID, name: String, day: LocalDay, activeSeconds: Int, sets: Int, gymName: String? = nil) {
+    public init(id: UUID, workoutId: UUID? = nil, name: String, day: LocalDay, activeSeconds: Int, sets: Int, gymName: String? = nil) {
         self.id = id
+        self.workoutId = workoutId
         self.name = name
         self.day = day
         self.activeSeconds = activeSeconds

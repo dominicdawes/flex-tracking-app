@@ -11,10 +11,18 @@ struct LogsView: View {
     @State private var titleBottom: CGFloat = 0
     @State private var isLoadingMore = false
     @State private var hasOpenedDetail = false
+    @State private var showsMonth = LaunchOptions.current.detail == .logsMonth
+    @State private var month = LocalDay(.now, in: .current)
+    @State private var calendar: PlanCalendar?
+    @State private var showsWeeks = false
+    @State private var picksPast = false
+    @State private var picked: SessionEdit?
+    @State private var past: SessionEdit?
 
     enum Route: Hashable { case session(UUID), day(LocalDay) }
 
     private struct Reload: Equatable { let version: Int, isActive: Bool }
+    private struct MonthReload: Equatable { let shows: Bool, version: Int, month: LocalDay, plan: Int }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -29,6 +37,11 @@ struct LogsView: View {
                 .headerPage()
             }
             .collapsingHeader("Logs", below: titleBottom)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { picksPast = true } label: { Image(systemName: "plus").foregroundStyle(Theme.text) }.accessibilityLabel("Log past workout")
+                }
+            }
             .profileButton()
             .tabBarRoom()
             .background(ScreenBackground())
@@ -38,6 +51,18 @@ struct LogsView: View {
                 case .day(let day): DayPage(day: day)
                 }
             }
+        }
+        // The editor opens once the list of workouts has closed.
+        .sheet(isPresented: $picksPast, onDismiss: {
+            past = picked
+            picked = nil
+        }) { PastWorkoutPicker { picked = $0 } }
+        .sheet(isPresented: $showsWeeks) { WeeksAheadView(start: weekStart) }
+        .sheet(item: $past) { SessionEditor(edit: $0) }
+        .task(id: MonthReload(shows: showsMonth, version: model.historyVersion, month: month, plan: model.planVersion)) {
+            guard showsMonth else { return }
+            let loaded = await model.calendar(from: month - 45, through: month + 45)
+            if !Task.isCancelled { calendar = loaded }
         }
         .task(id: Reload(version: model.historyVersion, isActive: scenePhase == .active)) {
             let loaded = await model.history(count: history?.sessions.count ?? 0)
@@ -50,8 +75,30 @@ struct LogsView: View {
     @ViewBuilder
     private func filled(_ history: AppModel.History) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("\(history.days.count) \(history.days.count == 1 ? "day" : "days") trained").font(.flexTitle).foregroundStyle(Theme.text)
-            ActivityGridView(grid: ActivityGrid(today: history.today, start: weekStart), trained: history.days, onOpen: open)
+            HStack {
+                Text("\(history.days.count) \(history.days.count == 1 ? "day" : "days") trained").font(.flexTitle).foregroundStyle(Theme.text)
+                Spacer(minLength: 8)
+                Button { showsMonth.toggle() } label: {
+                    Image(systemName: showsMonth ? "square.grid.3x3.fill" : "calendar").foregroundStyle(Theme.accentText).frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showsMonth ? "Show activity grid" : "Show month")
+            }
+            if showsMonth {
+                if let calendar {
+                    let grid = MonthGrid(containing: month, start: weekStart)
+                    VStack(spacing: 12) {
+                        PageButtons(title: grid.first.number(style: .month), unit: "month", onMove: move)
+                        MonthView(grid: grid, calendar: calendar, selected: nil, onPick: open)
+                    }
+                    .swipesPages(move)
+                    CalendarKey()
+                    Button("Weeks ahead", systemImage: "calendar.day.timeline.left") { showsWeeks = true }
+                        .foregroundStyle(Theme.accentText).frame(minHeight: 44).buttonStyle(.plain)
+                }
+            } else {
+                ActivityGridView(grid: ActivityGrid(today: history.today, start: weekStart), trained: history.days, onOpen: open)
+            }
         }
         .card()
         Text("Workouts").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader).padding(.top, 12)
@@ -80,6 +127,10 @@ struct LogsView: View {
         }
     }
 
+    private func move(_ change: Int) {
+        month = MonthGrid(containing: month, start: weekStart).moved(by: change, start: weekStart).first
+    }
+
     private func loadMore() {
         guard !isLoadingMore, let shown = history?.sessions.count else { return }
         isLoadingMore = true
@@ -94,7 +145,7 @@ struct LogsView: View {
 
     /// Opens the page named in the launch arguments, for screenshots.
     private func openDetail() {
-        guard !hasOpenedDetail, LaunchOptions.current.detail == .session else { return }
+        guard !hasOpenedDetail, [.session, .editSession, .share].contains(LaunchOptions.current.detail) else { return }
         hasOpenedDetail = true
         // The newest one when it is not the demo's history, for the sync check.
         let page = history?.sessions.first { !LaunchOptions.current.usesDemoData || $0.name == "Leg day" }
@@ -141,6 +192,6 @@ private struct DayPage: View {
         .background(ScreenBackground())
         .navigationTitle(day.text(.long))
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: day) { sessions = await model.sessions(on: day) }
+        .task(id: model.historyVersion) { sessions = await model.sessions(on: day) }
     }
 }

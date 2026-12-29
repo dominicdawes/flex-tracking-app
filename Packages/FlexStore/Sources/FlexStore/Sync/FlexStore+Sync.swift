@@ -18,9 +18,17 @@ extension FlexStore {
         return try writer.read { db in
             var plan = WatchPlan(source: UUID(), number: 0)
             plan.settings = settings
-            plan.routine = try db.routines().first(where: \.isActive)
-            let all = try db.workouts()
-            var ids = Set(recent + (plan.routine?.days.compactMap(\.workoutId) ?? []))
+            // A program sends this week's routine. The Watch looks for an active one.
+            let all = try db.workouts(), finished = try db.finishedWorkoutIds(), today = LocalDay(.now, in: .current)
+            let calendar = PlanCalendar(
+                routines: try db.routines(), programs: try db.programs(), workouts: all, done: [], moves: try db.moves(), finished: finished, today: today
+            )
+            plan.routine = calendar.routine(on: today)
+            plan.routine?.isActive = true
+            plan.agenda = calendar.agenda()
+            if calendar.isRotation { plan.finished = finished }
+            let ahead = plan.agenda?.flatMap(\.workoutIds) ?? []
+            var ids = Set(recent + (plan.routine?.days.compactMap(\.workoutId) ?? []) + ahead)
             for workout in all where ids.count < Self.workoutsForWatch { ids.insert(workout.id) }
             plan.workouts = all.filter { ids.contains($0.id) }
 
@@ -51,6 +59,9 @@ extension FlexStore {
                 SELECT workout_id, id, MAX(start) FROM session WHERE workout_id IS NOT NULL AND end IS NOT NULL GROUP BY workout_id
                 """)
             while let row = try last.next() { if ids.contains(row["workout_id"]) { sessions.insert(row["id"]) } }
+            // A stall is three misses in a row, so exercises with a rule need more than their last time.
+            let growing = exerciseIds.filter { id in plan.routine?.progression != nil || plan.exercises.contains { $0.id == id && $0.progression != nil } }
+            for id in growing { sessions.formUnion(try db.newestSessions(with: id, before: .distantFuture, limit: ProgressionRule.missesForStall)) }
             plan.history = try db.sessions(where: "id IN (\(sessions.marks))", StatementArguments(Array(sessions))).reversed()
             plan.received = try Row.fetchAll(db, sql: "SELECT * FROM sync_receipt ORDER BY received_at DESC, session_id LIMIT 200")
                 .map { Receipt(sessionId: $0["session_id"], revision: $0["revision"]) }
@@ -84,6 +95,20 @@ extension FlexStore {
                 owner = 'watch' AND end IS NOT NULL
                 AND NOT EXISTS (SELECT 1 FROM sync_receipt WHERE session_id = session.id AND sync_receipt.revision >= session.revision)
                 """)
+        }
+    }
+
+    /// The next seven days on the Watch: the iPhone's dates first, then the routine.
+    public func weekAhead(from today: LocalDay = LocalDay(.now, in: .current), workouts: [Workout]) throws -> WeekAhead {
+        let waiting = try waitingSessions().compactMap(\.workoutId) // the iPhone has not counted these yet
+        let doneToday = Set(try sessions(from: today, through: today).filter { $0.end != nil }.compactMap(\.workoutId))
+        return try writer.read { db in
+            let agenda: [WeekAhead.Slot] = try JSONColumn.list(try db.syncValue("agenda") ?? "[]")
+            let finished: [UUID] = try JSONColumn.list(try db.syncValue("finished") ?? "[]")
+            return WeekAhead(
+                from: today, routine: try db.routines().first(where: \.isActive), workouts: workouts, agenda: agenda,
+                finished: finished + waiting, doneToday: doneToday
+            )
         }
     }
 
@@ -126,6 +151,8 @@ extension FlexStore {
             try plan.workouts.forEach(db.write)
             try db.execute(sql: "DELETE FROM routine")
             if let routine = plan.routine { try db.write(routine) }
+            try db.setSyncValue("agenda", try JSONColumn.listText(plan.agenda ?? []))
+            try db.setSyncValue("finished", try JSONColumn.listText(plan.finished ?? []))
 
             // This Watch's own copy of its workouts is as good as the iPhone's.
             for session in plan.history {

@@ -10,6 +10,10 @@ enum Schema {
         migrator.registerMigration("v4") { db in try db.execute(sql: v4) }
         migrator.registerMigration("v5") { db in try db.execute(sql: v5) }
         migrator.registerMigration("v6") { db in try db.execute(sql: v6) }
+        migrator.registerMigration("v7") { db in try db.execute(sql: v7) }
+        migrator.registerMigration("v8") { db in try db.execute(sql: v8) }
+        migrator.registerMigration("v9") { db in try db.execute(sql: v9) }
+        migrator.registerMigration("v10") { db in try db.execute(sql: v10) }
         return migrator
     }
 
@@ -393,5 +397,48 @@ enum Schema {
             key TEXT PRIMARY KEY NOT NULL,
             value TEXT NOT NULL
         );
+        """
+
+    /// The body weight goal, and how many sessions a week each week asked for.
+    private static let v7 = """
+        ALTER TABLE profile ADD COLUMN weight_goal TEXT;
+        ALTER TABLE profile ADD COLUMN weekly_goals TEXT;
+        """
+
+    /// Rotations, moved sessions, and the equipment that a gym, a machine and
+    /// the user have. Days are whole days since 1970, as in the calendar.
+    private static let v8 = """
+        ALTER TABLE routine ADD COLUMN rotation INTEGER CHECK (rotation BETWEEN 1 AND 14);
+        ALTER TABLE gym ADD COLUMN gear TEXT;
+        ALTER TABLE equipment ADD COLUMN stack TEXT;
+        ALTER TABLE profile ADD COLUMN equipment TEXT;
+        CREATE TABLE plan_move (
+            id BLOB PRIMARY KEY NOT NULL,
+            workout_id BLOB NOT NULL REFERENCES workout(id) ON DELETE CASCADE,
+            from_day INTEGER NOT NULL,
+            to_day INTEGER NOT NULL
+        );
+        CREATE INDEX plan_move_workout ON plan_move(workout_id);
+        """
+
+    /// What each import from another app added, so it can be undone, and the
+    /// exercise the user picked for each of its names.
+    private static let v9 = """
+        CREATE TABLE import_batch (id BLOB PRIMARY KEY NOT NULL, app TEXT NOT NULL, imported_at INTEGER NOT NULL);
+        CREATE TABLE import_item (
+            batch_id BLOB NOT NULL REFERENCES import_batch(id) ON DELETE CASCADE,
+            item_id BLOB NOT NULL,
+            is_exercise INTEGER NOT NULL,
+            PRIMARY KEY (batch_id, item_id)
+        ) WITHOUT ROWID;
+        CREATE TABLE import_pick (name TEXT PRIMARY KEY NOT NULL, exercise_id BLOB NOT NULL REFERENCES exercise(id) ON DELETE CASCADE);
+        CREATE INDEX import_pick_exercise ON import_pick(exercise_id);
+        """
+
+    /// Progression rules, and why a workout's targets were what they were.
+    private static let v10 = """
+        ALTER TABLE exercise ADD COLUMN progression TEXT;
+        ALTER TABLE routine ADD COLUMN progression TEXT;
+        ALTER TABLE session_exercise ADD COLUMN reason TEXT;
         """
 }

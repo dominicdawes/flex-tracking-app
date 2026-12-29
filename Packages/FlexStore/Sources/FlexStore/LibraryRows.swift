@@ -12,6 +12,7 @@ extension Database {
             "created_by": exercise.createdBy.rawValue, "archived_at": exercise.archivedAt?.milliseconds,
             "equipment_id": exercise.equipmentId, "bar": exercise.bar?.kind.rawValue,
             "bar_weight": exercise.bar?.weight?.hundredths, "bar_unit": exercise.bar?.weight?.unit.rawValue,
+            "progression": try exercise.progression.map { try JSONColumn.text($0) },
         ])
         try execute(sql: "DELETE FROM exercise_muscle WHERE exercise_id = ?", arguments: [exercise.id])
         for (index, use) in exercise.muscles.enumerated() {
@@ -55,7 +56,8 @@ extension Database {
                 pattern: (row["pattern"] as String?) == nil ? nil : try row.value("pattern"),
                 defaultEquipment: try row.value("default_equipment"), createdBy: try row.value("created_by"),
                 archivedAt: row.date("archived_at"), muscles: muscles[id] ?? [], alternates: alternates[id] ?? [],
-                equipmentId: row["equipment_id"], bar: try row.optional("bar").map { ExerciseBar($0, weight: barWeight) }
+                equipmentId: row["equipment_id"], bar: try row.optional("bar").map { ExerciseBar($0, weight: barWeight) },
+                progression: try (row["progression"] as String?).map { try JSONColumn.value($0) }
             )
         }
     }
@@ -65,6 +67,7 @@ extension Database {
             "id": equipment.id, "kind": equipment.kind.rawValue, "brand": equipment.brand, "name": equipment.name,
             "base_weight": equipment.baseWeight?.hundredths, "unit": equipment.baseWeight?.unit.rawValue,
             "gym_id": equipment.gymId, "archived_at": equipment.archivedAt?.milliseconds,
+            "stack": try equipment.stack.map { try JSONColumn.text($0) },
         ])
     }
 
@@ -72,7 +75,8 @@ extension Database {
         try Row.fetchAll(self, sql: "SELECT * FROM equipment ORDER BY name COLLATE NOCASE, brand, id").map { row in
             Equipment(
                 id: row["id"], kind: try row.value("kind"), brand: row["brand"], name: row["name"],
-                baseWeight: try row.weight("base_weight"), gymId: row["gym_id"], archivedAt: row.date("archived_at")
+                baseWeight: try row.weight("base_weight"), gymId: row["gym_id"], archivedAt: row.date("archived_at"),
+                stack: try (row["stack"] as String?).map { try JSONColumn.value($0) }
             )
         }
     }
@@ -107,23 +111,33 @@ extension Database {
         try upsert("profile", [
             "id": 1, "name": profile.name, "height": profile.height?.tenths,
             "height_unit": profile.height?.unit.rawValue, "goals": try JSONColumn.listText(profile.goals),
+            "weight_goal": try profile.weightGoal.map { try JSONColumn.text($0) },
+            "weekly_goals": try profile.weeklyGoals.map { try JSONColumn.listText($0) },
+            "equipment": try profile.equipment.map { try JSONColumn.listText($0) },
         ])
     }
 
     func profile() throws -> Profile {
         guard let row = try Row.fetchOne(self, sql: "SELECT * FROM profile") else { return Profile() }
         let height: Height? = try (row["height"] as Int?).map { Height(tenths: $0, unit: try row.value("height_unit")) }
-        return Profile(name: row["name"], height: height, goals: try JSONColumn.list(row["goals"]))
+        return Profile(
+            name: row["name"], height: height, goals: try JSONColumn.list(row["goals"]),
+            weightGoal: try (row["weight_goal"] as String?).map { try JSONColumn.value($0) },
+            weeklyGoals: try (row["weekly_goals"] as String?).map { try JSONColumn.list($0) },
+            equipment: try (row["equipment"] as String?).map { try JSONColumn.list($0) }
+        )
     }
 
     func write(_ gym: Gym) throws {
-        try upsert("gym", ["id": gym.id, "name": gym.name, "archived_at": gym.archivedAt?.milliseconds])
+        try upsert("gym", ["id": gym.id, "name": gym.name, "archived_at": gym.archivedAt?.milliseconds, "gear": try gym.gear.map { try JSONColumn.text($0) }])
     }
 
     func gyms(where condition: String = "TRUE", _ arguments: StatementArguments = []) throws -> [Gym] {
         try Row.fetchAll(
             self, sql: "SELECT * FROM gym WHERE \(condition) ORDER BY name COLLATE NOCASE, id", arguments: arguments
-        ).map { Gym(id: $0["id"], name: $0["name"], archivedAt: $0.date("archived_at")) }
+        ).map { row in
+            Gym(id: row["id"], name: row["name"], archivedAt: row.date("archived_at"), gear: try (row["gear"] as String?).map { try JSONColumn.value($0) })
+        }
     }
 
     func write(_ machine: GymMachine) throws {

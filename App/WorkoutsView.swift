@@ -7,12 +7,16 @@ struct WorkoutsView: View {
     @State private var builder: Building?
     @State private var routineDraft: RoutineDraft?
     @State private var newExercise: Exercise?
+    @State private var programDraft: ProgramDraft?
+    @State private var error: String?
     @State private var asksAboutWorkout = false
     @State private var asksAboutRoutine = false
     @State private var hasOpenedDetail = false
+    @State private var picksPlan = false
+    @State private var openedPlan: OpenedPlan?
     @State private var titleBottom: CGFloat = 0
 
-    enum Route: Hashable { case library, routine(UUID), workout(UUID) }
+    enum Route: Hashable { case library, routine(UUID), workout(UUID), program(UUID), presets, preset(String), season(String) }
 
     /// A workout to build, with unfinished changes from last time.
     private struct Building: Identifiable {
@@ -34,18 +38,38 @@ struct WorkoutsView: View {
                         row { titles("Exercise library", "\(model.activeExercises.count) exercises") }
                     }
                     .buttonStyle(.plain)
-                    .padding(.vertical, 12)
+                    .padding(.top, 12)
+                    NavigationLink(value: Route.presets) {
+                        row { titles("Ready-made plans", "\(PlanPreset.all.count + SeasonPlan.all.count) plans, such as PPL, 5×5 and Hyrox") }
+                    }
+                    .buttonStyle(.plain)
+                    Button { picksPlan = true } label: {
+                        row { titles("Add a plan from a file", "From another FLEX user") }
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 12)
                     heading("Routines")
-                    if model.routines.isEmpty { note("Plan which workout you do on each day of the week.") }
-                    ForEach(model.routines) { routine in
-                        NavigationLink(value: Route.routine(routine.id)) {
-                            row { titles(routine.name, routine.isActive ? "Active · \(routine.weekSummary)" : routine.weekSummary) }
+                    if model.listedRoutines.isEmpty { note("Plan which workout you do on each day of the week.") }
+                    ForEach(model.listedRoutines) { routine in
+                        RoutineCard(routine: routine, onModify: modify) { error = $0 }
+                    }
+                    HStack {
+                        heading("Programs")
+                        Spacer(minLength: 8)
+                        Button { programDraft = newProgram } label: {
+                            Image(systemName: "plus").foregroundStyle(Theme.accentText).frame(width: 44, height: 44).contentShape(.rect)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Create program")
+                    }
+                    .padding(.top, 12)
+                    if model.programs.isEmpty { note("Pick a routine for each week, up to a game or a contest.") }
+                    ForEach(model.programs) { program in
+                        NavigationLink(value: Route.program(program.id)) { row { titles(program.name, program.summary) } }.buttonStyle(.plain)
                     }
                     heading("Saved workouts").padding(.top, 12)
                     if model.workouts.isEmpty { note("Workouts you create will appear here.") }
-                    ForEach(model.workouts) { workout in
+                    ForEach(model.listedWorkouts) { workout in
                         NavigationLink(value: Route.workout(workout.id)) { row { WorkoutLabel(workout: workout) } }
                             .buttonStyle(.plain)
                     }
@@ -62,6 +86,13 @@ struct WorkoutsView: View {
                 case .library: LibraryView()
                 case .routine(let id): RoutinePage(id: id)
                 case .workout(let id): WorkoutPage(id: id)
+                case .program(let id): ProgramPage(id: id)
+                case .presets: PresetsPage()
+                case .preset(let id): PresetPage(id: id, onAdd: added)
+                case .season(let id): SeasonPlanPage(id: id) { program in
+                    if !path.isEmpty { path.removeLast() }
+                    path.append(Route.program(program.id))
+                }
                 }
             }
             .navigationDestination(for: UUID.self) { ExerciseDetail(id: $0) }
@@ -70,6 +101,19 @@ struct WorkoutsView: View {
             WorkoutBuilder(workout: building.workout, draft: building.draft) { model.keepWorkout($0, of: building.id) }
         }
         .fullScreenCover(item: $routineDraft) { RoutineFlow(draft: $0) }
+        .fullScreenCover(item: $programDraft) { ProgramBuilder(draft: $0) }
+        .errorAlert($error)
+        .fileImporter(isPresented: $picksPlan, allowedContentTypes: [.flexPlan, .json]) { result in
+            switch result {
+            case .success(let file): model.planToOpen = file
+            case .failure(let failure): error = failure.localizedDescription
+            }
+        }
+        // From the picker, or from a file that was tapped in Messages, Mail or Files.
+        .task(id: model.planToOpen) { await openPlan() }
+        .sheet(item: $openedPlan) { opened in
+            PlanFilePreview(opened: opened) { routine in if let routine { show(routine, edits: false) } }
+        }
         .sheet(item: $newExercise) { ExerciseEditor(exercise: $0) }
         .onAppear(perform: openDetail)
     }
@@ -127,6 +171,42 @@ struct WorkoutsView: View {
         }
     }
 
+    @AppStorage("weekStart") private var weekStart = WeekStart.local
+
+    /// It starts with the next whole week.
+    private var newProgram: ProgramDraft {
+        let today = LocalDay(.now, in: .current), first = today.weekStart(firstWeekday: weekStart.weekday)
+        let days = first == today ? 0 : first + 7 - today
+        return ProgramDraft(start: Calendar.current.date(byAdding: .day, value: days, to: .now) ?? .now)
+    }
+
+    private func openPlan() async {
+        guard let file = model.planToOpen else { return }
+        do {
+            let opened = try await OpenedPlan.read(file, library: model.exercises)
+            openedPlan = opened
+        } catch {
+            self.error = OpenedPlan.text(error)
+        }
+        model.planToOpen = nil
+    }
+
+    /// The card's menu (S12): makes the copy, and opens it.
+    private func modify(_ routine: Routine) {
+        do { show(try model.modify(routine), edits: true) } catch { self.error = error.localizedDescription }
+    }
+
+    /// A ready-made plan's page gives way to the routine it became.
+    private func added(_ routine: Routine, edits: Bool) {
+        if !path.isEmpty { path.removeLast() }
+        show(routine, edits: edits)
+    }
+
+    private func show(_ routine: Routine, edits: Bool) {
+        path.append(Route.routine(routine.id))
+        if edits { routineDraft = RoutineDraft(editing: routine) }
+    }
+
     private func newWorkout() {
         builder = Building(workout: Workout(name: ""))
     }
@@ -144,7 +224,7 @@ struct WorkoutsView: View {
         switch detail {
         case .library: path.append(Route.library)
         case .workoutPage: if let legs = model.workouts.first(where: { $0.name == "Leg day" }) { path.append(Route.workout(legs.id)) }
-        case .exercise, .quickAdd, .exerciseMachine, .exerciseBar, .bar, .exerciseArt:
+        case .exercise, .quickAdd, .exerciseMachine, .exerciseBar, .bar, .exerciseArt, .progression:
             let name = detail == .exerciseArt ? "Standing Cable Chest Press" : [.exerciseBar, .bar].contains(detail) ? "Barbell Bench Press - Medium Grip" : "Seated Cable Rows"
             if let exercise = model.exercises.first(where: { $0.name == name }) { path.append(exercise.id) }
         case .newExercise:
@@ -154,8 +234,22 @@ struct WorkoutsView: View {
             )
         case .workout, .workoutOrder, .blockTypes, .targets, .gyms, .machine: open("Push and pull")
         case .blockOptions: open("Engine circuit")
-        case .routine: if let first = model.routines.first { path.append(Route.routine(first.id)) }
-        case .routineName, .routineDays, .routineFill, .routineWeek, .routineFinish: openRoutineStep(detail)
+        case .seasonPlan: path.append(Route.season("powerlifting"))
+        case .planPreview:
+            // Sent under another name, so its own exercise is new here.
+            if let routine = model.routines.first(where: { !$0.workoutIds.isEmpty }) {
+                openedPlan = OpenedPlan(model.planFile(routine), library: model.exercises.filter { $0.createdBy == .flex })
+            }
+        case .routine, .planCalendar, .shareSplit: if let first = model.routines.first { path.append(Route.routine(first.id)) }
+        case .presets: path.append(Route.presets)
+        case .preset: path.append(Route.preset(PlanPreset.all[0].id))
+        case .program:
+            guard var camp = model.programs.first else { return }
+            camp.isActive = true
+            try? model.save(camp)
+            path.append(Route.program(camp.id))
+        case .programBuilder: programDraft = model.programs.first.map { ProgramDraft(editing: $0, now: .now) }
+        case .routineName, .routineDays, .routineFill, .routineWeek, .routineFinish, .planMaker, .rotation: openRoutineStep(detail)
         default: break
         }
     }
@@ -165,7 +259,8 @@ struct WorkoutsView: View {
         var draft = RoutineDraft(editing: routine)
         switch detail {
         case .routineName: draft = RoutineDraft()
-        case .routineDays: draft.goBack()
+        case .routineDays, .planMaker: draft.goBack()
+        case .rotation: draft.setRotation(true)
         case .routineFill: draft.open(weekday: 2)
         case .routineFinish: draft.advance()
         default: break
@@ -196,6 +291,51 @@ struct WorkoutsView: View {
         }
         .card()
         .contentShape(.rect)
+    }
+}
+
+/// A routine with its menu (S12).
+private struct RoutineCard: View {
+    @Environment(AppModel.self) private var model
+    let routine: Routine
+    let onModify: (Routine) -> Void
+    let onError: (String) -> Void
+    @State private var asksToDelete = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            NavigationLink(value: WorkoutsView.Route.routine(routine.id)) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(routine.name).font(.flexHeadline).foregroundStyle(Theme.text)
+                    Text(routine.isActive ? "Active · \(routine.weekSummary)" : routine.weekSummary).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            Menu {
+                Button("Modify a copy", systemImage: "slider.horizontal.3") { onModify(routine) }
+                Button(routine.isActive ? "Stop using" : "Make active", systemImage: routine.isActive ? "stop.circle" : "checkmark.circle") {
+                    var changed = routine
+                    changed.isActive.toggle()
+                    run { try model.save(changed) }
+                }
+                Button("Delete", systemImage: "trash", role: .destructive) { asksToDelete = true }
+            } label: {
+                Image(systemName: "ellipsis").foregroundStyle(Theme.textSecondary).frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .accessibilityLabel("More for \(routine.name)")
+        }
+        .buttonStyle(.plain)
+        .card()
+        .confirmationDialog("Delete \(routine.name)?", isPresented: $asksToDelete, titleVisibility: .visible) {
+            Button("Delete routine", role: .destructive) { run { try model.deleteRoutine(routine.id) } }
+        } message: {
+            Text("Its workouts and your history stay.")
+        }
+    }
+
+    private func run(_ change: () throws -> Void) {
+        do { try change() } catch { onError(error.localizedDescription) }
     }
 }
 

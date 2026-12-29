@@ -176,12 +176,20 @@ public struct Routine: Codable, Hashable, Identifiable, Sendable {
     public var createdBy: Creator
     public var visibility: Visibility
     public var days: [RoutineDay]
+    /// Sessions a week to aim for, when the days repeat in order with no
+    /// weekdays (S31). Nil for a weekly routine.
+    public var rotation: Int?
+    /// How targets grow, for every exercise without a rule of its own (S39).
+    public var progression: ProgressionRule?
 
     public init(
         id: UUID = UUID(), name: String, isActive: Bool = false, sourcePreset: String? = nil,
         isAdjusted: Bool = false, details: String = "", createdBy: Creator = .user,
-        visibility: Visibility = .onlyMe, days: [RoutineDay] = []
+        visibility: Visibility = .onlyMe, days: [RoutineDay] = [], rotation: Int? = nil,
+        progression: ProgressionRule? = nil
     ) {
+        self.progression = progression
+        self.rotation = rotation
         self.id = id
         self.name = name
         self.isActive = isActive
@@ -196,6 +204,8 @@ public struct Routine: Codable, Hashable, Identifiable, Sendable {
 
 public enum PhaseType: String, Codable, CaseIterable, Sendable {
     case base, build, peak, taper, recovery
+    /// The user picked no phase.
+    case general
 }
 
 public struct ProgramWeek: Codable, Hashable, Identifiable, Sendable {

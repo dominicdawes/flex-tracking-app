@@ -29,6 +29,12 @@ public final class FlexStore: Sendable {
         try JSONDecoder().decode([Exercise].self, from: starterFile())
     }
 
+    /// The library's own exercises by their first name, so a ready-made plan finds
+    /// them even after the user renamed one.
+    public static func starterIds() throws -> [String: UUID] {
+        Dictionary(try starterLibrary().map { ($0.name, $0.id) }) { first, _ in first }
+    }
+
     private static func starterFile() throws -> Data {
         guard let url = Bundle.module.url(forResource: "exercises", withExtension: "json") else {
             throw CocoaError(.fileNoSuchFile)
@@ -184,6 +190,44 @@ public final class FlexStore: Sendable {
         try writer.read { try $0.programs() }
     }
 
+    public func deleteProgram(_ id: UUID) throws {
+        try writer.write { try $0.execute(sql: "DELETE FROM program WHERE id = ?", arguments: [id]) }
+    }
+
+    /// Sessions the user moved to another day (S30), oldest first.
+    public func moves() throws -> [PlanMove] {
+        try writer.read { try $0.moves() }
+    }
+
+    public func save(_ moves: [PlanMove]) throws {
+        try writer.write { db in
+            try db.execute(sql: "DELETE FROM plan_move")
+            try moves.forEach(db.write)
+        }
+    }
+
+    public func finishedWorkoutIds() throws -> [UUID] {
+        try writer.read { try $0.finishedWorkoutIds() }
+    }
+
+    /// Adds a plan and the workouts it needs, or nothing if one fails.
+    public func save(_ routine: Routine, with workouts: [Workout]) throws {
+        try writer.write { db in
+            try workouts.forEach(db.write)
+            try db.write(routine)
+        }
+    }
+
+    /// A plan from a file, all of it or none.
+    public func save(_ copies: PlanFile.Copies) throws {
+        try writer.write { db in
+            try copies.exercises.forEach(db.write)
+            try copies.workouts.forEach(db.write)
+            try copies.routines.forEach(db.write)
+            if let program = copies.program { try db.write(program) }
+        }
+    }
+
     public func deleteRoutine(_ id: UUID) throws {
         try writer.write { try $0.execute(sql: "DELETE FROM routine WHERE id = ?", arguments: [id]) }
     }
@@ -225,13 +269,21 @@ public final class FlexStore: Sendable {
             let exercises = Dictionary(uniqueKeysWithValues: try db.exercises().map { ($0.id, $0) })
             let equipment = Dictionary(uniqueKeysWithValues: try db.equipment().map { ($0.id, $0) })
             let gym = try (gymId ?? workout.gymId).flatMap { try db.gyms(where: "id = ?", [$0]).first }
-            let session = Session(
+            var session = Session(
                 starting: workout, exercises: exercises, equipment: equipment,
                 gym: gym, machines: gym == nil ? [] : try db.gymMachines(), at: start, timeZone: timeZone, owner: owner
             )
+            try db.progress(&session, exercises: exercises, equipment: equipment, gear: gym?.gear)
             try db.write(session)
             return session
         }
+    }
+
+    /// The best of these exercises before a workout (C2).
+    public func records(of exerciseIds: Set<UUID>, before date: Date, settings: TrainingSettings = .init()) throws -> [UUID: LiftRecords] {
+        try Dictionary(uniqueKeysWithValues: exerciseIds.compactMap { id in
+            LiftRecords(try exerciseSets(id, before: date), settings: settings).map { (id, $0) }
+        })
     }
 
     public func save(_ session: Session) throws {
@@ -373,22 +425,27 @@ public final class FlexStore: Sendable {
 
     /// Finished workouts, newest first. `skip` is how many the list already has.
     public func sessionSummaries(on day: LocalDay? = nil, skip: Int = 0, limit: Int = 50) throws -> [SessionSummary] {
+        try sessionSummaries(from: day ?? LocalDay(number: -1_000_000), through: day ?? LocalDay(number: 1_000_000), skip: skip, limit: limit)
+    }
+
+    /// Finished workouts of these days, newest first.
+    public func sessionSummaries(from first: LocalDay, through last: LocalDay, skip: Int = 0, limit: Int = -1) throws -> [SessionSummary] {
         try writer.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT id, name, start, end, pauses, local_day, gym_name, (
+                SELECT id, workout_id, name, start, end, pauses, local_day, gym_name, (
                     SELECT COUNT(*) FROM session_block
                     JOIN session_exercise ON session_exercise.block_id = session_block.id
                     JOIN set_log ON set_log.session_exercise_id = session_exercise.id
                     WHERE session_block.session_id = session.id
                 ) AS sets
-                FROM session WHERE end IS NOT NULL AND (?1 IS NULL OR local_day = ?1)
-                ORDER BY start DESC, id LIMIT ?2 OFFSET ?3
-                """, arguments: [day?.number, limit, skip]).map { row in
+                FROM session WHERE end IS NOT NULL AND local_day BETWEEN ?1 AND ?2
+                ORDER BY start DESC, id LIMIT ?3 OFFSET ?4
+                """, arguments: [first.number, last.number, limit, skip]).map { row in
                 let session = Session(
                     name: row["name"], start: Date(milliseconds: row["start"]), end: row.date("end"), pauses: try JSONColumn.list(row["pauses"])
                 )
                 return SessionSummary(
-                    id: row["id"], name: session.name, day: LocalDay(number: row["local_day"]),
+                    id: row["id"], workoutId: row["workout_id"], name: session.name, day: LocalDay(number: row["local_day"]),
                     activeSeconds: Int(session.activeSeconds ?? 0), sets: row["sets"], gymName: row["gym_name"]
                 )
             }
@@ -470,20 +527,40 @@ public final class FlexStore: Sendable {
             archive.gyms = try db.gyms()
             archive.gymMachines = try db.gymMachines()
             archive.profile = try db.profile()
+            let moves = try db.moves()
+            archive.moves = moves.isEmpty ? nil : moves
             return archive
         }
     }
+
+    /// Leaves an empty FLEX with its exercise library (N6). The ids of workouts
+    /// that came from the Watch stay, so the Watch clears its copies instead of
+    /// sending them back.
+    public func eraseAll() throws {
+        try writer.write { db in
+            try db.execute(sql: "PRAGMA user_version = 0") // so the library is added back
+            for table in Self.userTables { try db.execute(sql: "DELETE FROM \(table)") }
+        }
+        try addStarterLibrary()
+        // Deleted rows otherwise stay readable in the file until something else needs the space.
+        try writer.writeWithoutTransaction { db in
+            try db.execute(sql: "VACUUM")
+            try db.checkpoint(.truncate)
+        }
+    }
+
+    private static let userTables = [
+        "session", "program", "routine", "plan_move", "workout", "exercise", "equipment", "gym", "body_weight", "body_fat", "profile", "draft",
+        "import_batch", "import_pick",
+    ]
 
     /// Replaces everything on this device with the archive. If any part fails,
     /// nothing changes.
     public func restore(_ archive: Archive) throws {
         try writer.write { db in
             try db.execute(sql: "PRAGMA user_version = 0") // so missing starters are added back
-            for table in [
-                "session", "program", "routine", "workout", "exercise", "equipment", "gym",
-                "body_weight", "body_fat", "profile", "draft",
-                "sync_receipt", "sync_state", // the Watch sends again whatever this copy does not have
-            ] {
+            // The Watch sends again whatever this copy does not have.
+            for table in Self.userTables + ["sync_receipt", "sync_state"] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
             // Machines point to their gym, and exercises to their usual machine.
@@ -493,6 +570,7 @@ public final class FlexStore: Sendable {
             try archive.gymMachines.forEach(db.write)
             try archive.workouts.forEach(db.write)
             try archive.routines.forEach(db.write)
+            try archive.moves?.forEach(db.write)
             try archive.programs.forEach(db.write)
             try archive.sessions.forEach(db.write)
             try archive.bodyWeights.forEach(db.write)

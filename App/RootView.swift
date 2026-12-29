@@ -15,10 +15,11 @@ struct RootView: View {
                     Tab(tab.title, systemImage: tab.symbol, value: tab) {
                         Group {
                             switch tab {
+                            case .dash: DashView { selection = .start }
                             case .workouts: WorkoutsView()
                             case .start: StartView()
                             case .logs: LogsView()
-                            default: EmptyTabView(tab: tab)
+                            case .music: MusicView()
                             }
                         }
                         .toolbarVisibility(.hidden, for: .tabBar)
@@ -41,10 +42,15 @@ struct RootView: View {
             if let live = model.live { LiveView(live: live) } else { ScreenBackground() }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.live?.catchUp() }
-            if phase == .background { model.live?.enterBackground() }
+            if phase == .active { model.enterForeground() }
+            if phase == .background { model.enterBackground() }
         }
         .task { await openLiveDetail() }
+        .onOpenURL { link in
+            guard link.isFileURL, link.pathExtension.lowercased() == PlanFile.fileExtension else { return }
+            selection = .workouts
+            model.planToOpen = link
+        }
         .task(priority: .utility) { await Task.detached { _ = DotFigure.all }.value } // ready before a page needs it
         .task { await followClock() }
     }
@@ -57,7 +63,7 @@ struct RootView: View {
 
     /// Opens the live screen named in the launch arguments, for screenshots.
     private func openLiveDetail() async {
-        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveRest, .liveMinimized, .interval, .finish].contains(detail),
+        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveRest, .liveMinimized, .liveMusic, .interval, .finish].contains(detail),
               model.live == nil
         else { return }
         let name = detail == .interval ? "Engine circuit" : "Push and pull"
@@ -141,50 +147,8 @@ private struct FlexTabBar: View {
     }
 }
 
-/// Stands in for each tab until its own milestone.
-private struct EmptyTabView: View {
-    let tab: AppTab
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                TabHeader(lead: tab.titleLead, accent: tab.titleAccent)
-                VStack(alignment: .leading, spacing: 12) {
-                    PoseView(pose: .classic, muscles: .statue).frame(height: 220).frame(maxWidth: .infinity)
-                    Text(tab.emptyTitle).font(.flexTitle).foregroundStyle(Theme.text)
-                    Text(tab.emptyMessage).foregroundStyle(Theme.textSecondary)
-                }
-                .card()
-            }
-            .padding(16)
-        }
-        .tabBarRoom()
-        .background(ScreenBackground())
-    }
-}
-
 private extension AppTab {
     var title: String { rawValue.capitalized }
-
-    var titleLead: String {
-        switch self {
-        case .dash: "Your"
-        case .workouts: "Your"
-        case .start: "Ready to"
-        case .logs: "Training"
-        case .music: "Now"
-        }
-    }
-
-    var titleAccent: String {
-        switch self {
-        case .dash: "progress"
-        case .workouts: "workouts"
-        case .start: "train"
-        case .logs: "history"
-        case .music: "playing"
-        }
-    }
 
     var symbol: String {
         switch self {
@@ -193,26 +157,6 @@ private extension AppTab {
         case .start: "play"
         case .logs: "calendar"
         case .music: "music.note"
-        }
-    }
-
-    var emptyTitle: String {
-        switch self {
-        case .dash: "No training yet"
-        case .workouts: "No workouts yet"
-        case .start: "Nothing scheduled"
-        case .logs: "No history yet"
-        case .music: "Nothing playing"
-        }
-    }
-
-    var emptyMessage: String {
-        switch self {
-        case .dash: "Your streak, muscle map and training load will appear here."
-        case .workouts: "Your routines and templates will appear here."
-        case .start: "Your next session and recent workouts will appear here."
-        case .logs: "Finished workouts will appear here."
-        case .music: "Apple Music controls will appear here."
         }
     }
 }

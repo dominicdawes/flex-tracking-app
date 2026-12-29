@@ -31,6 +31,12 @@ struct SetRow: View {
                             .font(.flexFootnote)
                             .foregroundStyle(change.isUp ? Theme.accentText : Theme.textSecondary)
                     }
+                    if !item.medals.isEmpty {
+                        Label(item.medals.map(\.title).joined(separator: " · "), systemImage: "medal.fill")
+                            .labelStyle(.wrapping)
+                            .font(.flexFootnote)
+                            .foregroundStyle(Theme.accentText)
+                    }
                     if !item.entry.note.isEmpty {
                         Text(item.entry.note).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
                     }
@@ -69,7 +75,7 @@ struct SetRow: View {
     private var color: Color { item.isDone ? Theme.textSecondary : Theme.text }
 
     private var summary: String {
-        [item.name, item.weight, item.amount, scale == .hidden ? nil : item.entry.rpe.map(scale.text), isOpen ? nil : item.detail, item.change?.text]
+        [item.name, item.weight, item.amount, scale == .hidden ? nil : item.entry.rpe.map(scale.text), isOpen ? nil : item.detail, item.change?.text, item.medals.isEmpty ? nil : "Record: " + item.medals.map(\.title).joined(separator: ", ")]
             .compactMap(\.self).joined(separator: ", ")
     }
 
@@ -143,7 +149,7 @@ struct SetEditor: View {
         VStack(spacing: 2) {
             NumberField(name: "\(item.name) weight", value: item.entry.load?.selected.text ?? "0", unit: item.setup.unit.rawValue) { change in
                 let now = item.entry.load?.selected.hundredths ?? 0
-                live.setWeight(max(0, now + change * item.setup.step), of: item.id)
+                live.setWeight(item.setup.turning(now, by: change), of: item.id)
             } onType: { text in
                 guard let weight = Weight(text: text.replacingOccurrences(of: ",", with: "."), unit: item.setup.unit), weight.hundredths >= 0 else { return }
                 live.setWeight(weight.hundredths, of: item.id)
@@ -293,7 +299,7 @@ private struct PlateEditor: View {
                     .foregroundStyle(Theme.warningText)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
-                ForEach(PlateMath.sizes(unit), id: \.self) { size in
+                ForEach(sizes(on: made.plates), id: \.self) { size in
                     plate(size, count: made.plates.count { $0 == size }, all: made.plates)
                 }
             }
@@ -311,6 +317,9 @@ private struct PlateEditor: View {
             }
         }
     }
+
+    /// This gym's plates, and any others that are on already.
+    private func sizes(on bar: [Int]) -> [Int] { Set(item.setup.plates + bar).sorted(by: >) }
 
     private func plate(_ size: Int, count: Int, all: [Int]) -> some View {
         let name = Weight(hundredths: size, unit: unit).text

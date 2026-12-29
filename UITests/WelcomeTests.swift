@@ -53,7 +53,8 @@ final class WelcomeTests: XCTestCase {
         XCTAssertEqual(app.textFields["Body fat percentage"].value as? String, "20")
         tap(app.buttons["Continue"])
         tap(app.buttons["Get stronger"])
-        tap(app.buttons["Finish"])
+        tap(app.buttons["Continue"])
+        tap(app.buttons["Not now"])
 
         tap(app.buttons["Profile and settings"])
         for answer in ["Sam", weight, "About 20%", "Get stronger"] {
@@ -69,6 +70,7 @@ final class WelcomeTests: XCTestCase {
     func testSkipsEveryStep() {
         restart()
         for _ in 0..<5 { tap(app.buttons["Skip"], timeout: 60) }
+        tap(app.buttons["Not now"])
         XCTAssertTrue(app.buttons["Dash"].waitForExistence(timeout: 10))
     }
 

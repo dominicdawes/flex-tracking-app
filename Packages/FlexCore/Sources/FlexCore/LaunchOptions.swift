@@ -11,6 +11,9 @@ public struct LaunchOptions: Equatable, Sendable {
     /// Whether the iPhone and the Watch talk to each other. Demo data only does
     /// when a test asks for it: `-FLEXSync YES`.
     public var syncs = true
+    /// Whether FLEX puts anything on the Lock Screen and Home Screen. Demo data
+    /// only does when a test asks for it: `-FLEXOutside YES`.
+    public var showsOutside = true
     /// The screen to open, or nil for the normal first screen.
     public var screen: String?
     /// Show the welcome flow from its first step, for UI tests: `-FLEXWelcome restart`.
@@ -23,13 +26,16 @@ public struct LaunchOptions: Equatable, Sendable {
         demoFile = demo.flatMap(DemoFile.init)
         usesDemoData = demo == "YES" || demoFile != nil
         syncs = !usesDemoData || Self.value(after: "-FLEXSync", in: arguments) == "YES"
+        showsOutside = !usesDemoData || Self.value(after: "-FLEXOutside", in: arguments) == "YES"
         screen = Self.value(after: "-FLEXScreen", in: arguments)
         restartsWelcome = Self.value(after: "-FLEXWelcome", in: arguments) == "restart"
     }
 
     /// The tab to open first. An unknown name falls back to Dash.
     public var initialTab: AppTab {
-        if detail == .session { return .logs }
+        if let detail, [.session, .editSession, .share, .logsMonth].contains(detail) { return .logs }
+        if detail == .musicApps { return .music }
+        if let detail, [.streak, .muscles, .trainingLoad, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
         if detail != nil { return .workouts }
         return screen.flatMap(AppTab.init(rawValue:)) ?? .dash
     }
@@ -77,6 +83,11 @@ public enum WatchScreen: String, CaseIterable, Sendable {
     case today, before, lifting, rest, interval, controls, exercises, finish, complications
 }
 
+extension DetailScreen {
+    /// These open on top of Profile.
+    public static let inProfile: Set<DetailScreen> = [.profile, .settings, .health, .yourData, .myGyms, .gymPage, .equipment, .importHistory, .importPreview]
+}
+
 /// Screens inside a tab that screenshots can open directly.
 /// Raw values are `FLEXScreen` names in scripts/screenshots.sh.
 public enum DetailScreen: String, CaseIterable, Sendable {
@@ -106,5 +117,36 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     /// The page of a finished workout, and of a planned one.
     case session
     case workoutPage = "workout-page"
+    case editSession = "edit-session"
+    case logsMonth = "logs-month"
+    /// Every week of the active routine.
+    case planCalendar = "plan-calendar"
+    case presets, preset, program
+    case programBuilder = "program-builder"
+    case planMaker = "plan-maker"
+    case rotation, equipment
+    /// Photo sharing, and the audio apps.
+    case share
+    case musicApps = "music-apps"
+    case liveMusic = "live-music"
+    case seasonPlan = "season-plan"
+    case strengthBalance = "strength-balance"
+    case shareSplit = "share-split"
+    /// A plan file, before it is added.
+    case planPreview = "plan-preview"
+    /// The rule sheet of an exercise.
+    case progression
+    case importHistory = "import"
+    /// The check before an import, with a small sample file.
+    case importPreview = "import-preview"
+    case settings
+    case yourData = "your-data"
+    /// Apple Health, and what FLEX shows outside the app.
+    case health, outside
+    /// The pages behind Dash's cards.
+    case streak, muscles, lifts
+    case trainingLoad = "training-load"
+    case bodyWeight = "body-weight"
+    case weightGoal = "weight-goal"
     case exerciseArt = "exercise-art"
 }

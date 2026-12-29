@@ -32,10 +32,24 @@ final class SystemAlerts: WorkoutAlerts {
     private let tap = UIImpactFeedbackGenerator(style: .medium)
     private let tones = TonePlayer()
     private let waiting = WaitingAlerts()
+    private let alarm = RestAlarm()
 
     private func isOn(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
 
-    func schedule(_ alerts: [TimerAlert], isMuted: Bool) { waiting.replace(with: alerts, isMuted: isMuted) }
+    /// FLEX is asleep or behind another app. The notification or alarm makes the sound then.
+    private var isHidden: Bool { UIApplication.shared.applicationState == .background }
+
+    /// The end of a rest rings as an alarm if the user wants that. Never both.
+    func schedule(_ alerts: [TimerAlert], isMuted: Bool) {
+        let rest = !isMuted && RestAlarm.isReady ? alerts.first(where: \.isRest) : nil
+        waiting.replace(with: rest == nil ? alerts : alerts.filter { !$0.isRest }, isMuted: isMuted)
+        alarm.replace(with: rest) { [waiting] in waiting.replace(with: alerts, isMuted: isMuted) }
+    }
+
+    func settled() async {
+        await alarm.settled()
+        await waiting.settled()
+    }
 
     init() {
         // iOS then makes music quieter while FLEX speaks, and brings it back after.
@@ -44,6 +58,7 @@ final class SystemAlerts: WorkoutAlerts {
     }
 
     func change(spoken: String, isMuted: Bool) {
+        guard !isHidden else { return }
         if !isMuted, isOn(AlertSetting.sound) { play(.ding) }
         if isOn(AlertSetting.haptics) { haptics.notificationOccurred(.success) }
         if !isMuted, isOn(AlertSetting.speech) {
@@ -59,6 +74,7 @@ final class SystemAlerts: WorkoutAlerts {
     }
 
     func beep(isMuted: Bool) {
+        guard !isHidden else { return }
         if !isMuted, isOn(AlertSetting.sound) { play(.beep) }
         if isOn(AlertSetting.haptics) { tap.impactOccurred() }
     }

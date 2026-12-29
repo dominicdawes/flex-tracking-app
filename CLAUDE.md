@@ -1,6 +1,7 @@
 # FLEX
 
 Native Swift app for iPhone and Apple Watch. Local storage only. No server, no accounts, no hosted AI.
+Read docs/STATUS.md first: it says where work stopped, and what is proven.
 Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture and testing.
 
 ## Commands
@@ -11,6 +12,7 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - `scripts/sync-check.sh` checks sync on a paired iPhone and Watch, on a third Mac. Results: `scripts/get-shots.sh <branch>-sync`
 - Check run status: `gh api repos/{owner}/{repo}/actions/runs?branch=<branch>`
 - Smoke test: follow [docs/smoke_test.md](docs/smoke_test.md) on every Mac build once the live workout exists (Milestone 3C). Send Dominic its pictures.
+- Track every check that needs a Mac or a real device in [docs/HARDWARE.md](docs/HARDWARE.md). Only tick what someone has seen work.
 - On a Mac only: `scripts/sim.sh both`, then `scripts/screenshots.sh`
 
 ## Rules

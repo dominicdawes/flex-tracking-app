@@ -54,6 +54,8 @@ public struct SessionExercise: Codable, Hashable, Identifiable, Sendable {
     public var equipmentBaseWeight: Weight?
     public var backupExerciseId: UUID?
     public var goal: String
+    /// Why today's targets are what they are (S39). Nil without a rule.
+    public var reason: String?
     public var targets: [SetTarget]
     public var note: String
     public var sets: [SetLog]
@@ -61,7 +63,7 @@ public struct SessionExercise: Codable, Hashable, Identifiable, Sendable {
     public init(
         id: UUID = UUID(), exerciseId: UUID? = nil, name: String, muscles: [MuscleUse] = [],
         equipmentId: UUID? = nil, equipmentName: String? = nil, equipmentBaseWeight: Weight? = nil,
-        backupExerciseId: UUID? = nil, goal: String = "", targets: [SetTarget] = [], note: String = "", sets: [SetLog] = []
+        backupExerciseId: UUID? = nil, goal: String = "", reason: String? = nil, targets: [SetTarget] = [], note: String = "", sets: [SetLog] = []
     ) {
         self.id = id
         self.exerciseId = exerciseId
@@ -72,6 +74,7 @@ public struct SessionExercise: Codable, Hashable, Identifiable, Sendable {
         self.equipmentBaseWeight = equipmentBaseWeight
         self.backupExerciseId = backupExerciseId
         self.goal = goal
+        self.reason = reason
         self.targets = targets
         self.note = note
         self.sets = sets

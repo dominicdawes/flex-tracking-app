@@ -25,8 +25,13 @@ extension FlexStore {
 
         try store.save(Self.demoExercise)
         let date = Calendar.current.startOfDay(for: now) - 6 * 86_400 + 12 * 3_600
-        try store.save(Profile(name: "Alex", height: Height(tenths: 700, unit: .inches), goals: [.getStronger, .buildMuscle]))
-        try store.save(BodyWeight(date: date, weight: Weight(hundredths: 17_850, unit: .lb)))
+        try store.save(Profile(name: "Alex", height: Height(tenths: 700, unit: .inches), goals: [.getStronger, .buildMuscle],
+            weightGoal: BodyWeightGoal(aim: .lose, target: Weight(hundredths: 17_500, unit: .lb), range: Weight(hundredths: 200, unit: .lb)),
+            weeklyGoals: [WeeklyGoal(from: LocalDay(date, in: .current) - 400, sessions: 3)]
+        ))
+        for (week, pounds) in [17_850, 17_920, 17_960, 18_040, 18_010, 18_120, 18_190, 18_170, 18_260, 18_300].enumerated() {
+            try store.save(BodyWeight(date: date - Double(week) * 7 * 86_400, weight: Weight(hundredths: pounds, unit: .lb)))
+        }
         try store.save(BodyFat(date: date, percent: 15))
         let gym = Gym(name: "Home Planet Fitness")
         try store.save(gym)
@@ -67,14 +72,24 @@ extension FlexStore {
         for workout in [upper, legs, circuit, Workout(name: "Hyrox stations", type: .circuit, blocks: [stations])] {
             try store.save(workout)
         }
-        try store.save(Routine(
+        let split = Routine(
             name: "Upper lower 4", isActive: true, details: "Two upper days, two leg days and a circuit to finish the week.",
             days: [
                 RoutineDay(weekday: 2, workoutId: upper.id), RoutineDay(weekday: 3, workoutId: legs.id),
                 RoutineDay(weekday: 4, workoutId: nil), RoutineDay(weekday: 5, workoutId: upper.id),
                 RoutineDay(weekday: 6, workoutId: legs.id), RoutineDay(weekday: 7, workoutId: circuit.id),
             ]
-        ))
+        )
+        try store.save(split)
+        var camp = ProgramDraft(start: now - 15 * 86_400)
+        (camp.name, camp.details, camp.isActive) = ("Preseason camp", "Eight weeks to the first game.", false)
+        camp.target = camp.end() + 86_400
+        camp.plan(1...8, routineId: split.id)
+        camp.plan(1...3, phase: .base)
+        camp.plan(4...6, phase: .build)
+        camp.plan(7...7, phase: .peak)
+        camp.plan(8...8, phase: .taper)
+        try store.save(camp.program)
         let known = Dictionary(uniqueKeysWithValues: library.map { ($0.id, $0) })
         try store.save(Self.history(before: date, plans: [legs, circuit, upper], exercises: known, gym: gym))
         // The newest session, so "last time" has something to show.

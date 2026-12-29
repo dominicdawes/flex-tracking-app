@@ -55,25 +55,28 @@ public struct TrainingLoad: Equatable, Sendable {
     }
 }
 
-extension Training {
-    /// Weeks in a row with at least the planned number of sessions. The current
-    /// week counts once it is met, and does not break the streak before it ends.
-    public static func weeklyStreak(
-        sessionDays: [LocalDay], plannedPerWeek: Int, today: LocalDay, firstWeekday: Int
-    ) -> Int {
-        guard plannedPerWeek > 0 else { return 0 }
-        var counts: [LocalDay: Int] = [:]
-        for day in sessionDays where day <= today {
-            counts[day.weekStart(firstWeekday: firstWeekday), default: 0] += 1
+extension TrainingState {
+    public var title: String {
+        switch self {
+        case .buildingBaseline: "Building baseline"
+        case .overtrained: "Overtrained"
+        case .overtrainingRisk: "Overtraining risk"
+        case .detrained: "Detrained"
+        case .peaking: "Peaking"
+        case .rising: "Rising"
+        case .building: "Building"
         }
-        var week = today.weekStart(firstWeekday: firstWeekday)
-        var streak = 0
-        if counts[week, default: 0] >= plannedPerWeek { streak = 1 }
-        week = week - 7
-        while counts[week, default: 0] >= plannedPerWeek {
-            streak += 1
-            week = week - 7
+    }
+
+    public var hint: String {
+        switch self {
+        case .buildingBaseline: "FLEX needs four weeks of workouts before it can compare."
+        case .overtrained: "You did far more than usual for a whole week. Easier days would help."
+        case .overtrainingRisk: "This week is much harder than your past four. Watch how you feel."
+        case .detrained: "You did much less than usual. Build up again step by step."
+        case .peaking: "Your training is high, and this week is lighter. Good before a big day."
+        case .rising: "A little more than usual. That is how you get stronger."
+        case .building: "About the same as your past four weeks."
         }
-        return streak
     }
 }

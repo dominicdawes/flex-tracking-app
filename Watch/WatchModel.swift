@@ -31,6 +31,9 @@ final class WatchModel: LiveHost {
         var doneToday: Set<UUID>
         /// Only the exercises in these workouts.
         var exercises: [UUID: Exercise]
+        /// What each gym has, for the steps of the Digital Crown.
+        var gyms: [UUID: Gym]
+        var equipment: [UUID: Equipment]
         /// Finished here, and not yet on the iPhone.
         var waiting: Int
 
@@ -38,10 +41,12 @@ final class WatchModel: LiveHost {
             today = LocalDay(.now, in: .current)
             let all = try store.workouts()
             workouts = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            week = WeekAhead(from: today, routine: try store.routines().first(where: \.isActive), workouts: all)
+            week = try store.weekAhead(from: today, workouts: all)
             let known = workouts
             recent = try store.recentWorkouts().compactMap { known[$0] }
             doneToday = Set(try store.sessions(from: today, through: today).filter { $0.end != nil }.compactMap(\.workoutId))
+            gyms = Dictionary(try store.gyms().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            equipment = Dictionary(try store.equipment().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             waiting = try store.waitingSessions().count
             exercises = [:]
             // The iPhone may have deleted the plan of the running workout.
@@ -143,6 +148,8 @@ final class WatchModel: LiveHost {
     }
 
     func exercise(_ id: UUID) -> Exercise? { plan.exercises[id] }
+    func gym(_ id: UUID?) -> Gym? { id.flatMap { plan.gyms[$0] } }
+    func machine(_ id: UUID?) -> Equipment? { id.flatMap { plan.equipment[$0] } }
 
     func didSave(_ workout: LiveWorkout) {
         sensor.setPaused(workout.isPaused)

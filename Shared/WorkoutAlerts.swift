@@ -15,6 +15,7 @@ struct TimerAlert: Equatable, Sendable {
     let date: Date
     let title: String
     let body: String
+    var isRest = false
 }
 
 /// Tells the user that a timer changed. Tests and demo data use the silent one,
@@ -27,6 +28,12 @@ protocol WorkoutAlerts {
     func change(spoken: String, isMuted: Bool)
     /// One of the three beeps before a change.
     func beep(isMuted: Bool)
+    /// Waits until the alerts set last are with iOS, which may stop FLEX after that.
+    func settled() async
+}
+
+extension WorkoutAlerts {
+    func settled() async {}
 }
 
 struct SilentAlerts: WorkoutAlerts {

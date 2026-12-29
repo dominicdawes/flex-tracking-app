@@ -106,13 +106,17 @@ public struct Exercise: Codable, Hashable, Identifiable, Sendable {
     public var equipmentId: UUID?
     /// For barbell exercises. Nil means a standard barbell.
     public var bar: ExerciseBar?
+    /// Wins over the routine's rule (S39).
+    public var progression: ProgressionRule?
 
     public init(
         id: UUID = UUID(), name: String, category: ExerciseCategory = .bodybuilding,
         pattern: MovementPattern? = nil, defaultEquipment: EquipmentKind = .other,
         createdBy: Creator = .user, archivedAt: Date? = nil,
-        muscles: [MuscleUse] = [], alternates: [UUID] = [], equipmentId: UUID? = nil, bar: ExerciseBar? = nil
+        muscles: [MuscleUse] = [], alternates: [UUID] = [], equipmentId: UUID? = nil, bar: ExerciseBar? = nil,
+        progression: ProgressionRule? = nil
     ) {
+        self.progression = progression
         self.id = id
         self.name = name
         self.category = category
@@ -143,11 +147,14 @@ public struct Equipment: Codable, Hashable, Identifiable, Sendable {
     /// The gym a machine stands in. Nil when the user has not said.
     public var gymId: UUID?
     public var archivedAt: Date?
+    /// The weights on its pins. Nil means every step.
+    public var stack: GearSizes?
 
     public init(
         id: UUID = UUID(), kind: EquipmentKind, brand: String? = nil, name: String,
-        baseWeight: Weight? = nil, gymId: UUID? = nil, archivedAt: Date? = nil
+        baseWeight: Weight? = nil, gymId: UUID? = nil, archivedAt: Date? = nil, stack: GearSizes? = nil
     ) {
+        self.stack = stack
         self.id = id
         self.kind = kind
         self.brand = brand

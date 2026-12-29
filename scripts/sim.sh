@@ -14,8 +14,19 @@ ensure_device() { # name, type
   echo "$id"
 }
 build() { # scheme, platform
-  xcodebuild build -project FLEX.xcodeproj -scheme "$1" -derivedDataPath build \
-    -destination "generic/platform=$2 Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+  local sign
+  # Signed for this Mac only, so the simulator allows the App Group and Apple Health.
+  # Without a signature everything else still works.
+  for sign in "CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=-" "CODE_SIGNING_ALLOWED=NO"; do
+    # shellcheck disable=SC2086
+    if xcodebuild build -project FLEX.xcodeproj -scheme "$1" -derivedDataPath build \
+      -destination "generic/platform=$2 Simulator" ARCHS=arm64 $sign; then
+      echo "SIGN=\"$sign\"" >> build/devices.env
+      return 0
+    fi
+    echo "warning: $1 did not build with $sign"
+  done
+  return 1
 }
 
 [ -d FLEX.xcodeproj ] || xcodegen generate

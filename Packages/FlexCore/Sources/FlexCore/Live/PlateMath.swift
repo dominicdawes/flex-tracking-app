@@ -72,8 +72,11 @@ public enum PlateMath {
 
     /// The fewest plates that add up to `amount`, largest first, and what is
     /// left when no plates can make it exactly.
-    public static func fewest(for amount: Int, unit: WeightUnit) -> (plates: [Int], missing: Int) {
-        let sizes = sizes(unit), step = sizes.last ?? 1
+    public static func fewest(for amount: Int, unit: WeightUnit, sizes own: [Int]? = nil) -> (plates: [Int], missing: Int) {
+        let sizes = own ?? sizes(unit)
+        // Steps that every size fits into. A gym can have an odd plate.
+        func common(_ a: Int, _ b: Int) -> Int { b == 0 ? a : common(b, a % b) }
+        let step = max(sizes.reduce(0, common), 1)
         guard amount > 0 else { return ([], amount) }
         let steps = min(amount, 200_000) / step
         // Taking the largest first is not always fewest: 60 is 35 + 25, not 45 + 10 + 5.
@@ -82,17 +85,19 @@ public enum PlateMath {
             let total = (place + 1) * step
             var choice = (count: Int.max, size: 0)
             for size in sizes where size <= total {
-                let count = best[(total - size) / step].count + 1
-                if count < choice.count { choice = (count, size) }
+                let rest = best[(total - size) / step].count
+                if rest != Int.max, rest + 1 < choice.count { choice = (rest + 1, size) }
             }
             best.append(choice)
         }
-        var plates: [Int] = [], place = steps
+        // Without small plates, some totals cannot be made. Take the closest below.
+        var plates: [Int] = [], place = best.lastIndex { $0.count != Int.max } ?? 0
+        let missing = amount - place * step
         while place > 0 {
             plates.append(best[place].size)
             place -= best[place].size / step
         }
-        return (plates.sorted(by: >), amount - steps * step)
+        return (plates.sorted(by: >), missing)
     }
 
     /// "45 + 10 + 2.5"
@@ -112,6 +117,10 @@ public struct LoadSetup: Codable, Hashable, Sendable {
     public var hands = 2
     public var usesPlates = false
     public var loading = PlateLoading.bothSides
+    /// What this gym has. Nil means the usual plates.
+    public var plateSizes: GearSizes?
+    /// The dumbbells here, or the pins of this machine. Nil means every step.
+    public var choices: GearSizes?
 
     public init(kind: EquipmentKind, unit: WeightUnit, base: Weight? = nil) {
         self.kind = kind
@@ -180,7 +189,7 @@ public struct LoadSetup: Codable, Hashable, Sendable {
         if let stack = load?.parts?.stack, load?.total.unit == unit, load?.parts?.loading == loading { return (stack, true) }
         guard let selected = load?.selected.converted(to: unit) else { return ([], true) }
         let onPlates = selected.hundredths - (amount(bar) ?? 0)
-        let side = PlateMath.fewest(for: max(0, onPlates / loading.count), unit: unit)
+        let side = PlateMath.fewest(for: max(0, onPlates / loading.count), unit: unit, sizes: plates)
         return (side.plates, side.missing == 0 && onPlates >= 0 && onPlates % loading.count == 0)
     }
 

@@ -5,13 +5,19 @@ import SwiftUI
 struct RoutinePage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    let id: UUID
+    /// Becomes the copy's once the user modifies a ready-made routine.
+    @State private var id: UUID
     @State private var muscles: [MuscleUse] = []
     @State private var edits: RoutineDraft?
     @State private var asksToDelete = false
+    @State private var picksRule = false
+    @State private var shared: PlanShare?
+    @AppStorage("weightUnit") private var unit = WeightUnit.lb
     @State private var error: String?
     @State private var titleBottom: CGFloat = 0
     @AppStorage("weekStart") private var weekStart = WeekStart.local
+
+    init(id: UUID) { _id = State(initialValue: id) }
 
     var body: some View {
         if let routine = model.routines.first(where: { $0.id == id }) {
@@ -27,6 +33,8 @@ struct RoutinePage: View {
                         if !routine.details.isEmpty { Text(routine.details).foregroundStyle(Theme.textSecondary) }
                     }
                     RoutineFacts(routine: routine)
+                    ProgressionRow(value: routine.progression?.summary(in: unit) ?? "No rule") { picksRule = true }.card()
+                    if routine.isActive { PlanView() }
                     schedule(routine)
                     workouts(routine)
                 }
@@ -37,7 +45,14 @@ struct RoutinePage: View {
             .screenBackground(inTab: true) { mainButton(routine) }
             .navigationTitle("Routine")
             .toolbar {
-                ToolbarItem(placement: .primaryAction) { Button("Edit") { edits = unfinished(routine) ?? RoutineDraft(editing: routine) } }
+                ToolbarItem(placement: .primaryAction) {
+                    if routine.isReadyMade {
+                        Button("Modify") { modify(routine) }.accessibilityHint("Makes your own copy. The original stays as it is.")
+                    } else {
+                        Button("Edit") { edits = unfinished(routine) ?? RoutineDraft(editing: routine) }
+                    }
+                }
+                PlanShareMenu(card: { card(routine) }, plan: { model.planFile(routine) }, shared: $shared)
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Delete routine", systemImage: "trash", role: .destructive) { asksToDelete = true }
                 }
@@ -49,8 +64,24 @@ struct RoutinePage: View {
             }
             .fullScreenCover(item: $edits) { RoutineFlow(draft: $0) }
             .errorAlert($error)
+            .sheet(item: $shared) { PlanShareSheet(share: $0) }
+            .onAppear { if LaunchOptions.current.detail == .shareSplit, shared == nil { shared = .picture(card(routine)) } }
+            .sheet(isPresented: $picksRule) {
+                ProgressionPicker(rule: routine.progression, none: "No rule", noneHelp: "Targets stay as you planned them.") { rule in
+                    var changed = routine
+                    changed.progression = rule
+                    try model.save(changed)
+                }
+            }
             .task(id: Contents(routine: routine, workouts: model.workouts)) { muscles = await model.muscles(of: routine) }
         }
+    }
+
+    private func card(_ routine: Routine) -> ShareCard {
+        ShareCard(
+            routine, workouts: Dictionary(uniqueKeysWithValues: model.workouts.map { ($0.id, $0) }), muscles: muscles,
+            weekdays: Calendar.current.shortWeekdaySymbols, firstWeekday: weekStart.weekday
+        )
     }
 
     private func unfinished(_ routine: Routine) -> RoutineDraft? {
@@ -63,19 +94,40 @@ struct RoutinePage: View {
 
     private func schedule(_ routine: Routine) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Week").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-            ForEach(routine.week(from: weekStart)) { slot in
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(Weekday.name(slot.weekday)).foregroundStyle(Theme.textSecondary)
-                    Spacer(minLength: 0)
-                    Text(plan(slot))
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(slot.isFullRest ? Theme.textSecondary : Theme.text)
-                }
-                .accessibilityElement(children: .combine)
-            }
+            if routine.isRotation { order(routine) } else { week(routine) }
         }
         .card()
+    }
+
+    /// A rotation has places instead of weekdays (S31).
+    @ViewBuilder
+    private func order(_ routine: Routine) -> some View {
+        let next = model.next(of: routine), place = routine.days.firstIndex { $0.workoutId == next }
+        Text("Order").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+        ForEach(Array(routine.days.enumerated()), id: \.element.id) { index, day in
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text("\(index + 1)").monospacedDigit().foregroundStyle(Theme.textSecondary)
+                Text(day.workoutId.flatMap(model.workout)?.name ?? "Pick a workout").foregroundStyle(Theme.text)
+                Spacer(minLength: 0)
+                if index == place { Text("Next").foregroundStyle(Theme.accentText) }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    @ViewBuilder
+    private func week(_ routine: Routine) -> some View {
+        Text("Week").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+        ForEach(routine.week(from: weekStart)) { slot in
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(Weekday.name(slot.weekday)).foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 0)
+                Text(plan(slot))
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(slot.isFullRest ? Theme.textSecondary : Theme.text)
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
     private func plan(_ slot: WeekSlot) -> String {
@@ -115,10 +167,7 @@ struct RoutinePage: View {
 
     /// Today's workout, or the next one in the week.
     private func nextWorkout(of routine: Routine) -> Workout? {
-        switch routine.nextUp(on: Calendar.current.component(.weekday, from: .now)) {
-        case .workout(let id): model.workout(id)
-        case .rest(_, let id, _): id.flatMap { model.workout($0) }
-        }
+        model.next(of: routine).flatMap { model.workout($0) }
     }
 
     private func start(_ workout: Workout) {
@@ -131,6 +180,16 @@ struct RoutinePage: View {
         var changed = routine
         changed.isActive = isActive
         do { try model.save(changed) } catch { self.error = error.localizedDescription }
+    }
+
+    private func modify(_ routine: Routine) {
+        do {
+            let copy = try model.modify(routine)
+            id = copy.id
+            edits = RoutineDraft(editing: copy)
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 
     private func delete() {
@@ -160,7 +219,7 @@ private struct RoutineFacts: View {
 
     @ViewBuilder
     private var facts: some View {
-        fact("Days a week", "\(routine.trainingDays)")
+        fact(routine.isRotation ? "Sessions a week" : "Days a week", "\(routine.trainingDays)")
         fact("Usual length", length)
         fact("Gym", gym)
     }

@@ -2,6 +2,74 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.13.0 (Milestone 9D, unreleased)
+
+- Find my gym, in Profile > My gyms: save a gym's place once, and FLEX picks that gym when you walk in, with its machines and weights
+- Remind me to start: a notification when you arrive at your gym, at most once a day and never after training
+- Both are off until you turn them on. Your gyms' places stay on the iPhone, outside backups and exports.
+
+## 0.12.0 (Milestone 9C, unreleased)
+
+- Ready-made plans that build to a date you pick: Hyrox, powerlifting, wrestling, bodybuilding and dunk training. The phases are planned backward from the date, with a lighter last week and two free days before it.
+- Tap a week of a program to open its routine
+
+## 0.11.0 (Milestone 9B, unreleased)
+
+- Send a routine or program to another FLEX user as a small file, or save it as a PDF. Weights, gyms, machines and dates stay out. A file you get is shown first, and only added when you tap Add.
+- Share your split as a picture
+- Strength balance: your best lifts next to ratios published by Christian Thibaudeau, Charles Poliquin and ATG, with a link to each source
+
+## 0.10.0 (Milestone 9A, unreleased)
+
+- Progression rules for a routine or one exercise: linear, Greyskull LP, double, triple and time. Every target says why it is that number, such as "+5 lb: you hit 3 × 8 last time".
+- Three misses in a row take 10% off, and new weights are always ones your gym has
+- Medals as you train: heaviest weight, best estimated max, most reps at a weight and most volume in a day
+
+## 0.9.0 (Milestone 10, unreleased)
+
+- Import from another app, in Profile: Hevy, Strong, FitNotes, Fitbod or any CSV file. Check the totals, the unit and the exercises first, then undo it if you change your mind.
+- Importing the same file again adds nothing, and a newer file adds only the new workouts
+
+## 0.8.0 (Milestone 7, unreleased)
+
+- Seven ready-made plans: PPL, Upper/Lower, Full body, 5×5, French Contrast, HIIT and Hyrox. Use one as it is, or change your own copy.
+- Modify in a routine's menu makes a copy, such as "PPL Adjusted". The original never changes.
+- Programs: name one, set its start and number of weeks, and pick a routine for each week. Add a phase and a target date if you like.
+- Profile has two parts, You and Settings.
+- Export everything, or your workouts and body data as spreadsheets. Restore from an export, or erase all data. No account needed.
+- Dash's next session opens the weeks ahead
+- "Build a plan for me" fills your week from a split and the equipment you have. Change anything you like.
+- An equipment checklist in Profile. FLEX only suggests exercises you can do.
+- Routines without weekdays: your workouts repeat in order, and the next one waits for you
+- Move a session to another day in the weeks ahead: drag it, or tap it. Reset puts the week back.
+- Share a finished workout: take or pick a photo, put your stats, top lifts, muscles or a new record on it, and send it anywhere
+- The Music tab plays, pauses and skips Apple Music and starts your playlists. The same buttons are in the menu of a running workout.
+- Open Spotify, Audible and eight other audio apps from the Music tab. You choose which ones show.
+- Each gym can have its own plates, dumbbells and bars, and each machine its own pins. Suggestions and the + and − buttons follow them.
+- Nine more exercises, such as Wall Ball, Ski Erg and Sled Pull
+
+## 0.7.0 (Milestone 6, unreleased)
+
+- Dash shows your streak, last workout, next session, muscles, training load, body weight and lifts. Tap a card for more.
+- A weekly streak with its own flame. Four weeks in a row earn a freeze, and a missed week uses one by itself. A harder plan never changes weeks you already earned.
+- A Home Screen widget for your streak. It turns amber when every day that is left is needed.
+- Each exercise has a chart of its top set, estimated max, volume and reps by day, week, month or year.
+- Three muscle maps: where your volume went, what is still recovering, and what you have not trained. Tap a muscle to see its past 12 weeks.
+- A body weight chart with a goal, a range and your weekly rate
+- Log a workout you did on paper, or correct any finished one: name, day, time, sets and exercises. Every total and record follows.
+- Your active routine shows its week, a month, and the weeks ahead. Logs has a month view too.
+- Each exercise lists every workout you did it in
+- The total weight you have ever lifted, and your best lifts as a share of your body weight
+
+## 0.6.0 (Milestone 5, unreleased)
+
+- The running workout is on the Lock Screen and in the Dynamic Island: time, set, weight, reps and rest. Log a set, skip the rest or go to the next exercise without opening FLEX.
+- An alarm when rest ends, also on silent and in a Focus. It is off until you turn it on in Profile.
+- Apple Health, if you want it: each finished workout is saved there once. FLEX shows your newest weight, today's steps and workouts from other apps, and copies none of them.
+- Heart rate in an iPhone workout from AirPods Pro 3 or a chest strap, live and for each set
+- Home Screen widgets: this week, and a grid of your training days
+- The welcome ends with Apple Health. You can skip it.
+
 ## 0.5.0 (Milestone 4, unreleased)
 
 - Logs shows a year of training as a grid. Tap a day to open its workout. Every finished workout is listed below it.

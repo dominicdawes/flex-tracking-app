@@ -104,6 +104,9 @@ public struct LiveWorkout: Equatable, Sendable {
     /// The same workout last time.
     public var lastSession: Session?
 
+    /// By exercise. Empty where the whole history is not known, such as on the Watch.
+    public var records: [UUID: LiftRecords] = [:]
+
     public init(_ session: Session, state: LiveState? = nil, lastTimes: [UUID: LastPerformance] = [:], lastSession: Session? = nil) {
         self.session = session
         self.state = state?.sessionId == session.id ? state! : LiveState(sessionId: session.id)
@@ -198,6 +201,8 @@ public struct LiveWorkout: Equatable, Sendable {
             let wasChanged = before.load.map { $0 != lifted.selected } ?? true
             if planned == nil || (wasChanged && before.load == target.load) { load = setup.load(again: lifted) }
         }
+        // What was just lifted is there for sure. A plan or last time may be from another gym.
+        if done == nil { load = setup.fitting(load) }
         let isPerSide = (done ?? last)?.leftReps != nil
         let reps = target.reps ?? (target.measure == .reps ? last?.leftReps ?? last?.reps ?? 8 : nil)
         return SetEntry(
@@ -433,6 +438,7 @@ public struct LiveWorkout: Equatable, Sendable {
     /// done are worked out again with the new machine's own weight.
     public mutating func setMachine(_ machine: Equipment?, for exerciseId: UUID, setup: LoadSetup) {
         edit(exercise: exerciseId) {
+            if $0.equipmentId != machine?.id { $0.reason = nil } // it was about the other machine
             $0.equipmentId = machine?.id
             $0.equipmentName = machine?.fullName
             $0.equipmentBaseWeight = machine?.baseWeight
@@ -580,6 +586,22 @@ public struct LiveWorkout: Equatable, Sendable {
 
     // MARK: Compared with last time (S14)
 
+    /// Today's medals of one exercise, by set (C2). An exercise done twice counts as one.
+    public func medals(of exercise: SessionExercise) -> [UUID: [Medal]] {
+        guard let id = exercise.exerciseId, let best = records[id] else { return [:] }
+        return best.medals(for: exercises.filter { $0.exerciseId == id }.flatMap(\.sets))
+    }
+
+    /// Every medal of this workout, with the exercise's name, in order.
+    public var allMedals: [(name: String, medals: [Medal])] {
+        var seen: Set<UUID> = []
+        return exercises.compactMap { exercise in
+            guard let id = exercise.exerciseId, seen.insert(id).inserted else { return nil }
+            let won = Set(medals(of: exercise).values.joined())
+            return won.isEmpty ? nil : (exercise.name, Medal.allCases.filter(won.contains))
+        }
+    }
+
     public func change(of setId: UUID) -> SetChange? {
         guard let exercise = exercise(ofSet: setId), let now = log(setId), now.type != .warmUp else { return nil }
         let working = exercise.targets.map(\.id).compactMap(log).filter { $0.type != .warmUp }
@@ -623,6 +645,7 @@ public enum NextUp: Equatable, Sendable {
 extension Routine {
     /// `weekday` is today, 1 for Sunday. `isDone` tells whether today's workout is finished.
     public func nextUp(on weekday: Int, isDone: Bool = false) -> NextUp {
+        if isRotation { return nextInRotation(after: []).map(NextUp.workout) ?? .rest(isActive: false, next: nil, weekday: nil) }
         let today = days.filter { $0.weekday == weekday }
         if !isDone, let workout = today.lazy.compactMap(\.workoutId).first { return .workout(workout) }
         for step in 1...7 {

@@ -168,6 +168,8 @@ struct MachineEditor: View {
     @State private var brand: String
     @State private var name: String
     @State private var weight: String
+    /// The pins on its stack, when they are uneven.
+    @State private var stack: String
     @State private var gymId: UUID?
     /// Nil until the user changes them.
     @State private var exerciseIds: [UUID]?
@@ -183,6 +185,7 @@ struct MachineEditor: View {
         _brand = State(initialValue: machine.brand ?? "")
         _name = State(initialValue: machine.name)
         _weight = State(initialValue: machine.baseWeight?.text ?? "")
+        _stack = State(initialValue: machine.stack?.text ?? "")
         _gymId = State(initialValue: machine.gymId)
     }
 
@@ -193,12 +196,22 @@ struct MachineEditor: View {
                     TextField("Brand, such as Matrix", text: $brand).accessibilityLabel("Brand")
                     TextField("Machine name", text: $name)
                     UnloadedWeightField(text: $weight, unit: fieldUnit)
+                    FieldRow(title: "Pin weights (\(fieldUnit.rawValue))") {
+                        TextField("10-200 by 10", text: $stack)
+                            .keyboardType(.numbersAndPunctuation)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityLabel("Pin weights in \(fieldUnit.rawValue)")
+                    }
                     MenuPicker(title: "Gym", picked: model.gym(gymId)?.name ?? "Any gym", selection: $gymId) {
                         Text("Any gym").tag(UUID?.none)
                         ForEach(model.activeGyms) { Text($0.name).tag(UUID?.some($0.id)) }
                     }
                 } footer: {
-                    UnloadedWeightField.help
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !hasGoodStack { Text("Type pins such as 10-100 by 10, 115, 130.").foregroundStyle(Theme.errorText) }
+                        UnloadedWeightField.help
+                        Text("With pin weights, + and − go from pin to pin.").foregroundStyle(Theme.textSecondary)
+                    }
                 }
                 .listRowBackground(Theme.surface)
                 if gymId != nil {
@@ -245,12 +258,14 @@ struct MachineEditor: View {
         .errorAlert($error)
     }
 
-    private var fieldUnit: WeightUnit { machine.baseWeight?.unit ?? unit }
+    private var fieldUnit: WeightUnit { machine.baseWeight?.unit ?? machine.stack?.unit ?? unit }
+
+    private var hasGoodStack: Bool { stack.allSatisfy(\.isWhitespace) || GearSizes(text: stack, unit: fieldUnit) != nil }
 
     private var used: [UUID] { exerciseIds ?? model.exerciseIds(on: machine.id, at: machine.gymId) }
 
     private var canSave: Bool {
-        !name.allSatisfy(\.isWhitespace) && (weight.isEmpty || UnloadedWeightField.weight(weight, fieldUnit) != nil)
+        !name.allSatisfy(\.isWhitespace) && (weight.isEmpty || UnloadedWeightField.weight(weight, fieldUnit) != nil) && hasGoodStack
     }
 
     private func save() {
@@ -259,6 +274,7 @@ struct MachineEditor: View {
         changed.brand = brand.isEmpty ? nil : brand
         changed.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         changed.baseWeight = UnloadedWeightField.weight(weight, fieldUnit)
+        changed.stack = GearSizes(text: stack, unit: fieldUnit)
         changed.gymId = gymId
         run {
             try model.save(changed, usedFor: used, before: machine.gymId)

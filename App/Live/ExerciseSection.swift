@@ -92,6 +92,7 @@ struct ExerciseSection: View {
                     Text(exercise.name).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
                     if live.kind(exercise) == .machine { machineButton }
                     if let lastText { Text(lastText).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
+                    if let reason = exercise.reason { Text(reason).font(.flexFootnote).foregroundStyle(Theme.accentText) }
                     if !exercise.goal.isEmpty { Text("Target: \(exercise.goal)").font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
                     if !exercise.note.isEmpty { Text(exercise.note).font(.flexFootnote).foregroundStyle(Theme.text) }
                 }
@@ -277,8 +278,8 @@ private struct SwapSheet: View {
         .task {
             guard let known = exercise.exerciseId.flatMap({ app.exercise($0) }) else { return }
             let chosen = known.alternates.compactMap { app.exercise($0) }.filter { $0.archivedAt == nil }
-            let library = app.activeExercises
-            let more = await Task.detached { known.suggestedAlternates(from: library) }.value
+            let library = app.activeExercises, kinds = app.kinds
+            let more = await Task.detached { known.suggestedAlternates(from: library, with: kinds) }.value
             suggestions = chosen + more.filter { other in !chosen.contains { $0.id == other.id } }
         }
     }

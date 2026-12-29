@@ -4,6 +4,8 @@ import SwiftUI
 struct ExerciseDetail: View {
     @Environment(AppModel.self) private var model
     @State private var edits = false
+    @State private var picksRule = false
+    @AppStorage("weightUnit") private var unit = WeightUnit.lb
     @State private var error: String?
     @State private var suggestions: [Exercise] = []
     @State private var adds = false
@@ -26,6 +28,8 @@ struct ExerciseDetail: View {
                             .largeTitle(bottom: $titleBottom)
                         ExerciseGear(exercise: exercise)
                     }
+                    ExerciseProgress(exerciseId: id)
+                    ExerciseHistory(exerciseId: id)
                     if let art = ExerciseArt(exercise: exercise.name) { ExercisePictures(art: art).card() }
                     VStack(alignment: .leading, spacing: 16) {
                         BodyPairView(muscles: exercise.muscles)
@@ -38,6 +42,7 @@ struct ExerciseDetail: View {
                         fact("Category", exercise.category.title)
                         fact("Equipment", exercise.defaultEquipment.title)
                         if let pattern = exercise.pattern { fact("Movement", pattern.title) }
+                        ProgressionRow(value: exercise.progression?.summary(in: unit) ?? "Same as the routine") { picksRule = true }
                     }
                     .card()
                     alternates(of: exercise)
@@ -72,13 +77,23 @@ struct ExerciseDetail: View {
                     model.keepWorkout($0, of: draft.id)
                 }
             }
-            .onAppear { if LaunchOptions.current.detail == .quickAdd, undo == nil { adds = true } }
+            .onAppear {
+                if LaunchOptions.current.detail == .quickAdd, undo == nil { adds = true }
+                if LaunchOptions.current.detail == .progression { picksRule = true }
+            }
+            .sheet(isPresented: $picksRule) {
+                ProgressionPicker(rule: exercise.progression, none: "Same as the routine", noneHelp: "A routine can have one rule for all of its exercises.") { rule in
+                    var changed = exercise
+                    changed.progression = rule
+                    try model.save(changed)
+                }
+            }
             .navigationTitle("Exercise")
             .toolbar { Button("Edit") { edits = true } }
             .sheet(isPresented: $edits) { ExerciseEditor(exercise: exercise) }
             .errorAlert($error)
             .onChange(of: exercise, initial: true) {
-                suggestions = exercise.suggestedAlternates(from: model.activeExercises)
+                suggestions = exercise.suggestedAlternates(from: model.activeExercises, with: model.kinds)
             }
         }
     }

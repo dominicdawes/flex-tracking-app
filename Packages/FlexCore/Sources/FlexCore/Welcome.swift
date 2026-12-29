@@ -1,11 +1,14 @@
 import Foundation
 
-/// The welcome flow (S22), one question at a time. Apple Health joins as the
-/// last step in Milestone 5. Raw values follow `welcome-` in `FLEXScreen` names.
+/// The welcome flow (S22), one question at a time, then Apple Health.
+/// Raw values follow `welcome-` in `FLEXScreen` names.
 public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
     case name, height, weight
     case bodyFat = "body-fat"
-    case goals
+    case goals, health
+
+    /// The ones that Profile lists under "You".
+    public static let questions = allCases.filter { $0 != .health }
 
     public var number: Int { Self.allCases.firstIndex(of: self)! + 1 }
 
@@ -25,6 +28,7 @@ public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
         case .weight: ("What do you", "weigh?")
         case .bodyFat: ("Your body", "fat level")
         case .goals: ("What are you", "training for?")
+        case .health: ("Use Apple", "Health?")
         }
     }
 
@@ -35,6 +39,7 @@ public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
         case .weight: "The start of your body weight chart. Drag the ruler to set it."
         case .bodyFat: "Pick the closest picture or type a number. It is a rough estimate, not medical advice."
         case .goals: "Pick as many as you like."
+        case .health: "iOS asks what FLEX may use. FLEX works without it, and you can change this in Profile."
         }
     }
 
@@ -46,6 +51,7 @@ public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
         case .weight: "Body weight"
         case .bodyFat: "Body fat"
         case .goals: "Goals"
+        case .health: "Apple Health"
         }
     }
 }

@@ -9,7 +9,11 @@ struct WorkoutPage: View {
     @State private var usual: Int?
     @State private var error: String?
     @State private var titleBottom: CGFloat = 0
-    let id: UUID
+    /// Becomes the copy's once the user changes a ready-made workout.
+    @State private var id: UUID
+    @State private var asksToCopy = false
+
+    init(id: UUID) { _id = State(initialValue: id) }
 
     private struct Editing: Identifiable {
         let workout: Workout, draft: Workout?
@@ -49,7 +53,16 @@ struct WorkoutPage: View {
                 .padding(.vertical, 8)
         }
         .navigationTitle("Workout")
-        .toolbar { Button("Edit") { edits = Editing(workout: workout, draft: model.unfinished(workout)) } }
+        .toolbar {
+            Button("Edit") {
+                if workout.createdBy == .flex { asksToCopy = true } else { edits = Editing(workout: workout, draft: model.unfinished(workout)) }
+            }
+            .confirmationDialog("This is a ready-made workout", isPresented: $asksToCopy, titleVisibility: .visible) {
+                Button("Edit a copy") { editCopy(of: workout) }
+            } message: {
+                Text("Your changes go into a copy of its plan, named Adjusted. The original stays as it is.")
+            }
+        }
         .errorAlert($error)
         .task(id: model.running == nil) { usual = await model.usualSeconds()[id] }
     }
@@ -79,6 +92,16 @@ struct WorkoutPage: View {
             }
         }
         .card()
+    }
+
+    private func editCopy(of workout: Workout) {
+        do {
+            let copy = try model.editable(workout)
+            id = copy.id
+            edits = Editing(workout: copy, draft: nil)
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 
     private func start(_ workout: Workout) {
