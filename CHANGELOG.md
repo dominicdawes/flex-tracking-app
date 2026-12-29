@@ -2,6 +2,16 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.7.0 (Milestone 6, unreleased)
+
+- Dash shows your streak, last workout, next session, muscles, training load, body weight and lifts. Tap a card for more.
+- A weekly streak with its own flame. Four weeks in a row earn a freeze, and a missed week uses one by itself. A harder plan never changes weeks you already earned.
+- A Home Screen widget for your streak. It turns amber when every day that is left is needed.
+- Each exercise has a chart of its top set, estimated max, volume and reps by day, week, month or year.
+- Three muscle maps: where your volume went, what is still recovering, and what you have not trained. Tap a muscle to see its past 12 weeks.
+- A body weight chart with a goal, a range and your weekly rate
+- The total weight you have ever lifted, and your best lifts as a share of your body weight
+
 ## 0.6.0 (Milestone 5, unreleased)
 
 - The running workout is on the Lock Screen and in the Dynamic Island: time, set, weight, reps and rest. Log a set, skip the rest or go to the next exercise without opening FLEX.

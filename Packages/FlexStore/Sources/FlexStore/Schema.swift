@@ -10,6 +10,7 @@ enum Schema {
         migrator.registerMigration("v4") { db in try db.execute(sql: v4) }
         migrator.registerMigration("v5") { db in try db.execute(sql: v5) }
         migrator.registerMigration("v6") { db in try db.execute(sql: v6) }
+        migrator.registerMigration("v7") { db in try db.execute(sql: v7) }
         return migrator
     }
 
@@ -393,5 +394,11 @@ enum Schema {
             key TEXT PRIMARY KEY NOT NULL,
             value TEXT NOT NULL
         );
+        """
+
+    /// The body weight goal, and how many sessions a week each week asked for.
+    private static let v7 = """
+        ALTER TABLE profile ADD COLUMN weight_goal TEXT;
+        ALTER TABLE profile ADD COLUMN weekly_goals TEXT;
         """
 }

@@ -34,6 +34,7 @@ public struct LaunchOptions: Equatable, Sendable {
     /// The tab to open first. An unknown name falls back to Dash.
     public var initialTab: AppTab {
         if detail == .session { return .logs }
+        if let detail, [.streak, .muscles, .trainingLoad, .bodyWeight, .weightGoal, .lifts].contains(detail) { return .dash }
         if detail != nil { return .workouts }
         return screen.flatMap(AppTab.init(rawValue:)) ?? .dash
     }
@@ -112,5 +113,10 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case workoutPage = "workout-page"
     /// Apple Health, and what FLEX shows outside the app.
     case health, outside
+    /// The pages behind Dash's cards.
+    case streak, muscles, lifts
+    case trainingLoad = "training-load"
+    case bodyWeight = "body-weight"
+    case weightGoal = "weight-goal"
     case exerciseArt = "exercise-art"
 }

@@ -14,7 +14,7 @@ struct GridEntry: TimelineEntry {
 struct GridProvider: TimelineProvider {
     private func entry(_ date: Date) -> GridEntry {
         let today = LocalDay(date, in: .current)
-        return GridEntry(date: date, snapshot: GridFile.read() ?? GridSnapshot(days: [LocalDay](), start: .local, today: today))
+        return GridEntry(date: date, snapshot: SharedFile.read(SharedFile.grid) ?? GridSnapshot(days: [LocalDay](), start: .local, today: today))
     }
 
     func placeholder(in context: Context) -> GridEntry { entry(.now) }
@@ -32,7 +32,7 @@ struct GridProvider: TimelineProvider {
 
 struct GridWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: GridFile.widget, provider: GridProvider()) { entry in
+        StaticConfiguration(kind: SharedFile.grid, provider: GridProvider()) { entry in
             GridWidgetContent(entry: entry).containerBackground(Theme.surface, for: .widget)
         }
         .configurationDisplayName("Training grid")

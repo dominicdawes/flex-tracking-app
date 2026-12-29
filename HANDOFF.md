@@ -165,7 +165,7 @@ Packages/
   FlexStore/     GRDB database, migrations, queries (depends on FlexCore)
 App/             iPhone app: Dash, Workouts, Start, LiveWorkout, Logs, Music, Profile
 Watch/           Watch app
-Widgets/         grid widget and Live Activity
+Widgets/         week, grid and streak widgets, and Live Activity
 Outside/         views and buttons that the app and its widgets share
 WatchWidgets/    complications
 Shared/          code used by both apps: theme, the running workout (`LiveModel`), later Watch messages

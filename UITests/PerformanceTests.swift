@@ -61,7 +61,16 @@ final class PerformanceTests: XCTestCase {
     }
 
     private func useEveryScreen() {
-        for tab in ["Dash", "Logs", "Music", "Start"] { tap(app.buttons[tab]) }
+        tap(app.buttons["Dash"])
+        for _ in 0..<2 { app.swipeDown(velocity: .fast) }
+        for (card, title) in [("Muscles", "Muscles"), ("Streak", "Streak"), ("Training load", "Training load"), ("Body weight", "Body weight"), ("Total lifted", "Lifetime")] {
+            let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", card)).firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 15), app.debugDescription)
+            for _ in 0..<6 where button.frame.maxY > app.frame.maxY - 110 { app.swipeUp(velocity: .slow) }
+            button.tap()
+            tap(app.navigationBars[title].buttons.firstMatch)
+        }
+        for tab in ["Logs", "Music", "Start"] { tap(app.buttons[tab]) }
         useHistory()
         tap(app.buttons["Start"])
         useALiveWorkout()

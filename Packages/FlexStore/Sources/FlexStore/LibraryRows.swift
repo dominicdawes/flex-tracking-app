@@ -107,13 +107,19 @@ extension Database {
         try upsert("profile", [
             "id": 1, "name": profile.name, "height": profile.height?.tenths,
             "height_unit": profile.height?.unit.rawValue, "goals": try JSONColumn.listText(profile.goals),
+            "weight_goal": try profile.weightGoal.map { try JSONColumn.text($0) },
+            "weekly_goals": try profile.weeklyGoals.map { try JSONColumn.listText($0) },
         ])
     }
 
     func profile() throws -> Profile {
         guard let row = try Row.fetchOne(self, sql: "SELECT * FROM profile") else { return Profile() }
         let height: Height? = try (row["height"] as Int?).map { Height(tenths: $0, unit: try row.value("height_unit")) }
-        return Profile(name: row["name"], height: height, goals: try JSONColumn.list(row["goals"]))
+        return Profile(
+            name: row["name"], height: height, goals: try JSONColumn.list(row["goals"]),
+            weightGoal: try (row["weight_goal"] as String?).map { try JSONColumn.value($0) },
+            weeklyGoals: try (row["weekly_goals"] as String?).map { try JSONColumn.list($0) }
+        )
     }
 
     func write(_ gym: Gym) throws {

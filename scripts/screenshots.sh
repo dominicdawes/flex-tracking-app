@@ -5,9 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:-build/results}/screenshots"
-DETAILS="welcome-name welcome-height welcome-weight welcome-body-fat welcome-goals welcome-health library exercise exercise-art exercise-machine exercise-bar bar my-gyms gym quick-add new-exercise workout-page session workout workout-order block-types block-options targets machine gyms routine routine-name routine-days routine-fill routine-week routine-finish profile health outside start live live-list live-plates live-rest live-minimized interval finish"
+DETAILS="streak muscles training-load body-weight weight-goal lifts welcome-name welcome-height welcome-weight welcome-body-fat welcome-goals welcome-health library exercise exercise-art exercise-machine exercise-bar bar my-gyms gym quick-add new-exercise workout-page session workout workout-order block-types block-options targets machine gyms routine routine-name routine-days routine-fill routine-week routine-finish profile health outside start live live-list live-plates live-rest live-minimized interval finish"
 PHONE_SCREENS="${PHONE_SCREENS-dash workouts logs music $DETAILS}"
-LARGE_SCREENS="${LARGE_SCREENS-workouts logs $DETAILS}"
+LARGE_SCREENS="${LARGE_SCREENS-dash workouts logs $DETAILS}"
 WATCH_SCREENS="${WATCH_SCREENS-today}"
 WAIT="${WAIT:-4}"
 source build/devices.env

@@ -25,8 +25,13 @@ extension FlexStore {
 
         try store.save(Self.demoExercise)
         let date = Calendar.current.startOfDay(for: now) - 6 * 86_400 + 12 * 3_600
-        try store.save(Profile(name: "Alex", height: Height(tenths: 700, unit: .inches), goals: [.getStronger, .buildMuscle]))
-        try store.save(BodyWeight(date: date, weight: Weight(hundredths: 17_850, unit: .lb)))
+        try store.save(Profile(name: "Alex", height: Height(tenths: 700, unit: .inches), goals: [.getStronger, .buildMuscle],
+            weightGoal: BodyWeightGoal(aim: .lose, target: Weight(hundredths: 17_500, unit: .lb), range: Weight(hundredths: 200, unit: .lb)),
+            weeklyGoals: [WeeklyGoal(from: LocalDay(date, in: .current) - 400, sessions: 3)]
+        ))
+        for (week, pounds) in [17_850, 17_920, 17_960, 18_040, 18_010, 18_120, 18_190, 18_170, 18_260, 18_300].enumerated() {
+            try store.save(BodyWeight(date: date - Double(week) * 7 * 86_400, weight: Weight(hundredths: pounds, unit: .lb)))
+        }
         try store.save(BodyFat(date: date, percent: 15))
         let gym = Gym(name: "Home Planet Fitness")
         try store.save(gym)

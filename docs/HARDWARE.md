@@ -30,6 +30,8 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] Rest alarm (S60): on silent, locked, and once more in a Focus. No alarm is left after the workout. *Blocks 5*
 - [ ] Lock Screen card (S5): right weight, set and rest through a whole workout. Log a set and skip a rest from it. *Blocks 5*
 - [ ] Only one FLEX card shows on the Lock Screen when a rest alarm is also set. *Blocks 5*
+- [ ] The streak widget changes at midnight, and after a workout. *Blocks 6*
+- [ ] Scroll Dash, and drag a finger over a chart: nothing stutters. *Blocks 6*
 - [ ] Connect Apple Health. A finished workout shows up there once. *Blocks 5*
 - [ ] Refuse Apple Health in Settings. FLEX still works. *Blocks 5*
 - [ ] The grid widget on the Home Screen changes after a workout. *Blocks 5*

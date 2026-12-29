@@ -116,3 +116,10 @@ public struct Load: Codable, Hashable, Sendable {
         self.parts = parts
     }
 }
+
+extension WeightUnit {
+    /// For charts and totals only, never for storage.
+    public func value(ofKilograms kilograms: Double) -> Double {
+        self == .kg ? kilograms : kilograms / Self.kilogramsPerPound
+    }
+}

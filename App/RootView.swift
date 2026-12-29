@@ -15,6 +15,7 @@ struct RootView: View {
                     Tab(tab.title, systemImage: tab.symbol, value: tab) {
                         Group {
                             switch tab {
+                            case .dash: DashView { selection = .start }
                             case .workouts: WorkoutsView()
                             case .start: StartView()
                             case .logs: LogsView()

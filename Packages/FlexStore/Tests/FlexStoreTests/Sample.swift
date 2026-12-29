@@ -50,7 +50,10 @@ enum Sample {
         archive.bodyFats = [BodyFat(date: firstDay, percent: 17.5)]
         archive.gyms = [gym]
         archive.gymMachines = [GymMachine(gymId: gym.id, exerciseId: custom.id, equipmentId: machine.id)]
-        archive.profile = Profile(name: "Sam", height: Height(tenths: 705, unit: .inches), goals: [.getStronger, .sport])
+        archive.profile = Profile(name: "Sam", height: Height(tenths: 705, unit: .inches), goals: [.getStronger, .sport],
+            weightGoal: BodyWeightGoal(aim: .lose, target: Weight(hundredths: 17_500, unit: .lb), range: Weight(hundredths: 200, unit: .lb)),
+            weeklyGoals: [WeeklyGoal(from: LocalDay(number: 17_167), sessions: 3), WeeklyGoal(from: LocalDay(number: 20_002), sessions: 5)]
+        )
         archive.sessions = (0..<count).map { index in
             let start = firstDay + Double(index) * 1.45 * 86_400 + Double(random.next() % 7_200_000) / 1000
             let started = Date(milliseconds: start.milliseconds)

@@ -12,6 +12,7 @@ struct OutsidePreview: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
+                HStack(spacing: 12) { ForEach(Sample.streaks, id: \.self) { streak($0) } }
                 ForEach(cards) { sample in
                     LiveCardView(card: sample.card, isStale: sample.isStale).background(Theme.background, in: .rect(cornerRadius: 24))
                 }
@@ -29,7 +30,16 @@ struct OutsidePreview: View {
         .task { grid = await model.gridSnapshot() }
     }
 
+    /// Finished sessions this week: a safe streak, then one in danger.
+    private func streak(_ sessions: Int) -> some View {
+        let last = LocalDay(.now, in: .current).weekStart(firstWeekday: 1) + 6
+        let days = (1...3).flatMap { week in (0..<3).map { last - week * 7 - $0 } } + (0..<sessions).map { last - 4 - $0 }
+        return StreakWidgetView(streak: Streak(sessionDays: days, goals: [], planned: 3, start: .sunday, today: last), today: last)
+            .padding(16).frame(width: 158, height: 158).background(Theme.surface, in: .rect(cornerRadius: 24))
+    }
+
     private struct Sample: Identifiable {
+        static let streaks = [3, 2]
         let id: Int
         let card: LiveCard
         var isStale = false

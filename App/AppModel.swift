@@ -12,7 +12,7 @@ final class AppModel: LiveHost {
     /// The whole library by name, with archived exercises.
     private(set) var exercises: [Exercise] { didSet { planChanged() } }
     private(set) var workouts: [Workout] { didSet { planChanged() } }
-    private(set) var routines: [Routine] { didSet { planChanged() } }
+    private(set) var routines: [Routine] { didSet { planChanged(); shareGrid() } }
     /// Every gym, with archived ones, so old workouts keep their gym's name.
     private(set) var gyms: [Gym] { didSet { planChanged() } }
     private(set) var equipment: [Equipment] { didSet { planChanged() } }
@@ -36,7 +36,7 @@ final class AppModel: LiveHost {
     private var exercisesById: [UUID: Exercise]
     private var lastKilograms: [UUID: Double]?
     private var muscleWork: Task<Void, Never>?
-    private let store: FlexStore
+    let store: FlexStore
     /// Whether FLEX uses Apple Health (M8). Off until the user turns it on.
     private(set) var usesHealth: Bool
     let health: any HealthReader
@@ -392,16 +392,18 @@ final class AppModel: LiveHost {
         }.value
     }
 
-    /// Writes the days for the Home Screen grid (M9), and wakes it only if they changed.
+    /// Writes the days for the Home Screen grid (M9) and the streak (S16), and wakes only what changed.
     private func shareGrid() {
+        keepWeeklyGoal()
         guard LaunchOptions.current.showsOutside else { return }
         gridStart = UserDefaults.standard.string(forKey: "weekStart").flatMap(WeekStart.init) ?? .local
         gridWork?.cancel()
         gridWork = Task { [weak self] in
-            guard let grid = await self?.gridSnapshot(), !Task.isCancelled else { return }
-            if await Task.detached(priority: .utility, operation: { GridFile.write(grid) }).value {
-                WidgetCenter.shared.reloadTimelines(ofKind: GridFile.widget)
-            }
+            guard let grid = await self?.gridSnapshot(), let streak = await self?.streak(), !Task.isCancelled else { return }
+            let changed = await Task.detached(priority: .utility) {
+                [SharedFile.write(grid, as: SharedFile.grid) ? SharedFile.grid : nil, SharedFile.write(streak, as: SharedFile.streak) ? SharedFile.streak : nil]
+            }.value
+            for kind in changed.compactMap(\.self) { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
         }
     }
 

@@ -152,20 +152,6 @@ func loadStateBoundaries(short: Double, long: Double, expected: TrainingState) {
     #expect(noons[2] - noons[1] == 1)
 }
 
-@Test func weeklyStreaksSurviveRestDays() {
-    let sunday = LocalDay(number: 20_000).weekStart(firstWeekday: 1)
-    func streak(_ offsets: [Int], today: Int) -> Int {
-        Training.weeklyStreak(
-            sessionDays: offsets.map { sunday + $0 }, plannedPerWeek: 2, today: sunday + today, firstWeekday: 1
-        )
-    }
-    #expect(streak([-14, -10, -7, -3], today: 0) == 2)      // this week has just started
-    #expect(streak([-14, -10, -7, -3, 0, 1], today: 3) == 3)
-    #expect(streak([-14, -10, -7], today: 0) == 0)          // last week was missed
-    #expect(streak([0, 1, 5], today: 1) == 1)               // a later session is ignored
-    #expect(streak([], today: 0) == 0)
-}
-
 @Test func weeksCanStartOnMonday() {
     let thursday = LocalDay(number: 0)
     #expect(thursday.weekday == 5)

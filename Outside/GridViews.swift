@@ -1,27 +1,6 @@
 import FlexCore
 import SwiftUI
 
-/// The file that the app writes for its Home Screen grid (rule 10). The widget
-/// never opens the database.
-enum GridFile {
-    static let widget = "FLEXGrid"
-
-    /// Nil when FLEX is not signed, as in some simulator builds.
-    private static var file: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.dominicdawes.flex")?.appending(path: "grid.json")
-    }
-
-    static func read() -> GridSnapshot? {
-        file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(GridSnapshot.self, from: $0) }
-    }
-
-    /// Returns whether the widget has something new to show.
-    static func write(_ grid: GridSnapshot) -> Bool {
-        guard let file, grid != read(), let data = try? JSONEncoder().encode(grid) else { return false }
-        return (try? data.write(to: file, options: .atomic)) != nil
-    }
-}
-
 /// Only the drawing, so SwiftUI skips it unless a day changes.
 struct GridSquares: View {
     let grid: ActivityGrid

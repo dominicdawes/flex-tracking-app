@@ -15,6 +15,10 @@ public struct TrainingSettings: Sendable {
     public var fatigueAtRPE6 = 0.5
     public var fatigueAtRPE10 = 1.3
     public var fatigueWithoutRPE = 0.75
+    /// Levels on the recovery map. One hard set adds about 1.
+    public var lightFatigue = 0.75
+    public var mediumFatigue = 2.0
+    public var strongFatigue = 4.0
     public var largeMuscleHalfLife: TimeInterval = 48 * 3600
     public var smallMuscleHalfLife: TimeInterval = 36 * 3600
 

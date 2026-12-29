@@ -2,6 +2,24 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 6A: Dash, charts and streaks (December 28, 2026)
+
+Milestone 6 is two branches: 6A (M3, M4, N1, S16, S40, S41, S46) and 6B (N3, N4, S52, S54).
+
+| Decision | Reason |
+| --- | --- |
+| Each week keeps the goal it had | Making a harder routine active would otherwise break a streak that was earned. Goals are stored on the profile from this version on. Older weeks use the first stored goal. |
+| Without an active routine, the goal is 3 sessions a week, and can be changed on the streak page | The PRD ties the streak to the plan, but not everyone has one. |
+| Several sessions on one day all count | A routine can plan two in a day. |
+| "In danger" means every day left is needed | The PRD does not give a time. This leaves one last chance each day. |
+| The widget gets the streak's parts, not a finished text | It works out later days by itself, so the warning comes even if FLEX is not opened. |
+| Body weight is optional everywhere | Percentages of body weight hide until there is one. |
+| "Untrained" ignores muscles that only got light help | Otherwise a muscle that is never trained directly would look recent. |
+| Muscle charts end today, in blocks of 7 days | Calendar weeks would show a low last bar every Monday. |
+| Totals and best lifts are added up in SQL | With ten years of history (2,500 sessions) each takes under 0.1 seconds on Linux. |
+| Schema 7 adds two columns to `profile` | Both may be empty, so exports from older versions still open. A version 6 database and export are kept as tests. |
+| Apple's Swift Charts | It is part of iOS, so it is not a new dependency. |
+
 ## Milestone 5: Apple Health, Lock Screen, alarm and widgets (December 28, 2026)
 
 | Decision | Reason |

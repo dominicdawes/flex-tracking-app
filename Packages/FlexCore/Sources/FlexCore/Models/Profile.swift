@@ -33,11 +33,16 @@ public struct Profile: Codable, Hashable, Sendable {
     public var name: String
     public var height: Height?
     public var goals: [Goal]
+    public var weightGoal: BodyWeightGoal?
+    /// Oldest first. Nil before version 7 of the database.
+    public var weeklyGoals: [WeeklyGoal]?
 
-    public init(name: String = "", height: Height? = nil, goals: [Goal] = []) {
+    public init(name: String = "", height: Height? = nil, goals: [Goal] = [], weightGoal: BodyWeightGoal? = nil, weeklyGoals: [WeeklyGoal]? = nil) {
         self.name = name
         self.height = height
         self.goals = goals
+        self.weightGoal = weightGoal
+        self.weeklyGoals = weeklyGoals
     }
 }
 
