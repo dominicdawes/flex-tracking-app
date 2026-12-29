@@ -21,6 +21,16 @@ struct FLEXApp: App {
         // Also when a Lock Screen button started FLEX without a screen.
         LiveButtons.handle = { command in await (try? ModelLoader.shared.model())?.run(command) }
         _ = WatchSync.shared // connects, also when the Watch woke FLEX without a screen
+        if !LaunchOptions.current.usesDemoData {
+            // iOS opens FLEX in the background when the user walks into a saved gym.
+            ApplePlaces.shared.onArrival = { gym in
+                let work = UIApplication.shared.beginBackgroundTask()
+                Task {
+                    await (try? ModelLoader.shared.model())?.arrive(at: gym)
+                    UIApplication.shared.endBackgroundTask(work)
+                }
+            }
+        }
         #if DEBUG
         HangMonitor.startIfAsked()
         #endif

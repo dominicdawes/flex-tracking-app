@@ -6,6 +6,7 @@ enum GymRoute: Hashable { case all, gym(UUID) }
 /// "My gyms" in Profile: every gym, and what the user trains on there (S26).
 struct GymsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     @State private var name = ""
     @State private var error: String?
 
@@ -30,12 +31,36 @@ struct GymsView: View {
                     .disabled(!canAdd)
             }
             .listRowBackground(Theme.surface)
+            location
         }
         .flexList()
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("My gyms")
         .navigationBarTitleDisplayMode(.inline)
         .errorAlert($error)
+    }
+
+    /// Both are off until the user wants them, and only then does Apple ask for location (S38).
+    private var location: some View {
+        Section {
+            Toggle("Find my gym", isOn: Binding(get: { model.finder.isOn }, set: { model.finder.setOn($0) }))
+            Toggle("Remind me to start", isOn: Binding(get: { model.finder.reminds }, set: { model.finder.setReminds($0) }))
+            if model.finder.problem != nil {
+                Button("Open Settings") { if let link = URL(string: UIApplication.openSettingsURLString) { openURL(link) } }.foregroundStyle(Theme.accentText)
+            }
+        } header: {
+            Text("Location").foregroundStyle(Theme.textSecondary)
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                if let problem = model.finder.problem { Text(problem).foregroundStyle(Theme.errorText) }
+                if model.finder.usesPlaces, !model.activeGyms.contains(where: { model.finder.places.has($0.id) }) {
+                    Text("Next time you are at a gym, open its page here and save its place.").foregroundStyle(Theme.text)
+                }
+                Text("Find my gym picks the gym you walked into. The reminder comes when you arrive, at most once a day and never after training. Your gyms’ places stay on this iPhone, outside backups and exports.")
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .listRowBackground(Theme.surface)
     }
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -61,6 +86,7 @@ struct GymPage: View {
     @State private var name = ""
     @State private var error: String?
     @State private var asksToRemove = false
+    @State private var isFinding = false
     @State private var machine: Equipment?
     /// What was typed for each part of the gear. Empty means the usual.
     @State private var gear: [GearField: String] = [:]
@@ -109,6 +135,7 @@ struct GymPage: View {
                 }
             }
             .listRowBackground(Theme.surface)
+            if model.finder.usesPlaces { place }
             Section {
                 Button("Remove gym") { asksToRemove = true }
                     .foregroundStyle(Theme.errorText)
@@ -128,6 +155,32 @@ struct GymPage: View {
         .onDisappear(perform: save)
         .sheet(item: $machine) { MachineEditor(machine: $0) }
         .errorAlert($error)
+    }
+
+    private var place: some View {
+        let isSaved = model.finder.places.has(id)
+        return Section {
+            Button(isFinding ? "Finding you…" : isSaved ? "Save this place again" : "I am here now", systemImage: "location", action: savePlace)
+                .foregroundStyle(Theme.accentText)
+                .disabled(isFinding)
+            if isSaved {
+                Button("Forget this place", systemImage: "location.slash") { run { try model.finder.removePlace(of: id) } }.foregroundStyle(Theme.errorText)
+            }
+        } header: {
+            Text("Location").foregroundStyle(Theme.textSecondary)
+        } footer: {
+            Text(isSaved ? "FLEX knows where this gym is." : "Tap this at the gym, so FLEX recognizes it next time.").foregroundStyle(Theme.textSecondary)
+        }
+        .labelStyle(.wrapping)
+        .listRowBackground(Theme.surface)
+    }
+
+    private func savePlace() {
+        isFinding = true
+        Task {
+            do { try await model.finder.savePlace(of: id) } catch { self.error = error.localizedDescription }
+            isFinding = false
+        }
     }
 
     /// "15 lb unloaded · Seated Cable Rows"
@@ -190,6 +243,7 @@ struct GymPage: View {
         gym.archivedAt = .now
         run {
             try model.save(gym)
+            try model.finder.removePlace(of: id)
             dismiss()
         }
     }

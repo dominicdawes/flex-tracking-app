@@ -2,6 +2,18 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 9D: gym detection and reminder (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Gym places are in one file on the iPhone, not in the database | The PRD keeps location out of exports. A file also keeps it out of backups, plan files and the Watch. |
+| The user saves a place by tapping "I am here now" at the gym | Searching an address would send it to Apple's map service. |
+| FLEX takes one location when it opens, and nothing keeps running | Detection only matters when starting a workout, and costs almost no battery this way. |
+| The reminder needs the "Always" permission. Finding the gym does not. | iOS then opens FLEX when the user arrives, so FLEX can check whether they trained today. Apple's location notification needs less, but cannot do that check. |
+| The gym the user picks by hand stays until they walk into another gym | FLEX would otherwise undo their choice each time it opens. |
+| Two gyms close together: the nearest wins. A fix worse than 200 m changes nothing. | Indoor locations are often rough. |
+| A workout started on the Watch keeps the workout's own gym | The place never leaves the iPhone. Sending only the current gym is possible later. |
+
 ## Milestone 9C: plans that build to a date (December 28, 2026)
 
 | Decision | Reason |

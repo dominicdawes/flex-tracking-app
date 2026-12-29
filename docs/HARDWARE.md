@@ -14,7 +14,7 @@ Simulators on GitHub build and check most of FLEX. This page lists what they can
 | 6 Dash, charts, calendar, load | **Yes, all of it** | Only smooth scrolling |
 | 7 Presets, programs, camera, photo sharing, music | 7A and 7B yes. 7C is built, but only a real iPhone can prove it. | Camera, Instagram and TikTok, Apple Music and Spotify |
 | 8 TestFlight and four weeks of use | No | All of it. Needs the paid Apple Developer Program. |
-| 9 Release 1.1 | 9A (progression rules, medals), 9B (plan files, PDF, split pictures, strength balance) and 9C (plans that build to a date) are built. Gym detection (S38) can be built. The connector for Claude and ChatGPT (S3) needs Dominic's OK first. | Focus mode (S4) needs Apple's approval. Gym detection needs a walk into a gym. On-device AI needs an Apple Intelligence iPhone. |
+| 9 Release 1.1 | 9A (progression rules, medals), 9B (plan files, PDF, split pictures, strength balance) and 9C (plans that build to a date) are built. 9D (gym detection and reminder) is built. The connector for Claude and ChatGPT (S3) needs Dominic's OK first. | Focus mode (S4) needs Apple's approval. Gym detection needs a walk into a gym. On-device AI needs an Apple Intelligence iPhone. |
 | 10 Import from Hevy and Strong | **Yes, all of it.** Built. | Nothing, but it needs a real export file from each app |
 
 ## Session 1: the borrowed Mac
@@ -47,6 +47,8 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] Apple Music: connect, then play, pause and skip during a workout. A playlist starts. *Blocks 7*
 - [ ] Every audio app you have opens from the Music tab. *Blocks 7*
 - [ ] Send a plan to another iPhone with AirDrop. A tap on the file opens FLEX and shows the plan. *Blocks 9*
+- [ ] In Profile > My gyms, turn on both location switches and save a gym's place. Walk away at least 300 m, close FLEX, and come back: one reminder comes, and Start shows that gym. *Blocks 9*
+- [ ] Refuse location, then allow only "While Using": FLEX says what is missing, and everything else works. *Blocks 9*
 - [ ] Import a real Hevy or Strong export from Files. The totals match the old app, a second import adds nothing, and Undo takes all of it out. *Blocks 10*
 - [ ] Erase all data, then restore that export: everything is back. **Keep the export until you have checked.** *Blocks 7*
 

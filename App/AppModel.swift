@@ -27,7 +27,7 @@ final class AppModel: LiveHost {
     /// Everything was erased, so the welcome shows again.
     var wasErased = false
     /// Every gym, with archived ones, so old workouts keep their gym's name.
-    private(set) var gyms: [Gym] { didSet { planChanged() } }
+    private(set) var gyms: [Gym] { didSet { planChanged(); finder.gyms = Set(activeGyms.map(\.id)) } }
     private(set) var equipment: [Equipment] { didSet { planChanged() } }
     private var machines: [GymMachine] { didSet { planChanged() } }
     /// The muscles each workout works, for its tiny map. Filled in the background.
@@ -54,6 +54,8 @@ final class AppModel: LiveHost {
     private(set) var usesHealth: Bool
     let health: any HealthReader
     let music: MusicModel
+    /// Which gym the user is in (S38).
+    let finder: GymFinder
     /// The newest heart rate of the running workout. Nil without a sensor.
     private(set) var pulse: HeartReading?
     private var pulseEnd: Task<Void, Never>?
@@ -81,6 +83,7 @@ final class AppModel: LiveHost {
         let profile: Profile
         let bodyWeight: BodyWeight?
         let bodyFat: BodyFat?
+        let places: GymPlaces
 
         nonisolated init(store: FlexStore) throws {
             self.store = store
@@ -99,6 +102,7 @@ final class AppModel: LiveHost {
             profile = try store.profile()
             bodyWeight = try store.bodyWeights().last
             bodyFat = try store.bodyFats().last
+            places = PlaceFile.load()
         }
     }
 
@@ -137,9 +141,11 @@ final class AppModel: LiveHost {
         usesHealth = isDemo || UserDefaults.standard.bool(forKey: Self.healthKey)
         health = isDemo ? FakeHealth() : AppleHealth()
         music = MusicModel(isDemo ? FakeMusic() : AppleMusic())
+        finder = GymFinder(isDemo: isDemo, places: loaded.places)
         sensor = isDemo ? FakeSensor() : HealthSensor()
         lockScreen = options.showsOutside ? LiveActivityScreen() : NoLockScreen()
         sensor.onReading = { [weak self] in self?.receive($0) }
+        finder.gyms = Set(activeGyms.map(\.id)) // `didSet` does not run in here
         refreshToday()
         refreshMuscles()
         if let running = loaded.live { open(running) } else { lockScreen.show(nil, of: nil) } // one may be left from before
@@ -426,6 +432,7 @@ final class AppModel: LiveHost {
         await HeartFiles.shared.clean { [] }
         if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
         stopUsingHealth()
+        finder.erase()
         try await reload()
         wasErased = true
     }
@@ -452,8 +459,12 @@ final class AppModel: LiveHost {
 
     // MARK: The running workout
 
+    /// Starts at the gym the user is in, or at the workout's own.
+    func start(_ workoutId: UUID) async throws { try await start(workoutId, at: finder.here) }
+
     /// Copies a workout into a new session and opens it. Only one runs at a time.
-    func start(_ workoutId: UUID, at gymId: UUID? = nil) async throws {
+    /// Without a gym it uses the workout's own.
+    func start(_ workoutId: UUID, at gymId: UUID?) async throws {
         if let live, !live.isClosed {
             showsLive = true
             return
@@ -513,6 +524,7 @@ final class AppModel: LiveHost {
     func enterForeground() {
         running?.enterForeground()
         lockScreen.refresh()
+        finder.lookAround()
         // The day may have changed, and with it the week of a program.
         if today.today != LocalDay(.now, in: .current) { loadPast() }
         shareGrid()
@@ -688,6 +700,16 @@ final class AppModel: LiveHost {
     func settingsMayHaveChanged() {
         let start = UserDefaults.standard.string(forKey: "weekStart").flatMap(WeekStart.init) ?? .local
         if start != gridStart { shareGrid() }
+    }
+
+    /// The user walked into a gym, maybe with FLEX closed (S38).
+    func arrive(at gymId: UUID) async {
+        guard finder.reminds, let gym = gym(gymId), gym.archivedAt == nil else { return }
+        let day = LocalDay(.now, in: .current), plan = await calendar(from: day, through: day)
+        let hasTrained = await !sessions(on: day).isEmpty
+        guard StartReminder.isDue(today: day, last: finder.lastReminder, hasTrainedToday: hasTrained, isTraining: running != nil) else { return }
+        let next: Workout? = if case .workout(let id) = plan.nextUp { workout(id) } else { nil }
+        await finder.remind(at: gym.name, workout: next?.name, today: day)
     }
 
     // MARK: Gyms and machines

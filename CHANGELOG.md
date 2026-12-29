@@ -2,6 +2,12 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.13.0 (Milestone 9D, unreleased)
+
+- Find my gym, in Profile > My gyms: save a gym's place once, and FLEX picks that gym when you walk in, with its machines and weights
+- Remind me to start: a notification when you arrive at your gym, at most once a day and never after training
+- Both are off until you turn them on. Your gyms' places stay on the iPhone, outside backups and exports.
+
 ## 0.12.0 (Milestone 9C, unreleased)
 
 - Ready-made plans that build to a date you pick: Hyrox, powerlifting, wrestling, bodybuilding and dunk training. The phases are planned backward from the date, with a lighter last week and two free days before it.

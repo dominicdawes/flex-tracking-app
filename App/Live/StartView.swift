@@ -46,6 +46,10 @@ struct StartView: View {
             GymPicker(gymId: $gymId, noneTitle: Self.ownGym)
         }
         .errorAlert($error)
+        // Follows the user from gym to gym. What they pick after that stays.
+        .onChange(of: model.finder.here, initial: true) { old, new in
+            if let new { gymId = new } else if gymId == old { gymId = nil }
+        }
         .task(id: Reload(isLive: model.running != nil, version: model.historyVersion, isActive: scenePhase == .active)) { list = await model.startList() }
     }
 
@@ -134,7 +138,7 @@ struct StartView: View {
         Task {
             do {
                 try await model.start(workout.id, at: gymId)
-                gymId = nil
+                gymId = model.finder.here
             } catch {
                 self.error = error.localizedDescription
             }

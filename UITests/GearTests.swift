@@ -63,6 +63,32 @@ final class GearTests: XCTestCase {
         shoot("6-live")
     }
 
+    /// The demo stands at one made-up place, so its gym is always "here" (S38).
+    func testFindsTheGymTheUserIsIn() throws {
+        launch("my-gyms")
+        let find = app.switches["Find my gym"].firstMatch
+        for _ in 0..<4 where !(find.exists && find.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(find.waitForExistence(timeout: 10), app.debugDescription)
+        // A tap on the row's middle does not flip a switch.
+        find.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        shoot("7-find-my-gym")
+        let gym = button("Home Planet Fitness")
+        for _ in 0..<4 where !(gym.exists && gym.isHittable) { app.swipeDown(velocity: .slow) }
+        tap(gym)
+        let here = app.buttons["I am here now"]
+        for _ in 0..<6 where !(here.exists && here.isHittable) { app.swipeUp(velocity: .slow) }
+        tap(here)
+        XCTAssertTrue(app.buttons["Forget this place"].waitForExistence(timeout: 10), app.debugDescription)
+        shoot("8-place-saved")
+        tap(app.navigationBars["Gym"].buttons.firstMatch)
+        tap(app.navigationBars["My gyms"].buttons.firstMatch)
+        tap(app.buttons["Done"].firstMatch)
+        tap(app.buttons["Start"].firstMatch)
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Gym' AND label CONTAINS 'Home Planet Fitness'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("9-start-here")
+    }
+
     // MARK: Helpers
 
     private func launch(_ screen: String) {
