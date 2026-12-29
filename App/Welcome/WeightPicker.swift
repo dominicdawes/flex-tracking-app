@@ -126,29 +126,3 @@ private struct RulerMark: View {
         .frame(width: spacing, height: 96, alignment: .top)
     }
 }
-
-/// A large number that does not shift as it changes. Instrument Serif has no
-/// fixed-width digits, so each digit gets a slot as wide as 0, its widest.
-struct SteadyNumber: View {
-    let text: String
-    var font = Font.flexNumber
-    var color = Theme.text
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(text.enumerated()), id: \.offset) { _, character in
-                if character.isNumber {
-                    Text("0").hidden().overlay { Text(String(character)).fixedSize() }
-                } else {
-                    Text(String(character))
-                }
-            }
-        }
-        .font(font)
-        .foregroundStyle(color)
-        .lineLimit(1)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1) // already very large
-        .accessibilityElement()
-        .accessibilityLabel(text)
-    }
-}

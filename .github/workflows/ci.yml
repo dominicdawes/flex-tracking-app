@@ -2,7 +2,7 @@ name: CI
 on:
   push:
     branches-ignore: ["ci-results/**"]
-    paths-ignore: ["docs/**", "**.md"]
+    paths-ignore: ["docs/**", "**.md", "Watch/**", "WatchWidgets/**", "UITestsWatch/**", "scripts/watch-check.sh", ".github/workflows/watch.yml"]
 permissions:
   contents: write
 concurrency:
@@ -52,14 +52,6 @@ jobs:
         run: |
           set -o pipefail
           bash scripts/ui-test.sh results 2>&1 | tee results/ui-test.log
-      # Last, because GitHub's Macs are slow with two simulators, and stopping
-      # the Watch early puts an alert over the iPhone's screen.
-      - name: Take Watch screenshots
-        if: ${{ !cancelled() && hashFiles('build/devices.env') != '' }}
-        run: |
-          set -o pipefail
-          bash scripts/sim.sh watch 2>&1 | tee results/watch.log
-          PHONE_SCREENS="" LARGE_SCREENS="" bash scripts/screenshots.sh results
       - name: Publish results
         # Also after the time limit, so that a slow run still shows its pictures.
         if: ${{ always() }}

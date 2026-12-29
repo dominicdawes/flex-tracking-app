@@ -2,9 +2,34 @@ import FlexCore
 import FlexStore
 import Foundation
 import Observation
+#if os(iOS)
 import UIKit
+#endif
 
-/// Runs one workout. Every change is written to the database before the screen
+/// The app around a running workout. The iPhone's knows every exercise and
+/// machine. The Watch's only knows the ones in its plan, and never changes a machine.
+@MainActor
+protocol LiveHost: AnyObject {
+    func exercise(_ id: UUID) -> Exercise?
+    func machine(for exercise: BlockExercise, at gymId: UUID?) -> Equipment?
+    func remember(machine: UUID?, for exerciseId: UUID, at gymId: UUID) throws
+    func gym(_ id: UUID?) -> Gym?
+    /// Every change, once it is saved.
+    func didSave(_ workout: LiveWorkout)
+    /// The workout is saved with its end, just before it closes.
+    func didFinish(_ session: Session)
+    func closeLive()
+}
+
+extension LiveHost {
+    func machine(for exercise: BlockExercise, at gymId: UUID?) -> Equipment? { nil }
+    func remember(machine: UUID?, for exerciseId: UUID, at gymId: UUID) throws {}
+    func gym(_ id: UUID?) -> Gym? { nil }
+    func didSave(_ workout: LiveWorkout) {}
+    func didFinish(_ session: Session) {}
+}
+
+/// Runs one workout, on the iPhone or on the Watch. Every change is written to the database before the screen
 /// shows it, and every clock is worked out from saved dates.
 @MainActor @Observable
 final class LiveModel {
@@ -22,7 +47,7 @@ final class LiveModel {
     /// No sounds or speech for the rest of this workout.
     var isMuted = false { didSet { schedule() } }
 
-    private unowned let app: AppModel
+    private unowned let app: any LiveHost
     private let store: FlexStore
     private let alerts: any WorkoutAlerts
     private var wake: Task<Void, Never>?
@@ -31,11 +56,11 @@ final class LiveModel {
     /// that runs on while the phone sleeps.
     private var tick: (date: Date, real: ContinuousClock.Instant)?
 
-    init(_ workout: LiveWorkout, store: FlexStore, app: AppModel) {
+    init(_ workout: LiveWorkout, store: FlexStore, app: any LiveHost, alerts: any WorkoutAlerts) {
         self.workout = workout
         self.store = store
         self.app = app
-        alerts = LaunchOptions.current.usesDemoData ? SilentAlerts() : SystemAlerts()
+        self.alerts = alerts
         focusId = workout.state.currentSetId.flatMap { workout.exercise(ofSet: $0)?.id } ?? workout.exercises.first?.id
         catchUp()
     }
@@ -91,6 +116,7 @@ final class LiveModel {
             typing?.cancel()
             workout = next
             schedule()
+            app.didSave(next)
             return true
         } catch {
             self.error = error.localizedDescription
@@ -133,6 +159,13 @@ final class LiveModel {
         let setup = setup(exercise)
         let weight = Weight(hundredths: hundredths, unit: setup.unit)
         edit(setId) { $0.load = setup.load(selected: weight).keepingBands(of: $0.load) }
+    }
+
+    /// The Digital Crown: one number of a set, one step a click (M15).
+    func turn(_ field: SetField, of setId: UUID, by steps: Int) {
+        guard let exercise = workout.exercise(ofSet: setId) else { return }
+        let setup = setup(exercise)
+        edit(setId) { $0 = $0.turning(field, by: steps, setup: setup) }
     }
 
     func setPlates(_ plates: [Int], of setId: UUID) {
@@ -468,7 +501,7 @@ final class LiveModel {
         wake?.cancel()
         guard !isClosed else { return }
         // The screen stays on while a workout runs, and sleeps as usual when it is paused (S36).
-        UIApplication.shared.isIdleTimerDisabled = !isPaused
+        keepScreenOn(!isPaused)
         let now = Date()
         let run = workout.state.run, rest = workout.state.rest
         guard let next = [run?.upcoming().first?.date, rest?.end].compactMap(\.self).min() else {
@@ -499,6 +532,13 @@ final class LiveModel {
         }
     }
 
+    /// The Watch has no such setting. Its workout session keeps FLEX running.
+    private func keepScreenOn(_ isOn: Bool) {
+        #if os(iOS)
+        UIApplication.shared.isIdleTimerDisabled = isOn
+        #endif
+    }
+
     // MARK: The whole workout
 
     private func resume(_ workout: inout LiveWorkout, at now: Date) throws {
@@ -512,7 +552,9 @@ final class LiveModel {
 
     func finish(rpe: Double?, notes: String) {
         do {
-            try store.save(workout.finished(at: .now, rpe: rpe, notes: notes))
+            let session = workout.finished(at: .now, rpe: rpe, notes: notes)
+            try store.save(session)
+            app.didFinish(session)
             close()
         } catch {
             self.error = error.localizedDescription
@@ -532,7 +574,7 @@ final class LiveModel {
         isClosed = true
         typing?.cancel()
         wake?.cancel()
-        UIApplication.shared.isIdleTimerDisabled = false
+        keepScreenOn(false)
         alerts.schedule([], isMuted: isMuted)
         try? store.saveDraft(LiveState?.none, as: .live)
         app.closeLive()

@@ -2,6 +2,23 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 4B: the Watch app (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| The iPhone and the Watch run a workout with the same `LiveModel`, now in `Shared` | Saving on tap, timers and clock changes are the hardest part. One copy means one set of bugs and fixes. |
+| The Watch has its own database, without the starter library | A workout must work with the iPhone out of reach. The Watch only needs the exercises in its plan, and opens faster. |
+| **The plan reaches a real Watch only with 4C (sync).** Until then a real Watch shows "No workouts yet". Pictures and tests use demo data. | One part per pull request |
+| The Crown reports steps, not a value | A number that changes for another reason then cannot set off the Crown |
+| Lock stops the Crown and the numbers. Done still works. | Dominic asked for a lock against stray Crown turns. Unlocking before every set would be worse than the problem. |
+| Rest is rated with the Crown while it runs | People know how hard a set was right after it |
+| The Watch taps the wrist and makes no beeps | M15 asks for haptics. The iPhone already beeps, and two devices beeping apart would confuse. |
+| Heart rate is kept for each set in a file of its own, outside backups, exports and the database | Rule 9. A set runs from the end of the last rest to Done, at most three minutes, so a long break does not count. |
+| Heart rate is optional. Without permission everything else works, and notifications take over when the wrist goes down. | Apple does not tell an app that reading was refused |
+| The Watch saves its workout to Apple Health with the session's own id | Apple's workout session needs an end, and the id prevents doubles (rule 8). The iPhone still writes nothing until Milestone 5. |
+| The live workout's menu is a view of its own with plain values | On the Mac build of `main`, a tap on "Stop block" was lost while the menu stayed open. Rebuilding an open menu is the likely cause, not a proven one. |
+| The Watch has a GitHub Mac of its own, and results in `ci-results/<branch>-watch` | Two simulators on one Mac were slow. The iPhone job also ends sooner. |
+
 ## Milestone 4A: history and dot art (December 28, 2026)
 
 Milestone 4 is built in three parts, each with its own pull request: 4A is the iPhone pages and art, 4B the Watch app, 4C the sync.

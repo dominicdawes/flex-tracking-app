@@ -49,9 +49,12 @@ targets:
   FLEXWatch:
     type: application
     platform: watchOS
-    sources: [Watch, Shared]
+    # The app shows the complications too, so screenshots can check them.
+    sources: [Watch, Shared, App/Fonts, WatchWidgets/Glance.swift, WatchWidgets/GlanceViews.swift, assets/MuscleMapsWatch.xcassets]
     settings:
-      base: { PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex.watchkitapp }
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: "" # as in FLEX
     info:
       path: Watch/Info.plist
       properties:
@@ -61,15 +64,51 @@ targets:
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.dominicdawes.flex
         WKBackgroundModes: [workout-processing]
+        UIAppFonts:
+          - InstrumentSerif-Regular.ttf
+          - InstrumentSerif-Italic.ttf
+          - InstrumentSans-Regular.ttf
+          - InstrumentSans-Medium.ttf
         NSHealthShareUsageDescription: FLEX reads heart rate during workouts.
         NSHealthUpdateUsageDescription: FLEX saves your finished workouts to Apple Health.
     entitlements:
       path: Watch/FLEXWatch.entitlements
       properties:
         com.apple.developer.healthkit: true
+        com.apple.security.application-groups: [group.com.dominicdawes.flex]
     dependencies:
       - package: FlexCore
       - package: FlexStore
+      - target: FLEXWatchWidgets
+  FLEXWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources: [WatchWidgets]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex.watchkitapp.widgets }
+    info:
+      path: WatchWidgets/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: FLEX
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    entitlements:
+      path: WatchWidgets/FLEXWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.dominicdawes.flex]
+    dependencies:
+      - package: FlexCore
+  FLEXWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources: [UITestsWatch]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex.watchkitapp.uitests
+        GENERATE_INFOPLIST_FILE: true
+    dependencies:
+      - target: FLEXWatch
   FLEXWidgets:
     type: app-extension
     platform: iOS
@@ -105,4 +144,5 @@ schemes:
     build: { targets: { FLEX: all, FLEXUITests: [test] } }
     test: { targets: [FLEXUITests] }
   FLEXWatch:
-    build: { targets: { FLEXWatch: all } }
+    build: { targets: { FLEXWatch: all, FLEXWatchUITests: [test] } }
+    test: { targets: [FLEXWatchUITests] }

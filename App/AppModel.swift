@@ -6,7 +6,7 @@ import Observation
 /// What the screens show. Every change is saved to the database first, then
 /// updated in memory, so screens never wait for the whole library to reload.
 @MainActor @Observable
-final class AppModel {
+final class AppModel: LiveHost {
     /// The whole library by name, with archived exercises.
     private(set) var exercises: [Exercise]
     private(set) var workouts: [Workout]
@@ -175,7 +175,8 @@ final class AppModel {
     }
 
     private func open(_ workout: LiveWorkout) {
-        live = LiveModel(workout, store: store, app: self)
+        let alerts: any WorkoutAlerts = LaunchOptions.current.usesDemoData ? SilentAlerts() : SystemAlerts()
+        live = LiveModel(workout, store: store, app: self, alerts: alerts)
         showsLive = true
     }
 

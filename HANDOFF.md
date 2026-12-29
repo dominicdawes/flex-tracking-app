@@ -157,7 +157,7 @@ HANDOFF.md
 project.yml      phase 1 only
 docs/            PRD.md, DECISIONS.md, references/ (Dominic's screenshots)
 scripts/         cloud-setup.sh, test-core.sh, sim.sh, screenshots.sh, ci-report.sh,
-                 get-shots.sh, get-shots.ps1, mini-setup.sh
+                 get-shots.sh, get-shots.ps1, mini-setup.sh, watch-check.sh
 .github/workflows/ci.yml
 .vscode/tasks.json
 Packages/
@@ -166,7 +166,8 @@ Packages/
 App/             iPhone app: Dash, Workouts, Start, LiveWorkout, Logs, Music, Profile
 Watch/           Watch app
 Widgets/         grid widget and Live Activity
-Shared/          code used by several Apple targets: theme, Watch messages, Health client
+WatchWidgets/    complications
+Shared/          code used by both apps: theme, the running workout (`LiveModel`), later Watch messages
 Tests/           UI and snapshot tests
 connector/       MCP connector (release 1.1)
 ```

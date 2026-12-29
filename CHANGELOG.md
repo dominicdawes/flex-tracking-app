@@ -11,6 +11,10 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Running, jumping and statue figures across the app, and pictures of the start and finish of eight machine and cable exercises
 - A turning dot-art dumbbell when you pick your goals, which are now pills
 - Muscle parts also show their anatomical names: lower calves (soleus), upper calves (gastrocnemius) and inner quads (VMO)
+- Apple Watch: start a workout, change weight and reps with the Digital Crown, and tap Done. Rest fills the screen and drains, with taps on the wrist for the last three seconds. Works without the iPhone nearby.
+- Apple Watch also runs circuits and intervals, takes RPE or reps in reserve, and shows your heart rate. Each set keeps its average.
+- Pause, Skip, Lock and Finish are one swipe away. Lock stops the Digital Crown from changing a number by accident.
+- Watch face complications with today's workout
 
 ## 0.4.0 (Milestone 3, unreleased)
 

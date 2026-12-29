@@ -1,8 +1,10 @@
 import FlexCore
 import SwiftUI
+#if os(iOS)
 import UIKit
+#endif
 
-/// The colors in docs/DESIGN.md. Each follows light and dark mode.
+/// The colors in docs/DESIGN.md. Each follows light and dark mode. The Watch is always dark.
 enum Theme {
     static let background = color(Palette.background)
     static let backgroundEnd = color(Palette.backgroundEnd)
@@ -28,6 +30,7 @@ enum Theme {
     static let errorText = color(Palette.errorText)
 
     private static func color(_ pair: Palette.Pair) -> Color {
+        #if os(iOS)
         Color(uiColor: UIColor { traits in
             let hex = traits.userInterfaceStyle == .dark ? pair.dark : pair.light
             return UIColor(
@@ -35,6 +38,11 @@ enum Theme {
                 blue: CGFloat(hex & 0xFF) / 255, alpha: 1
             )
         })
+        #else
+        Color(
+            red: Double((pair.dark >> 16) & 0xFF) / 255, green: Double((pair.dark >> 8) & 0xFF) / 255, blue: Double(pair.dark & 0xFF) / 255
+        )
+        #endif
     }
 }
 

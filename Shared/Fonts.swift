@@ -1,5 +1,7 @@
 import SwiftUI
+#if os(iOS)
 import UIKit
+#endif
 
 /// The text styles in docs/DESIGN.md. All grow with Dynamic Type.
 extension Font {
@@ -28,6 +30,7 @@ extension Font {
     private static let medium = "InstrumentSans-Medium"
 }
 
+#if os(iOS)
 /// Navigation bars are drawn by UIKit and need the font set separately.
 @MainActor
 func useFlexFontInNavigationBars() {
@@ -35,6 +38,7 @@ func useFlexFontInNavigationBars() {
         UINavigationBar.appearance().titleTextAttributes = [.font: font]
     }
 }
+#endif
 
 extension View {
     /// The font and tint for a whole screen. Sheets need it again.

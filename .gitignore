@@ -13,6 +13,8 @@ xcuserdata/
 /Watch/FLEXWatch.entitlements
 /Widgets/Info.plist
 /Widgets/FLEXWidgets.entitlements
+/WatchWidgets/Info.plist
+/WatchWidgets/FLEXWatchWidgets.entitlements
 
 # Design references are other people's images. Only the notes are shared.
 /docs/references/*

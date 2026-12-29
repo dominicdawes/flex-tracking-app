@@ -1,0 +1,36 @@
+import Foundation
+
+/// Settings for every timer, in one place (S49).
+enum AlertSetting {
+    static let sound = "alertSound"
+    static let speech = "alertSpeech"
+    static let haptics = "alertHaptics"
+    static let warning = "alertWarning"
+    static let flash = "restFlash"
+
+    static let defaults: [String: Bool] = [sound: true, speech: true, haptics: true, warning: true, flash: false]
+}
+
+struct TimerAlert: Equatable, Sendable {
+    let date: Date
+    let title: String
+    let body: String
+}
+
+/// Tells the user that a timer changed. Tests and demo data use the silent one,
+/// so a permission question never covers the screen.
+@MainActor
+protocol WorkoutAlerts {
+    /// Replaces every alert that is waiting for a locked phone.
+    func schedule(_ alerts: [TimerAlert], isMuted: Bool)
+    /// Now, while FLEX is open. `spoken` is read aloud if the user wants that.
+    func change(spoken: String, isMuted: Bool)
+    /// One of the three beeps before a change.
+    func beep(isMuted: Bool)
+}
+
+struct SilentAlerts: WorkoutAlerts {
+    func schedule(_ alerts: [TimerAlert], isMuted: Bool) {}
+    func change(spoken: String, isMuted: Bool) {}
+    func beep(isMuted: Bool) {}
+}
