@@ -71,7 +71,10 @@ struct WelcomeView: View {
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
             }
-            Button(step == .health ? "Use Apple Health" : "Continue", action: step == .health ? useHealth : save)
+            // Choosing the function inside `action:` crashes the compiler in Xcode 26.6.
+            Button(step == .health ? "Use Apple Health" : "Continue") {
+                if step == .health { useHealth() } else { save() }
+            }
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(!answers.isReady(step) || isAsking)
             Button(step == .health ? "Not now" : "Skip", action: advance)
