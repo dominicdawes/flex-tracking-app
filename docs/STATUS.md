@@ -22,18 +22,38 @@ Each branch contains the ones above it. **`milestone-9d` has everything.** Check
 | `milestone-9a` | Progression rules, medals (S39, C2) | No | None yet |
 | `milestone-9b` | Plan files, PDF, split pictures, strength balance (S42, S43, C3) | No | None yet |
 | `milestone-9c` | Plans that build to a date (S2) | No | None yet |
-| `milestone-9d` | Gym detection and reminder (S38), and the fix for the Share screen | **Yes.** Watch and paired sync checks passed. See GitHub Actions for the iPhone tests. | None yet |
+| `milestone-9d` | Gym detection and reminder (S38), and the fix for the Share screen | **Yes.** Watch and paired sync checks passed. 11 iPhone UI tests failed. | None yet |
 
 The fix is the commit "Fix the photo button's label for Xcode". Pull requests for 7C to 9C need it too.
 
 ## Next steps
 
-1. Get `milestone-9d` to pass its iPhone UI tests. On a Mac, `scripts/sim.sh both` is much faster than waiting for GitHub.
+1. Fix the Share crash, then get `milestone-9d` to pass its iPhone UI tests (see "The last iPhone run"). On a Mac, `scripts/sim.sh both` is much faster than waiting for GitHub.
 2. Look at the pictures of every screen that is new since `milestone-5`. Nobody has seen most of them on a simulator yet.
 3. Open the pull requests in the order above, with requirement IDs and pictures. Merge only when Dominic says so.
 4. Run "Session 1" in [HARDWARE.md](HARDWARE.md) on a real iPhone and Apple Watch. It proves sync, sounds, alarms, Health and the Lock Screen.
 
+## The last iPhone run
+
+Commit `0defb41` on `milestone-9d`, December 28, 2026. It compiled, and the smoke test passed. 11 UI tests failed, and the speed test stopped early, so **there is no speed or memory result for this branch.**
+
+**A real crash:** opening Share closes FLEX, every time. It happens for a workout and for a split (`-FLEXScreen share` and `share-split`), and fails `testSharesAWorkout` and `testSharesASplitAndAddsAPlan`. The cause is not known. Run it from Xcode to see the line it stops on, starting with `App/Share/ShareView.swift`.
+
+**May be a real bug**
+- `testTheActiveRoutineShowsItsWeekAndMonth`: a tap on "Weeks ahead" on a routine's page opened nothing. Dash and Logs have the same button.
+- The `iphone-plan-preview-dark` picture shows the Workouts tab, not the plan file, with a second tab bar behind the first.
+
+**Probably the test, because the right screen was open**
+- `testCorrectsAnOldWorkout`: the text was typed in front of the name ("fixedLeg day").
+- `testLogsAWorkoutFromPaper`: the weight field had no keyboard focus yet.
+- `testARuleSaysWhyAndARecordGetsAMedal` and `testBuildsAPlanThatRepeatsInOrder`: the steppers were on screen, but not under the name or type the test looks for.
+- `testUsesThenModifiesAReadyMadePlan`: Back goes to "Ready-made plans", and the test expects Workouts.
+- `testMusicPlaysDuringAWorkout`: the test ended up in "Pick an exercise" instead of the music sheet.
+- `testAGymKeepsItsPlates`: the gym page was open, but without the field name the test looks for.
+- `testStaysFastAndSmallWithUse`: it stopped in Profile, at a button that it could not find.
+
 ## Known problems
+
 
 - **Sync still needs real devices.** On `milestone-9d` the paired simulator check passed: both Watch workouts reached the iPhone exactly once, and nothing was left waiting. They arrived late, only after both apps were opened again. Other runs lost the connection or never had one, which is a known weakness of simulators.
 - On `milestone-5` and `milestone-6a`, the pictures named `iphone-health-*` show the Workouts tab. `milestone-9d` has the fix.
