@@ -96,6 +96,10 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Home Planet Fitness'")).firstMatch)
         XCTAssertTrue(app.textFields["Gym name"].waitForExistence(timeout: 10))
         for page in ["Gym", "My gyms"] { tap(app.navigationBars[page].buttons.firstMatch) }
+        tap(app.buttons["Settings"])
+        tap(app.buttons["Your data"])
+        XCTAssertTrue(app.buttons["Erase all data"].waitForExistence(timeout: 10))
+        tap(app.navigationBars["Your data"].buttons.firstMatch)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Apple Health'")).firstMatch)
         XCTAssertTrue(app.switches["Use Apple Health"].firstMatch.waitForExistence(timeout: 10))
         tap(app.navigationBars["Apple Health"].buttons.firstMatch)
@@ -122,6 +126,17 @@ final class PerformanceTests: XCTestCase {
         XCTAssertTrue(app.textFields["Exercise name"].waitForExistence(timeout: 10))
         tap(app.buttons["Cancel"])
 
+        open("Ready-made plans")
+        open("PPL")
+        XCTAssertTrue(app.buttons["Use this plan"].waitForExistence(timeout: 10))
+        for page in ["Plan", "Ready-made plans"] { tap(app.navigationBars[page].buttons.firstMatch) }
+        open("Preseason camp")
+        app.swipeUp(velocity: .fast)
+        tap(app.buttons["Edit"])
+        tap(app.navigationBars["Edit program"].buttons["Cancel"])
+        tap(app.navigationBars.buttons.firstMatch)
+
+        for _ in 0..<2 { app.swipeDown(velocity: .fast) }
         open("Upper lower 4")
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 10))
         app.swipeUp(velocity: .fast)
@@ -202,7 +217,7 @@ final class PerformanceTests: XCTestCase {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
         // Looking for a row reads the whole screen on the main thread. Let the last screen finish opening first.
         _ = row.waitForExistence(timeout: 2)
-        for _ in 0..<5 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
         tap(row)
     }
 

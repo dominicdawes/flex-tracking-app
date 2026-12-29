@@ -12,6 +12,7 @@ struct DashView: View {
     @State private var path: [Route] = []
     @State private var titleBottom: CGFloat = 0
     @State private var hasOpenedDetail = false
+    @State private var showsWeeks = false
     /// Goes to the START tab.
     let onStart: () -> Void
 
@@ -87,31 +88,38 @@ struct DashView: View {
 
     @ViewBuilder
     private var next: some View {
-        if let routine = model.routines.first(where: \.isActive) {
+        if let routine = model.routineToday {
             let weekday = Calendar.current.component(.weekday, from: .now)
             let isDone = data?.last?.day == data?.today
-            Button(action: onStart) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Next session").font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
-                        switch routine.nextUp(on: weekday, isDone: isDone) {
-                        case .workout(let id): nextText(model.workout(id)?.name, "Today")
-                        case .rest(_, let id, let day): nextText(id.flatMap(model.workout)?.name, day.map(Weekday.name) ?? "")
+            HStack(spacing: 12) {
+                Button(action: onStart) {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Next session").font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+                            switch routine.nextUp(on: weekday, isDone: isDone) {
+                            case .workout(let id): nextText(model.workout(id)?.name, "Today")
+                            case .rest(_, let id, let day): nextText(id.flatMap(model.workout)?.name, day.map(Weekday.name) ?? "")
+                            }
                         }
+                        Spacer(minLength: 0)
+                        Image(systemName: "play.fill").foregroundStyle(Theme.accentText).accessibilityHidden(true)
                     }
-                    Spacer(minLength: 0)
-                    Image(systemName: "play.fill").foregroundStyle(Theme.accentText).accessibilityHidden(true)
+                    .contentShape(.rect)
+                    .accessibilityElement(children: .combine)
                 }
-                .card()
-                .contentShape(.rect)
-                .accessibilityElement(children: .combine)
+                Button { showsWeeks = true } label: {
+                    Image(systemName: "calendar").foregroundStyle(Theme.accentText).frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .accessibilityLabel("Weeks ahead")
             }
             .buttonStyle(.plain)
+            .card()
+            .sheet(isPresented: $showsWeeks) { WeeksAheadView(start: weekStart) }
         } else {
             Button(action: onStart) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Next session").font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
-                    Text("Nothing planned").font(.flexTitle).foregroundStyle(Theme.text)
+                    Text(model.activeProgram == nil ? "Nothing planned" : "Nothing this week").font(.flexTitle).foregroundStyle(Theme.text)
                     Text("Make a routine active, or start any workout.").font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
                 }
                 .multilineTextAlignment(.leading)

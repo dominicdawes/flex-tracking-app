@@ -104,7 +104,7 @@ struct StreakPage: View {
 
     @ViewBuilder
     private var goal: some View {
-        if let routine = model.routines.first(where: { $0.isActive && $0.trainingDays > 0 }) {
+        if let routine = model.routineToday, routine.trainingDays > 0 {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(streak.planned) sessions a week").font(.flexHeadline).foregroundStyle(Theme.text)
                 Text("From \(routine.name). A new plan never changes past weeks.").font(.flexSubheadline).foregroundStyle(Theme.textSecondary)

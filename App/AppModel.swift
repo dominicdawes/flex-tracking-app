@@ -12,7 +12,12 @@ final class AppModel: LiveHost {
     /// The whole library by name, with archived exercises.
     private(set) var exercises: [Exercise] { didSet { planChanged() } }
     private(set) var workouts: [Workout] { didSet { planChanged() } }
-    private(set) var routines: [Routine] { didSet { planChanged(); shareGrid() } }
+    private(set) var routines: [Routine] { didSet { findRoutineToday(); planChanged(); shareGrid() } }
+    private(set) var programs: [Program]
+    /// The routine in use today, active itself or through a program.
+    private(set) var routineToday: Routine?
+    /// Everything was erased, so the welcome shows again.
+    var wasErased = false
     /// Every gym, with archived ones, so old workouts keep their gym's name.
     private(set) var gyms: [Gym] { didSet { planChanged() } }
     private(set) var equipment: [Equipment] { didSet { planChanged() } }
@@ -55,6 +60,7 @@ final class AppModel: LiveHost {
         let exercises: [Exercise]
         let workouts: [Workout]
         let routines: [Routine]
+        let programs: [Program]
         let gyms: [Gym]
         let equipment: [Equipment]
         let machines: [GymMachine]
@@ -70,6 +76,7 @@ final class AppModel: LiveHost {
             exercises = try store.exercises(includeArchived: true).sorted(by: AppModel.byName)
             workouts = try store.workouts()
             routines = try store.routines()
+            programs = try store.programs()
             gyms = try store.gyms(includeArchived: true)
             equipment = try store.equipment()
             machines = try store.gymMachines()
@@ -87,6 +94,7 @@ final class AppModel: LiveHost {
         exercises = loaded.exercises
         workouts = loaded.workouts
         routines = loaded.routines
+        programs = loaded.programs
         gyms = loaded.gyms
         equipment = loaded.equipment
         machines = loaded.machines
@@ -102,6 +110,7 @@ final class AppModel: LiveHost {
         sensor = isDemo ? FakeSensor() : HealthSensor()
         lockScreen = options.showsOutside ? LiveActivityScreen() : NoLockScreen()
         sensor.onReading = { [weak self] in self?.receive($0) }
+        findRoutineToday()
         refreshMuscles()
         if let running = loaded.live { open(running) } else { lockScreen.show(nil, of: nil) } // one may be left from before
         shareGrid()
@@ -143,7 +152,7 @@ final class AppModel: LiveHost {
         try store.deleteWorkout(id)
         workouts.removeAll { $0.id == id }
         workoutMuscles[id] = nil
-        routines = try store.routines()
+        try loadPlans()
     }
 
     // MARK: Routines and drafts
@@ -151,12 +160,109 @@ final class AppModel: LiveHost {
     /// Making one routine active makes the others inactive.
     func save(_ routine: Routine) throws {
         try store.save(routine)
-        routines = try store.routines()
+        try loadPlans()
     }
 
     func deleteRoutine(_ id: UUID) throws {
         try store.deleteRoutine(id)
-        routines.removeAll { $0.id == id }
+        try loadPlans()
+    }
+
+    /// Making a program active makes every routine and other program inactive.
+    func save(_ program: Program) throws {
+        try store.save(program)
+        try loadPlans()
+    }
+
+    func deleteProgram(_ id: UUID) throws {
+        try store.deleteProgram(id)
+        try loadPlans()
+    }
+
+    /// Programs first, because a change to `routines` is what everything else follows.
+    private func loadPlans() throws {
+        programs = try store.programs()
+        routines = try store.routines()
+    }
+
+    private func findRoutineToday() {
+        routineToday = PlanCalendar.routine(on: LocalDay(.now, in: .current), routines: routines, programs: programs)
+    }
+
+    var activeProgram: Program? { programs.first(where: \.isActive) }
+
+    // MARK: Ready-made plans
+
+    /// Adds a plan with its workouts. A taken name gets a number.
+    func add(_ routine: Routine, with workouts: [Workout]) throws -> Routine {
+        var routine = routine
+        routine.name = Routine.freeName(routine.name, taken: Set(routines.map(\.name)))
+        try store.save(routine, with: workouts)
+        self.workouts = try store.workouts()
+        try loadPlans()
+        refreshMuscles()
+        return routine
+    }
+
+    /// Makes the user's own copy, such as "PPL Adjusted" (S10). It takes over
+    /// from an original in use. The original itself never changes.
+    func modify(_ routine: Routine) throws -> Routine {
+        let known = Dictionary(uniqueKeysWithValues: workouts.map { ($0.id, $0) })
+        var copy = routine.adjusted(workouts: known, taken: Set(routines.map(\.name)))
+        copy.routine.isActive = routine.isActive
+        let made = try add(copy.routine, with: copy.workouts)
+        if var program = activeProgram, program.phases.flatMap(\.weeks).contains(where: { $0.routineId == routine.id }) {
+            for phase in program.phases.indices {
+                for week in program.phases[phase].weeks.indices where program.phases[phase].weeks[week].routineId == routine.id {
+                    program.phases[phase].weeks[week].routineId = made.id
+                }
+            }
+            try save(program)
+        }
+        return made
+    }
+
+    /// A workout the user may change. A ready-made one stays as it is, so this
+    /// makes a copy of its plan, or of the workout alone, and returns that one.
+    func editable(_ workout: Workout) throws -> Workout {
+        guard workout.createdBy == .flex else { return workout }
+        if let routine = routines.first(where: { $0.isReadyMade && $0.workoutIds.contains(workout.id) }),
+           let place = routine.days.firstIndex(where: { $0.workoutId == workout.id }),
+           let copy = try modify(routine).days[place].workoutId.flatMap(self.workout) { return copy }
+        let copy = workout.copied(name: Routine.adjustedName(workout.name, taken: Set(workouts.map(\.name))))
+        try save(copy)
+        for var routine in routines where !routine.isReadyMade && routine.workoutIds.contains(workout.id) {
+            for day in routine.days.indices where routine.days[day].workoutId == workout.id { routine.days[day].workoutId = copy.id }
+            try save(routine)
+        }
+        return copy
+    }
+
+    // MARK: All data
+
+    /// Reads everything again, after a restore or an erase.
+    func reload() async throws {
+        let store = store
+        let loaded = try await Task.detached { try Loaded(store: store) }.value
+        exercisesById = Dictionary(uniqueKeysWithValues: loaded.exercises.map { ($0.id, $0) })
+        (exercises, workouts, gyms, equipment, machines) = (loaded.exercises, loaded.workouts, loaded.gyms, loaded.equipment, loaded.machines)
+        (workoutDraft, routineDraft, profile) = (loaded.workoutDraft, loaded.routineDraft, loaded.profile)
+        (bodyWeight, bodyFat, programs) = (loaded.bodyWeight, loaded.bodyFat, loaded.programs)
+        workoutMuscles = [:]
+        routines = loaded.routines
+        historyChanged()
+        if live == nil, let running = loaded.live { open(running) }
+    }
+
+    /// Takes away everything FLEX keeps on this iPhone (N6). Apple Health keeps its own copies.
+    func eraseAll() async throws {
+        let store = store
+        try await Task.detached { try store.eraseAll() }.value
+        await HeartFiles.shared.clean { [] }
+        if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
+        stopUsingHealth()
+        try await reload()
+        wasErased = true
     }
 
     /// Keeps unfinished changes to a workout, or clears them with nil. Another
@@ -242,7 +348,11 @@ final class AppModel: LiveHost {
     func enterForeground() {
         running?.enterForeground()
         lockScreen.refresh()
-        shareGrid() // the day may have changed
+        // The day may have changed, and with it the week of a program.
+        let before = routineToday
+        findRoutineToday()
+        if routineToday != before { planChanged() }
+        shareGrid()
     }
 
     func enterBackground() { running?.enterBackground(runsOn: sensor.isRunning) }
@@ -513,7 +623,11 @@ final class AppModel: LiveHost {
 
     /// The week's muscles together, for a routine's page.
     func muscles(of routine: Routine) async -> [MuscleUse] {
-        let blocks = routine.days.compactMap { $0.workoutId.flatMap(workout) }.flatMap(\.blocks)
+        await muscles(of: routine.days.compactMap { $0.workoutId.flatMap(workout) })
+    }
+
+    func muscles(of workouts: [Workout]) async -> [MuscleUse] {
+        let blocks = workouts.flatMap(\.blocks)
         let exercises = exercisesById, last = lastKilograms ?? [:]
         return await Task.detached {
             Training.muscleShares(of: blocks, exercises: exercises, lastKilograms: last).uses()

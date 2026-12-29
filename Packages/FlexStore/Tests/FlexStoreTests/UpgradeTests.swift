@@ -17,6 +17,15 @@ private enum Fixture {
     }
 }
 
+/// Leaves out starter exercises that FLEX added after the file was made. Any
+/// other difference still fails, also a change to an exercise the file has.
+private func withoutNewStarters(_ archive: Archive, since file: Data) throws -> Archive {
+    let old = Set(try Archive(data: file).exercises.map(\.id)), starters = Set(try FlexStore.starterLibrary().map(\.id))
+    var copy = archive
+    copy.exercises.removeAll { !old.contains($0.id) && starters.contains($0.id) }
+    return copy
+}
+
 @Test func version1DatabaseUpgradesWithNothingLost() throws {
     let store = try FlexStore(path: Fixture.database("v1.sqlite"))
     let upgraded = try store.exportArchive()
@@ -27,7 +36,7 @@ private enum Fixture {
     #expect(upgraded.workouts[0].type == .lifting && upgraded.workouts[0].visibility == .onlyMe)
     // An export made by version 1 says the same thing in another format.
     let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v1-export.json"))
-    #expect(try Archive(data: file) == upgraded)
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
     // And it restores on a new phone.
     let phone = try FlexStore.inMemory()
     try phone.restore(Archive(data: file))
@@ -42,7 +51,7 @@ private enum Fixture {
     #expect(upgraded.workouts[0].blocks.allSatisfy { $0.options == BlockOptions() })
     #expect(upgraded.workouts[0].blocks[0].restSeconds == 90, "Rest the user already had stays")
     let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v2-export.json"))
-    #expect(try Archive(data: file) == upgraded)
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
     let phone = try FlexStore.inMemory()
     try phone.restore(Archive(data: file))
     #expect(try phone.exportArchive() == upgraded)
@@ -55,18 +64,18 @@ private enum Fixture {
     #expect(upgraded.sessions.flatMap(\.allSets).allSatisfy { $0.leftReps == nil })
     #expect(upgraded.workouts[0].blocks[0].options.roundRestSeconds == 75)
     let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v3-export.json"))
-    #expect(try Archive(data: file) == upgraded)
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
 }
 
 @Test func version4DatabaseUpgradesWithNothingLost() throws {
     let store = try FlexStore(path: Fixture.database("v4.sqlite"))
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v4-export.json"))
     let upgraded = try store.exportArchive()
     #expect(upgraded.sessions.flatMap(\.allSets).count == 144)
     #expect(upgraded.exercises.contains { $0.bar?.kind == .trapBar })
-    let uses = upgraded.exercises.flatMap(\.muscles) + upgraded.sessions.flatMap(\.blocks).flatMap(\.exercises).flatMap(\.muscles)
+    let uses = try withoutNewStarters(upgraded, since: file).exercises.flatMap(\.muscles) + upgraded.sessions.flatMap(\.blocks).flatMap(\.exercises).flatMap(\.muscles)
     #expect(uses.count > 900 && uses.allSatisfy(\.parts.isEmpty), "Old exercises work the whole muscle")
-    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v4-export.json"))
-    #expect(try Archive(data: file) == upgraded)
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
     let phone = try FlexStore.inMemory()
     try phone.restore(Archive(data: file))
     #expect(try phone.exportArchive() == upgraded)
@@ -78,7 +87,7 @@ private enum Fixture {
     #expect(upgraded.sessions.flatMap(\.allSets).count == 144)
     #expect(upgraded.exercises.flatMap(\.muscles).contains { !$0.parts.isEmpty })
     let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v5-export.json"))
-    #expect(try Archive(data: file) == upgraded)
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
     #expect(try store.waitingSessions().count == 2, "Nothing from the Watch was confirmed before version 6")
 }
 
@@ -88,7 +97,7 @@ private enum Fixture {
     #expect(upgraded.sessions.flatMap(\.allSets).count == 144)
     #expect(upgraded.profile.name == "Sam" && upgraded.profile.weightGoal == nil && upgraded.profile.weeklyGoals == nil)
     let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v6-export.json"))
-    #expect(try Archive(data: file) == upgraded)
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
     let phone = try FlexStore.inMemory()
     try phone.restore(Archive(data: file))
     #expect(try phone.exportArchive() == upgraded)

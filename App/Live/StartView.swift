@@ -61,7 +61,7 @@ struct StartView: View {
 
     // MARK: Today
 
-    private var routine: Routine? { model.routines.first(where: \.isActive) }
+    private var routine: Routine? { model.routineToday }
 
     @ViewBuilder
     private var today: some View {
@@ -86,6 +86,8 @@ struct StartView: View {
                 }
             }
             .card()
+        } else if let program = model.activeProgram {
+            note("\(program.name) has nothing planned this week.")
         } else if !model.workouts.isEmpty {
             note("Make a routine active to see today’s session here.")
         }

@@ -2,6 +2,16 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.8.0 (Milestone 7, unreleased)
+
+- Seven ready-made plans: PPL, Upper/Lower, Full body, 5×5, French Contrast, HIIT and Hyrox. Use one as it is, or change your own copy.
+- Modify in a routine's menu makes a copy, such as "PPL Adjusted". The original never changes.
+- Programs: name one, set its start and number of weeks, and pick a routine for each week. Add a phase and a target date if you like.
+- Profile has two parts, You and Settings.
+- Export everything, or your workouts and body data as spreadsheets. Restore from an export, or erase all data. No account needed.
+- Dash's next session opens the weeks ahead
+- Nine more exercises, such as Wall Ball, Ski Erg and Sled Pull
+
 ## 0.7.0 (Milestone 6, unreleased)
 
 - Dash shows your streak, last workout, next session, muscles, training load, body weight and lifts. Tap a card for more.

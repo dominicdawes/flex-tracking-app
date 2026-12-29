@@ -12,7 +12,7 @@ Simulators on GitHub build and check most of FLEX. This page lists what they can
 | 4 Watch and sync | Yes | Digital Crown feel, wrist taps, real heart rate, sync out of range |
 | 5 Health, Lock Screen, alarm, widget | Yes | Alarm on a silent locked phone, one workout in Health, the Lock Screen over a whole workout |
 | 6 Dash, charts, calendar, load | **Yes, all of it** | Only smooth scrolling |
-| 7 Presets, camera, photo sharing, music | Most of it | Camera, Instagram and TikTok, Apple Music and Spotify |
+| 7 Presets, programs, camera, photo sharing, music | 7A and 7B yes. 7C only in part. | Camera, Instagram and TikTok, Apple Music and Spotify |
 | 8 TestFlight and four weeks of use | No | All of it. Needs the paid Apple Developer Program. |
 | 9 Release 1.1 | Partly | On-device AI (needs an Apple Intelligence iPhone), focus mode (needs Apple's approval) |
 | 10 Import from Hevy and Strong | **Yes, all of it** | Nothing, but it needs a real export file from each app |
@@ -38,6 +38,9 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] With Apple Health on, run a circuit with the phone locked: the card follows every station. *Blocks 5*
 - [ ] Close FLEX in the app switcher, then log a set on the Lock Screen. It is there when FLEX opens. *Blocks 5*
 
+- [ ] Export everything to Files, and open a spreadsheet export in Numbers. *Blocks 7*
+- [ ] Erase all data, then restore that export: everything is back. **Keep the export until you have checked.** *Blocks 7*
+
 **With the Ultra 2**
 
 - [ ] The Watch app installs, and your workouts arrive from the iPhone. *Blocks 4*
@@ -47,6 +50,7 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] Turn off Bluetooth and Wi-Fi on the iPhone, finish a Watch workout, turn them on again: it arrives once. *Blocks 4*
 - [ ] A Watch workout is in Apple Health once, not twice. *Blocks 4 and 5*
 - [ ] Add the complication to a watch face. *Blocks 4*
+- [ ] After an erase on the iPhone, the Watch clears its workouts and sends none back. *Blocks 7*
 
 **On the Mac**
 

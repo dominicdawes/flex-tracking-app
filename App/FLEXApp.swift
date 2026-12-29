@@ -34,8 +34,11 @@ struct FLEXApp: App {
                     ScreenBackground()
                 case .ready(let model):
                     Group {
-                        if showsWelcome {
-                            WelcomeView(model: model) { showsWelcome = false }
+                        if showsWelcome || model.wasErased {
+                            WelcomeView(model: model) {
+                                showsWelcome = false
+                                model.wasErased = false
+                            }
                         } else {
                             #if DEBUG
                             if LaunchOptions.current.detail == .outside { OutsidePreview() } else { RootView() }

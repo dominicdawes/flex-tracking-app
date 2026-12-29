@@ -115,6 +115,10 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case logsMonth = "logs-month"
     /// Every week of the active routine.
     case planCalendar = "plan-calendar"
+    case presets, preset, program
+    case programBuilder = "program-builder"
+    case settings
+    case yourData = "your-data"
     /// Apple Health, and what FLEX shows outside the app.
     case health, outside
     /// The pages behind Dash's cards.

@@ -62,6 +62,32 @@ def uses(name, primary, secondary):
     return found
 
 
+# FLEX's own additions, which the source lacks. Ids come from the names, so never rename the first field.
+EXTRA = [
+    ("Wall Ball", "athletic", "push", "other", ["quadriceps", "shoulders"], ["glutes", "triceps", "abdominals"]),
+    ("Ski Erg", "athletic", "pull", "machine", ["lats"], ["triceps", "abdominals", "shoulders"]),
+    ("Sled Pull", "athletic", "pull", "other", ["middleBack", "hamstrings"], ["biceps", "forearms", "glutes"]),
+    ("Burpee Broad Jump", "athletic", "push", "bodyweight", ["quadriceps"], ["chest", "glutes", "calves", "shoulders", "triceps"]),
+    ("Sandbag Lunge", "athletic", "push", "other", ["quadriceps", "glutes"], ["hamstrings", "abdominals"]),
+    ("Band-Assisted Jump", "athletic", "push", "band", ["quadriceps"], ["calves", "glutes"]),
+    ("Diverging Seated Row", "bodybuilding", "pull", "machine", ["middleBack", "lats"], ["biceps", "shoulders"]),
+    ("Cable Lunge", "bodybuilding", "push", "machine", ["quadriceps", "glutes"], ["hamstrings"]),
+    ("Torso Rotation Machine", "bodybuilding", "pull", "machine", ["abdominals"], ["lowerBack"]),
+]
+PART_OF_EXTRA = {"Torso Rotation Machine": ["obliques"]}
+
+
+def extras():
+    for name, category, pattern, equipment, primary, secondary in EXTRA:
+        muscles = uses(name, primary, secondary)
+        if name in PART_OF_EXTRA:
+            muscles[0]["parts"] = PART_OF_EXTRA[name]
+        yield {
+            "id": str(uuid.uuid5(NAMESPACE, "flex:" + name)).upper(), "name": name, "category": category, "pattern": pattern,
+            "defaultEquipment": equipment, "createdBy": "flex", "muscles": muscles, "alternates": [],
+        }
+
+
 source = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
 library = []
 for item in source:
@@ -77,6 +103,7 @@ for item in source:
         "muscles": uses(" ".join(item["name"].split()), primary, secondary),
         "alternates": [],
     })
+library += extras()
 library.sort(key=lambda e: e["name"].lower())
 assert len({e["id"] for e in library}) == len(library)
 out = pathlib.Path(__file__).parent.parent / "Packages/FlexStore/Sources/FlexStore/Resources/exercises.json"

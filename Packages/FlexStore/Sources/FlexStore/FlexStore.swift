@@ -29,6 +29,12 @@ public final class FlexStore: Sendable {
         try JSONDecoder().decode([Exercise].self, from: starterFile())
     }
 
+    /// The library's own exercises by their first name, so a ready-made plan finds
+    /// them even after the user renamed one.
+    public static func starterIds() throws -> [String: UUID] {
+        Dictionary(try starterLibrary().map { ($0.name, $0.id) }) { first, _ in first }
+    }
+
     private static func starterFile() throws -> Data {
         guard let url = Bundle.module.url(forResource: "exercises", withExtension: "json") else {
             throw CocoaError(.fileNoSuchFile)
@@ -182,6 +188,18 @@ public final class FlexStore: Sendable {
 
     public func programs() throws -> [Program] {
         try writer.read { try $0.programs() }
+    }
+
+    public func deleteProgram(_ id: UUID) throws {
+        try writer.write { try $0.execute(sql: "DELETE FROM program WHERE id = ?", arguments: [id]) }
+    }
+
+    /// Adds a plan and the workouts it needs, or nothing if one fails.
+    public func save(_ routine: Routine, with workouts: [Workout]) throws {
+        try writer.write { db in
+            try workouts.forEach(db.write)
+            try db.write(routine)
+        }
     }
 
     public func deleteRoutine(_ id: UUID) throws {
@@ -479,16 +497,33 @@ public final class FlexStore: Sendable {
         }
     }
 
+    /// Leaves an empty FLEX with its exercise library (N6). The ids of workouts
+    /// that came from the Watch stay, so the Watch clears its copies instead of
+    /// sending them back.
+    public func eraseAll() throws {
+        try writer.write { db in
+            try db.execute(sql: "PRAGMA user_version = 0") // so the library is added back
+            for table in Self.userTables { try db.execute(sql: "DELETE FROM \(table)") }
+        }
+        try addStarterLibrary()
+        // Deleted rows otherwise stay readable in the file until something else needs the space.
+        try writer.writeWithoutTransaction { db in
+            try db.execute(sql: "VACUUM")
+            try db.checkpoint(.truncate)
+        }
+    }
+
+    private static let userTables = [
+        "session", "program", "routine", "workout", "exercise", "equipment", "gym", "body_weight", "body_fat", "profile", "draft",
+    ]
+
     /// Replaces everything on this device with the archive. If any part fails,
     /// nothing changes.
     public func restore(_ archive: Archive) throws {
         try writer.write { db in
             try db.execute(sql: "PRAGMA user_version = 0") // so missing starters are added back
-            for table in [
-                "session", "program", "routine", "workout", "exercise", "equipment", "gym",
-                "body_weight", "body_fat", "profile", "draft",
-                "sync_receipt", "sync_state", // the Watch sends again whatever this copy does not have
-            ] {
+            // The Watch sends again whatever this copy does not have.
+            for table in Self.userTables + ["sync_receipt", "sync_state"] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
             // Machines point to their gym, and exercises to their usual machine.

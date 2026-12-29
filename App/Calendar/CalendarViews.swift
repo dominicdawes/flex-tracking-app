@@ -4,10 +4,10 @@ import SwiftUI
 extension AppModel {
     /// Everything done from `first` through `last`, with the plan from today on.
     func calendar(from first: LocalDay, through last: LocalDay) async -> PlanCalendar {
-        let store = store, routines = routines, workouts = workouts
+        let store = store, routines = routines, programs = programs, workouts = workouts
         return await Task.detached {
             PlanCalendar(
-                routines: routines, programs: (try? store.programs()) ?? [], workouts: workouts,
+                routines: routines, programs: programs, workouts: workouts,
                 done: (try? store.sessionSummaries(from: first, through: last)) ?? [], today: LocalDay(.now, in: .current)
             )
         }.value
@@ -142,10 +142,10 @@ struct MonthView: View {
         return Button { onPick(day.day) } label: {
             VStack(spacing: 3) {
                 Text(day.day.number(style: .day)).font(.flexSubheadline).foregroundStyle(isToday ? Theme.onAccent : Theme.text)
-                Image(systemName: day.items.first?.symbol ?? "circle")
+                Image(systemName: day.isTarget ? "flag.fill" : day.items.first?.symbol ?? "circle")
                     .font(.system(size: 11))
                     .foregroundStyle(isToday ? Theme.onAccent : day.marks.first?.color ?? Theme.border)
-                    .opacity(day.items.isEmpty ? 0 : 1)
+                    .opacity(day.items.isEmpty && !day.isTarget ? 0 : 1)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(isToday ? Theme.accent : day.day == selected ? Theme.surfaceSelected : .clear, in: .rect(cornerRadius: 12))

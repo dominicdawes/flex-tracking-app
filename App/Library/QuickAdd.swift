@@ -93,12 +93,13 @@ struct QuickAddSheet: View {
     }
 
     private func add(to workout: Workout) {
-        var changed = workout
-        changed.blocks.append(block)
         let model = model
         do {
+            let own = try model.editable(workout) // a ready-made workout never changes
+            var changed = own
+            changed.blocks.append(block)
             try model.save(changed)
-            onAdd(UndoMessage(text: "Added to \(workout.name)") { try? model.save(workout) })
+            onAdd(UndoMessage(text: own.id == workout.id ? "Added to \(workout.name)" : "Added to your copy of \(workout.name)") { try? model.save(own) })
             dismiss()
         } catch {
             self.error = error.localizedDescription

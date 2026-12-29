@@ -23,10 +23,10 @@ struct DashData: Equatable, Sendable {
 extension AppModel {
     static let weeklySessionsKey = "weeklySessions"
 
-    /// How many sessions the user aims for in a week. The active routine decides,
+    /// How many sessions the user aims for in a week. Today's routine decides,
     /// or the number the user picked on the streak page.
     var weeklySessions: Int {
-        let planned = routines.first(where: \.isActive)?.trainingDays ?? 0
+        let planned = routineToday?.trainingDays ?? 0
         return planned > 0 ? planned : max(1, UserDefaults.standard.object(forKey: Self.weeklySessionsKey) as? Int ?? 3)
     }
 

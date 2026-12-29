@@ -2,6 +2,27 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 7A: plans, programs and your data (December 28, 2026)
+
+Milestone 7 is three branches: 7A (N6, N7, S10, S12, S44, S53, S56), 7B (S11, S17, S30, S31, S37) and 7C (N5, S13, S20, S21), which mostly needs real hardware.
+
+| Decision | Reason |
+| --- | --- |
+| Ready-made plans live in the app's code, not in the database | Nothing the user does can change one. "Use this plan" saves an ordinary routine. |
+| Changing a ready-made routine or workout makes the Adjusted copy first | This covers Edit, Modify and "Add to workout". A single function makes the copy, so no screen can skip it. |
+| An Adjusted copy takes over when the original was in use, also in a running program | Someone who changes today's plan wants to train the changed one. |
+| A user's own routine that holds a ready-made workout switches to the changed copy | Otherwise their change would not show in their routine. |
+| The plans' sets and reps are our own starting points | The names are common property. The French Contrast plan follows the ranges in Program_periodization.md. |
+| Nine exercises joined the library, such as Wall Ball, Ski Erg and Sled Pull | Hyrox and French Contrast need most of them. Diverging Seated Row, Cable Lunge and Torso Rotation Machine come from Dominic's gym photos. |
+| A program stores its dates at noon | At midnight, a flight west would move the start to the day before. |
+| A week without a phase is saved as `general` | The database needs a value. No screen shows the word. Exports are now format 6. |
+| The Watch gets the routine of the program's current week | It changes when FLEX opens or wakes on the iPhone. If neither happens after a week ends, the Watch shows last week's routine until then. |
+| After an erase, FLEX keeps the random IDs of workouts that came from the Watch | The Watch would send them all back otherwise. An ID says nothing about the workout. |
+| A restore keeps no such IDs | The Watch may hold newer workouts than the backup, and should send them. |
+| Exports leave out heart rates, and say so | Rule 9 in the handoff: Health data stays out of exports. |
+| Spreadsheet text that starts like a formula gets an apostrophe | A note such as `=1+1` would run in Excel. |
+| Restore and erase wait until the running workout is finished | Both replace the database under it. |
+
 ## Milestone 6B: calendar and past workouts (December 28, 2026)
 
 | Decision | Reason |

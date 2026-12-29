@@ -18,7 +18,9 @@ extension FlexStore {
         return try writer.read { db in
             var plan = WatchPlan(source: UUID(), number: 0)
             plan.settings = settings
-            plan.routine = try db.routines().first(where: \.isActive)
+            // A program sends this week's routine. The Watch looks for an active one.
+            plan.routine = PlanCalendar.routine(on: LocalDay(.now, in: .current), routines: try db.routines(), programs: try db.programs())
+            plan.routine?.isActive = true
             let all = try db.workouts()
             var ids = Set(recent + (plan.routine?.days.compactMap(\.workoutId) ?? []))
             for workout in all where ids.count < Self.workoutsForWatch { ids.insert(workout.id) }

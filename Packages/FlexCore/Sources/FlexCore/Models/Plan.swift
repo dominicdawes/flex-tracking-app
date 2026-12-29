@@ -196,6 +196,8 @@ public struct Routine: Codable, Hashable, Identifiable, Sendable {
 
 public enum PhaseType: String, Codable, CaseIterable, Sendable {
     case base, build, peak, taper, recovery
+    /// The user picked no phase.
+    case general
 }
 
 public struct ProgramWeek: Codable, Hashable, Identifiable, Sendable {

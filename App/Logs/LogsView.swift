@@ -22,7 +22,7 @@ struct LogsView: View {
     enum Route: Hashable { case session(UUID), day(LocalDay) }
 
     private struct Reload: Equatable { let version: Int, isActive: Bool }
-    private struct MonthReload: Equatable { let shows: Bool, version: Int, month: LocalDay, routines: [Routine] }
+    private struct MonthReload: Equatable { let shows: Bool, version: Int, month: LocalDay, routines: [Routine], programs: [Program] }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -59,7 +59,7 @@ struct LogsView: View {
         }) { PastWorkoutPicker { picked = $0 } }
         .sheet(isPresented: $showsWeeks) { WeeksAheadView(start: weekStart) }
         .sheet(item: $past) { SessionEditor(edit: $0) }
-        .task(id: MonthReload(shows: showsMonth, version: model.historyVersion, month: month, routines: model.routines)) {
+        .task(id: MonthReload(shows: showsMonth, version: model.historyVersion, month: month, routines: model.routines, programs: model.programs)) {
             guard showsMonth else { return }
             let loaded = await model.calendar(from: month - 45, through: month + 45)
             if !Task.isCancelled { calendar = loaded }

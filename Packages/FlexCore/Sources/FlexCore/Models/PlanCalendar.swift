@@ -28,6 +28,8 @@ public struct PlanCalendar: Equatable, Sendable {
     public struct Day: Hashable, Identifiable, Sendable {
         public var day: LocalDay
         public var items: [Item]
+        /// What the active program builds to.
+        public var isTarget = false
         public var id: Int { day.number }
 
         /// One, or two when the day has two kinds of outline.
@@ -38,8 +40,8 @@ public struct PlanCalendar: Equatable, Sendable {
 
         /// "Push day, done. Leg day, planned" or "Rest"
         public var text: String {
-            guard !items.isEmpty else { return "Rest" }
-            return items.map { $0.kind == .activeRest ? $0.name : "\($0.name), \($0.mark.rawValue)" }.joined(separator: ". ")
+            let plans = items.isEmpty ? ["Rest"] : items.map { $0.kind == .activeRest ? $0.name : "\($0.name), \($0.mark.rawValue)" }
+            return ((isTarget ? ["Target date"] : []) + plans).joined(separator: ". ")
         }
     }
 
@@ -50,6 +52,13 @@ public struct PlanCalendar: Equatable, Sendable {
         public var phase: PhaseType
 
         public var text: String { "Week \(week) of \(weeks)" }
+        /// "Week 3 of 8 · Build"
+        public var fullText: String { [text, phase.title].compactMap(\.self).joined(separator: " · ") }
+    }
+
+    /// The routine in use on a day, whether it is active itself or through a program.
+    public static func routine(on day: LocalDay, routines: [Routine], programs: [Program]) -> Routine? {
+        PlanCalendar(routines: routines, programs: programs, workouts: [], done: [], today: day).routine(on: day)
     }
 
     public let today: LocalDay
@@ -58,6 +67,8 @@ public struct PlanCalendar: Equatable, Sendable {
     private var routine: Routine?
     private var program: Program?
     private var programStart: LocalDay?
+    /// The day the active program builds to.
+    public private(set) var target: LocalDay?
     private var routines: [UUID: Routine]
     private var workouts: [UUID: Workout]
     private var done: [LocalDay: [SessionSummary]]
@@ -73,6 +84,7 @@ public struct PlanCalendar: Equatable, Sendable {
         program = programs.first { $0.isActive && $0.startDate != nil }
         programStart = program?.startDate.map { LocalDay($0, in: timeZone) }
         routine = program == nil ? routines.first(where: \.isActive) : nil
+        target = program?.targetDate.map { LocalDay($0, in: timeZone) }
         name = program?.name ?? routine?.name
     }
 
@@ -83,7 +95,8 @@ public struct PlanCalendar: Equatable, Sendable {
         return weeks.indices.contains(week) ? Stage(week: week + 1, weeks: weeks.count, phase: weeks[week]) : nil
     }
 
-    private func routine(on day: LocalDay) -> Routine? {
+    /// The routine that decides this day: the active one, or the program's for that week.
+    public func routine(on day: LocalDay) -> Routine? {
         guard let program else { return routine }
         guard let stage = stage(on: day) else { return nil }
         return program.phases.flatMap(\.weeks)[stage.week - 1].routineId.flatMap { routines[$0] }
@@ -108,7 +121,7 @@ public struct PlanCalendar: Equatable, Sendable {
             }
         }
         for index in items.indices { items[index].id = index }
-        return Day(day: day, items: items)
+        return Day(day: day, items: items, isTarget: day == target)
     }
 
     /// "2 of 4 sessions done", or nil in a week without any.
@@ -127,7 +140,9 @@ public struct PlanCalendar: Equatable, Sendable {
         let first = today.weekStart(firstWeekday: start.weekday)
         var count = 4
         if let program, let programStart {
-            let last = programStart + program.phases.reduce(0) { $0 + $1.weeks.count } * 7 - 1
+            // A target soon after the last week still belongs on the list.
+            let end = programStart + program.phases.reduce(0) { $0 + $1.weeks.count } * 7 - 1
+            let last = max(end, min(target ?? end, end + 28))
             count = last < today ? 1 : (last.weekStart(firstWeekday: start.weekday) - first) / 7 + 1
         }
         return (0..<count).map { week(of: first + $0 * 7, start: start) }

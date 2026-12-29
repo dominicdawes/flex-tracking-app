@@ -301,8 +301,8 @@ extension View {
         scrollContentBackground(.hidden).background(ScreenBackground())
     }
 
-    func errorAlert(_ message: Binding<String?>) -> some View {
-        alert("That could not be saved", isPresented: Binding(
+    func errorAlert(_ message: Binding<String?>, title: String = "That could not be saved") -> some View {
+        alert(title, isPresented: Binding(
             get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } }
         )) {
             Button("OK", role: .cancel) {}

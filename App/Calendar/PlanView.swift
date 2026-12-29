@@ -14,7 +14,7 @@ struct PlanView: View {
     @State private var opened: OpenedSession?
 
     private struct Reload: Equatable {
-        let version: Int, routines: [Routine], workouts: [Workout], month: MonthGrid
+        let version: Int, routines: [Routine], programs: [Program], workouts: [Workout], month: MonthGrid
     }
 
     var body: some View {
@@ -48,7 +48,7 @@ struct PlanView: View {
             }
         }
         .card()
-        .task(id: Reload(version: model.historyVersion, routines: model.routines, workouts: model.workouts, month: grid)) {
+        .task(id: Reload(version: model.historyVersion, routines: model.routines, programs: model.programs, workouts: model.workouts, month: grid)) {
             // A week at either end can reach into the next month.
             let loaded = await model.calendar(from: grid.first - 14, through: grid.first + 45)
             if !Task.isCancelled { calendar = loaded }
@@ -96,6 +96,7 @@ private struct DayItems: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(day.day.text(.short)).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+            if day.isTarget { Label("Target date", systemImage: "flag.fill").foregroundStyle(Theme.accentText) }
             if day.items.isEmpty { Text("Rest").foregroundStyle(Theme.text) }
             ForEach(day.items) { item in
                 switch item.kind {
@@ -170,7 +171,7 @@ struct WeeksAheadView: View {
                 let plain = index == 0 ? "This week" : index == 1 ? "Next week" : "In \(index) weeks"
                 let dates = "\(days[0].day.text(.short)) – \(days[6].day.text(.short))"
                 return Week(
-                    id: days[0].id, title: stage.map { "\($0.text) · \($0.phase.rawValue.capitalized)" } ?? plain,
+                    id: days[0].id, title: stage.map(\.fullText) ?? plain,
                     detail: [dates, PlanCalendar.progress(of: days)].compactMap(\.self).joined(separator: " · "), days: days
                 )
             }
@@ -191,6 +192,7 @@ struct WeeksAheadView: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             VStack(alignment: .leading, spacing: 8) {
+                if day.isTarget { Label("Target date", systemImage: "flag.fill").foregroundStyle(Theme.accentText).frame(minHeight: 34) }
                 if day.items.isEmpty { quiet("Rest") }
                 ForEach(day.items) { item in
                     if item.kind == .activeRest { quiet(item.name) } else { card(item) }

@@ -5,13 +5,16 @@ import SwiftUI
 struct RoutinePage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    let id: UUID
+    /// Becomes the copy's once the user modifies a ready-made routine.
+    @State private var id: UUID
     @State private var muscles: [MuscleUse] = []
     @State private var edits: RoutineDraft?
     @State private var asksToDelete = false
     @State private var error: String?
     @State private var titleBottom: CGFloat = 0
     @AppStorage("weekStart") private var weekStart = WeekStart.local
+
+    init(id: UUID) { _id = State(initialValue: id) }
 
     var body: some View {
         if let routine = model.routines.first(where: { $0.id == id }) {
@@ -38,7 +41,13 @@ struct RoutinePage: View {
             .screenBackground(inTab: true) { mainButton(routine) }
             .navigationTitle("Routine")
             .toolbar {
-                ToolbarItem(placement: .primaryAction) { Button("Edit") { edits = unfinished(routine) ?? RoutineDraft(editing: routine) } }
+                ToolbarItem(placement: .primaryAction) {
+                    if routine.isReadyMade {
+                        Button("Modify") { modify(routine) }.accessibilityHint("Makes your own copy. The original stays as it is.")
+                    } else {
+                        Button("Edit") { edits = unfinished(routine) ?? RoutineDraft(editing: routine) }
+                    }
+                }
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Delete routine", systemImage: "trash", role: .destructive) { asksToDelete = true }
                 }
@@ -132,6 +141,16 @@ struct RoutinePage: View {
         var changed = routine
         changed.isActive = isActive
         do { try model.save(changed) } catch { self.error = error.localizedDescription }
+    }
+
+    private func modify(_ routine: Routine) {
+        do {
+            let copy = try model.modify(routine)
+            id = copy.id
+            edits = RoutineDraft(editing: copy)
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 
     private func delete() {
