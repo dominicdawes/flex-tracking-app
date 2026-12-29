@@ -16,7 +16,7 @@ struct WorkoutsView: View {
     @State private var openedPlan: OpenedPlan?
     @State private var titleBottom: CGFloat = 0
 
-    enum Route: Hashable { case library, routine(UUID), workout(UUID), program(UUID), presets, preset(String) }
+    enum Route: Hashable { case library, routine(UUID), workout(UUID), program(UUID), presets, preset(String), season(String) }
 
     /// A workout to build, with unfinished changes from last time.
     private struct Building: Identifiable {
@@ -40,7 +40,7 @@ struct WorkoutsView: View {
                     .buttonStyle(.plain)
                     .padding(.top, 12)
                     NavigationLink(value: Route.presets) {
-                        row { titles("Ready-made plans", "\(PlanPreset.all.count) plans, such as PPL and 5×5") }
+                        row { titles("Ready-made plans", "\(PlanPreset.all.count + SeasonPlan.all.count) plans, such as PPL, 5×5 and Hyrox") }
                     }
                     .buttonStyle(.plain)
                     Button { picksPlan = true } label: {
@@ -49,8 +49,8 @@ struct WorkoutsView: View {
                     .buttonStyle(.plain)
                     .padding(.bottom, 12)
                     heading("Routines")
-                    if model.routines.isEmpty { note("Plan which workout you do on each day of the week.") }
-                    ForEach(model.routines) { routine in
+                    if model.listedRoutines.isEmpty { note("Plan which workout you do on each day of the week.") }
+                    ForEach(model.listedRoutines) { routine in
                         RoutineCard(routine: routine, onModify: modify) { error = $0 }
                     }
                     HStack {
@@ -69,7 +69,7 @@ struct WorkoutsView: View {
                     }
                     heading("Saved workouts").padding(.top, 12)
                     if model.workouts.isEmpty { note("Workouts you create will appear here.") }
-                    ForEach(model.workouts) { workout in
+                    ForEach(model.listedWorkouts) { workout in
                         NavigationLink(value: Route.workout(workout.id)) { row { WorkoutLabel(workout: workout) } }
                             .buttonStyle(.plain)
                     }
@@ -89,6 +89,10 @@ struct WorkoutsView: View {
                 case .program(let id): ProgramPage(id: id)
                 case .presets: PresetsPage()
                 case .preset(let id): PresetPage(id: id, onAdd: added)
+                case .season(let id): SeasonPlanPage(id: id) { program in
+                    if !path.isEmpty { path.removeLast() }
+                    path.append(Route.program(program.id))
+                }
                 }
             }
             .navigationDestination(for: UUID.self) { ExerciseDetail(id: $0) }
@@ -230,6 +234,7 @@ struct WorkoutsView: View {
             )
         case .workout, .workoutOrder, .blockTypes, .targets, .gyms, .machine: open("Push and pull")
         case .blockOptions: open("Engine circuit")
+        case .seasonPlan: path.append(Route.season("powerlifting"))
         case .planPreview:
             // Sent under another name, so its own exercise is new here.
             if let routine = model.routines.first(where: { !$0.workoutIds.isEmpty }) {

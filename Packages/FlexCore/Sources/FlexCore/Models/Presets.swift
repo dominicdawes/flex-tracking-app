@@ -112,18 +112,18 @@ extension Workout {
 // MARK: The plans
 
 extension PlanPreset {
-    private typealias Exercise = (name: String, targets: [SetTarget])
+    typealias Exercise = (name: String, targets: [SetTarget])
 
     /// `sets` × `reps`
-    private static func lift(_ name: String, _ sets: Int, _ reps: Int) -> Exercise { (name, (0..<sets).map { _ in SetTarget(reps: reps) }) }
-    private static func timed(_ name: String, _ sets: Int, _ seconds: Int) -> Exercise { (name, (0..<sets).map { _ in SetTarget(seconds: seconds) }) }
-    private static func distance(_ name: String, _ sets: Int, _ meters: Double) -> Exercise { (name, (0..<sets).map { _ in SetTarget(meters: meters) }) }
+    static func lift(_ name: String, _ sets: Int, _ reps: Int) -> Exercise { (name, (0..<sets).map { _ in SetTarget(reps: reps) }) }
+    static func timed(_ name: String, _ sets: Int, _ seconds: Int) -> Exercise { (name, (0..<sets).map { _ in SetTarget(seconds: seconds) }) }
+    static func distance(_ name: String, _ sets: Int, _ meters: Double) -> Exercise { (name, (0..<sets).map { _ in SetTarget(meters: meters) }) }
 
-    private static func straight(_ exercises: Exercise..., rest: Int = 120) -> [BlockPlan] {
+    static func straight(_ exercises: Exercise..., rest: Int = 120) -> [BlockPlan] {
         exercises.map { BlockPlan(type: .straight, restSeconds: rest, exercises: [$0]) }
     }
 
-    private static func superset(_ a: Exercise, _ b: Exercise, rest: Int = 90) -> BlockPlan {
+    static func superset(_ a: Exercise, _ b: Exercise, rest: Int = 90) -> BlockPlan {
         BlockPlan(type: .superset, rounds: a.targets.count, restSeconds: rest, exercises: [a, b])
     }
 

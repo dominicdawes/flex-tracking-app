@@ -129,6 +129,7 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case share
     case musicApps = "music-apps"
     case liveMusic = "live-music"
+    case seasonPlan = "season-plan"
     case strengthBalance = "strength-balance"
     case shareSplit = "share-split"
     /// A plan file, before it is added.

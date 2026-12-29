@@ -2,6 +2,11 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.12.0 (Milestone 9C, unreleased)
+
+- Ready-made plans that build to a date you pick: Hyrox, powerlifting, wrestling, bodybuilding and dunk training. The phases are planned backward from the date, with a lighter last week and two free days before it.
+- Tap a week of a program to open its routine
+
 ## 0.11.0 (Milestone 9B, unreleased)
 
 - Send a routine or program to another FLEX user as a small file, or save it as a PDF. Weights, gyms, machines and dates stay out. A file you get is shown first, and only added when you tap Add.

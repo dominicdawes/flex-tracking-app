@@ -115,6 +115,15 @@ final class PlanTests: XCTestCase {
         shoot("19-after-sets")
     }
 
+    func testAddsAPlanThatBuildsToADate() {
+        open("season-plan")
+        XCTAssertTrue(app.staticTexts["Taper"].waitForExistence(timeout: 60) || app.buttons["Add this program"].waitForExistence(timeout: 10), app.debugDescription)
+        shoot("20-season-plan")
+        tap(app.buttons["Add this program"])
+        XCTAssertTrue(app.buttons["Stop using this program"].waitForExistence(timeout: 20), app.debugDescription)
+        shoot("21-season-program")
+    }
+
     /// Demo data lives in memory, so this erases nothing real.
     func testExportsThenErasesEverything() {
         open("your-data")

@@ -79,3 +79,8 @@ private let start = Date(milliseconds: 1_798_400_000_123)
     let lifts = try FlexStore.starterLibrary().map { LiftBest(id: $0.id, name: $0.name, kilograms: 100) }
     #expect(StrengthBalance.tables(lifts, bodyWeight: Weight(hundredths: 8_000, unit: .kg)).map(\.rows.count) == [5, 6, 3, 5])
 }
+
+@Test func seasonPlansOnlyUseLibraryExercises() throws {
+    let names = Set(try FlexStore.starterIds().keys)
+    for plan in SeasonPlan.all { #expect(plan.exerciseNames.subtracting(names).isEmpty, "\(plan.name): \(plan.exerciseNames.subtracting(names))") }
+}

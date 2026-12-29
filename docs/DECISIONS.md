@@ -2,6 +2,19 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 9C: plans that build to a date (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| Weeks are filled backward: taper, peak, build, then base | Rule 17 in docs/Program_periodization.md. A short plan loses its base first. |
+| The last week has half the sets at the same weight, and two free days before the event | Rule 14, the best-supported part of the research. |
+| Plans of 9 weeks or more get one light week before the build | Rule 12. |
+| 4 to 16 weeks | Shorter leaves no time to build, and longer needs more than one peak. |
+| The base and build use progression rules (S39) | FLEX has no targets in percent of a max yet, so weights grow from what was lifted. |
+| The wrestling and bodybuilding plans say what they leave out | Weight cuts can be dangerous, and FLEX gives no advice on them. |
+| A season plan's routines are on its program's page, not in the list of routines | Five extra routines and twenty workouts would bury the user's own. |
+| **A coach should read these plans before 1.1 ships** | The exercises and sets are common practice, written by Claude, and nobody has trained them. |
+
 ## Milestone 9B: plan files, split pictures and strength balance (December 28, 2026)
 
 | Decision | Reason |

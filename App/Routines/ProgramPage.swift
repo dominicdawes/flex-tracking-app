@@ -82,7 +82,13 @@ struct ProgramPage: View {
     private func weeks(_ program: Program) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Weeks").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-            ForEach(ProgramDraft(editing: program, now: .now).rows(model.routines)) { ProgramWeekRow(row: $0) }
+            ForEach(ProgramDraft(editing: program, now: .now).rows(model.routines)) { row in
+                if let routineId = row.routineId {
+                    NavigationLink(value: WorkoutsView.Route.routine(routineId)) { ProgramWeekRow(row: row).contentShape(.rect) }.buttonStyle(.plain)
+                } else {
+                    ProgramWeekRow(row: row)
+                }
+            }
         }
         .card()
     }
@@ -123,6 +129,8 @@ struct ProgramWeekRow: View {
         let dates: String
         let routine: String?
         let phase: String?
+        /// Nil in a week off, or when the routine was deleted.
+        let routineId: UUID?
     }
 
     let row: Row
@@ -151,7 +159,7 @@ extension ProgramDraft {
             let first = start(ofWeek: index + 1), last = Calendar.current.date(byAdding: .day, value: 6, to: first) ?? first
             return ProgramWeekRow.Row(
                 id: index + 1, dates: "\(first.formatted(style)) – \(last.formatted(style))",
-                routine: week.routineId.flatMap { names[$0] }, phase: week.phase.title
+                routine: week.routineId.flatMap { names[$0] }, phase: week.phase.title, routineId: week.routineId.flatMap { names[$0] == nil ? nil : $0 }
             )
         }
     }

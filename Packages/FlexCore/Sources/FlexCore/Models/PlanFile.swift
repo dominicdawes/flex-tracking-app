@@ -154,6 +154,10 @@ extension PlanFile {
         public var workouts: [Workout] = []
         /// Exercises this iPhone does not have.
         public var exercises: [Exercise] = []
+
+        public init(program: Program? = nil, routines: [Routine] = [], workouts: [Workout] = [], exercises: [Exercise] = []) {
+            (self.program, self.routines, self.workouts, self.exercises) = (program, routines, workouts, exercises)
+        }
     }
 
     /// Exercises of the plan that are not in `library`, by id or by name.

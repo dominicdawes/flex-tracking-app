@@ -333,6 +333,25 @@ final class AppModel: LiveHost {
         return copies.program == nil ? copies.routines.first : nil
     }
 
+    /// Adds a season plan (S2), all of it or nothing.
+    func add(_ made: SeasonPlan.Made) throws {
+        try store.save(PlanFile.Copies(program: made.program, routines: made.routines, workouts: made.workouts))
+        workouts = try store.workouts()
+        try loadPlans()
+        refreshMuscles()
+    }
+
+    /// Routines for the list. Those of a season plan are on the program's page.
+    var listedRoutines: [Routine] {
+        let used = Set(programs.flatMap(\.phases).flatMap(\.weeks).compactMap(\.routineId))
+        return routines.filter { !($0.isSeasonPart && used.contains($0.id)) }
+    }
+
+    var listedWorkouts: [Workout] {
+        let listed = Set(listedRoutines.map(\.id)), hidden = Set(routines.filter { !listed.contains($0.id) }.flatMap(\.workoutIds))
+        return workouts.filter { !(hidden.contains($0.id) && $0.createdBy == .flex) }
+    }
+
     func planFile(_ routine: Routine) -> PlanFile { PlanFile(routine, workouts: workouts, exercises: exercises) }
     func planFile(_ program: Program) -> PlanFile { PlanFile(program, routines: routines, workouts: workouts, exercises: exercises) }
 

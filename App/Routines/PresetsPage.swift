@@ -7,6 +7,21 @@ struct PresetsPage: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
+                heading("Build to a date")
+                ForEach(SeasonPlan.all) { plan in
+                    NavigationLink(value: WorkoutsView.Route.season(plan.id)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(plan.name).font(.flexTitle).foregroundStyle(Theme.text)
+                            Text(plan.suits).font(.flexSubheadline).foregroundStyle(Theme.text)
+                            Text("\(SeasonPlan.fewestWeeks) to \(SeasonPlan.mostWeeks) weeks").font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .card()
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+                heading("Every week the same").padding(.top, 12)
                 ForEach(PlanPreset.all) { preset in
                     NavigationLink(value: WorkoutsView.Route.preset(preset.id)) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -27,6 +42,10 @@ struct PresetsPage: View {
         .background(ScreenBackground())
         .navigationTitle("Ready-made plans")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
     }
 }
 
