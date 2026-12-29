@@ -2,6 +2,11 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.9.0 (Milestone 10, unreleased)
+
+- Import from another app, in Profile: Hevy, Strong, FitNotes, Fitbod or any CSV file. Check the totals, the unit and the exercises first, then undo it if you change your mind.
+- Importing the same file again adds nothing, and a newer file adds only the new workouts
+
 ## 0.8.0 (Milestone 7, unreleased)
 
 - Seven ready-made plans: PPL, Upper/Lower, Full body, 5×5, French Contrast, HIIT and Hyrox. Use one as it is, or change your own copy.

@@ -233,7 +233,7 @@ struct TabHeader: View {
     @State private var showsProfile = TabHeader.opensProfile
 
     /// For screenshots of Profile and its pages.
-    static var opensProfile: Bool { [.profile, .myGyms, .gymPage].contains(LaunchOptions.current.detail) }
+    static var opensProfile: Bool { LaunchOptions.current.detail.map(DetailScreen.inProfile.contains) ?? false }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {

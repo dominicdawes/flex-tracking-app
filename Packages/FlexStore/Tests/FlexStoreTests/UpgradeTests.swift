@@ -115,6 +115,19 @@ private func withoutNewStarters(_ archive: Archive, since file: Data) throws -> 
     #expect(try phone.exportArchive() == upgraded)
 }
 
+@Test func version8DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v8.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 144 && upgraded.moves?.count == 1 && upgraded.routines.contains { $0.rotation == 3 })
+    #expect(upgraded.gyms[0].gear?.dumbbells?.sizes.count == 10 && upgraded.equipment[0].stack?.sizes.last == 11_500 && upgraded.profile.equipment == [.dumbbell, .machine])
+    #expect(try store.imports().isEmpty)
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v8-export.json"))
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
+    let phone = try FlexStore.inMemory()
+    try phone.restore(Archive(data: file))
+    #expect(try phone.exportArchive() == upgraded)
+}
+
 /// History is a copy: editing the exercise later never changes it.
 @Test func sessionsKeepTheirOwnParts() throws {
     let store = try FlexStore.inMemory()

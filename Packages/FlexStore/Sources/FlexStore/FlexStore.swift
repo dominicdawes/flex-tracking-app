@@ -533,6 +533,7 @@ public final class FlexStore: Sendable {
 
     private static let userTables = [
         "session", "program", "routine", "plan_move", "workout", "exercise", "equipment", "gym", "body_weight", "body_fat", "profile", "draft",
+        "import_batch", "import_pick",
     ]
 
     /// Replaces everything on this device with the archive. If any part fails,

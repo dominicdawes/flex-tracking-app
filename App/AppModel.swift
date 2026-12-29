@@ -369,6 +369,20 @@ final class AppModel: LiveHost {
         if live == nil, let running = loaded.live { open(running) }
     }
 
+    /// Adds workouts from another app (S8). Nil when all of them are here already.
+    func importHistory(_ sessions: [Session], from app: OldApp, exercises: [Exercise], picks: [String: UUID]) async throws -> ImportBatch? {
+        let store = store
+        let batch = try await Task.detached { try store.add(sessions, from: app, exercises: exercises, picks: picks) }.value
+        if batch != nil { try await reload() }
+        return batch
+    }
+
+    func undoImport(_ id: UUID) async throws {
+        let store = store
+        try await Task.detached { try store.undoImport(id) }.value
+        try await reload()
+    }
+
     /// Takes away everything FLEX keeps on this iPhone (N6). Apple Health keeps its own copies.
     func eraseAll() async throws {
         let store = store

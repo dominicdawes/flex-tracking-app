@@ -83,6 +83,11 @@ public enum WatchScreen: String, CaseIterable, Sendable {
     case today, before, lifting, rest, interval, controls, exercises, finish, complications
 }
 
+extension DetailScreen {
+    /// These open on top of Profile.
+    public static let inProfile: Set<DetailScreen> = [.profile, .settings, .health, .yourData, .myGyms, .gymPage, .equipment, .importHistory, .importPreview]
+}
+
 /// Screens inside a tab that screenshots can open directly.
 /// Raw values are `FLEXScreen` names in scripts/screenshots.sh.
 public enum DetailScreen: String, CaseIterable, Sendable {
@@ -124,6 +129,9 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case share
     case musicApps = "music-apps"
     case liveMusic = "live-music"
+    case importHistory = "import"
+    /// The check before an import, with a small sample file.
+    case importPreview = "import-preview"
     case settings
     case yourData = "your-data"
     /// Apple Health, and what FLEX shows outside the app.

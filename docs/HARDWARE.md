@@ -46,6 +46,7 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] Strava: the picture is in Photos, the caption can be pasted, and Strava opens. *Blocks 7*
 - [ ] Apple Music: connect, then play, pause and skip during a workout. A playlist starts. *Blocks 7*
 - [ ] Every audio app you have opens from the Music tab. *Blocks 7*
+- [ ] Import a real Hevy or Strong export from Files. The totals match the old app, a second import adds nothing, and Undo takes all of it out. *Blocks 10*
 - [ ] Erase all data, then restore that export: everything is back. **Keep the export until you have checked.** *Blocks 7*
 
 **With the Ultra 2**

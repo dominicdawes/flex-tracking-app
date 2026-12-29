@@ -2,6 +2,25 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 10: import (December 28, 2026)
+
+It was built before Milestones 8 and 9 because it needs no hardware. They need real use and the paid developer program.
+
+| Decision | Reason |
+| --- | --- |
+| FLEX finds the old app from the column names | Picking the wrong app then does no harm. The picker only shows how to export. |
+| The formats come from public sample files, not from openGym | The rule in CLAUDE.md. **No real export of Dominic's has been tried yet.** |
+| One bad line refuses the whole file, and names the line | Half a history looks complete, and nobody would notice. |
+| Each workout gets an ID made from the old app, its date and its name | The same file twice adds nothing, and a newer export adds only what is new. |
+| Workouts on a day that already has one stay out, with a switch | Many people use two apps for a while. The preview says how many. |
+| A name matches only when every word fits, or from a list of 100 common names | A wrong match would mix two exercises in every chart. Close ones are offered, never chosen. |
+| Unknown names become the user's own exercises, without muscles | Nothing is lost. The user can add muscles later, but old workouts keep none. |
+| Weights stay as the old app wrote them | FLEX does not guess whether a dumbbell weight was for one hand or both. The totals match the old app this way. |
+| "3/4/2026" follows the rest of the file, then the iPhone's region | A day above 12 anywhere in the file settles it. |
+| Workouts without a length get 2.5 minutes for each set | The file gives none, and charts need an end. |
+| Undo stays available until the workouts are gone | Problems often show up days later. It is not in the export file, so a restored iPhone cannot undo older imports. |
+| The Hevy API key is not built yet | It is a network call and needs a Hevy Pro account to test. The file does the same. |
+
 ## Milestone 7C: photo sharing and music (December 28, 2026)
 
 | Decision | Reason |

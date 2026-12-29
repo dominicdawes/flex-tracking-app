@@ -1,7 +1,7 @@
 import FlexCore
 import SwiftUI
 
-private enum ProfileRoute: Hashable { case health, data, equipment }
+private enum ProfileRoute: Hashable { case health, data, equipment, history }
 
 /// The user's own numbers and goals, and the app's settings (S56).
 struct ProfileView: View {
@@ -41,6 +41,7 @@ struct ProfileView: View {
                 switch route {
                 case .health: HealthView()
                 case .equipment: EquipmentPage()
+                case .history: ImportView()
                 case .data: YourDataView { dismiss() }
                 }
             }
@@ -96,6 +97,12 @@ struct ProfileView: View {
             NavigationLink(value: ProfileRoute.equipment) { LabeledContent("Equipment", value: equipment) }
         }
         .listRowBackground(Theme.surface)
+        Section {
+            NavigationLink("Import from another app", value: ProfileRoute.history)
+        } footer: {
+            Text("Bring your history from Hevy, Strong, FitNotes, Fitbod or any CSV file.").foregroundStyle(Theme.textSecondary)
+        }
+        .listRowBackground(Theme.surface)
     }
 
     @ViewBuilder
@@ -133,6 +140,7 @@ struct ProfileView: View {
         switch detail {
         case .health: path.append(ProfileRoute.health)
         case .equipment: path.append(ProfileRoute.equipment)
+        case .importHistory, .importPreview: path.append(ProfileRoute.history)
         case .yourData: path.append(ProfileRoute.data)
         case .myGyms, .gymPage:
             path.append(GymRoute.all)

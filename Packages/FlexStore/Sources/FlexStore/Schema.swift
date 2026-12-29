@@ -12,6 +12,7 @@ enum Schema {
         migrator.registerMigration("v6") { db in try db.execute(sql: v6) }
         migrator.registerMigration("v7") { db in try db.execute(sql: v7) }
         migrator.registerMigration("v8") { db in try db.execute(sql: v8) }
+        migrator.registerMigration("v9") { db in try db.execute(sql: v9) }
         return migrator
     }
 
@@ -417,5 +418,19 @@ enum Schema {
             to_day INTEGER NOT NULL
         );
         CREATE INDEX plan_move_workout ON plan_move(workout_id);
+        """
+
+    /// What each import from another app added, so it can be undone, and the
+    /// exercise the user picked for each of its names.
+    private static let v9 = """
+        CREATE TABLE import_batch (id BLOB PRIMARY KEY NOT NULL, app TEXT NOT NULL, imported_at INTEGER NOT NULL);
+        CREATE TABLE import_item (
+            batch_id BLOB NOT NULL REFERENCES import_batch(id) ON DELETE CASCADE,
+            item_id BLOB NOT NULL,
+            is_exercise INTEGER NOT NULL,
+            PRIMARY KEY (batch_id, item_id)
+        ) WITHOUT ROWID;
+        CREATE TABLE import_pick (name TEXT PRIMARY KEY NOT NULL, exercise_id BLOB NOT NULL REFERENCES exercise(id) ON DELETE CASCADE);
+        CREATE INDEX import_pick_exercise ON import_pick(exercise_id);
         """
 }

@@ -1,6 +1,6 @@
 import XCTest
 
-/// Music and photo sharing with a fake player (N5, S13, S20, S21). A simulator has no camera, Music app or Instagram.
+/// Music, photo sharing and import, with a fake player (N5, S8, S13, S20, S21). A simulator has no camera, Music app or Instagram.
 @MainActor
 final class ShareTests: XCTestCase {
     private let app = XCUIApplication()
@@ -46,6 +46,24 @@ final class ShareTests: XCTestCase {
         tap(app.buttons["Share"].firstMatch)
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), app.debugDescription)
         shoot("7-share-sheet")
+    }
+
+    /// A made-up Strong file, because a test cannot pick one from Files (S8).
+    func testImportsHistoryAndUndoesIt() {
+        open("import-preview")
+        XCTAssertTrue(app.navigationBars["Check the import"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(app.buttons["Pendulum Squat"].waitForExistence(timeout: 10), app.debugDescription)
+        shoot("8-import-check")
+        tap(app.buttons["Pendulum Squat"])
+        tap(app.buttons["Keep as my own"])
+        tap(app.navigationBars["Check the import"].buttons["Import"])
+        XCTAssertTrue(app.navigationBars["Imported"].waitForExistence(timeout: 30), app.debugDescription)
+        shoot("9-imported")
+        tap(app.navigationBars["Imported"].buttons["Done"])
+        tap(app.buttons["Undo the import of 2 workouts"])
+        tap(app.buttons["Remove 2 workouts"])
+        XCTAssertTrue(app.buttons["Undo the import of 2 workouts"].waitForNonExistence(timeout: 20), app.debugDescription)
+        shoot("10-undone")
     }
 
     // MARK: Helpers
