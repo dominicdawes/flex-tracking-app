@@ -40,6 +40,10 @@ public struct WatchPlan: Codable, Equatable, Sendable {
     public var workouts: [Workout] = []
     /// The active one.
     public var routine: Routine?
+    /// The dates ahead, with moved sessions and program weeks. Nil for a rotation.
+    public var agenda: [WeekAhead.Slot]?
+    /// The rotation's finished workouts, oldest first.
+    public var finished: [UUID]?
     /// The last time each of these workouts and exercises was done, newest first.
     public var history: [Session] = []
     /// The Watch's workouts that the iPhone has, newest first.

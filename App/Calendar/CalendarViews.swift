@@ -1,19 +1,6 @@
 import FlexCore
 import SwiftUI
 
-extension AppModel {
-    /// Everything done from `first` through `last`, with the plan from today on.
-    func calendar(from first: LocalDay, through last: LocalDay) async -> PlanCalendar {
-        let store = store, routines = routines, programs = programs, workouts = workouts
-        return await Task.detached {
-            PlanCalendar(
-                routines: routines, programs: programs, workouts: workouts,
-                done: (try? store.sessionSummaries(from: first, through: last)) ?? [], today: LocalDay(.now, in: .current)
-            )
-        }.value
-    }
-}
-
 extension PlanCalendar.Mark {
     var title: String { rawValue.capitalized }
 

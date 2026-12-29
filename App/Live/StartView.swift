@@ -66,11 +66,9 @@ struct StartView: View {
     @ViewBuilder
     private var today: some View {
         if let routine {
-            let weekday = Calendar.current.component(.weekday, from: .now)
-            let plans = routine.days.filter { $0.weekday == weekday }.compactMap(\.workoutId)
-            let isDone = !plans.isEmpty && plans.allSatisfy(list.doneToday.contains)
+            let isDone = model.today.isDoneToday
             VStack(alignment: .leading, spacing: 12) {
-                switch routine.nextUp(on: weekday, isDone: isDone) {
+                switch model.today.nextUp {
                 case .workout(let id):
                     Text("Today · \(routine.name)").font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
                     if let workout = model.workout(id) {
@@ -79,8 +77,8 @@ struct StartView: View {
                     }
                 case .rest(let isActive, let next, let day):
                     Text(isDone ? "Done for today" : isActive ? "Active rest today" : "Rest day").font(.flexTitle).foregroundStyle(Theme.text)
-                    if let day, let workout = next.flatMap({ model.workout($0) }) {
-                        Text("Next: \(workout.name) on \(Weekday.name(day))").foregroundStyle(Theme.textSecondary)
+                    if let workout = next.flatMap({ model.workout($0) }) {
+                        Text("Next: \(workout.name)\(day.map { " on \(Weekday.name($0))" } ?? "")").foregroundStyle(Theme.textSecondary)
                         Button("Start \(workout.name) now") { start(workout) }.buttonStyle(SecondaryButtonStyle())
                     }
                 }

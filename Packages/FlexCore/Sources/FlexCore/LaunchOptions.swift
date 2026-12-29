@@ -117,6 +117,8 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case planCalendar = "plan-calendar"
     case presets, preset, program
     case programBuilder = "program-builder"
+    case planMaker = "plan-maker"
+    case rotation, equipment
     case settings
     case yourData = "your-data"
     /// Apple Health, and what FLEX shows outside the app.

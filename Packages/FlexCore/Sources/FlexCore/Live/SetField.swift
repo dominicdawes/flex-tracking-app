@@ -29,7 +29,7 @@ extension SetEntry {
         switch field {
         case .weight:
             let now = load?.selected.converted(to: setup.unit).hundredths ?? 0
-            let weight = Weight(hundredths: max(0, now + steps * setup.step), unit: setup.unit)
+            let weight = Weight(hundredths: setup.turning(now, by: steps), unit: setup.unit)
             entry.load = setup.load(selected: weight).keepingBands(of: load)
         case .reps:
             entry.reps = max(0, (reps ?? 0) + steps)

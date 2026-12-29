@@ -198,6 +198,8 @@ public struct LiveWorkout: Equatable, Sendable {
             let wasChanged = before.load.map { $0 != lifted.selected } ?? true
             if planned == nil || (wasChanged && before.load == target.load) { load = setup.load(again: lifted) }
         }
+        // What was just lifted is there for sure. A plan or last time may be from another gym.
+        if done == nil { load = setup.fitting(load) }
         let isPerSide = (done ?? last)?.leftReps != nil
         let reps = target.reps ?? (target.measure == .reps ? last?.leftReps ?? last?.reps ?? 8 : nil)
         return SetEntry(
@@ -623,6 +625,7 @@ public enum NextUp: Equatable, Sendable {
 extension Routine {
     /// `weekday` is today, 1 for Sunday. `isDone` tells whether today's workout is finished.
     public func nextUp(on weekday: Int, isDone: Bool = false) -> NextUp {
+        if isRotation { return nextInRotation(after: []).map(NextUp.workout) ?? .rest(isActive: false, next: nil, weekday: nil) }
         let today = days.filter { $0.weekday == weekday }
         if !isDone, let workout = today.lazy.compactMap(\.workoutId).first { return .workout(workout) }
         for step in 1...7 {

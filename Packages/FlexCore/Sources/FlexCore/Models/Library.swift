@@ -143,11 +143,14 @@ public struct Equipment: Codable, Hashable, Identifiable, Sendable {
     /// The gym a machine stands in. Nil when the user has not said.
     public var gymId: UUID?
     public var archivedAt: Date?
+    /// The weights on its pins. Nil means every step.
+    public var stack: GearSizes?
 
     public init(
         id: UUID = UUID(), kind: EquipmentKind, brand: String? = nil, name: String,
-        baseWeight: Weight? = nil, gymId: UUID? = nil, archivedAt: Date? = nil
+        baseWeight: Weight? = nil, gymId: UUID? = nil, archivedAt: Date? = nil, stack: GearSizes? = nil
     ) {
+        self.stack = stack
         self.id = id
         self.kind = kind
         self.brand = brand

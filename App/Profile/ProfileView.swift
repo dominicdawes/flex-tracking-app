@@ -1,7 +1,7 @@
 import FlexCore
 import SwiftUI
 
-private enum ProfileRoute: Hashable { case health, data }
+private enum ProfileRoute: Hashable { case health, data, equipment }
 
 /// The user's own numbers and goals, and the app's settings (S56).
 struct ProfileView: View {
@@ -40,6 +40,7 @@ struct ProfileView: View {
             .navigationDestination(for: ProfileRoute.self) { route in
                 switch route {
                 case .health: HealthView()
+                case .equipment: EquipmentPage()
                 case .data: YourDataView { dismiss() }
                 }
             }
@@ -92,6 +93,7 @@ struct ProfileView: View {
         .listRowBackground(Theme.surface)
         Section {
             NavigationLink(value: GymRoute.all) { LabeledContent("My gyms", value: "\(model.activeGyms.count)") }
+            NavigationLink(value: ProfileRoute.equipment) { LabeledContent("Equipment", value: equipment) }
         }
         .listRowBackground(Theme.surface)
     }
@@ -130,12 +132,18 @@ struct ProfileView: View {
         guard path.isEmpty, let detail = LaunchOptions.current.detail else { return }
         switch detail {
         case .health: path.append(ProfileRoute.health)
+        case .equipment: path.append(ProfileRoute.equipment)
         case .yourData: path.append(ProfileRoute.data)
         case .myGyms, .gymPage:
             path.append(GymRoute.all)
             if detail == .gymPage, let gym = model.activeGyms.first { path.append(GymRoute.gym(gym.id)) }
         default: break
         }
+    }
+
+    private var equipment: String {
+        guard let kinds = model.kinds else { return "Everything" }
+        return kinds.isEmpty ? "Bodyweight" : "\(kinds.count) of \(EquipmentKind.checklist.count)"
     }
 
     private var version: String {

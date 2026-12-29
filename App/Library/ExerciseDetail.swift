@@ -80,7 +80,7 @@ struct ExerciseDetail: View {
             .sheet(isPresented: $edits) { ExerciseEditor(exercise: exercise) }
             .errorAlert($error)
             .onChange(of: exercise, initial: true) {
-                suggestions = exercise.suggestedAlternates(from: model.activeExercises)
+                suggestions = exercise.suggestedAlternates(from: model.activeExercises, with: model.kinds)
             }
         }
     }

@@ -39,6 +39,7 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] Close FLEX in the app switcher, then log a set on the Lock Screen. It is there when FLEX opens. *Blocks 5*
 
 - [ ] Export everything to Files, and open a spreadsheet export in Numbers. *Blocks 7*
+- [ ] Drag a session to another day in the weeks ahead, while the list also scrolls. *Blocks 7*
 - [ ] Erase all data, then restore that export: everything is back. **Keep the export until you have checked.** *Blocks 7*
 
 **With the Ultra 2**
@@ -50,6 +51,7 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] Turn off Bluetooth and Wi-Fi on the iPhone, finish a Watch workout, turn them on again: it arrives once. *Blocks 4*
 - [ ] A Watch workout is in Apple Health once, not twice. *Blocks 4 and 5*
 - [ ] Add the complication to a watch face. *Blocks 4*
+- [ ] Move a session on the iPhone: the Watch shows it on the new day. *Blocks 7*
 - [ ] After an erase on the iPhone, the Watch clears its workouts and sends none back. *Blocks 7*
 
 **On the Mac**

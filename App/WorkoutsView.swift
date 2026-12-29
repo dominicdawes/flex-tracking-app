@@ -211,7 +211,7 @@ struct WorkoutsView: View {
             try? model.save(camp)
             path.append(Route.program(camp.id))
         case .programBuilder: programDraft = model.programs.first.map { ProgramDraft(editing: $0, now: .now) }
-        case .routineName, .routineDays, .routineFill, .routineWeek, .routineFinish: openRoutineStep(detail)
+        case .routineName, .routineDays, .routineFill, .routineWeek, .routineFinish, .planMaker, .rotation: openRoutineStep(detail)
         default: break
         }
     }
@@ -221,7 +221,8 @@ struct WorkoutsView: View {
         var draft = RoutineDraft(editing: routine)
         switch detail {
         case .routineName: draft = RoutineDraft()
-        case .routineDays: draft.goBack()
+        case .routineDays, .planMaker: draft.goBack()
+        case .rotation: draft.setRotation(true)
         case .routineFill: draft.open(weekday: 2)
         case .routineFinish: draft.advance()
         default: break

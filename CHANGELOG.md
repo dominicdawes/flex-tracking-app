@@ -10,6 +10,11 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Profile has two parts, You and Settings.
 - Export everything, or your workouts and body data as spreadsheets. Restore from an export, or erase all data. No account needed.
 - Dash's next session opens the weeks ahead
+- "Build a plan for me" fills your week from a split and the equipment you have. Change anything you like.
+- An equipment checklist in Profile. FLEX only suggests exercises you can do.
+- Routines without weekdays: your workouts repeat in order, and the next one waits for you
+- Move a session to another day in the weeks ahead: drag it, or tap it. Reset puts the week back.
+- Each gym can have its own plates, dumbbells and bars, and each machine its own pins. Suggestions and the + and − buttons follow them.
 - Nine more exercises, such as Wall Ball, Ski Erg and Sled Pull
 
 ## 0.7.0 (Milestone 6, unreleased)

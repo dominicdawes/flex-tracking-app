@@ -88,17 +88,15 @@ struct DashView: View {
 
     @ViewBuilder
     private var next: some View {
-        if let routine = model.routineToday {
-            let weekday = Calendar.current.component(.weekday, from: .now)
-            let isDone = data?.last?.day == data?.today
+        if model.routineToday != nil {
             HStack(spacing: 12) {
                 Button(action: onStart) {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Next session").font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
-                            switch routine.nextUp(on: weekday, isDone: isDone) {
+                            switch model.today.nextUp {
                             case .workout(let id): nextText(model.workout(id)?.name, "Today")
-                            case .rest(_, let id, let day): nextText(id.flatMap(model.workout)?.name, day.map(Weekday.name) ?? "")
+                            case .rest(_, let id, let day): nextText(id.flatMap(model.workout)?.name, day.map(Weekday.name) ?? (model.today.isDoneToday ? "Done for today" : ""))
                             }
                         }
                         Spacer(minLength: 0)
@@ -107,10 +105,12 @@ struct DashView: View {
                     .contentShape(.rect)
                     .accessibilityElement(children: .combine)
                 }
-                Button { showsWeeks = true } label: {
-                    Image(systemName: "calendar").foregroundStyle(Theme.accentText).frame(width: 44, height: 44).contentShape(.rect)
+                if !model.today.isRotation {
+                    Button { showsWeeks = true } label: {
+                        Image(systemName: "calendar").foregroundStyle(Theme.accentText).frame(width: 44, height: 44).contentShape(.rect)
+                    }
+                    .accessibilityLabel("Weeks ahead")
                 }
-                .accessibilityLabel("Weeks ahead")
             }
             .buttonStyle(.plain)
             .card()

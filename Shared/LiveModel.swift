@@ -14,6 +14,7 @@ protocol LiveHost: AnyObject {
     func machine(for exercise: BlockExercise, at gymId: UUID?) -> Equipment?
     func remember(machine: UUID?, for exerciseId: UUID, at gymId: UUID) throws
     func gym(_ id: UUID?) -> Gym?
+    func machine(_ id: UUID?) -> Equipment?
     /// Every change, once it is saved.
     func didSave(_ workout: LiveWorkout)
     /// The workout is saved with its end, just before it closes.
@@ -94,7 +95,9 @@ final class LiveModel {
     }
 
     func setup(_ exercise: SessionExercise) -> LoadSetup {
-        workout.setup(exercise, kind: kind(exercise), unit: unit, bar: exercise.exerciseId.flatMap(app.exercise)?.bar)
+        let gear = app.gym(session.gymId)?.gear, bar = exercise.exerciseId.flatMap(app.exercise)?.bar
+        return workout.setup(exercise, kind: kind(exercise), unit: unit, bar: gear?.bar(for: bar) ?? bar)
+            .fitted(to: gear, stack: app.machine(exercise.equipmentId)?.stack)
     }
 
     func entry(_ setId: UUID) -> SetEntry {

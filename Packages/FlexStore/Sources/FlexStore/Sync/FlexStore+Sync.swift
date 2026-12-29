@@ -19,10 +19,16 @@ extension FlexStore {
             var plan = WatchPlan(source: UUID(), number: 0)
             plan.settings = settings
             // A program sends this week's routine. The Watch looks for an active one.
-            plan.routine = PlanCalendar.routine(on: LocalDay(.now, in: .current), routines: try db.routines(), programs: try db.programs())
+            let all = try db.workouts(), finished = try db.finishedWorkoutIds(), today = LocalDay(.now, in: .current)
+            let calendar = PlanCalendar(
+                routines: try db.routines(), programs: try db.programs(), workouts: all, done: [], moves: try db.moves(), finished: finished, today: today
+            )
+            plan.routine = calendar.routine(on: today)
             plan.routine?.isActive = true
-            let all = try db.workouts()
-            var ids = Set(recent + (plan.routine?.days.compactMap(\.workoutId) ?? []))
+            plan.agenda = calendar.agenda()
+            if calendar.isRotation { plan.finished = finished }
+            let ahead = plan.agenda?.flatMap(\.workoutIds) ?? []
+            var ids = Set(recent + (plan.routine?.days.compactMap(\.workoutId) ?? []) + ahead)
             for workout in all where ids.count < Self.workoutsForWatch { ids.insert(workout.id) }
             plan.workouts = all.filter { ids.contains($0.id) }
 
@@ -89,6 +95,20 @@ extension FlexStore {
         }
     }
 
+    /// The next seven days on the Watch: the iPhone's dates first, then the routine.
+    public func weekAhead(from today: LocalDay = LocalDay(.now, in: .current), workouts: [Workout]) throws -> WeekAhead {
+        let waiting = try waitingSessions().compactMap(\.workoutId) // the iPhone has not counted these yet
+        let doneToday = Set(try sessions(from: today, through: today).filter { $0.end != nil }.compactMap(\.workoutId))
+        return try writer.read { db in
+            let agenda: [WeekAhead.Slot] = try JSONColumn.list(try db.syncValue("agenda") ?? "[]")
+            let finished: [UUID] = try JSONColumn.list(try db.syncValue("finished") ?? "[]")
+            return WeekAhead(
+                from: today, routine: try db.routines().first(where: \.isActive), workouts: workouts, agenda: agenda,
+                finished: finished + waiting, doneToday: doneToday
+            )
+        }
+    }
+
     /// Whether the iPhone ever sent a plan.
     public func hasPlan() throws -> Bool {
         try writer.read { try $0.syncValue("plan_source") != nil }
@@ -128,6 +148,8 @@ extension FlexStore {
             try plan.workouts.forEach(db.write)
             try db.execute(sql: "DELETE FROM routine")
             if let routine = plan.routine { try db.write(routine) }
+            try db.setSyncValue("agenda", try JSONColumn.listText(plan.agenda ?? []))
+            try db.setSyncValue("finished", try JSONColumn.listText(plan.finished ?? []))
 
             // This Watch's own copy of its workouts is as good as the iPhone's.
             for session in plan.history {

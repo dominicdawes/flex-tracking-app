@@ -3,13 +3,14 @@ import Foundation
 extension Exercise {
     /// Exercises that could stand in for this one, best first. They share a
     /// primary muscle, and the same push or pull pattern when both are known.
-    public func suggestedAlternates(from library: [Exercise], limit: Int = 6) -> [Exercise] {
+    /// Only ones the user has the equipment for.
+    public func suggestedAlternates(from library: [Exercise], with kinds: Set<EquipmentKind>? = nil, limit: Int = 6) -> [Exercise] {
         let primary = Set(muscles.filter { $0.role == .primary }.map(\.muscle))
         let secondary = Set(muscles.filter { $0.role == .secondary }.map(\.muscle))
         guard !primary.isEmpty else { return [] }
 
         func score(_ other: Exercise) -> Int? {
-            guard other.id != id, other.archivedAt == nil else { return nil }
+            guard other.id != id, other.archivedAt == nil, other.canBeDone(with: kinds) else { return nil }
             if let pattern, let otherPattern = other.pattern, pattern != otherPattern { return nil }
             var score = 0
             for use in other.muscles {

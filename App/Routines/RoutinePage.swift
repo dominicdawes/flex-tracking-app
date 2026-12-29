@@ -73,19 +73,40 @@ struct RoutinePage: View {
 
     private func schedule(_ routine: Routine) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Week").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-            ForEach(routine.week(from: weekStart)) { slot in
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(Weekday.name(slot.weekday)).foregroundStyle(Theme.textSecondary)
-                    Spacer(minLength: 0)
-                    Text(plan(slot))
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(slot.isFullRest ? Theme.textSecondary : Theme.text)
-                }
-                .accessibilityElement(children: .combine)
-            }
+            if routine.isRotation { order(routine) } else { week(routine) }
         }
         .card()
+    }
+
+    /// A rotation has places instead of weekdays (S31).
+    @ViewBuilder
+    private func order(_ routine: Routine) -> some View {
+        let next = model.next(of: routine), place = routine.days.firstIndex { $0.workoutId == next }
+        Text("Order").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+        ForEach(Array(routine.days.enumerated()), id: \.element.id) { index, day in
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text("\(index + 1)").monospacedDigit().foregroundStyle(Theme.textSecondary)
+                Text(day.workoutId.flatMap(model.workout)?.name ?? "Pick a workout").foregroundStyle(Theme.text)
+                Spacer(minLength: 0)
+                if index == place { Text("Next").foregroundStyle(Theme.accentText) }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    @ViewBuilder
+    private func week(_ routine: Routine) -> some View {
+        Text("Week").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+        ForEach(routine.week(from: weekStart)) { slot in
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(Weekday.name(slot.weekday)).foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 0)
+                Text(plan(slot))
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(slot.isFullRest ? Theme.textSecondary : Theme.text)
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
     private func plan(_ slot: WeekSlot) -> String {
@@ -125,10 +146,7 @@ struct RoutinePage: View {
 
     /// Today's workout, or the next one in the week.
     private func nextWorkout(of routine: Routine) -> Workout? {
-        switch routine.nextUp(on: Calendar.current.component(.weekday, from: .now)) {
-        case .workout(let id): model.workout(id)
-        case .rest(_, let id, _): id.flatMap { model.workout($0) }
-        }
+        model.next(of: routine).flatMap { model.workout($0) }
     }
 
     private func start(_ workout: Workout) {
@@ -180,7 +198,7 @@ private struct RoutineFacts: View {
 
     @ViewBuilder
     private var facts: some View {
-        fact("Days a week", "\(routine.trainingDays)")
+        fact(routine.isRotation ? "Sessions a week" : "Days a week", "\(routine.trainingDays)")
         fact("Usual length", length)
         fact("Gym", gym)
     }

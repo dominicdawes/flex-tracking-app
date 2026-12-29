@@ -11,6 +11,7 @@ enum Schema {
         migrator.registerMigration("v5") { db in try db.execute(sql: v5) }
         migrator.registerMigration("v6") { db in try db.execute(sql: v6) }
         migrator.registerMigration("v7") { db in try db.execute(sql: v7) }
+        migrator.registerMigration("v8") { db in try db.execute(sql: v8) }
         return migrator
     }
 
@@ -400,5 +401,21 @@ enum Schema {
     private static let v7 = """
         ALTER TABLE profile ADD COLUMN weight_goal TEXT;
         ALTER TABLE profile ADD COLUMN weekly_goals TEXT;
+        """
+
+    /// Rotations, moved sessions, and the equipment that a gym, a machine and
+    /// the user have. Days are whole days since 1970, as in the calendar.
+    private static let v8 = """
+        ALTER TABLE routine ADD COLUMN rotation INTEGER CHECK (rotation BETWEEN 1 AND 14);
+        ALTER TABLE gym ADD COLUMN gear TEXT;
+        ALTER TABLE equipment ADD COLUMN stack TEXT;
+        ALTER TABLE profile ADD COLUMN equipment TEXT;
+        CREATE TABLE plan_move (
+            id BLOB PRIMARY KEY NOT NULL,
+            workout_id BLOB NOT NULL REFERENCES workout(id) ON DELETE CASCADE,
+            from_day INTEGER NOT NULL,
+            to_day INTEGER NOT NULL
+        );
+        CREATE INDEX plan_move_workout ON plan_move(workout_id);
         """
 }

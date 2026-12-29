@@ -14,7 +14,7 @@ struct PlanView: View {
     @State private var opened: OpenedSession?
 
     private struct Reload: Equatable {
-        let version: Int, routines: [Routine], programs: [Program], workouts: [Workout], month: MonthGrid
+        let history: Int, plan: Int, month: MonthGrid
     }
 
     var body: some View {
@@ -41,14 +41,18 @@ struct PlanView: View {
                 .swipesPages(move)
                 CalendarKey()
                 DayItems(day: calendar.day(selected)) { opened = OpenedSession(id: $0) }
-                Button("Weeks ahead", systemImage: "calendar.day.timeline.left") { showsWeeks = true }
-                    .foregroundStyle(Theme.accentText)
-                    .frame(minHeight: 44)
-                    .buttonStyle(.plain)
+                if calendar.isRotation {
+                    Text("Your workouts go in order. The next one waits until you do it.").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                } else {
+                    Button("Weeks ahead", systemImage: "calendar.day.timeline.left") { showsWeeks = true }
+                        .foregroundStyle(Theme.accentText)
+                        .frame(minHeight: 44)
+                        .buttonStyle(.plain)
+                }
             }
         }
         .card()
-        .task(id: Reload(version: model.historyVersion, routines: model.routines, programs: model.programs, workouts: model.workouts, month: grid)) {
+        .task(id: Reload(history: model.historyVersion, plan: model.planVersion, month: grid)) {
             // A week at either end can reach into the next month.
             let loaded = await model.calendar(from: grid.first - 14, through: grid.first + 45)
             if !Task.isCancelled { calendar = loaded }
@@ -124,12 +128,17 @@ private struct DayItems: View {
     }
 }
 
-/// Every week of the plan, one row a day (S52).
+/// Every week of the plan, one row a day (S52). A planned session moves to
+/// another day by dragging it, or from its menu (S30).
 struct WeeksAheadView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var weeks: [Week] = []
     @State private var name = ""
+    @State private var error: String?
+    /// The day a dragged session is over.
+    @State private var target: LocalDay?
+    private let today = LocalDay(.now, in: .current)
     let start: WeekStart
 
     private struct Week: Identifiable {
@@ -138,6 +147,7 @@ struct WeeksAheadView: View {
         /// "Dec 27 – Jan 2 · 2 of 4 sessions done"
         let detail: String
         let days: [PlanCalendar.Day]
+        let hasMoves: Bool
     }
 
     var body: some View {
@@ -146,9 +156,20 @@ struct WeeksAheadView: View {
                 LazyVStack(alignment: .leading, spacing: 24) {
                     ForEach(weeks) { week in
                         VStack(alignment: .leading, spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(week.title).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-                                Text(week.detail).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+                            HStack(alignment: .firstTextBaseline) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(week.title).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                                    Text(week.detail).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer(minLength: 0)
+                                if week.hasMoves {
+                                    Button("Reset") { run { try model.resetWeek(week.days[0].day) } }
+                                        .buttonStyle(.plain)
+                                        .foregroundStyle(Theme.accentText)
+                                        .frame(minWidth: 44, minHeight: 44)
+                                        .accessibilityLabel("Reset \(week.title)")
+                                        .accessibilityHint("Puts every session back on its planned day")
+                                }
                             }
                             ForEach(week.days) { row($0) }
                         }
@@ -161,9 +182,11 @@ struct WeeksAheadView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .task {
-            let today = LocalDay(.now, in: .current)
+        .flexStyle()
+        .errorAlert($error)
+        .task(id: model.planVersion) {
             let calendar = await model.calendar(from: today - 7, through: today)
+            guard !Task.isCancelled else { return }
             name = calendar.name ?? ""
             weeks = calendar.weeksAhead(start: start).enumerated().map { index, days in
                 // The stage of a day in the middle, because a program can start on any weekday.
@@ -172,7 +195,8 @@ struct WeeksAheadView: View {
                 let dates = "\(days[0].day.text(.short)) – \(days[6].day.text(.short))"
                 return Week(
                     id: days[0].id, title: stage.map(\.fullText) ?? plain,
-                    detail: [dates, PlanCalendar.progress(of: days)].compactMap(\.self).joined(separator: " · "), days: days
+                    detail: [dates, PlanCalendar.progress(of: days)].compactMap(\.self).joined(separator: " · "), days: days,
+                    hasMoves: calendar.hasMoves(week: days[0].day)
                 )
             }
         }
@@ -180,7 +204,7 @@ struct WeeksAheadView: View {
 
     /// The date, then a card for each workout. Rest is one quiet line.
     private func row(_ day: PlanCalendar.Day) -> some View {
-        let isToday = day.day == LocalDay(.now, in: .current)
+        let isToday = day.day == today
         return HStack(alignment: .top, spacing: 12) {
             VStack(spacing: 0) {
                 Text(Weekday.letter(day.day.weekday)).font(.flexCaption).foregroundStyle(Theme.textSecondary)
@@ -191,18 +215,66 @@ struct WeeksAheadView: View {
                     .background(isToday ? Theme.accent : .clear, in: .circle)
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(isToday ? "Today, \(day.day.text(.short))" : day.day.text(.short))
+            .accessibilityValue(day.text)
             VStack(alignment: .leading, spacing: 8) {
                 if day.isTarget { Label("Target date", systemImage: "flag.fill").foregroundStyle(Theme.accentText).frame(minHeight: 34) }
-                if day.items.isEmpty { quiet("Rest") }
+                if day.items.isEmpty { quiet("Rest").accessibilityHidden(true) }
                 ForEach(day.items) { item in
-                    if item.kind == .activeRest { quiet(item.name) } else { card(item) }
+                    switch item.kind {
+                    case .activeRest: quiet(item.name).accessibilityHidden(true)
+                    case .session: card(item).accessibilityHidden(true)
+                    case .workout(let id): movable(item, id, on: day.day)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isToday ? "Today, \(day.day.text(.short))" : day.day.text(.short))
-        .accessibilityValue(day.text)
+        .background(target == day.day ? Theme.surfaceSelected : .clear, in: .rect(cornerRadius: 16))
+        .dropDestination(for: String.self) { dropped, _ in
+            guard day.day >= today, let session = dropped.first.flatMap(Dragged.init) else { return false }
+            run { try model.move(session.workoutId, from: session.day, to: day.day) }
+            return true
+        } isTargeted: { isOver in
+            if isOver, day.day >= today { target = day.day } else if target == day.day { target = nil }
+        }
+    }
+
+    /// What travels with a dragged session.
+    private struct Dragged {
+        let workoutId: UUID
+        let day: LocalDay
+
+        init?(_ text: String) {
+            let parts = text.split(separator: "|")
+            guard parts.count == 2, let id = UUID(uuidString: String(parts[0])), let number = Int(parts[1]) else { return nil }
+            (workoutId, day) = (id, LocalDay(number: number))
+        }
+
+        static func text(_ id: UUID, on day: LocalDay) -> String { "\(id.uuidString)|\(day.number)" }
+    }
+
+    /// The menu does the same as dragging, for VoiceOver and for a day far away.
+    private func movable(_ item: PlanCalendar.Item, _ id: UUID, on day: LocalDay) -> some View {
+        let others: [LocalDay] = (-6...7).map { day + $0 }.filter { $0 >= today && $0 != day }
+        return Menu {
+            Section("Move to") {
+                ForEach(others, id: \.self) { other in
+                    Button("\(Weekday.name(other.weekday)), \(other.text(.short))") { run { try model.move(id, from: day, to: other) } }
+                }
+            }
+        } label: {
+            card(item)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Move \(item.name)")
+        .accessibilityValue(day.text(.short))
+        .draggable(Dragged.text(id, on: day))
+    }
+
+    private func run(_ action: () throws -> Void) {
+        do { try action() } catch { self.error = error.localizedDescription }
     }
 
     private func quiet(_ text: String) -> some View {
@@ -217,7 +289,11 @@ struct WeeksAheadView: View {
                 if let kind = item.kindTitle { Text(kind).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
             }
             Spacer(minLength: 0)
-            if item.mark == .done { Image(systemName: "checkmark").foregroundStyle(Theme.accentText) }
+            if item.mark == .done {
+                Image(systemName: "checkmark").foregroundStyle(Theme.accentText)
+            } else {
+                Image(systemName: "line.3.horizontal").foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
+            }
         }
         .card()
     }

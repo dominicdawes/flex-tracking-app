@@ -176,12 +176,16 @@ public struct Routine: Codable, Hashable, Identifiable, Sendable {
     public var createdBy: Creator
     public var visibility: Visibility
     public var days: [RoutineDay]
+    /// Sessions a week to aim for, when the days repeat in order with no
+    /// weekdays (S31). Nil for a weekly routine.
+    public var rotation: Int?
 
     public init(
         id: UUID = UUID(), name: String, isActive: Bool = false, sourcePreset: String? = nil,
         isAdjusted: Bool = false, details: String = "", createdBy: Creator = .user,
-        visibility: Visibility = .onlyMe, days: [RoutineDay] = []
+        visibility: Visibility = .onlyMe, days: [RoutineDay] = [], rotation: Int? = nil
     ) {
+        self.rotation = rotation
         self.id = id
         self.name = name
         self.isActive = isActive

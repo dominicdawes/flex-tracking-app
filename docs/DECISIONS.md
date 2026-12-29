@@ -2,6 +2,23 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 7B: flexible plans and gym weights (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| A rotation has no dates, so it has no weeks ahead | Its next workout waits until it is done. Any date would be a guess. |
+| A workout done out of turn carries the rotation on from there | It is the simplest rule, and nothing is done twice in a row. |
+| A rotation asks for sessions a week | The streak needs a weekly goal, and a rotation has no weekdays to count. |
+| Moving a session is saved apart from the routine | The weekly plan stays the same, and Reset only has to drop the move. |
+| A session can also be moved from a menu | Dragging does not work with VoiceOver, or to a day that is off the screen. |
+| A move stops counting when its workout leaves the routine | Otherwise a deleted day would come back. |
+| The plan generator is a fixed list, best exercise first | It works offline and always gives the same answer. Every exercise is in the library, and a test checks it. |
+| A generated plan is ordinary workouts | The user can change all of it. Discarding the routine deletes the ones nothing else uses. |
+| Sizes are typed as text, such as "5-50 by 5, 60" | One field covers even and uneven steps. Adding 20 sizes one by one would be slow. |
+| Only suggestions are changed to what a gym has | What the user typed or lifted is never changed. |
+| The Watch gets two weeks of dates with their workouts | Moves and the next program week now reach it early. This removes the limit from 7A, where the Watch could show last week's routine. |
+| Exports are now format 7, the database version 8 | New fields for rotations, moves, gear and equipment. A real version 7 database is a test. |
+
 ## Milestone 7A: plans, programs and your data (December 28, 2026)
 
 Milestone 7 is three branches: 7A (N6, N7, S10, S12, S44, S53, S56), 7B (S11, S17, S30, S31, S37) and 7C (N5, S13, S20, S21), which mostly needs real hardware.

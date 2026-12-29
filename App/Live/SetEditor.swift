@@ -143,7 +143,7 @@ struct SetEditor: View {
         VStack(spacing: 2) {
             NumberField(name: "\(item.name) weight", value: item.entry.load?.selected.text ?? "0", unit: item.setup.unit.rawValue) { change in
                 let now = item.entry.load?.selected.hundredths ?? 0
-                live.setWeight(max(0, now + change * item.setup.step), of: item.id)
+                live.setWeight(item.setup.turning(now, by: change), of: item.id)
             } onType: { text in
                 guard let weight = Weight(text: text.replacingOccurrences(of: ",", with: "."), unit: item.setup.unit), weight.hundredths >= 0 else { return }
                 live.setWeight(weight.hundredths, of: item.id)
@@ -293,7 +293,7 @@ private struct PlateEditor: View {
                     .foregroundStyle(Theme.warningText)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
-                ForEach(PlateMath.sizes(unit), id: \.self) { size in
+                ForEach(sizes(on: made.plates), id: \.self) { size in
                     plate(size, count: made.plates.count { $0 == size }, all: made.plates)
                 }
             }
@@ -311,6 +311,9 @@ private struct PlateEditor: View {
             }
         }
     }
+
+    /// This gym's plates, and any others that are on already.
+    private func sizes(on bar: [Int]) -> [Int] { Set(item.setup.plates + bar).sorted(by: >) }
 
     private func plate(_ size: Int, count: Int, all: [Int]) -> some View {
         let name = Weight(hundredths: size, unit: unit).text

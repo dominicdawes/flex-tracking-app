@@ -36,8 +36,11 @@ public struct Profile: Codable, Hashable, Sendable {
     public var weightGoal: BodyWeightGoal?
     /// Oldest first. Nil before version 7 of the database.
     public var weeklyGoals: [WeeklyGoal]?
+    /// What the user can train with (S17). Nil means everything.
+    public var equipment: [EquipmentKind]?
 
-    public init(name: String = "", height: Height? = nil, goals: [Goal] = [], weightGoal: BodyWeightGoal? = nil, weeklyGoals: [WeeklyGoal]? = nil) {
+    public init(name: String = "", height: Height? = nil, goals: [Goal] = [], weightGoal: BodyWeightGoal? = nil, weeklyGoals: [WeeklyGoal]? = nil, equipment: [EquipmentKind]? = nil) {
+        self.equipment = equipment
         self.name = name
         self.height = height
         self.goals = goals

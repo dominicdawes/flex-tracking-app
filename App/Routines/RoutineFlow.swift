@@ -11,6 +11,7 @@ struct RoutineFlow: View {
     @State private var builder: Workout?
     @State private var asksToLeave = false
     @State private var isDone = false
+    @State private var showsMaker = LaunchOptions.current.detail == .planMaker
     @State private var error: String?
     @FocusState private var isTyping: Bool
 
@@ -34,6 +35,13 @@ struct RoutineFlow: View {
                 }
             }
             .errorAlert($error)
+            .sheet(isPresented: $showsMaker) {
+                PlanMaker(days: draft.routine.days.count, replacing: draft.generated ?? []) { plan in
+                    let old = draft.generated ?? []
+                    change { $0.fillAll(with: plan.order, generated: plan.made) }
+                    model.dropGenerated(old) // an earlier try
+                }
+            }
             .onAppear {
                 draft.forgetWorkouts(notIn: Set(model.workouts.map(\.id)))
             }
@@ -48,9 +56,14 @@ struct RoutineFlow: View {
     private var content: some View {
         switch draft.step {
         case .name: page("Name your", "routine") { nameField }
-        case .days: page("Which days do you", "train?") { DayPicker(draft: $draft) }
-        case .fill: page("What’s on", "\(Weekday.name(draft.currentDay?.weekday ?? 1))?") { choices }
-        case .arrange: RoutineWeek(draft: $draft) { weekday in change { $0.open(weekday: weekday) } }
+        case .days: page(draft.routine.isRotation ? "How many" : "Which days do you", draft.routine.isRotation ? "workouts?" : "train?") { days }
+        case .fill: page("What’s on", "\(draft.currentDayName)?") { choices }
+        case .arrange:
+            if draft.routine.isRotation {
+                RotationOrder(draft: $draft) { id in change { $0.open(day: id) } }
+            } else {
+                RoutineWeek(draft: $draft) { weekday in change { $0.open(weekday: weekday) } }
+            }
         case .finish: page("Finish your", "routine") { finish }
         }
     }
@@ -85,17 +98,49 @@ struct RoutineFlow: View {
     }
 
     @ViewBuilder
+    private var days: some View {
+        if draft.routine.isRotation {
+            VStack(spacing: 16) {
+                ValueStepper(title: "Workouts in order", value: "\(draft.routine.days.count)", range: 1...14, step: 1, amount: Binding(
+                    get: { draft.routine.days.count }, set: { draft.setRotationCount($0) }
+                ))
+                ValueStepper(title: "Sessions a week", value: "\(draft.routine.rotation ?? 3)", range: 1...14, step: 1, amount: Binding(
+                    get: { draft.routine.rotation ?? 3 }, set: { draft.routine.rotation = $0 }
+                ))
+            }
+            .card()
+            Text("They repeat in order: 1, 2, 3, then 1 again. The next one waits until you do it. Sessions a week is only for your streak.").foregroundStyle(Theme.textSecondary)
+        } else {
+            DayPicker(draft: $draft)
+        }
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle("No fixed days", isOn: Binding(get: { draft.routine.isRotation }, set: { isOn in change { $0.setRotation(isOn) } })).foregroundStyle(Theme.text)
+            Text("Workouts go in order, whenever you train.").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+        }
+        .card()
+        if !draft.routine.days.isEmpty {
+            Button("Build a plan for me") { showsMaker = true }
+                .buttonStyle(SecondaryButtonStyle())
+                .accessibilityHint("Fills every day. You can change all of it.")
+        }
+    }
+
+    @ViewBuilder
     private var choices: some View {
         if let day = draft.currentDay {
             VStack(spacing: 12) {
                 Button(newWorkoutTitle) { builder = draft.newWorkout ?? Workout(name: "") }
                     .buttonStyle(PrimaryButtonStyle())
-                Button("Active rest") { change { $0.fill(with: nil) } }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .accessibilityHint("An easy day, such as stretching. It never counts as missed.")
-                Button("Full rest day") { change { $0.remove(day: day.id) } }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .accessibilityHint("Takes \(Weekday.name(day.weekday)) out of the routine")
+                if draft.routine.isRotation {
+                    Button("Leave this one out") { change { $0.remove(day: day.id) } }.buttonStyle(SecondaryButtonStyle())
+                } else {
+                    Button("Active rest") { change { $0.fill(with: nil) } }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .accessibilityHint("An easy day, such as stretching. It never counts as missed.")
+                    Button("Full rest day") { change { $0.remove(day: day.id) } }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .accessibilityHint("Takes \(Weekday.name(day.weekday)) out of the routine")
+                }
             }
             if !model.workouts.isEmpty {
                 Text("Saved workouts")
@@ -214,6 +259,7 @@ struct RoutineFlow: View {
 
     private func discard() {
         model.keepRoutine(nil, of: draft.id)
+        model.dropGenerated(draft.generated ?? [])
         leave()
     }
 
@@ -222,10 +268,49 @@ struct RoutineFlow: View {
         routine.name = routine.name.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             try model.save(routine)
-            discard()
+            discard() // the routine uses its workouts now, so they stay
         } catch {
             self.error = error.localizedDescription
         }
+    }
+}
+
+/// The order of a rotation, with handles to move a workout.
+private struct RotationOrder: View {
+    @Environment(AppModel.self) private var model
+    @Binding var draft: RoutineDraft
+    let onOpen: (UUID) -> Void
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(Array(draft.routine.days.enumerated()), id: \.element.id) { index, day in
+                    HStack(spacing: 12) {
+                        Text("\(index + 1)").monospacedDigit().foregroundStyle(Theme.textSecondary)
+                        Text(day.workoutId.flatMap(model.workout)?.name ?? "Nothing yet").font(.flexHeadline).foregroundStyle(Theme.text)
+                        Spacer(minLength: 0)
+                        Button("Change") { onOpen(day.id) }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(Theme.accentText)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .accessibilityLabel("Change workout \(index + 1)")
+                    }
+                    .deleteDisabled(true)
+                }
+                .onMove { from, to in if let index = from.first { draft.moveInRotation(at: index, toOffset: to) } }
+            } header: {
+                VStack(alignment: .leading, spacing: 8) {
+                    DisplayTitle(lead: "Your", accent: "order")
+                    Text("Drag the handles to change it.").font(.flexBody).foregroundStyle(Theme.textSecondary)
+                }
+                .textCase(nil)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+            }
+            .listRowBackground(Theme.surface)
+        }
+        .listStyle(.insetGrouped)
+        .environment(\.editMode, .constant(.active))
+        .flexList()
     }
 }
 

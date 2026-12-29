@@ -29,13 +29,30 @@ public struct WeekAhead: Codable, Equatable, Sendable {
         public var id: Int { day.number }
     }
 
+    /// The workouts of one date, as the iPhone sends them.
+    public struct Slot: Codable, Equatable, Sendable {
+        public var day: LocalDay
+        public var workoutIds: [UUID]
+    }
+
     public var days: [Day]
 
-    public init(from today: LocalDay, routine: Routine?, workouts: [Workout]) {
+    /// An agenda holds moved sessions and the right week of a program. After its
+    /// last date, the routine's own weekdays take over. `finished` is oldest first.
+    public init(from today: LocalDay, routine: Routine?, workouts: [Workout], agenda: [Slot]? = nil, finished: [UUID] = [], doneToday: Set<UUID> = []) {
         let known = Dictionary(workouts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         days = (0..<7).map { step in
             let day = today + step
-            let ids = routine?.days.filter { $0.weekday == day.weekday }.compactMap(\.workoutId) ?? []
+            var ids: [UUID] = []
+            if let routine, routine.isRotation {
+                // Today's stays on the list once it is done, like any other.
+                let done = routine.workoutIds.filter(doneToday.contains)
+                if step == 0 { ids = done.isEmpty ? [routine.nextInRotation(after: finished)].compactMap(\.self) : done }
+            } else if let slot = agenda?.first(where: { $0.day == day }) {
+                ids = slot.workoutIds
+            } else {
+                ids = routine?.days.filter { $0.weekday == day.weekday }.compactMap(\.workoutId) ?? []
+            }
             return Day(day: day, plans: ids.compactMap { known[$0] }.map(Plan.init))
         }
     }

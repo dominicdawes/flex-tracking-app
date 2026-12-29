@@ -77,7 +77,7 @@ extension Database {
             "id": routine.id, "name": routine.name, "is_active": routine.isActive,
             "source_preset": routine.sourcePreset, "is_adjusted": routine.isAdjusted,
             "details": routine.details, "created_by": routine.createdBy.rawValue,
-            "visibility": routine.visibility.rawValue,
+            "visibility": routine.visibility.rawValue, "rotation": routine.rotation,
         ])
         try execute(sql: "DELETE FROM routine_day WHERE routine_id = ?", arguments: [routine.id])
         for (index, day) in routine.days.enumerated() {
@@ -96,9 +96,26 @@ extension Database {
             Routine(
                 id: row["id"], name: row["name"], isActive: row["is_active"], sourcePreset: row["source_preset"],
                 isAdjusted: row["is_adjusted"], details: row["details"], createdBy: try row.value("created_by"),
-                visibility: try row.value("visibility"), days: days[row["id"]] ?? []
+                visibility: try row.value("visibility"), days: days[row["id"]] ?? [], rotation: row["rotation"]
             )
         }
+    }
+
+    func write(_ move: PlanMove) throws {
+        try upsert("plan_move", ["id": move.id, "workout_id": move.workoutId, "from_day": move.from.number, "to_day": move.to.number])
+    }
+
+    func moves() throws -> [PlanMove] {
+        try Row.fetchAll(self, sql: "SELECT * FROM plan_move ORDER BY from_day, to_day, id").map { row in
+            PlanMove(id: row["id"], workoutId: row["workout_id"], from: LocalDay(number: row["from_day"]), to: LocalDay(number: row["to_day"]))
+        }
+    }
+
+    /// The plans of the newest finished workouts, oldest first. A rotation goes on from them.
+    func finishedWorkoutIds(limit: Int = 60) throws -> [UUID] {
+        try UUID.fetchAll(self, sql: """
+            SELECT workout_id FROM session WHERE end IS NOT NULL AND workout_id IS NOT NULL ORDER BY start DESC, id LIMIT ?
+            """, arguments: [limit]).reversed()
     }
 
     /// Only one routine or program is active at a time.

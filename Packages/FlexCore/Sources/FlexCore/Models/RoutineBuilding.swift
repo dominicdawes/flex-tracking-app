@@ -31,11 +31,13 @@ extension Routine {
 
     /// Weekdays with a workout. Active rest does not count.
     public var trainingDays: Int {
-        Set(days.filter { $0.workoutId != nil }.map(\.weekday)).count
+        if let rotation { return rotation }
+        return Set(days.filter { $0.workoutId != nil }.map(\.weekday)).count
     }
 
     /// "5 workouts a week · 1 active rest day"
     public var weekSummary: String {
+        if let rotation { return "\(days.count) in rotation · \(rotation) \(rotation == 1 ? "session" : "sessions") a week" }
         let rest = Set(days.map(\.weekday)).count - trainingDays
         let workouts = "\(trainingDays) workout\(trainingDays == 1 ? "" : "s") a week"
         return rest == 0 ? workouts : workouts + " · \(rest) active rest day\(rest == 1 ? "" : "s")"
@@ -66,6 +68,8 @@ public struct RoutineDraft: Codable, Equatable, Identifiable, Sendable {
     /// The workout being created for the current day.
     public var newWorkout: Workout?
     public let isNew: Bool
+    /// Workouts made for this routine (S11). They go when the routine is thrown away.
+    public private(set) var generated: [UUID]?
 
     public init() {
         self.init(step: .name, routine: Routine(name: ""), answered: [], isNew: true)
@@ -108,6 +112,58 @@ public struct RoutineDraft: Codable, Equatable, Identifiable, Sendable {
             routine.days.append(RoutineDay(weekday: weekday, workoutId: nil))
             routine.days.sort { $0.weekday < $1.weekday }
         }
+    }
+
+    /// Turns weekdays into an order, or back. The workouts stay, on days in a row.
+    public mutating func setRotation(_ isOn: Bool) {
+        guard isOn != routine.isRotation else { return }
+        if isOn {
+            if routine.days.isEmpty { routine.days = (0..<3).map { _ in RoutineDay(weekday: 1, workoutId: nil) } }
+            routine.rotation = min(max(routine.days.count, 3), 7)
+            for index in routine.days.indices { routine.days[index].weekday = 1 }
+        } else {
+            routine.rotation = nil
+            routine.days = Array(routine.days.prefix(7))
+            for index in routine.days.indices { routine.days[index].weekday = (index + 1) % 7 + 1 } // from Monday
+            routine.days.sort { $0.weekday < $1.weekday }
+        }
+    }
+
+    /// How many workouts repeat in order.
+    public mutating func setRotationCount(_ count: Int) {
+        guard routine.isRotation else { return }
+        while routine.days.count > max(count, 1) { routine.days.removeLast() }
+        while routine.days.count < min(count, 14) { routine.days.append(RoutineDay(weekday: 1, workoutId: nil)) }
+    }
+
+    public mutating func moveInRotation(at index: Int, toOffset offset: Int) {
+        guard routine.days.indices.contains(index), (0...routine.days.count).contains(offset) else { return }
+        let moved = routine.days.remove(at: index)
+        routine.days.insert(moved, at: offset > index ? offset - 1 : offset)
+    }
+
+    /// "Monday" or "workout 2", for the question of the fill step.
+    public var currentDayName: String {
+        guard let day = currentDay else { return "" }
+        guard routine.isRotation, let place = routine.days.firstIndex(of: day) else { return Weekday.name(day.weekday) }
+        return "workout \(place + 1)"
+    }
+
+    /// Fills every day at once with a generated plan, one workout id a day.
+    public mutating func fillAll(with order: [UUID], generated ids: [UUID]) {
+        guard !order.isEmpty else { return }
+        for index in routine.days.indices {
+            routine.days[index].workoutId = order[index % order.count]
+            answered.insert(routine.days[index].id)
+        }
+        generated = (generated ?? []) + ids
+        (newWorkout, currentDayId, step) = (nil, nil, .arrange)
+    }
+
+    /// Opens one place of a rotation.
+    public mutating func open(day id: UUID) {
+        guard routine.days.contains(where: { $0.id == id }) else { return }
+        (currentDayId, step) = (id, .fill)
     }
 
     public mutating func advance() {

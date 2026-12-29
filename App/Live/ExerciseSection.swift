@@ -277,8 +277,8 @@ private struct SwapSheet: View {
         .task {
             guard let known = exercise.exerciseId.flatMap({ app.exercise($0) }) else { return }
             let chosen = known.alternates.compactMap { app.exercise($0) }.filter { $0.archivedAt == nil }
-            let library = app.activeExercises
-            let more = await Task.detached { known.suggestedAlternates(from: library) }.value
+            let library = app.activeExercises, kinds = app.kinds
+            let more = await Task.detached { known.suggestedAlternates(from: library, with: kinds) }.value
             suggestions = chosen + more.filter { other in !chosen.contains { $0.id == other.id } }
         }
     }

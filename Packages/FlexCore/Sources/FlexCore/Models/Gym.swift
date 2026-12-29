@@ -5,11 +5,14 @@ public struct Gym: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var name: String
     public var archivedAt: Date?
+    /// Its plates, dumbbells and bars. Nil means the usual ones.
+    public var gear: GymGear?
 
-    public init(id: UUID = UUID(), name: String, archivedAt: Date? = nil) {
+    public init(id: UUID = UUID(), name: String, archivedAt: Date? = nil, gear: GymGear? = nil) {
         self.id = id
         self.name = name
         self.archivedAt = archivedAt
+        self.gear = gear
     }
 }
 

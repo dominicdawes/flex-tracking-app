@@ -62,12 +62,17 @@ struct GymPage: View {
     @State private var error: String?
     @State private var asksToRemove = false
     @State private var machine: Equipment?
+    /// What was typed for each part of the gear. Empty means the usual.
+    @State private var gear: [GearField: String] = [:]
+    @AppStorage("weightUnit") private var unit = WeightUnit.lb
     let id: UUID
+
+    private enum GearField: Hashable { case plates, dumbbells, bar(Bar) }
 
     var body: some View {
         List {
             Section {
-                TextField("Gym name", text: $name).submitLabel(.done).onSubmit(rename).accessibilityLabel("Gym name")
+                TextField("Gym name", text: $name).submitLabel(.done).onSubmit(save).accessibilityLabel("Gym name")
             }
             .listRowBackground(Theme.surface)
             Section {
@@ -90,6 +95,21 @@ struct GymPage: View {
             }
             .listRowBackground(Theme.surface)
             Section {
+                gearField("Plates", .plates, "45, 35, 25, 10, 5, 2.5")
+                gearField("Dumbbells", .dumbbells, "5-50 by 5, 60, 70")
+                ForEach([Bar.barbell, .training, .trapBar], id: \.self) { bar in gearField(bar.title, .bar(bar), bar.usualWeight(gearUnit).text) }
+            } header: {
+                Text("Weights here (\(gearUnit.rawValue))").foregroundStyle(Theme.textSecondary)
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    if gear.contains(where: { !isValid($0.key, $0.value) }) {
+                        Text("Type sizes such as 5-50 by 5, 60, 70.").foregroundStyle(Theme.errorText)
+                    }
+                    Text("Only what is different here. FLEX then suggests weights this gym has.").foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .listRowBackground(Theme.surface)
+            Section {
                 Button("Remove gym") { asksToRemove = true }
                     .foregroundStyle(Theme.errorText)
                     .confirmationDialog("Remove this gym?", isPresented: $asksToRemove, titleVisibility: .visible) {
@@ -104,8 +124,8 @@ struct GymPage: View {
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Gym")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { if name.isEmpty { name = model.gym(id)?.name ?? "" } }
-        .onDisappear(perform: rename)
+        .onAppear(perform: load)
+        .onDisappear(perform: save)
         .sheet(item: $machine) { MachineEditor(machine: $0) }
         .errorAlert($error)
     }
@@ -117,14 +137,52 @@ struct GymPage: View {
         return ([load ?? "No weight set"] + exercises).joined(separator: " · ")
     }
 
-    /// An empty name goes back to the old one.
-    private func rename() {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard var gym = model.gym(id) else { return }
-        if trimmed.isEmpty { return name = gym.name }
-        guard gym.name != trimmed else { return }
-        gym.name = trimmed
-        run { try model.save(gym) }
+    private func gearField(_ title: String, _ field: GearField, _ example: String) -> some View {
+        FieldRow(title: title) {
+            TextField(example, text: Binding(get: { gear[field] ?? "" }, set: { gear[field] = $0 }))
+                .keyboardType(.numbersAndPunctuation)
+                .submitLabel(.done)
+                .onSubmit(save)
+                .multilineTextAlignment(.trailing)
+                .accessibilityLabel("\(title) in \(gearUnit.rawValue)")
+        }
+    }
+
+    /// The gym keeps the unit its sizes were typed in.
+    private var gearUnit: WeightUnit {
+        let saved = model.gym(id)?.gear
+        return saved?.plates?.unit ?? saved?.dumbbells?.unit ?? saved?.bars?.first?.weight?.unit ?? unit
+    }
+
+    private func isValid(_ field: GearField, _ text: String) -> Bool {
+        if text.allSatisfy(\.isWhitespace) { return true }
+        if case .bar = field { return UnloadedWeightField.weight(text, gearUnit) != nil }
+        return GearSizes(text: text, unit: gearUnit) != nil
+    }
+
+    private func load() {
+        guard name.isEmpty, let gym = model.gym(id) else { return }
+        name = gym.name
+        gear[.plates] = gym.gear?.plates?.text
+        gear[.dumbbells] = gym.gear?.dumbbells?.text
+        for bar in gym.gear?.bars ?? [] { gear[.bar(bar.kind)] = bar.weight?.text }
+    }
+
+    /// An empty name goes back to the old one. A size that cannot be read keeps the old ones.
+    private func save() {
+        guard var gym = model.gym(id), gym.archivedAt == nil, !name.isEmpty || !gear.isEmpty else { return }
+        let old = gym, trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines), unit = gearUnit
+        if trimmed.isEmpty { name = gym.name } else { gym.name = trimmed }
+        if gear.allSatisfy({ isValid($0.key, $0.value) }) {
+            let bars = [Bar.barbell, .training, .trapBar].compactMap { bar in
+                UnloadedWeightField.weight(gear[.bar(bar)] ?? "", unit).map { ExerciseBar(bar, weight: $0) }
+            }
+            let typed = GymGear(
+                plates: GearSizes(text: gear[.plates] ?? "", unit: unit), dumbbells: GearSizes(text: gear[.dumbbells] ?? "", unit: unit), bars: bars.isEmpty ? nil : bars
+            )
+            gym.gear = typed.isEmpty ? nil : typed
+        }
+        if gym != old { run { try model.save(gym) } }
     }
 
     private func remove() {

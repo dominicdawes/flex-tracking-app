@@ -194,6 +194,22 @@ public final class FlexStore: Sendable {
         try writer.write { try $0.execute(sql: "DELETE FROM program WHERE id = ?", arguments: [id]) }
     }
 
+    /// Sessions the user moved to another day (S30), oldest first.
+    public func moves() throws -> [PlanMove] {
+        try writer.read { try $0.moves() }
+    }
+
+    public func save(_ moves: [PlanMove]) throws {
+        try writer.write { db in
+            try db.execute(sql: "DELETE FROM plan_move")
+            try moves.forEach(db.write)
+        }
+    }
+
+    public func finishedWorkoutIds() throws -> [UUID] {
+        try writer.read { try $0.finishedWorkoutIds() }
+    }
+
     /// Adds a plan and the workouts it needs, or nothing if one fails.
     public func save(_ routine: Routine, with workouts: [Workout]) throws {
         try writer.write { db in
@@ -493,6 +509,8 @@ public final class FlexStore: Sendable {
             archive.gyms = try db.gyms()
             archive.gymMachines = try db.gymMachines()
             archive.profile = try db.profile()
+            let moves = try db.moves()
+            archive.moves = moves.isEmpty ? nil : moves
             return archive
         }
     }
@@ -514,7 +532,7 @@ public final class FlexStore: Sendable {
     }
 
     private static let userTables = [
-        "session", "program", "routine", "workout", "exercise", "equipment", "gym", "body_weight", "body_fat", "profile", "draft",
+        "session", "program", "routine", "plan_move", "workout", "exercise", "equipment", "gym", "body_weight", "body_fat", "profile", "draft",
     ]
 
     /// Replaces everything on this device with the archive. If any part fails,
@@ -533,6 +551,7 @@ public final class FlexStore: Sendable {
             try archive.gymMachines.forEach(db.write)
             try archive.workouts.forEach(db.write)
             try archive.routines.forEach(db.write)
+            try archive.moves?.forEach(db.write)
             try archive.programs.forEach(db.write)
             try archive.sessions.forEach(db.write)
             try archive.bodyWeights.forEach(db.write)

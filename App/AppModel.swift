@@ -11,11 +11,19 @@ import WidgetKit
 final class AppModel: LiveHost {
     /// The whole library by name, with archived exercises.
     private(set) var exercises: [Exercise] { didSet { planChanged() } }
-    private(set) var workouts: [Workout] { didSet { planChanged() } }
-    private(set) var routines: [Routine] { didSet { findRoutineToday(); planChanged(); shareGrid() } }
+    private(set) var workouts: [Workout] { didSet { refreshToday(); planChanged() } }
+    private(set) var routines: [Routine] { didSet { refreshToday(); planChanged(); shareGrid() } }
     private(set) var programs: [Program]
     /// The routine in use today, active itself or through a program.
     private(set) var routineToday: Routine?
+    /// Today's plan with everything that was done and moved. Start, Dash and the
+    /// calendar all read it, so they always agree.
+    private(set) var today: PlanCalendar
+    /// Sessions on another day than planned (S30).
+    private(set) var moves: [PlanMove]
+    private var past: Past
+    /// Goes up whenever a calendar would look different, so an open one loads again.
+    private(set) var planVersion = 0
     /// Everything was erased, so the welcome shows again.
     var wasErased = false
     /// Every gym, with archived ones, so old workouts keep their gym's name.
@@ -61,6 +69,8 @@ final class AppModel: LiveHost {
         let workouts: [Workout]
         let routines: [Routine]
         let programs: [Program]
+        let moves: [PlanMove]
+        let past: Past
         let gyms: [Gym]
         let equipment: [Equipment]
         let machines: [GymMachine]
@@ -77,6 +87,8 @@ final class AppModel: LiveHost {
             workouts = try store.workouts()
             routines = try store.routines()
             programs = try store.programs()
+            moves = try store.moves()
+            past = try Past(store)
             gyms = try store.gyms(includeArchived: true)
             equipment = try store.equipment()
             machines = try store.gymMachines()
@@ -89,12 +101,28 @@ final class AppModel: LiveHost {
         }
     }
 
+    /// What today's plan needs to know about finished workouts.
+    struct Past: Sendable {
+        /// Their plans, oldest first, for a rotation.
+        let finished: [UUID]
+        let today: [SessionSummary]
+
+        nonisolated init(_ store: FlexStore) throws {
+            let day = LocalDay(.now, in: .current)
+            finished = try store.finishedWorkoutIds()
+            today = try store.sessionSummaries(from: day, through: day)
+        }
+    }
+
     init(_ loaded: Loaded) {
         store = loaded.store
         exercises = loaded.exercises
         workouts = loaded.workouts
         routines = loaded.routines
         programs = loaded.programs
+        moves = loaded.moves
+        past = loaded.past
+        today = PlanCalendar(routines: [], workouts: [], done: [], today: LocalDay(.now, in: .current))
         gyms = loaded.gyms
         equipment = loaded.equipment
         machines = loaded.machines
@@ -110,7 +138,7 @@ final class AppModel: LiveHost {
         sensor = isDemo ? FakeSensor() : HealthSensor()
         lockScreen = options.showsOutside ? LiveActivityScreen() : NoLockScreen()
         sensor.onReading = { [weak self] in self?.receive($0) }
-        findRoutineToday()
+        refreshToday()
         refreshMuscles()
         if let running = loaded.live { open(running) } else { lockScreen.show(nil, of: nil) } // one may be left from before
         shareGrid()
@@ -182,11 +210,96 @@ final class AppModel: LiveHost {
     /// Programs first, because a change to `routines` is what everything else follows.
     private func loadPlans() throws {
         programs = try store.programs()
+        moves = try store.moves()
         routines = try store.routines()
     }
 
-    private func findRoutineToday() {
-        routineToday = PlanCalendar.routine(on: LocalDay(.now, in: .current), routines: routines, programs: programs)
+    private func refreshToday() {
+        today = calendar(done: past.today)
+        planVersion += 1
+        routineToday = today.routine(on: today.today)
+    }
+
+    private func calendar(done: [SessionSummary]) -> PlanCalendar {
+        PlanCalendar(
+            routines: routines, programs: programs, workouts: workouts, done: done, moves: moves, finished: past.finished, today: LocalDay(.now, in: .current)
+        )
+    }
+
+    /// The plan for any days, with what was done on them.
+    func calendar(from first: LocalDay, through last: LocalDay) async -> PlanCalendar {
+        let store = store
+        return calendar(done: await Task.detached { (try? store.sessionSummaries(from: first, through: last)) ?? [] }.value)
+    }
+
+    private func loadPast() {
+        Task { [weak self, store] in
+            guard let past = try? await Task.detached(operation: { try Past(store) }).value, let self else { return }
+            self.past = past
+            refreshToday()
+            planChanged() // a rotation goes on
+        }
+    }
+
+    // MARK: Moving a session
+
+    func move(_ workoutId: UUID, from: LocalDay, to: LocalDay) throws { try keep(moves.moving(workoutId, from: from, to: to)) }
+
+    func resetWeek(_ first: LocalDay) throws { try keep(moves.resetting(week: first)) }
+
+    private func keep(_ changed: [PlanMove]) throws {
+        guard changed != moves else { return }
+        try store.save(changed)
+        moves = changed
+        refreshToday()
+        planChanged()
+    }
+
+    /// The next workout of a rotation, also of one that is not active.
+    func next(of routine: Routine) -> UUID? {
+        if routine.id == routineToday?.id {
+            switch today.nextUp {
+            case .workout(let id): return id
+            case .rest(_, let id, _): return id
+            }
+        }
+        if routine.isRotation { return routine.nextInRotation(after: past.finished) }
+        switch routine.nextUp(on: today.today.weekday) {
+        case .workout(let id): return id
+        case .rest(_, let id, _): return id
+        }
+    }
+
+    // MARK: Equipment and generated plans
+
+    /// What the user can train with. Nil means everything.
+    var kinds: Set<EquipmentKind>? { profile.equipment.map(Set.init) }
+
+    func setKinds(_ kinds: Set<EquipmentKind>) throws {
+        var changed = profile
+        changed.equipment = kinds.isSuperset(of: EquipmentKind.checklist) ? nil : EquipmentKind.checklist.filter(kinds.contains)
+        if changed != profile { try save(changed) }
+    }
+
+    /// Saves the workouts of a generated plan (S11). Returns one workout for each day.
+    func generate(_ split: Split, days: Int, replacing old: [UUID] = []) async throws -> (order: [UUID], made: [UUID]) {
+        let ids = try await Task.detached { try FlexStore.starterIds() }.value
+        let plan = PlanGenerator.workouts(for: split, days: days, equipment: kinds, goals: profile.goals, ids: ids, library: exercises)
+        var taken = Set(workouts.filter { !old.contains($0.id) }.map(\.name))
+        for var workout in plan.workouts {
+            workout.name = Routine.freeName(workout.name, taken: taken)
+            taken.insert(workout.name)
+            try store.save(workout)
+        }
+        workouts = try store.workouts()
+        refreshMuscles()
+        return (plan.order, plan.workouts.map(\.id))
+    }
+
+    /// Generated workouts go with a routine that was thrown away, unless something uses them by now.
+    func dropGenerated(_ ids: [UUID]) {
+        let used = Set(routines.flatMap(\.workoutIds)).union(past.finished)
+        for id in ids where !used.contains(id) && running?.session.workoutId != id { try? deleteWorkout(id) }
     }
 
     var activeProgram: Program? { programs.first(where: \.isActive) }
@@ -247,7 +360,7 @@ final class AppModel: LiveHost {
         exercisesById = Dictionary(uniqueKeysWithValues: loaded.exercises.map { ($0.id, $0) })
         (exercises, workouts, gyms, equipment, machines) = (loaded.exercises, loaded.workouts, loaded.gyms, loaded.equipment, loaded.machines)
         (workoutDraft, routineDraft, profile) = (loaded.workoutDraft, loaded.routineDraft, loaded.profile)
-        (bodyWeight, bodyFat, programs) = (loaded.bodyWeight, loaded.bodyFat, loaded.programs)
+        (bodyWeight, bodyFat, programs, moves, past) = (loaded.bodyWeight, loaded.bodyFat, loaded.programs, loaded.moves, loaded.past)
         workoutMuscles = [:]
         routines = loaded.routines
         historyChanged()
@@ -349,9 +462,7 @@ final class AppModel: LiveHost {
         running?.enterForeground()
         lockScreen.refresh()
         // The day may have changed, and with it the week of a program.
-        let before = routineToday
-        findRoutineToday()
-        if routineToday != before { planChanged() }
+        if today.today != LocalDay(.now, in: .current) { loadPast() }
         shareGrid()
     }
 
@@ -393,6 +504,7 @@ final class AppModel: LiveHost {
     func historyChanged() {
         lastKilograms = nil
         historyVersion += 1
+        loadPast()
         shareGrid()
         refreshMuscles()
     }
@@ -407,18 +519,12 @@ final class AppModel: LiveHost {
 
     struct StartList: Sendable {
         var recent: [UUID] = []
-        var doneToday: Set<UUID> = []
     }
 
     func startList() async -> StartList {
         let store = store
         return await Task.detached {
-            let today = LocalDay(.now, in: .current)
-            let done = (try? store.sessions(from: today, through: today)) ?? []
-            return StartList(
-                recent: (try? store.recentWorkouts()) ?? [],
-                doneToday: Set(done.filter { $0.end != nil }.compactMap(\.workoutId))
-            )
+            StartList(recent: (try? store.recentWorkouts()) ?? [])
         }.value
     }
 

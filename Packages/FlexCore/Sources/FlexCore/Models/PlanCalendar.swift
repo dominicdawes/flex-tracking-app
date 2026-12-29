@@ -72,11 +72,16 @@ public struct PlanCalendar: Equatable, Sendable {
     private var routines: [UUID: Routine]
     private var workouts: [UUID: Workout]
     private var done: [LocalDay: [SessionSummary]]
+    private var moves: [PlanMove]
+    /// Finished workouts, oldest first, for a rotation.
+    private var finished: [UUID]
 
     /// A program wins over a routine. `done` needs only the days that will be shown.
     public init(
-        routines: [Routine], programs: [Program] = [], workouts: [Workout], done: [SessionSummary], today: LocalDay, timeZone: TimeZone = .current
+        routines: [Routine], programs: [Program] = [], workouts: [Workout], done: [SessionSummary], moves: [PlanMove] = [], finished: [UUID] = [],
+        today: LocalDay, timeZone: TimeZone = .current
     ) {
+        (self.moves, self.finished) = (moves, finished)
         self.today = today
         self.routines = Dictionary(routines.map { ($0.id, $0) }) { first, _ in first }
         self.workouts = Dictionary(workouts.map { ($0.id, $0) }) { first, _ in first }
@@ -102,6 +107,55 @@ public struct PlanCalendar: Equatable, Sendable {
         return program.phases.flatMap(\.weeks)[stage.week - 1].routineId.flatMap { routines[$0] }
     }
 
+    /// What the week's routine plans, before anything was moved.
+    private func planned(on day: LocalDay) -> [UUID?] {
+        guard let routine = routine(on: day) else { return [] }
+        guard routine.isRotation else { return routine.days.filter { $0.weekday == day.weekday }.map(\.workoutId) }
+        // A rotation has no dates. Its next session waits for today, until one is done.
+        let ids = Set(routine.workoutIds)
+        guard day == today, !(done[day] ?? []).contains(where: { $0.workoutId.map(ids.contains) == true }) else { return [] }
+        return routine.nextInRotation(after: finished).map { [$0] } ?? []
+    }
+
+    /// With the sessions the user moved here or away (S30).
+    private func scheduled(on day: LocalDay) -> [UUID?] {
+        var plans = planned(on: day)
+        for move in moves where move.from == day {
+            if let index = plans.firstIndex(of: move.workoutId) { plans.remove(at: index) }
+        }
+        // A move stops counting when its workout left the plan.
+        return plans + moves.filter { $0.to == day && planned(on: $0.from).contains($0.workoutId) }.map(\.workoutId)
+    }
+
+    public var isRotation: Bool { routine(on: today)?.isRotation == true }
+
+    /// Whether anything in these seven days was moved.
+    public func hasMoves(week first: LocalDay) -> Bool { moves.resetting(week: first).count != moves.count }
+
+    /// Today's workout, or the next one (N2).
+    public var nextUp: NextUp {
+        let items = day(today).items
+        for item in items { if case .workout(let id) = item.kind { return .workout(id) } }
+        let isActive = items.contains { $0.kind == .activeRest } && !items.contains { $0.mark == .done }
+        if isRotation { return .rest(isActive: false, next: routine(on: today)?.nextInRotation(after: finished), weekday: nil) }
+        for step in 1...28 {
+            for item in day(today + step).items { if case .workout(let id) = item.kind { return .rest(isActive: isActive, next: id, weekday: (today + step).weekday) } }
+        }
+        return .rest(isActive: isActive, next: nil, weekday: nil)
+    }
+
+    /// Whether today had a session and nothing is left.
+    public var isDoneToday: Bool {
+        if case .workout = nextUp { return false }
+        return day(today).marks.contains(.done)
+    }
+
+    /// Dates and their workouts, for the Watch (M15). A rotation has none.
+    public func agenda(days count: Int = 14) -> [WeekAhead.Slot]? {
+        guard !isRotation else { return nil }
+        return (0..<count).map { WeekAhead.Slot(day: today + $0, workoutIds: scheduled(on: today + $0).compactMap(\.self)) }
+    }
+
     /// Days before today show only what was done, because the plan may have been
     /// another one then.
     public func day(_ day: LocalDay) -> Day {
@@ -110,8 +164,8 @@ public struct PlanCalendar: Equatable, Sendable {
         var items = finished.map { Item(kind: .session($0.id), name: $0.name, type: $0.workoutId.flatMap { workouts[$0]?.type }, id: 0) }
         if day >= today {
             var ids = finished.compactMap(\.workoutId)
-            for planned in routine(on: day)?.days.filter({ $0.weekday == day.weekday }) ?? [] {
-                guard let id = planned.workoutId else {
+            for planned in scheduled(on: day) {
+                guard let id = planned else {
                     items.append(Item(kind: .activeRest, name: "Active rest", type: nil, id: 0))
                     continue
                 }

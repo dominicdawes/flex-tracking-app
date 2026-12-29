@@ -1,6 +1,6 @@
 import XCTest
 
-/// Ready-made plans, programs, and the user's own data (N6, N7, S10, S12, S44, S53, S56).
+/// Ready-made plans, programs, and the user's own data (N6, N7, S10, S11, S12, S17, S30, S31, S37, S44, S53, S56).
 @MainActor
 final class PlanTests: XCTestCase {
     private let app = XCUIApplication()
@@ -52,6 +52,47 @@ final class PlanTests: XCTestCase {
         for _ in 0..<20 where !last.exists { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(last.exists, "An 8-week program shows every week\n\(app.debugDescription)")
         shoot("8-last-week")
+    }
+
+    func testBuildsAPlanThatRepeatsInOrder() {
+        open("routine-days")
+        tap(app.switches["No fixed days"].switches.firstMatch)
+        XCTAssertTrue(app.steppers["Workouts in order"].waitForExistence(timeout: 10), app.debugDescription)
+        shoot("11-rotation-days")
+        tap(app.buttons["Build a plan for me"])
+        tap(starting("Push, pull, legs"))
+        tap(app.switches["Barbell and plates"].switches.firstMatch)
+        shoot("12-plan-maker")
+        tap(starting("Build "))
+        XCTAssertTrue(app.buttons["Change workout 1"].waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Push"].exists, app.debugDescription)
+        shoot("13-order")
+    }
+
+    func testMovesASessionThenResetsTheWeek() {
+        open("plan-calendar")
+        let session = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Move '")).firstMatch
+        tap(session)
+        shoot("14-move-menu")
+        app.buttons.matching(NSPredicate(format: "label MATCHES '(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day, .*'")).firstMatch.tap()
+        let reset = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reset '")).firstMatch
+        XCTAssertTrue(reset.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("15-moved")
+        while reset.exists { reset.tap(); if !reset.waitForNonExistence(timeout: 5) { break } }
+        XCTAssertFalse(reset.exists, app.debugDescription)
+    }
+
+    func testAGymKeepsItsPlates() {
+        open("gym")
+        let plates = app.textFields["Plates in lb"]
+        tap(plates)
+        plates.typeText("45, 25, 1")
+        app.typeText("\n")
+        shoot("16-gym-weights")
+        tap(app.navigationBars["Gym"].buttons.firstMatch)
+        tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'machine'")).firstMatch)
+        XCTAssertTrue(plates.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(plates.value as? String, "1, 25, 45")
     }
 
     /// Demo data lives in memory, so this erases nothing real.
