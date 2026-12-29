@@ -1,0 +1,81 @@
+import XCTest
+
+/// What FLEX shows outside the app: the Lock Screen card and its buttons (S5),
+/// and Apple Health's page (M8). Uses the simulator's own Lock Screen.
+@MainActor
+final class OutsideTests: XCTestCase {
+    private let app = XCUIApplication()
+    private let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    /// Logs a set and skips the rest on the Lock Screen, then finds both in FLEX.
+    func testLogsASetFromTheLockScreen() throws {
+        app.launchArguments = ["-FLEXDemo", "NEW", "-FLEXOutside", "YES", "-FLEXScreen", "start"]
+        app.launch()
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Push and pull'")).firstMatch, timeout: 60)
+        XCTAssertTrue(app.buttons["Mark warm-up 1 done"].waitForExistence(timeout: 15))
+        XCUIDevice.shared.press(.home)
+        shoot("island")
+
+        openLockScreen()
+        shoot("lock-set")
+        // Demo exercises start without a weight, but always have reps.
+        tap(system.buttons["Log set"])
+        XCTAssertTrue(system.buttons["Skip rest"].waitForExistence(timeout: 20), system.debugDescription)
+        shoot("lock-rest")
+        tap(system.buttons["Skip rest"])
+        XCTAssertTrue(system.buttons["Skip rest"].waitForNonExistence(timeout: 20))
+        shoot("lock-skipped")
+
+        app.activate()
+        XCTAssertTrue(app.buttons["Warm-up 1 is done"].waitForExistence(timeout: 20), "FLEX must have the set")
+        XCTAssertFalse(app.buttons["Skip rest"].exists, "The rest was skipped")
+        tap(app.buttons["Finish"])
+        tap(app.buttons["Save workout"])
+        XCTAssertTrue(app.buttons["Logs"].waitForExistence(timeout: 20))
+        XCUIDevice.shared.press(.home)
+        openLockScreen()
+        XCTAssertFalse(system.buttons["Log set"].waitForExistence(timeout: 5), "Nothing may be left after the workout")
+        shoot("lock-finished")
+    }
+
+    func testAppleHealthCanBeTurnedOffAndOn() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "health"]
+        app.launch()
+        let toggle = app.switches["Use Apple Health"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 60))
+        let steps = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Steps today'")).firstMatch
+        XCTAssertTrue(steps.waitForExistence(timeout: 10))
+        flip(toggle)
+        XCTAssertTrue(steps.waitForNonExistence(timeout: 10))
+        flip(toggle)
+        XCTAssertTrue(steps.waitForExistence(timeout: 10))
+    }
+
+    /// Pulls down the Notification Center, which shows the same cards as the Lock Screen.
+    private func openLockScreen() {
+        let top = system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.0))
+        top.press(forDuration: 0.1, thenDragTo: system.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.8)))
+        let allow = system.buttons["Allow"] // iOS asks once whether the app may do this
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+    }
+
+    /// The label fills the row, so a tap in the middle would miss the switch.
+    private func flip(_ toggle: XCUIElement) {
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+    }
+
+    private func tap(_ element: XCUIElement, timeout: TimeInterval = 20) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)\n\(app.debugDescription)\n\(system.debugDescription)")
+        element.tap()
+    }
+
+    private func shoot(_ name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
+        Thread.sleep(forTimeInterval: 1.5)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "uitest-outside-\(name).png"))
+    }
+}

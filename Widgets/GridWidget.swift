@@ -1,53 +1,55 @@
+import FlexCore
 import SwiftUI
 import WidgetKit
 
 struct GridEntry: TimelineEntry {
     let date: Date
+    let snapshot: GridSnapshot
+
+    var today: LocalDay { LocalDay(date, in: .current) }
 }
 
-/// Shows an empty grid until Milestone 5 adds the App Group snapshot.
+/// One entry for each of the next seven days, so the grid moves on at midnight
+/// without waking FLEX. The app asks for a new timeline after each workout.
 struct GridProvider: TimelineProvider {
-    func placeholder(in context: Context) -> GridEntry {
-        GridEntry(date: .now)
+    private func entry(_ date: Date) -> GridEntry {
+        let today = LocalDay(date, in: .current)
+        return GridEntry(date: date, snapshot: GridFile.read() ?? GridSnapshot(days: [LocalDay](), start: .local, today: today))
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (GridEntry) -> Void) {
-        completion(GridEntry(date: .now))
-    }
+    func placeholder(in context: Context) -> GridEntry { entry(.now) }
+
+    func getSnapshot(in context: Context, completion: @escaping (GridEntry) -> Void) { completion(entry(.now)) }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<GridEntry>) -> Void) {
-        completion(Timeline(entries: [GridEntry(date: .now)], policy: .never))
+        let now = entry(.now), calendar = Calendar.current, midnight = calendar.startOfDay(for: .now)
+        let later = (1..<7).compactMap { step in
+            calendar.date(byAdding: .day, value: step, to: midnight).map { GridEntry(date: $0, snapshot: now.snapshot) }
+        }
+        completion(Timeline(entries: [now] + later, policy: .atEnd))
     }
 }
 
 struct GridWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "FLEXGrid", provider: GridProvider()) { _ in
-            EmptyGridView()
-                .containerBackground(.background, for: .widget)
+        StaticConfiguration(kind: GridFile.widget, provider: GridProvider()) { entry in
+            GridWidgetContent(entry: entry).containerBackground(Theme.surface, for: .widget)
         }
         .configurationDisplayName("Training grid")
-        .description("Your training days at a glance.")
-        .supportedFamilies([.systemMedium])
+        .description("The days you trained, at a glance.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
-private struct EmptyGridView: View {
-    private let weeks = 16
-    private let days = 7
+private struct GridWidgetContent: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: GridEntry
 
     var body: some View {
-        Grid(horizontalSpacing: 4, verticalSpacing: 4) {
-            ForEach(0..<days, id: \.self) { _ in
-                GridRow {
-                    ForEach(0..<weeks, id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(.quaternary)
-                    }
-                }
-            }
+        if family == .systemSmall {
+            WeekWidgetView(snapshot: entry.snapshot, today: entry.today)
+        } else {
+            GridWidgetView(snapshot: entry.snapshot, today: entry.today)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Training grid, no workouts yet")
     }
 }

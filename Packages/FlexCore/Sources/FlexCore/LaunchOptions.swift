@@ -11,6 +11,9 @@ public struct LaunchOptions: Equatable, Sendable {
     /// Whether the iPhone and the Watch talk to each other. Demo data only does
     /// when a test asks for it: `-FLEXSync YES`.
     public var syncs = true
+    /// Whether FLEX puts anything on the Lock Screen and Home Screen. Demo data
+    /// only does when a test asks for it: `-FLEXOutside YES`.
+    public var showsOutside = true
     /// The screen to open, or nil for the normal first screen.
     public var screen: String?
     /// Show the welcome flow from its first step, for UI tests: `-FLEXWelcome restart`.
@@ -23,6 +26,7 @@ public struct LaunchOptions: Equatable, Sendable {
         demoFile = demo.flatMap(DemoFile.init)
         usesDemoData = demo == "YES" || demoFile != nil
         syncs = !usesDemoData || Self.value(after: "-FLEXSync", in: arguments) == "YES"
+        showsOutside = !usesDemoData || Self.value(after: "-FLEXOutside", in: arguments) == "YES"
         screen = Self.value(after: "-FLEXScreen", in: arguments)
         restartsWelcome = Self.value(after: "-FLEXWelcome", in: arguments) == "restart"
     }
@@ -106,5 +110,7 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     /// The page of a finished workout, and of a planned one.
     case session
     case workoutPage = "workout-page"
+    /// Apple Health, and what FLEX shows outside the app.
+    case health, outside
     case exerciseArt = "exercise-art"
 }

@@ -12,6 +12,7 @@ struct WelcomeView: View {
     @State private var step: WelcomeStep
     @State private var answers: Answers
     @State private var error: String?
+    @State private var isAsking = false
     private let model: AppModel
     private let onDone: () -> Void
 
@@ -70,10 +71,10 @@ struct WelcomeView: View {
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
             }
-            Button(step.next == nil ? "Finish" : "Continue", action: save)
+            Button(step == .health ? "Use Apple Health" : "Continue", action: step == .health ? useHealth : save)
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(!answers.isReady(step))
-            Button("Skip", action: advance)
+                .disabled(!answers.isReady(step) || isAsking)
+            Button(step == .health ? "Not now" : "Skip", action: advance)
                 .font(.flexHeadline)
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -90,6 +91,19 @@ struct WelcomeView: View {
             advance()
         } catch {
             self.error = error.localizedDescription
+        }
+    }
+
+    private func useHealth() {
+        isAsking = true
+        Task {
+            defer { isAsking = false }
+            do {
+                try await model.useHealth()
+                finish()
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 

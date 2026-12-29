@@ -52,6 +52,8 @@ final class LiveModel {
     private let alerts: any WorkoutAlerts
     private var wake: Task<Void, Never>?
     private var typing: Task<Void, Never>?
+    /// Behind another app or a locked screen, but kept running by Apple's workout session.
+    private var runsHidden = false
     /// The last tick by the phone's clock, and by one that nobody can set and
     /// that runs on while the phone sleeps.
     private var tick: (date: Date, real: ContinuousClock.Instant)?
@@ -148,7 +150,12 @@ final class LiveModel {
             typing = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled, let self else { return }
-                do { try store.saveDraft(workout.state, as: .live) } catch { self.error = error.localizedDescription }
+                do {
+                    try store.saveDraft(workout.state, as: .live)
+                    app.didSave(workout)
+                } catch {
+                    self.error = error.localizedDescription
+                }
             }
         }
     }
@@ -479,12 +486,23 @@ final class LiveModel {
     /// FLEX goes to the background, where iOS suspends it and may close it. Its own
     /// timer stops, and the phone's alerts take over until `catchUp`. They are
     /// already set, and stay as they are: iOS could stop FLEX halfway through.
-    func enterBackground() {
+    /// With `runsOn`, Apple's workout session keeps FLEX awake, so its clocks go on.
+    func enterBackground(runsOn: Bool = false) {
         guard !isClosed else { return }
         wake?.cancel()
+        runsHidden = runsOn
+        if runsOn { waitForNext() }
         workout.state.lastTick = .now
         do { try store.saveDraft(workout.state, as: .live) } catch { self.error = error.localizedDescription }
     }
+
+    func enterForeground() {
+        runsHidden = false
+        catchUp()
+    }
+
+    /// Waits until the alerts set last are with iOS.
+    func alertsSettled() async { await alerts.settled() }
 
     /// The phone could not save, such as when it is full. Trying again at once
     /// would never stop.
@@ -500,23 +518,26 @@ final class LiveModel {
     private func schedule() {
         wake?.cancel()
         guard !isClosed else { return }
+        waitForNext()
         // The screen stays on while a workout runs, and sleeps as usual when it is paused (S36).
         keepScreenOn(!isPaused)
-        let now = Date()
         let run = workout.state.run, rest = workout.state.rest
-        guard let next = [run?.upcoming().first?.date, rest?.end].compactMap(\.self).min() else {
-            alerts.schedule([], isMuted: isMuted)
-            return
-        }
         var waiting = run?.upcoming().map { date, phase in
             TimerAlert(date: date, title: phase.map { name(of: $0) } ?? "Block done", body: session.name)
         } ?? []
         if let end = rest?.end {
             let set = workout.state.currentSetId.flatMap { workout.exercise(ofSet: $0)?.name }
-            waiting.append(TimerAlert(date: end, title: "Rest is over", body: set.map { "Next: \($0)" } ?? session.name))
+            waiting.append(TimerAlert(date: end, title: "Rest is over", body: set.map { "Next: \($0)" } ?? session.name, isRest: true))
         }
         alerts.schedule(waiting, isMuted: isMuted)
-        let beeps = UserDefaults.standard.bool(forKey: AlertSetting.warning) ? Countdown.beeps(before: next, after: now) : []
+    }
+
+    /// Wakes up when the rest or interval ends, with beeps just before. Hidden,
+    /// it is quiet and a second late, so iOS has given its own alert by then.
+    private func waitForNext() {
+        guard let end = [workout.state.run?.upcoming().first?.date, workout.state.rest?.end].compactMap(\.self).min() else { return }
+        let warns = !runsHidden && UserDefaults.standard.bool(forKey: AlertSetting.warning)
+        let beeps = warns ? Countdown.beeps(before: end, after: .now) : [], next = runsHidden ? end + 1 : end
         wake = Task { [weak self] in
             for beep in beeps {
                 try? await Task.sleep(for: .seconds(max(0, beep.timeIntervalSinceNow)))

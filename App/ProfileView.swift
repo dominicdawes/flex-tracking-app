@@ -1,6 +1,8 @@
 import FlexCore
 import SwiftUI
 
+private enum ProfileRoute: Hashable { case health }
+
 struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
@@ -17,7 +19,7 @@ struct ProfileView: View {
                 }
                 .listRowBackground(Color.clear)
                 Section {
-                    ForEach(WelcomeStep.allCases, id: \.self) { step in
+                    ForEach(WelcomeStep.questions, id: \.self) { step in
                         NavigationLink(value: step) {
                             LabeledContent(step.title, value: Answers(model).summary(of: step))
                         }
@@ -29,6 +31,7 @@ struct ProfileView: View {
                 }
                 .listRowBackground(Theme.surface)
                 Section {
+                    NavigationLink(value: ProfileRoute.health) { LabeledContent("Apple Health", value: model.usesHealth ? "On" : "Off") }
                     NavigationLink(value: GymRoute.all) { LabeledContent("My gyms", value: "\(model.activeGyms.count)") }
                 }
                 .listRowBackground(Theme.surface)
@@ -56,6 +59,7 @@ struct ProfileView: View {
             }
             .flexList()
             .navigationDestination(for: WelcomeStep.self) { AnswerPage(step: $0, model: model) }
+            .navigationDestination(for: ProfileRoute.self) { _ in HealthView() }
             .navigationDestination(for: GymRoute.self) { route in
                 switch route {
                 case .all: GymsView()
@@ -75,7 +79,8 @@ struct ProfileView: View {
 
     /// Opens the screen named in the launch arguments, for screenshots.
     private func openDetail() {
-        guard path.isEmpty, let detail = LaunchOptions.current.detail, [.myGyms, .gymPage].contains(detail) else { return }
+        guard path.isEmpty, let detail = LaunchOptions.current.detail, [.myGyms, .gymPage, .health].contains(detail) else { return }
+        if detail == .health { return path.append(ProfileRoute.health) }
         path.append(GymRoute.all)
         if detail == .gymPage, let gym = model.activeGyms.first { path.append(GymRoute.gym(gym.id)) }
     }

@@ -197,6 +197,8 @@ struct LiveSettings: View {
     @AppStorage(AlertSetting.haptics) private var haptics = true
     @AppStorage(AlertSetting.warning) private var warning = true
     @AppStorage(AlertSetting.flash) private var flash = false
+    @AppStorage(RestAlarm.setting) private var alarm = false
+    @State private var isRefused = false
 
     var body: some View {
         Section {
@@ -217,11 +219,20 @@ struct LiveSettings: View {
             Toggle("Vibrate", isOn: $haptics)
             Toggle("Beep 3, 2, 1 before a change", isOn: $warning)
             Toggle("Flash when rest ends", isOn: $flash)
+            Toggle("Alarm when rest ends", isOn: $alarm)
         } header: {
             Text("Timers").foregroundStyle(Theme.textSecondary)
         } footer: {
-            Text("Beeps and the ding play even when your iPhone is on silent. The flash is one slow fade. With Reduce Motion on, it is a still banner.").foregroundStyle(Theme.textSecondary)
+            Text(isRefused ? "Alarms are off for FLEX in the Settings app, so you get a notification instead." : "The alarm rings when your iPhone is locked, also on silent and in a Focus. You stop it like any alarm. Without it you get a notification.\n\nBeeps and the ding play even when your iPhone is on silent. The flash is one slow fade. With Reduce Motion on, it is a still banner.").foregroundStyle(Theme.textSecondary)
         }
         .listRowBackground(Theme.surface)
+        .onChange(of: alarm) { _, isOn in
+            guard !LaunchOptions.current.usesDemoData else { return }
+            guard isOn else { return RestAlarm.turnOff() }
+            Task {
+                isRefused = await !RestAlarm.askPermission()
+                if isRefused { alarm = false }
+            }
+        }
     }
 }

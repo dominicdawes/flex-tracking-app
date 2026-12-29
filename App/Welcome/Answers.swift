@@ -35,7 +35,7 @@ struct Answers: Equatable {
     func isReady(_ step: WelcomeStep) -> Bool {
         switch step {
         case .name: !trimmedName.isEmpty
-        case .height, .weight: true
+        case .height, .weight, .health: true
         case .bodyFat: percent != nil
         case .goals: !goals.isEmpty
         }
@@ -46,7 +46,7 @@ struct Answers: Equatable {
         guard !isReady(step) else { return nil }
         return switch step {
         case .name: "Type a name to continue."
-        case .height, .weight: nil
+        case .height, .weight, .health: nil
         case .bodyFat: bodyFat.isEmpty ? "Pick a picture or type a number to continue." : "Type a number from 3 to 60."
         case .goals: "Pick at least one to continue."
         }
@@ -60,6 +60,7 @@ struct Answers: Equatable {
         case .weight: "\(weight.text) \(weight.unit.rawValue)"
         case .bodyFat: "About \(bodyFat)%"
         case .goals: Goal.allCases.filter(goals.contains).map(\.title).formatted(.list(type: .and))
+        case .health: ""
         }
     }
 
@@ -74,6 +75,7 @@ struct Answers: Equatable {
             guard let percent else { return }
             return try model.saveBodyFat(percent)
         case .goals: profile.goals = Goal.allCases.filter(goals.contains)
+        case .health: return // it has a switch of its own
         }
         try model.save(profile)
     }

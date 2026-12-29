@@ -18,6 +18,8 @@ struct FLEXApp: App {
         let isDone = settings.bool(forKey: WelcomeView.doneKey)
         _showsWelcome = State(initialValue: LaunchOptions.current.showsWelcome(isDone: isDone))
         useFlexFontInNavigationBars()
+        // Also when a Lock Screen button started FLEX without a screen.
+        LiveButtons.handle = { command in await (try? ModelLoader.shared.model())?.run(command) }
         _ = WatchSync.shared // connects, also when the Watch woke FLEX without a screen
         #if DEBUG
         HangMonitor.startIfAsked()
@@ -35,7 +37,11 @@ struct FLEXApp: App {
                         if showsWelcome {
                             WelcomeView(model: model) { showsWelcome = false }
                         } else {
+                            #if DEBUG
+                            if LaunchOptions.current.detail == .outside { OutsidePreview() } else { RootView() }
+                            #else
                             RootView()
+                            #endif
                         }
                     }
                     .environment(model)
@@ -51,8 +57,10 @@ struct FLEXApp: App {
             .preferredColorScheme(appearance.colorScheme)
             .task { await load() }
             .task {
-                guard let sync = WatchSync.shared else { return }
-                for await _ in NotificationCenter.default.notifications(named: UserDefaults.didChangeNotification).map({ _ in }) { sync.settingsMayHaveChanged() }
+                for await _ in NotificationCenter.default.notifications(named: UserDefaults.didChangeNotification).map({ _ in }) {
+                    WatchSync.shared?.settingsMayHaveChanged()
+                    if case .ready(let model) = phase { model.settingsMayHaveChanged() }
+                }
             }
         }
     }
@@ -60,10 +68,7 @@ struct FLEXApp: App {
     private func load() async {
         guard case .loading = phase else { return }
         do {
-            let loaded = try await Task.detached { try AppModel.Loaded(store: SharedStore.shared.open()) }.value
-            let model = AppModel(loaded)
-            WatchSync.shared?.model = model
-            phase = .ready(model)
+            phase = .ready(try await ModelLoader.shared.model())
         } catch {
             phase = .failed(error.localizedDescription)
         }
@@ -71,5 +76,30 @@ struct FLEXApp: App {
 
     private enum Phase {
         case loading, ready(AppModel), failed(String)
+    }
+}
+
+/// Opens the data once, whether a screen or a Lock Screen button asks first.
+@MainActor
+final class ModelLoader {
+    static let shared = ModelLoader()
+
+    private var loading: Task<AppModel, any Error>?
+
+    func model() async throws -> AppModel {
+        if let loading { return try await loading.value }
+        let task = Task {
+            let loaded = try await Task.detached { try AppModel.Loaded(store: SharedStore.shared.open()) }.value
+            let model = AppModel(loaded)
+            WatchSync.shared?.model = model
+            return model
+        }
+        loading = task
+        do {
+            return try await task.value
+        } catch {
+            loading = nil // so the next one tries again
+            throw error
+        }
     }
 }

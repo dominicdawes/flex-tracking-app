@@ -45,6 +45,12 @@ public struct HeartLog: Codable, Equatable, Sendable {
         self.sessionId = sessionId
     }
 
+    init(sessionId: UUID, sets: [UUID: HeartRange], whole: HeartRange) {
+        self.sessionId = sessionId
+        self.sets = sets
+        self.whole = whole
+    }
+
     /// Only the results, to keep on the iPhone.
     public var withoutReadings: HeartLog {
         var copy = self

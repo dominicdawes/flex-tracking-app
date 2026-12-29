@@ -17,6 +17,8 @@ final class WaitingAlerts {
         }
     }
 
+    func settled() async { await work?.value }
+
     /// iOS keeps at most 64 waiting alerts.
     private nonisolated static let most = 60
 

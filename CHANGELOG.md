@@ -2,6 +2,15 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.6.0 (Milestone 5, unreleased)
+
+- The running workout is on the Lock Screen and in the Dynamic Island: time, set, weight, reps and rest. Log a set, skip the rest or go to the next exercise without opening FLEX.
+- An alarm when rest ends, also on silent and in a Focus. It is off until you turn it on in Profile.
+- Apple Health, if you want it: each finished workout is saved there once. FLEX shows your newest weight, today's steps and workouts from other apps, and copies none of them.
+- Heart rate in an iPhone workout from AirPods Pro 3 or a chest strap, live and for each set
+- Home Screen widgets: this week, and a grid of your training days
+- The welcome ends with Apple Health. You can skip it.
+
 ## 0.5.0 (Milestone 4, unreleased)
 
 - Logs shows a year of training as a grid. Tap a day to open its workout. Every finished workout is listed below it.

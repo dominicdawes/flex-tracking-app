@@ -154,7 +154,10 @@ struct LiveView: View {
         ToolbarItem(placement: .principal) {
             VStack(spacing: 0) {
                 Text(live.session.name).font(.flexSubheadlineMedium).foregroundStyle(Theme.text).lineLimit(1)
-                WorkoutClock(live: live)
+                HStack(spacing: 8) {
+                    WorkoutClock(live: live)
+                    Pulse(app: app)
+                }
             }
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
@@ -170,6 +173,23 @@ struct LiveView: View {
         ToolbarItemGroup(placement: .keyboard) {
             Spacer()
             Button("Close keyboard", systemImage: "keyboard.chevron.compact.down") { closeKeyboard() }
+        }
+    }
+}
+
+/// On its own, so a new heart rate redraws nothing else (S45).
+private struct Pulse: View {
+    let app: AppModel
+
+    var body: some View {
+        if let pulse = app.pulse {
+            Label("\(Int(pulse.bpm.rounded()))", systemImage: "heart.fill")
+                .font(.flexCaption)
+                .monospacedDigit()
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Heart rate")
+                .accessibilityValue("\(Int(pulse.bpm.rounded())) beats per minute")
         }
     }
 }

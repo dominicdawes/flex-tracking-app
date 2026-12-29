@@ -18,6 +18,7 @@ struct AnswerForm: View {
             case .weight: WeightPicker(weight: $answers.weight)
             case .bodyFat: BodyFatPicker(text: $answers.bodyFat)
             case .goals: GoalPicker(goals: $answers.goals)
+            case .health: HealthReasons()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

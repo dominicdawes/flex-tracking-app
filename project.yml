@@ -5,7 +5,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.5.0"
+    MARKETING_VERSION: "0.6.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   FlexCore: { path: Packages/FlexCore }
@@ -14,7 +14,7 @@ targets:
   FLEX:
     type: application
     platform: iOS
-    sources: [App, Shared, assets/MuscleMaps.xcassets]
+    sources: [App, Shared, Outside, assets/MuscleMaps.xcassets]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex
@@ -33,7 +33,10 @@ targets:
           - InstrumentSans-Regular.ttf
           - InstrumentSans-Medium.ttf
         NSSupportsLiveActivities: true
-        NSHealthShareUsageDescription: FLEX reads body weight, heart rate and workouts to show your progress.
+        # Keeps a workout running behind the Lock Screen, only with Apple Health on.
+        UIBackgroundModes: [workout-processing]
+        NSAlarmKitUsageDescription: FLEX rings when your rest is over, also when your iPhone is on silent.
+        NSHealthShareUsageDescription: FLEX shows your heart rate, body weight, steps and workouts. They stay in Apple Health.
         NSHealthUpdateUsageDescription: FLEX saves your finished workouts to Apple Health.
         LSApplicationQueriesSchemes: [instagram-stories]
     entitlements:
@@ -112,7 +115,7 @@ targets:
   FLEXWidgets:
     type: app-extension
     platform: iOS
-    sources: [Widgets]
+    sources: [Widgets, Outside, Shared/Theme.swift, Shared/Fonts.swift, App/Fonts]
     settings:
       base: { PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex.widgets, TARGETED_DEVICE_FAMILY: "1" }
     info:
@@ -121,6 +124,11 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: FLEX
+        UIAppFonts:
+          - InstrumentSerif-Regular.ttf
+          - InstrumentSerif-Italic.ttf
+          - InstrumentSans-Regular.ttf
+          - InstrumentSans-Medium.ttf
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
     entitlements:
       path: Widgets/FLEXWidgets.entitlements

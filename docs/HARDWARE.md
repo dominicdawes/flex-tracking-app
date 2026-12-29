@@ -33,6 +33,8 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] Connect Apple Health. A finished workout shows up there once. *Blocks 5*
 - [ ] Refuse Apple Health in Settings. FLEX still works. *Blocks 5*
 - [ ] The grid widget on the Home Screen changes after a workout. *Blocks 5*
+- [ ] With Apple Health on, run a circuit with the phone locked: the card follows every station. *Blocks 5*
+- [ ] Close FLEX in the app switcher, then log a set on the Lock Screen. It is there when FLEX opens. *Blocks 5*
 
 **With the Ultra 2**
 

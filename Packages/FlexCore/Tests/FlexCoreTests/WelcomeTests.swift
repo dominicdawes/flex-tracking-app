@@ -2,12 +2,12 @@ import Testing
 @testable import FlexCore
 
 @Test func welcomeStepsRunInOrder() {
-    #expect(WelcomeStep.allCases == [.name, .height, .weight, .bodyFat, .goals])
+    #expect(WelcomeStep.allCases == [.name, .height, .weight, .bodyFat, .goals, .health])
     #expect(WelcomeStep.name.previous == nil)
     #expect(WelcomeStep.name.next == .height)
     #expect(WelcomeStep.goals.previous == .bodyFat)
-    #expect(WelcomeStep.goals.next == nil)
-    #expect(WelcomeStep.goals.number == 5)
+    #expect(WelcomeStep.health.next == nil)
+    #expect(WelcomeStep.health.number == 6)
 }
 
 @Test func welcomeShowsOnceAndNeverInScreenshots() {

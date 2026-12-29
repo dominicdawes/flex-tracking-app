@@ -45,7 +45,8 @@ struct ActivityGridView: View {
 
     private var squares: some View {
         GridSquares(grid: grid, trained: trained)
-            .frame(width: pitch * CGFloat(grid.weeks), height: pitch * 7)
+            .frame(width: pitch * CGFloat(grid.weeks) - 4, height: pitch * 7 - 4)
+            .frame(width: pitch * CGFloat(grid.weeks), height: pitch * 7, alignment: .topLeading)
             .contentShape(.rect)
             .gesture(SpatialTapGesture().onEnded { tap in
                 guard let day = grid.day(atX: tap.location.x, y: tap.location.y, pitch: pitch), trained.contains(day) else { return }
@@ -57,31 +58,6 @@ struct ActivityGridView: View {
     }
 
     private var count: Int { trained.filter { $0 >= grid.first }.count }
-}
-
-/// Only the drawing, so SwiftUI skips it unless a day changes.
-private struct GridSquares: View {
-    let grid: ActivityGrid
-    let trained: Set<LocalDay>
-
-    var body: some View {
-        Canvas { context, size in
-            let pitch = size.height / 7, side = pitch - 4
-            var done = Path(), empty = Path(), today = Path()
-            for week in 0..<grid.weeks {
-                for row in 0..<7 {
-                    guard let day = grid.day(week: week, row: row) else { continue }
-                    let square = CGRect(x: Double(week) * pitch, y: Double(row) * pitch, width: side, height: side)
-                    let path = Path(roundedRect: square, cornerRadius: 5)
-                    if trained.contains(day) { done.addPath(path) } else { empty.addPath(path) }
-                    if day == grid.today { today = Path(roundedRect: square.insetBy(dx: 1, dy: 1), cornerRadius: 4) }
-                }
-            }
-            context.fill(empty, with: .color(Theme.surfaceRaised))
-            context.fill(done, with: .color(Theme.accentText))
-            context.stroke(today, with: .color(Theme.accentText), lineWidth: 2)
-        }
-    }
 }
 
 extension LocalDay {

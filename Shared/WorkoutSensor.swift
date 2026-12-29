@@ -17,7 +17,8 @@ protocol WorkoutSensor: AnyObject {
 }
 
 /// Apple's workout session. FLEX works without it, only with no heart rate and
-/// with notifications for timers.
+/// with notifications for timers. On the iPhone it needs a sensor that Apple
+/// Health knows, such as AirPods Pro 3 or a chest strap (S45).
 final class HealthSensor: NSObject, WorkoutSensor {
     var onReading: ((HeartReading) -> Void)?
     private(set) var isRunning = false
@@ -39,7 +40,7 @@ final class HealthSensor: NSObject, WorkoutSensor {
         guard wanted == workout.id, session == nil else { return }
         do {
             let session: HKWorkoutSession, isNew: Bool
-            // After a crash, watchOS still has the session. One of another workout
+            // After a crash, the system still has the session. One of another workout
             // must not end up in this one.
             let old = try? await health.recoverActiveWorkoutSession()
             if let old, let start = old.startDate, abs(start.timeIntervalSince(workout.start)) < 1 {
@@ -78,10 +79,24 @@ final class HealthSensor: NSObject, WorkoutSensor {
 
     func finish(_ workout: Session) async {
         wanted = nil
-        guard let session, let builder else { return forget() }
+        let session = session, measured = builder
         forget()
-        session.end()
+        session?.end()
+        // Without a session, such as when Apple Health was turned on halfway, only the times are saved.
+        let setup = HKWorkoutConfiguration()
+        setup.activityType = workout.activity.healthType
+        setup.locationType = .indoor
+        let builder = measured ?? HKWorkoutBuilder(healthStore: health, configuration: setup, device: .local())
         do {
+            if measured == nil {
+                try await builder.beginCollection(at: workout.start)
+                let pauses = workout.pauses.flatMap { pause in
+                    [(HKWorkoutEventType.pause, pause.start), (.resume, pause.end ?? workout.end ?? .now)].map {
+                        HKWorkoutEvent(type: $0.0, dateInterval: DateInterval(start: $0.1, duration: 0), metadata: nil)
+                    }
+                }
+                if !pauses.isEmpty { try await builder.addWorkoutEvents(pauses) }
+            }
             try await builder.endCollection(at: workout.end ?? .now)
             // The same ids in every copy, so Apple Health never shows it twice.
             try await builder.addMetadata([

@@ -2,6 +2,24 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 5: Apple Health, Lock Screen, alarm and widgets (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| The iPhone uses Apple's workout session, like the Watch | [Apple allows it on iPhone from iOS 26](https://developer.apple.com/documentation/healthkit/hkworkoutsession). It gives one Health workout, live heart rate from AirPods Pro 3 or a strap, and keeps FLEX running so the Lock Screen follows a circuit. |
+| Only with Apple Health turned on in FLEX | The user decides. Without it everything else works, and iOS puts FLEX to sleep as before. |
+| The Lock Screen card holds dates and what comes next, never seconds | iOS runs the clocks while FLEX sleeps, and draws the card again when the timer ends |
+| Asleep, the card knows one step ahead | Enough for a rest. In a circuit without Apple Health it shows the next station and then waits until FLEX wakes up. |
+| Each Lock Screen button carries the set it was drawn for | A second tap, or one on an old card, does nothing |
+| A card the user swipes away does not come back in that workout | They closed it on purpose |
+| The rest alarm is a plain alarm at a fixed time | AlarmKit's own countdown would put a second FLEX card on the Lock Screen. Still to be checked on a real iPhone. |
+| With FLEX open, the alarm is cancelled 1.5 seconds before it rings | FLEX beeps and dings itself then |
+| Alarm or notification, never both. If iOS refuses the alarm, the notification comes. | One rest, one alert |
+| FLEX reads Apple Health when a page opens and saves nothing of it | Rule 9. Body weight from Health is shown, not copied into the weight chart. |
+| Workouts from FLEX and its Watch app are left out of "Workouts from other apps" | Rule 8 |
+| FLEX cannot see that reading was refused | Apple hides it on purpose. The page says where to look. |
+| The Mac now signs simulator builds for itself | The App Group and Apple Health need a signature. It uses no Apple account, and falls back to an unsigned build. |
+
 ## Milestone 4C: sync (December 28, 2026)
 
 | Decision | Reason |

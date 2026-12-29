@@ -2,6 +2,8 @@ import FlexCore
 import FlexStore
 import Foundation
 import Observation
+import UIKit
+import WidgetKit
 
 /// What the screens show. Every change is saved to the database first, then
 /// updated in memory, so screens never wait for the whole library to reload.
@@ -35,6 +37,17 @@ final class AppModel: LiveHost {
     private var lastKilograms: [UUID: Double]?
     private var muscleWork: Task<Void, Never>?
     private let store: FlexStore
+    /// Whether FLEX uses Apple Health (M8). Off until the user turns it on.
+    private(set) var usesHealth: Bool
+    let health: any HealthReader
+    /// The newest heart rate of the running workout. Nil without a sensor.
+    private(set) var pulse: HeartReading?
+    private var pulseEnd: Task<Void, Never>?
+    private let sensor: any WorkoutSensor
+    private let lockScreen: any LockScreen
+    private var finished: Session?
+    private var gridWork: Task<Void, Never>?
+    private var gridStart: WeekStart?
 
     /// Everything the first screen needs, read away from the main thread.
     struct Loaded: Sendable {
@@ -83,8 +96,15 @@ final class AppModel: LiveHost {
         bodyWeight = loaded.bodyWeight
         bodyFat = loaded.bodyFat
         exercisesById = Dictionary(uniqueKeysWithValues: loaded.exercises.map { ($0.id, $0) })
+        let options = LaunchOptions.current, isDemo = options.usesDemoData
+        usesHealth = isDemo || UserDefaults.standard.bool(forKey: Self.healthKey)
+        health = isDemo ? FakeHealth() : AppleHealth()
+        sensor = isDemo ? FakeSensor() : HealthSensor()
+        lockScreen = options.showsOutside ? LiveActivityScreen() : NoLockScreen()
+        sensor.onReading = { [weak self] in self?.receive($0) }
         refreshMuscles()
-        if let running = loaded.live { open(running) }
+        if let running = loaded.live { open(running) } else { lockScreen.show(nil, of: nil) } // one may be left from before
+        shareGrid()
     }
 
     /// The Watch gets a new copy of whatever it needs from all this.
@@ -181,10 +201,78 @@ final class AppModel: LiveHost {
         let alerts: any WorkoutAlerts = LaunchOptions.current.usesDemoData ? SilentAlerts() : SystemAlerts()
         live = LiveModel(workout, store: store, app: self, alerts: alerts)
         showsLive = true
+        showOnLockScreen()
+        if usesHealth { measure(workout.session) }
+    }
+
+    /// Starts Apple's workout session. FLEX runs the same without it.
+    private func measure(_ session: Session) {
+        Task { [weak self, sensor] in
+            await sensor.start(session)
+            // The user may have paused or finished while the sensor started.
+            guard let self, let live = running, live.session.id == session.id else { return }
+            sensor.setPaused(live.isPaused)
+        }
+    }
+
+    private func receive(_ reading: HeartReading) {
+        guard running != nil else { return }
+        pulse = reading
+        pulseEnd?.cancel()
+        // An old number is worse than none.
+        pulseEnd = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            if !Task.isCancelled { self?.pulse = nil }
+        }
+    }
+
+    func didSave(_ workout: LiveWorkout) {
+        sensor.setPaused(workout.isPaused)
+        showOnLockScreen()
+    }
+
+    func didFinish(_ session: Session) { finished = session }
+
+    private func showOnLockScreen() {
+        guard let live = running else { return }
+        lockScreen.show(live.card, of: live.session.id)
+    }
+
+    /// FLEX is on screen again.
+    func enterForeground() {
+        running?.enterForeground()
+        lockScreen.refresh()
+        shareGrid() // the day may have changed
+    }
+
+    func enterBackground() { running?.enterBackground(runsOn: sensor.isRunning) }
+
+    /// A button on the Lock Screen (S5). One that belongs to an old card does nothing.
+    func run(_ command: LiveCommand) async {
+        if let live = running {
+            live.catchUp()
+            if command.applies(to: live.workout) {
+                switch command {
+                case .log(let id): live.toggleDone(id)
+                case .skipRest: live.skipRest()
+                case .nextExercise: if let next = live.workout.nextExercise { live.focus(next.id) }
+                }
+            }
+            showOnLockScreen()
+            if UIApplication.shared.applicationState == .background { enterBackground() }
+            await live.alertsSettled()
+        }
+        await lockScreen.settled()
     }
 
     /// Called by the running workout once it is saved or thrown away.
     func closeLive() {
+        let done = finished
+        finished = nil
+        pulseEnd?.cancel()
+        pulse = nil
+        lockScreen.show(nil, of: nil)
+        if !usesHealth { sensor.discard() } else if let done { Task { [sensor] in await sensor.finish(done) } } else { sensor.discard() }
         if showsLive { showsLive = false } else { live = nil } // `forgetLive` runs once the screen is gone
         historyChanged()
     }
@@ -195,6 +283,7 @@ final class AppModel: LiveHost {
     private func historyChanged() {
         lastKilograms = nil
         historyVersion += 1
+        shareGrid()
         refreshMuscles()
     }
 
@@ -235,7 +324,7 @@ final class AppModel: LiveHost {
     struct SessionDetails: Sendable {
         let session: Session
         let muscles: [MuscleUse]
-        /// From the Watch. Nil when it was not worn, or on another iPhone.
+        /// From the Watch, or from Apple Health for an iPhone workout. Nil when nothing measured it.
         let heart: HeartLog?
     }
 
@@ -261,11 +350,65 @@ final class AppModel: LiveHost {
     }
 
     func sessionDetails(_ id: UUID) async -> SessionDetails? {
-        let store = store
+        let store = store, health = usesHealth ? health : nil
         return await Task.detached {
             guard let session = try? store.session(id) else { return nil }
-            return SessionDetails(session: session, muscles: Training.muscleShares(of: session).uses(), heart: await HeartFiles.shared.load(id))
+            var heart = await HeartFiles.shared.load(id)
+            if heart == nil, let health, let end = session.end {
+                heart = HeartLog(of: session, readings: await health.heartRates(from: session.start, to: end))
+            }
+            return SessionDetails(session: session, muscles: Training.muscleShares(of: session).uses(), heart: heart)
         }.value
+    }
+
+    // MARK: Apple Health and the Home Screen
+
+    private static let healthKey = "usesHealth"
+
+    /// Asks iOS, then uses Apple Health from here on, also in a workout under way.
+    func useHealth() async throws {
+        try await health.askPermission()
+        setHealth(true)
+        if let live = running { measure(live.session) }
+    }
+
+    /// Only Apple can take the permission back. FLEX just stops using it.
+    func stopUsingHealth() {
+        setHealth(false)
+        sensor.discard()
+        pulse = nil
+    }
+
+    private func setHealth(_ isOn: Bool) {
+        usesHealth = isOn
+        if !LaunchOptions.current.usesDemoData { UserDefaults.standard.set(isOn, forKey: Self.healthKey) }
+    }
+
+    func gridSnapshot() async -> GridSnapshot {
+        let store = store
+        let start = UserDefaults.standard.string(forKey: "weekStart").flatMap(WeekStart.init) ?? .local
+        return await Task.detached(priority: .utility) {
+            GridSnapshot(days: ((try? store.trainedDays()) ?? [:]).keys, start: start, today: LocalDay(.now, in: .current))
+        }.value
+    }
+
+    /// Writes the days for the Home Screen grid (M9), and wakes it only if they changed.
+    private func shareGrid() {
+        guard LaunchOptions.current.showsOutside else { return }
+        gridStart = UserDefaults.standard.string(forKey: "weekStart").flatMap(WeekStart.init) ?? .local
+        gridWork?.cancel()
+        gridWork = Task { [weak self] in
+            guard let grid = await self?.gridSnapshot(), !Task.isCancelled else { return }
+            if await Task.detached(priority: .utility, operation: { GridFile.write(grid) }).value {
+                WidgetCenter.shared.reloadTimelines(ofKind: GridFile.widget)
+            }
+        }
+    }
+
+    /// iOS reports every change to any setting, so most calls end here.
+    func settingsMayHaveChanged() {
+        let start = UserDefaults.standard.string(forKey: "weekStart").flatMap(WeekStart.init) ?? .local
+        if start != gridStart { shareGrid() }
     }
 
     // MARK: Gyms and machines

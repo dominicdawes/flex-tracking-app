@@ -41,8 +41,8 @@ struct RootView: View {
             if let live = model.live { LiveView(live: live) } else { ScreenBackground() }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.live?.catchUp() }
-            if phase == .background { model.live?.enterBackground() }
+            if phase == .active { model.enterForeground() }
+            if phase == .background { model.enterBackground() }
         }
         .task { await openLiveDetail() }
         .task(priority: .utility) { await Task.detached { _ = DotFigure.all }.value } // ready before a page needs it
