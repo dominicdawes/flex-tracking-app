@@ -6,6 +6,8 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 
 - Put several things on a shared picture at once: the name, stats, top lifts, muscles, a record or your split. Drag each one, pinch to size it and twist to turn it.
 - VoiceOver can move, size and turn them too
+- Fixed: in Profile, the corners of the title and of the line under "You" were cut off
+- The goals you pick from are centered, the small "Logs" title sits on the left, and the small title on Dash says "Dashboard"
 - Fixed: on the Training load chart, the numbers on the left covered the first bar
 
 ## 0.14.0 (Milestone 9E, unreleased)

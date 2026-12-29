@@ -32,7 +32,7 @@ struct DashView: View {
                 .padding(16)
                 .headerPage()
             }
-            .collapsingHeader("Dash", below: titleBottom)
+            .collapsingHeader("Dashboard", below: titleBottom)
             .profileButton()
             .tabBarRoom()
             .background(ScreenBackground())

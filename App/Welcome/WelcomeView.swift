@@ -70,6 +70,7 @@ struct WelcomeView: View {
                     .font(.flexFootnote)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
+                    .padding(.bottom, 12)
             }
             // Choosing the function inside `action:` crashes the compiler in Xcode 26.6.
             Button(step == .health ? "Use Apple Health" : "Continue") {

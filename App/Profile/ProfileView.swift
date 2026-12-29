@@ -14,6 +14,9 @@ struct ProfileView: View {
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
     @AppStorage("weekStart") private var weekStart = WeekStart.local
 
+    /// How far the cards are from the side, which depends on the iPhone.
+    @State private var cardEdge: CGFloat = 16
+
     private enum Tab: String, CaseIterable { case you, settings }
 
     var body: some View {
@@ -26,9 +29,15 @@ struct ProfileView: View {
                         tabs
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, cardEdge)
+                    .padding(.vertical, 4)
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                // A row cuts off its corners, so it runs to the edges of the screen.
+                .listSectionMargins(.horizontal, 0)
+                .listSectionSeparator(.hidden)
+                .listRowSeparator(.hidden)
                 switch tab {
                 case .you: you
                 case .settings: settings
@@ -83,6 +92,8 @@ struct ProfileView: View {
     private var you: some View {
         Section {
             PoseView(pose: .classic, muscles: .statue).frame(height: 160).frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { cardEdge = $0 }
+                .listRowInsets(.horizontal, 0)
         }
         .listRowBackground(Color.clear)
         Section {

@@ -33,9 +33,10 @@ extension View {
     /// A small sans title that fades in at the top once the large serif one has
     /// scrolled away. What scrolls under it blurs and fades out. Put this on the
     /// scroll view, `headerPage()` on what is inside it, and `largeTitle` on the
-    /// large title. `start` shows in the same place until then.
-    func collapsingHeader(_ title: String, start: String = "", below bottom: CGFloat) -> some View {
-        modifier(CollapsingHeader(title: title, start: start, bottom: bottom))
+    /// large title. `start` shows in the same place until then. `isLeading` puts it
+    /// on the left, for a bar whose buttons leave no room in the middle.
+    func collapsingHeader(_ title: String, start: String = "", isLeading: Bool = false, below bottom: CGFloat) -> some View {
+        modifier(CollapsingHeader(title: title, start: start, isLeading: isLeading, bottom: bottom))
     }
 
     func headerPage() -> some View { coordinateSpace(.named(CollapsingHeader.space)) }
@@ -139,6 +140,7 @@ private struct CollapsingHeader: ViewModifier {
 
     let title: String
     let start: String
+    let isLeading: Bool
     let bottom: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @State private var isCollapsed = false
@@ -157,7 +159,7 @@ private struct CollapsingHeader: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     // Not just clear: VoiceOver still reads a clear title in a bar.
-                    ZStack {
+                    ZStack(alignment: isLeading ? .leading : .center) {
                         // Holds the place: a bar drops an item that starts out empty, and never shows it again.
                         Color.clear.frame(width: 160, height: 28).accessibilityHidden(true)
                         if isCollapsed { label(title) } else if !start.isEmpty { label(start) }

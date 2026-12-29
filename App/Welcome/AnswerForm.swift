@@ -86,7 +86,7 @@ private struct GoalPicker: View {
     var body: some View {
         VStack(spacing: 24) {
             DumbbellView().frame(maxWidth: .infinity, maxHeight: 220)
-            FlowLayout(spacing: 12) {
+            FlowLayout(spacing: 12, isCentered: true) {
                 ForEach(Goal.allCases, id: \.self) { pill($0) }
             }
         }

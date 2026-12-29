@@ -36,7 +36,7 @@ struct LogsView: View {
                 .padding(16)
                 .headerPage()
             }
-            .collapsingHeader("Logs", below: titleBottom)
+            .collapsingHeader("Logs", isLeading: true, below: titleBottom)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button { path = [.notes] } label: { Image(systemName: "magnifyingglass").foregroundStyle(Theme.text) }.accessibilityLabel("Search notes")

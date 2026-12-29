@@ -13,6 +13,7 @@ final class HeaderTests: XCTestCase {
     func testWorkouts() { check("workouts", title: "Workouts") }
     func testStart() { check("start", title: "Train") }
     func testExercise() { check("exercise", title: "Seated Cable Rows") }
+    func testDash() { check("dash", title: "Dashboard") }
     func testLogs() { check("logs", title: "Logs") }
     func testFinishedWorkout() { check("session", title: "Leg day") }
     func testRoutine() { check("routine", title: "Upper lower 4") }
