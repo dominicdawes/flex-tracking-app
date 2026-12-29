@@ -96,7 +96,13 @@ nonisolated final class AppleLink: NSObject, DeviceLink, WCSessionDelegate {
         return handlers.withLock { $0?.receive }?(data)
     }
 
-    private func changed() { handlers.withLock { $0?.change }?() }
+    private func changed() {
+        #if os(iOS)
+        // scripts/sync-check.sh waits for this line. It names no user data.
+        NSLog("FLEX sync: paired %@, installed %@, reachable %@", "\(session.isPaired)", "\(session.isWatchAppInstalled)", "\(session.isReachable)")
+        #endif
+        handlers.withLock { $0?.change }?()
+    }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: (any Error)?) {
         if let error { NSLog("FLEX sync: not connected, %@", error.localizedDescription) }

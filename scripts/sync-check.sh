@@ -59,6 +59,25 @@ watch_test() {
   TEST_RUNNER_SHOTS_DIR="$SHOTS" xcodebuild test-without-building -project FLEX.xcodeproj -scheme FLEXWatch \
     -destination "id=$WATCH" -destination-timeout 180 "${SIGN[@]}" -only-testing:"FLEXWatchUITests/WatchSyncTests/$1" || FAILED=1
 }
+# Simulators sometimes take a while to tell the iPhone about the Watch app, and
+# nothing is sent before that. Without this, a failure would say nothing about FLEX.
+says_installed() { xcrun simctl spawn "$PHONE" log show --last 2m --style compact --predicate 'eventMessage CONTAINS "FLEX sync: paired"' 2>/dev/null | grep -q "installed true"; }
+connect() {
+  local try
+  for try in 1 2 3 4; do
+    open_phone logs
+    for _ in 1 2 3 4 5 6; do sleep 5; says_installed && { echo "SYNC NOTE: the iPhone knows the Watch app, try $try"; return; }; done
+    echo "SYNC NOTE: the iPhone does not know the Watch app yet, try $try"
+    case "$try" in
+      1) xcrun simctl launch "$WATCH" "$WATCH_APP" -FLEXDemo EMPTY -FLEXSync YES >/dev/null || true ;;
+      2) xcrun simctl install "$WATCH" build/Build/Products/Debug-watchsimulator/FLEXWatch.app ;;
+      3) xcrun simctl shutdown "$WATCH"; xcrun simctl boot "$WATCH"; xcrun simctl bootstatus "$WATCH" -b ;;
+    esac
+  done
+  xcrun simctl list pairs
+  echo "error: the simulators never connected, so sync was not tested. This is not a FLEX failure."; exit 1
+}
+connect
 START="$(count)" # the demo has none
 [ "$START" = 0 ] || { echo "error: the check must start with no Watch workouts, not $START"; exit 1; }
 
