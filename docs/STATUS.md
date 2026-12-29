@@ -37,7 +37,7 @@ The fix is the commit "Fix the photo button's label for Xcode". Pull requests fo
 
 Commit `0defb41` on `milestone-9d`, December 28, 2026. It compiled, and the smoke test passed. 11 UI tests failed, and the speed test stopped early, so **there is no speed or memory result for this branch.**
 
-**A real crash:** opening Share closes FLEX, every time. It happens for a workout and for a split (`-FLEXScreen share` and `share-split`), and fails `testSharesAWorkout` and `testSharesASplitAndAddsAPlan`. The cause is not known. Run it from Xcode to see the line it stops on, starting with `App/Share/ShareView.swift`.
+**A real crash:** opening Share closes FLEX, every time. It happens for a workout and for a split (`-FLEXScreen share` and `share-split`), and fails `testSharesAWorkout` and `testSharesASplitAndAddsAPlan`. The likely cause and a proposed fix are in [SHARE_CRASH.md](SHARE_CRASH.md). Neither has been tested.
 
 **May be a real bug**
 - `testTheActiveRoutineShowsItsWeekAndMonth`: a tap on "Weeks ahead" on a routine's page opened nothing. Dash and Logs have the same button.
