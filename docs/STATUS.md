@@ -37,6 +37,9 @@ The fix is the commit "Fix the photo button's label for Xcode". Pull requests fo
 
 - **Sync is not proven.** In simulators, the plan reached the Watch and one of two workouts reached the iPhone. Often the simulators do not connect at all. Test it on real devices first.
 - On `milestone-5` and `milestone-6a`, the pictures named `iphone-health-*` show the Workouts tab. `milestone-9d` has the fix.
+- `milestone-6a` passed every UI test but one: the same Apple Health bug, fixed there since. That fix has not been through a full build of its own.
+- On the Training load page, the numbers on the left of the chart overlap the first bar.
+- The picture `uitest-outside-island` shows no Dynamic Island. Check it on a real iPhone.
 - One of `main`'s five speed rounds had a wait of 19.7 seconds. The middle round had 0.8 seconds, and there were no leaks. The cause is not known.
 
 ## Not built
