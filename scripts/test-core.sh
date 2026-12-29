@@ -1,10 +1,12 @@
 #!/bin/bash
-# Runs a package's tests in Docker, on Linux or in Git Bash on Windows. Needs no Mac.
+# Runs a package's tests: with Xcode's Swift on a Mac, or in Docker on Linux and
+# in Git Bash on Windows.
 # Usage: scripts/test-core.sh [swift test options]
 # PACKAGE=FlexStore also works, but downloads GRDB and SQLite, so it needs a network.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PACKAGE="${PACKAGE:-FlexCore}"
+if [ "$(uname -s)" = Darwin ]; then exec swift test --package-path "Packages/$PACKAGE" "$@"; fi
 if ! docker info >/dev/null 2>&1; then
   if ! command -v dockerd >/dev/null; then
     echo "Docker is not running. Start Docker Desktop, then try again." >&2

@@ -5,7 +5,8 @@ Read docs/STATUS.md first: it says where work stopped, and what is proven.
 Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture and testing.
 
 ## Commands
-- Logic tests, on Linux or in Git Bash on Windows (Docker must be running): `scripts/test-core.sh`. Run one: `scripts/test-core.sh --filter <name>`
+- Turn on the Git hooks, once per clone: `git config core.hooksPath .githooks`. Core tests then run before a commit that changes `Packages`, and core and database tests before every push. Do not skip them with `--no-verify` unless Dominic says so.
+- Logic tests, on a Mac, on Linux or in Git Bash on Windows (the last two need Docker running): `scripts/test-core.sh`. Run one: `scripts/test-core.sh --filter <name>`
 - Database tests: `PACKAGE=FlexStore scripts/test-core.sh`. Run both suites at the same time.
 - Push to build both apps on GitHub's Macs. When the run ends: `scripts/get-shots.sh`, then open the PNGs in the new `results/screenshots/MMDDYYYY_HHMM` folder (local time, ignored by Git)
 - The Watch app is checked on a Mac of its own by `scripts/watch-check.sh`. Its pictures: `scripts/get-shots.sh <branch>-watch`

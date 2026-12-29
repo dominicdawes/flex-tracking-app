@@ -30,4 +30,5 @@ if ! command -v xcodegen >/dev/null; then
   fi
 fi
 xcodegen generate
+git config core.hooksPath .githooks # tests before each commit and push
 echo "Ready. Next: open FLEX.xcodeproj and follow docs/HARDWARE.md from step 3."

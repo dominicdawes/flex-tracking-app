@@ -1,0 +1,16 @@
+#!/bin/bash
+# Runs the core tests before a commit that changes the packages.
+# Turn on once per clone: git config core.hooksPath .githooks
+# Skip once: git commit --no-verify
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+if git diff --cached --quiet -- Packages scripts/test-core.sh; then exit 0; fi
+# Git points its own commands at this commit, which would confuse Swift's.
+unset $(git rev-parse --local-env-vars)
+echo "Running the core tests before this commit..."
+if ! OUTPUT="$(bash scripts/test-core.sh 2>&1)"; then
+  printf '%s\n' "$OUTPUT" | tail -40
+  echo "Not committed: the core tests did not pass." >&2
+  exit 1
+fi
+echo "Core tests passed."

@@ -1,0 +1,22 @@
+#!/bin/bash
+# Runs the core and database tests before a push. They test the files in this
+# folder, so push the branch you have open.
+# Skip once: git push --no-verify
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+PUSHES=0
+while read -r _ sha _; do
+  case "$sha" in *[!0]*) PUSHES=1 ;; esac # only zeros: a branch is being deleted
+done
+[ "$PUSHES" = 1 ] || exit 0
+unset $(git rev-parse --local-env-vars)
+echo "Running the core and database tests before this push..."
+LOGS="$(mktemp -d)"
+trap 'rm -rf "$LOGS"' EXIT
+FAILED=0
+PACKAGE=FlexCore bash scripts/test-core.sh > "$LOGS/FlexCore" 2>&1 & CORE=$!
+PACKAGE=FlexStore bash scripts/test-core.sh > "$LOGS/FlexStore" 2>&1 & STORE=$!
+wait "$CORE" || { tail -40 "$LOGS/FlexCore"; FAILED=1; }
+wait "$STORE" || { tail -40 "$LOGS/FlexStore"; FAILED=1; }
+if [ "$FAILED" = 1 ]; then echo "Not pushed: the tests did not pass." >&2; exit 1; fi
+echo "Core and database tests passed."

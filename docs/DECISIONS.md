@@ -28,6 +28,7 @@ Dominic's decision. The scope is under "Releases" in [PRD.md](PRD.md#releases).
 | Starting places leave room for name, muscles, top lifts and stats together | A record starts where the muscles do, so those two overlap until one is moved. |
 | VoiceOver gets actions to move, size and turn | It cannot pinch or twist. |
 | Demo workouts now tie each set to its planned set | They did not, so the demo wrongly said "3 misses in a row". |
+| Git hooks run the core tests before a commit, and the database tests too before a push | They take seconds, and GitHub only checks after a push. They live in `.githooks`, and each clone turns them on once. They test the files in the folder, not only the staged ones. |
 | The speed test scrolls to rows in Profile | The new Progress pictures row pushed "My gyms" below the edge, and a list only makes the rows it shows. |
 
 ## Milestone 9E: progress pictures (December 29, 2026)
