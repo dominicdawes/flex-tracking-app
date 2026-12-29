@@ -35,9 +35,10 @@ The fix is the commit "Fix the photo button's label for Xcode". Pull requests fo
 
 ## Known problems
 
-- **Sync is not proven.** In simulators, the plan reached the Watch and one of two workouts reached the iPhone. Often the simulators do not connect at all. Test it on real devices first.
+- **Sync still needs real devices.** In the last simulator run (`milestone-5`), both Watch workouts reached the iPhone exactly once and nothing was left waiting on the Watch. They arrived late: only after both apps were opened again. That run counts as failed because its older script expected the first one at once. Other runs lost the connection or never had one, so this is one good result, not a pass.
 - On `milestone-5` and `milestone-6a`, the pictures named `iphone-health-*` show the Workouts tab. `milestone-9d` has the fix.
 - `milestone-5` and `milestone-6a` passed every UI test but one: the same Apple Health bug, fixed there since. That fix has not been through a full build of its own.
+- The Watch check on `milestone-5` failed once at 49 mm, in `testAnIntervalBlockRuns`. The swipe to the controls did not register, and the test does not try again. The same test passed at 40 mm, and at both sizes on `milestone-4c`. Let the test swipe again when "Done early" is missing.
 - On the Training load page, the numbers on the left of the chart overlap the first bar.
 - The picture `uitest-outside-island` shows no Dynamic Island. Check it on a real iPhone.
 - Some speed rounds have one freeze of 5 to 22 seconds. In the two builds checked closely (`main` and `milestone-5`), the longest ones came while the UI test was reading the screen through accessibility ("Find the … Button"), not while FLEX was handling a tap. That points to the test on a busy Mac, but does not prove it. Settle it with Instruments on a real iPhone, and once with VoiceOver on, which reads screens the same way. The middle round, which decides, is under 1 second in both.
