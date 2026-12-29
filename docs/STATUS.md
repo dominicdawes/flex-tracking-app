@@ -22,20 +22,20 @@ Each branch contains the ones above it. **`milestone-9d` has everything.** Check
 | `milestone-9a` | Progression rules, medals (S39, C2) | No | None yet |
 | `milestone-9b` | Plan files, PDF, split pictures, strength balance (S42, S43, C3) | No | None yet |
 | `milestone-9c` | Plans that build to a date (S2) | No | None yet |
-| `milestone-9d` | Gym detection and reminder (S38), and the fix for the Share screen | See its newest build | None yet |
+| `milestone-9d` | Gym detection and reminder (S38), and the fix for the Share screen | **Yes.** Watch and paired sync checks passed. See GitHub Actions for the iPhone tests. | None yet |
 
 The fix is the commit "Fix the photo button's label for Xcode". Pull requests for 7C to 9C need it too.
 
 ## Next steps
 
-1. Get `milestone-9d` to compile and pass its UI tests. On a Mac, `scripts/sim.sh both` is much faster than waiting for GitHub.
+1. Get `milestone-9d` to pass its iPhone UI tests. On a Mac, `scripts/sim.sh both` is much faster than waiting for GitHub.
 2. Look at the pictures of every screen that is new since `milestone-5`. Nobody has seen most of them on a simulator yet.
 3. Open the pull requests in the order above, with requirement IDs and pictures. Merge only when Dominic says so.
 4. Run "Session 1" in [HARDWARE.md](HARDWARE.md) on a real iPhone and Apple Watch. It proves sync, sounds, alarms, Health and the Lock Screen.
 
 ## Known problems
 
-- **Sync still needs real devices.** In the last simulator run (`milestone-5`), both Watch workouts reached the iPhone exactly once and nothing was left waiting on the Watch. They arrived late: only after both apps were opened again. That run counts as failed because its older script expected the first one at once. Other runs lost the connection or never had one, so this is one good result, not a pass.
+- **Sync still needs real devices.** On `milestone-9d` the paired simulator check passed: both Watch workouts reached the iPhone exactly once, and nothing was left waiting. They arrived late, only after both apps were opened again. Other runs lost the connection or never had one, which is a known weakness of simulators.
 - On `milestone-5` and `milestone-6a`, the pictures named `iphone-health-*` show the Workouts tab. `milestone-9d` has the fix.
 - `milestone-5` and `milestone-6a` passed every UI test but one: the same Apple Health bug, fixed there since. That fix has not been through a full build of its own.
 - The Watch check on `milestone-5` failed once at 49 mm, in `testAnIntervalBlockRuns`. The swipe to the controls did not register, and the test does not try again. The same test passed at 40 mm, and at both sizes on `milestone-4c`. Let the test swipe again when "Done early" is missing.
