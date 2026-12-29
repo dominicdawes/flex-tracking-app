@@ -96,7 +96,9 @@ struct LogsView: View {
     private func openDetail() {
         guard !hasOpenedDetail, LaunchOptions.current.detail == .session else { return }
         hasOpenedDetail = true
-        if let legs = history?.sessions.first(where: { $0.name == "Leg day" }) { path = [.session(legs.id)] }
+        // The newest one when it is not the demo's history, for the sync check.
+        let page = history?.sessions.first { !LaunchOptions.current.usesDemoData || $0.name == "Leg day" }
+        if let page { path = [.session(page.id)] }
     }
 }
 

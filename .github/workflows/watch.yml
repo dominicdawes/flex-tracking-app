@@ -36,3 +36,30 @@ jobs:
           BRANCH: ${{ github.ref_name }}-watch
           STATUS: ${{ job.status }}
         run: bash scripts/ci-report.sh results "$BRANCH" "$GITHUB_SHA" "$STATUS"
+
+  # A paired iPhone and Watch that send each other real messages (M15).
+  sync:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the project
+        run: |
+          mkdir -p results
+          if [ ! -d FLEX.xcodeproj ]; then
+            brew install xcodegen
+            xcodegen generate
+          fi
+      - name: Check that a plan and workouts travel between a paired iPhone and Watch
+        run: |
+          set -o pipefail
+          bash scripts/sync-check.sh results 2>&1 | tee results/sync.log
+      - name: Publish results
+        # Also after the time limit, so that a slow run still shows its pictures.
+        if: ${{ always() }}
+        env:
+          BRANCH: ${{ github.ref_name }}-sync
+          STATUS: ${{ job.status }}
+        run: bash scripts/ci-report.sh results "$BRANCH" "$GITHUB_SHA" "$STATUS"

@@ -20,7 +20,7 @@ final class WatchModel: LiveHost {
     private(set) var isStarting = false
     private let store: FlexStore
     private let sensor: any WorkoutSensor
-    private let files = HeartFiles()
+    private let files = HeartFiles.shared
 
     /// Read away from the main thread.
     struct Plan: Sendable {
@@ -31,6 +31,8 @@ final class WatchModel: LiveHost {
         var doneToday: Set<UUID>
         /// Only the exercises in these workouts.
         var exercises: [UUID: Exercise]
+        /// Finished here, and not yet on the iPhone.
+        var waiting: Int
 
         nonisolated init(from store: FlexStore) throws {
             today = LocalDay(.now, in: .current)
@@ -40,8 +42,11 @@ final class WatchModel: LiveHost {
             let known = workouts
             recent = try store.recentWorkouts().compactMap { known[$0] }
             doneToday = Set(try store.sessions(from: today, through: today).filter { $0.end != nil }.compactMap(\.workoutId))
+            waiting = try store.waitingSessions().count
             exercises = [:]
-            for id in Set(all.flatMap(\.blocks).flatMap(\.exercises).map(\.exerciseId)) { exercises[id] = try store.exercise(id) }
+            // The iPhone may have deleted the plan of the running workout.
+            let running = try store.unfinishedSession()?.blocks.flatMap(\.exercises).compactMap(\.exerciseId) ?? []
+            for id in Set(all.flatMap(\.blocks).flatMap(\.exercises).map(\.exerciseId) + running) { exercises[id] = try store.exercise(id) }
         }
     }
 
@@ -75,10 +80,14 @@ final class WatchModel: LiveHost {
     }
 
     private func shareWithWatchFace() {
+        let week = plan.week
+        Task.detached { Self.shareWithWatchFace(week) }
+    }
+
+    nonisolated static func shareWithWatchFace(_ week: WeekAhead) {
         // Demo data must never reach a real watch face.
         guard !LaunchOptions.current.usesDemoData else { return }
-        let week = plan.week
-        Task.detached { if Glance.write(week) { WidgetCenter.shared.reloadAllTimelines() } }
+        if Glance.write(week) { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     // MARK: The running workout
@@ -146,7 +155,7 @@ final class WatchModel: LiveHost {
     func didFinish(_ session: Session) { finished = session }
 
     func closeLive() {
-        let closed = live?.session.id
+        let closed = live?.session.id, log = heart
         live = nil
         pulse = nil
         heart = nil
@@ -154,39 +163,15 @@ final class WatchModel: LiveHost {
         let done = finished
         finished = nil
         Task { [weak self, sensor, files] in
+            if done != nil, let log { await files.save(log) }
             await self?.refresh()
             if let done {
+                Task { await WatchSync.shared?.sendWaiting() }
                 await sensor.finish(done)
             } else {
                 sensor.discard()
                 if let closed { await files.delete(closed) }
             }
         }
-    }
-}
-
-/// The heart rates of each workout, one file each. They are Health data, so they
-/// stay out of backups, exports and the database.
-actor HeartFiles {
-    private func file(_ id: UUID) throws -> URL {
-        var folder = URL.applicationSupportDirectory.appending(path: "Heart", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try folder.setResourceValues(values)
-        return folder.appending(path: "\(id.uuidString).json")
-    }
-
-    /// Losing one of these is not worth an alert in the middle of a set.
-    func save(_ log: HeartLog) {
-        try? JSONEncoder().encode(log).write(to: file(log.sessionId), options: .atomic)
-    }
-
-    func load(_ id: UUID) -> HeartLog? {
-        (try? Data(contentsOf: file(id))).flatMap { try? JSONDecoder().decode(HeartLog.self, from: $0) }
-    }
-
-    func delete(_ id: UUID) {
-        if let file = try? file(id) { try? FileManager.default.removeItem(at: file) }
     }
 }

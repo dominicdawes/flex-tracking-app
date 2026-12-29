@@ -8,6 +8,7 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - Database tests: `PACKAGE=FlexStore scripts/test-core.sh`. Run both suites at the same time.
 - Push to build both apps on GitHub's Macs. When the run ends: `scripts/get-shots.sh`, then open the PNGs in the new `results/screenshots/MMDDYYYY_HHMM` folder (local time, ignored by Git)
 - The Watch app is checked on a Mac of its own by `scripts/watch-check.sh`. Its pictures: `scripts/get-shots.sh <branch>-watch`
+- `scripts/sync-check.sh` checks sync on a paired iPhone and Watch, on a third Mac. Results: `scripts/get-shots.sh <branch>-sync`
 - Check run status: `gh api repos/{owner}/{repo}/actions/runs?branch=<branch>`
 - Smoke test: follow [docs/smoke_test.md](docs/smoke_test.md) on every Mac build once the live workout exists (Milestone 3C). Send Dominic its pictures.
 - On a Mac only: `scripts/sim.sh both`, then `scripts/screenshots.sh`

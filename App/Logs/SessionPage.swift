@@ -19,12 +19,12 @@ struct SessionPage: View {
                         pose: page.session.pose, label: "Finished \(page.session.localDay.text(.long))", title: page.session.name,
                         muscles: page.muscles, titleBottom: $titleBottom
                     )
-                    FactRow(facts: facts(page.session))
+                    FactRow(facts: facts(page.session, page.heart?.whole))
                     if let gym = page.session.gymName { Text("At \(gym)").foregroundStyle(Theme.textSecondary) }
                     DetailNotes(notes: page.session.notes)
                     ForEach(page.session.blocks) { block in
                         ForEach(block.exercises.filter { !$0.sets.isEmpty }) { exercise in
-                            LoggedExercise(exercise: exercise, block: block.type, scale: scale)
+                            LoggedExercise(exercise: exercise, block: block.type, scale: scale, heart: page.heart?.sets ?? [:])
                         }
                     }
                 }
@@ -44,7 +44,7 @@ struct SessionPage: View {
         }
     }
 
-    private func facts(_ session: Session) -> [FactRow.Fact] {
+    private func facts(_ session: Session, _ heart: HeartRange?) -> [FactRow.Fact] {
         let kilograms = session.workingSets.reduce(0) { $0 + $1.volume }
         let volume = Weight(hundredths: Int((kilograms * 100).rounded()), unit: .kg).converted(to: unit).hundredths / 100
         var facts = [
@@ -53,6 +53,7 @@ struct SessionPage: View {
         ]
         if volume > 0 { facts.append(FactRow.Fact(name: "Volume", value: "\(volume.formatted()) \(unit.rawValue)")) }
         if let rpe = session.rpe, scale != .hidden { facts.append(FactRow.Fact(name: "Effort", value: EffortScale.rpe.text(rpe))) }
+        if let heart { facts.append(FactRow.Fact(name: "Heart rate", value: "\(heart.average) bpm")) }
         return facts
     }
 }
@@ -61,6 +62,7 @@ private struct LoggedExercise: View {
     let exercise: SessionExercise
     let block: BlockType
     let scale: EffortScale
+    let heart: [UUID: HeartRange]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -86,6 +88,9 @@ private struct LoggedExercise: View {
                         }
                     }
                     .monospacedDigit()
+                    if let range = heart[row.id] {
+                        Text("\(range.average) bpm, up to \(range.highest)").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                    }
                     if !row.set.note.isEmpty { Text(row.set.note).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
                 }
                 .accessibilityElement(children: .combine)

@@ -2,7 +2,7 @@ name: CI
 on:
   push:
     branches-ignore: ["ci-results/**"]
-    paths-ignore: ["docs/**", "**.md", "Watch/**", "WatchWidgets/**", "UITestsWatch/**", "scripts/watch-check.sh", ".github/workflows/watch.yml"]
+    paths-ignore: ["docs/**", "**.md", "Watch/**", "WatchWidgets/**", "UITestsWatch/**", "scripts/watch-check.sh", "scripts/sync-check.sh", ".github/workflows/watch.yml"]
 permissions:
   contents: write
 concurrency:

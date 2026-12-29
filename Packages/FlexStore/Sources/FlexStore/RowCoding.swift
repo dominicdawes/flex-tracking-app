@@ -67,21 +67,11 @@ extension Row {
 /// Small lists that are only ever read whole are stored as JSON in one column.
 enum JSONColumn {
     static func text(_ value: some Encodable) throws -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        encoder.dateEncodingStrategy = .custom { date, encoder in
-            var container = encoder.singleValueContainer()
-            try container.encode(date.milliseconds)
-        }
-        return String(decoding: try encoder.encode(value), as: UTF8.self)
+        String(decoding: try FlexJSON.encode(value), as: UTF8.self)
     }
 
     static func value<T: Decodable>(_ text: String, as type: T.Type = T.self) throws -> T {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            Date(milliseconds: try decoder.singleValueContainer().decode(Int64.self))
-        }
-        return try decoder.decode(T.self, from: Data(text.utf8))
+        try FlexJSON.decode(from: Data(text.utf8))
     }
 
     /// `[]` is by far the most common value, so skip the decoder for it.

@@ -15,6 +15,8 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Apple Watch also runs circuits and intervals, takes RPE or reps in reserve, and shows your heart rate. Each set keeps its average.
 - Pause, Skip, Lock and Finish are one swipe away. Lock stops the Digital Crown from changing a number by accident.
 - Watch face complications with today's workout
+- The iPhone sends your routine, recent workouts and last weights to the Apple Watch by itself. Workouts from the Watch appear in Logs, also when the iPhone was out of reach.
+- A workout from the Watch shows its heart rate, as a whole and for each set
 
 ## 0.4.0 (Milestone 3, unreleased)
 

@@ -26,32 +26,22 @@ public struct Archive: Codable, Equatable, Sendable {
     }
 
     public func encoded() throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        encoder.dateEncodingStrategy = .custom { date, encoder in
-            var container = encoder.singleValueContainer()
-            try container.encode(date.milliseconds)
-        }
-        return try encoder.encode(self)
+        try FlexJSON.encode(self)
     }
 
     public init(data: Data) throws {
         struct Header: Decodable { var formatVersion: Int }
-        let decoder = JSONDecoder()
-        guard let header = try? decoder.decode(Header.self, from: data), header.formatVersion >= 1 else {
+        guard let header = try? FlexJSON.decode(Header.self, from: data), header.formatVersion >= 1 else {
             throw ReadError.notAnArchive
         }
         guard header.formatVersion <= Self.currentVersion else {
             throw ReadError.tooNew(header.formatVersion)
         }
-        decoder.dateDecodingStrategy = .custom { decoder in
-            Date(milliseconds: try decoder.singleValueContainer().decode(Int64.self))
-        }
         var current = data
         if header.formatVersion < 2 { current = try Self.upgradedFromVersion1(current) }
         if header.formatVersion < 3 { current = try Self.upgradedFromVersion2(current) }
         // Versions 4 and 5 only added optional fields and new muscles, which older files leave out.
-        self = try decoder.decode(Archive.self, from: current)
+        self = try FlexJSON.decode(from: current)
         formatVersion = Self.currentVersion
     }
 

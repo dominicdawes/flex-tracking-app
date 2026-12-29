@@ -14,7 +14,7 @@ struct StartView: View {
 
     private static let ownGym = "Each workout’s own"
 
-    private struct Reload: Equatable { let isLive: Bool, isActive: Bool }
+    private struct Reload: Equatable { let isLive: Bool, version: Int, isActive: Bool }
 
     var body: some View {
         NavigationStack {
@@ -46,7 +46,7 @@ struct StartView: View {
             GymPicker(gymId: $gymId, noneTitle: Self.ownGym)
         }
         .errorAlert($error)
-        .task(id: Reload(isLive: model.running != nil, isActive: scenePhase == .active)) { list = await model.startList() }
+        .task(id: Reload(isLive: model.running != nil, version: model.historyVersion, isActive: scenePhase == .active)) { list = await model.startList() }
     }
 
     private func running(_ live: LiveModel) -> some View {

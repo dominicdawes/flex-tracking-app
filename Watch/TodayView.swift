@@ -18,6 +18,10 @@ struct TodayView: View {
                         section("Recent", model.plan.recent.map { Row(id: $0.id, label: nil, plan: WeekAhead.Plan($0)) })
                         if model.plan.week.isEmpty, model.plan.recent.isEmpty { section("Workouts", all) }
                     }
+                    if WatchSync.shared != nil, model.plan.waiting > 0 {
+                        Text("\(model.plan.waiting) \(model.plan.waiting == 1 ? "workout is" : "workouts are") saved here and will move to your iPhone.")
+                            .font(.flexFootnote).foregroundStyle(Theme.textSecondary).padding(.top, 8)
+                    }
                 }
                 .padding(.horizontal, 4)
             }
@@ -42,7 +46,7 @@ struct TodayView: View {
         VStack(spacing: 8) {
             Image("classic-front").resizable().scaledToFit().frame(height: 80).accessibilityHidden(true)
             Text("No workouts yet").font(.flexHeadline).foregroundStyle(Theme.text)
-            Text("Make one in FLEX on your iPhone.").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+            Text("Make one in FLEX on your iPhone, and it appears here.").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)

@@ -20,6 +20,8 @@ func screenArgumentOpensThatTab(tab: AppTab) {
 
 @Test func badArgumentsFallBackToDash() {
     #expect(LaunchOptions(arguments: ["FLEX", "-FLEXScreen"]).initialTab == .dash)
+    #expect(LaunchOptions().syncs && !LaunchOptions(arguments: ["FLEX", "-FLEXDemo", "YES"]).syncs)
+    #expect(LaunchOptions(arguments: ["FLEX", "-FLEXDemo", "EMPTY", "-FLEXSync", "YES"]).syncs)
     let kept = LaunchOptions(arguments: ["FLEX", "-FLEXDemo", "KEEP"])
     #expect(kept.usesDemoData && kept.demoFile == .keep && LaunchOptions(arguments: ["FLEX", "-FLEXDemo", "YES"]).demoFile == nil)
     #expect(LaunchOptions(arguments: ["FLEX", "-FLEXScreen", "nope"]).initialTab == .dash)

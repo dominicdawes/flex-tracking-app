@@ -18,6 +18,7 @@ struct FLEXApp: App {
         let isDone = settings.bool(forKey: WelcomeView.doneKey)
         _showsWelcome = State(initialValue: LaunchOptions.current.showsWelcome(isDone: isDone))
         useFlexFontInNavigationBars()
+        _ = WatchSync.shared // connects, also when the Watch woke FLEX without a screen
         #if DEBUG
         HangMonitor.startIfAsked()
         #endif
@@ -49,22 +50,20 @@ struct FLEXApp: App {
             .flexStyle()
             .preferredColorScheme(appearance.colorScheme)
             .task { await load() }
+            .task {
+                guard let sync = WatchSync.shared else { return }
+                for await _ in NotificationCenter.default.notifications(named: UserDefaults.didChangeNotification).map({ _ in }) { sync.settingsMayHaveChanged() }
+            }
         }
     }
 
     private func load() async {
         guard case .loading = phase else { return }
         do {
-            let options = LaunchOptions.current
-            let loaded = try await Task.detached {
-                let store = if let file = options.demoFile {
-                    try FlexStore.demo(in: file)
-                } else {
-                    try options.usesDemoData ? FlexStore.demo() : FlexStore.onDevice()
-                }
-                return try AppModel.Loaded(store: store)
-            }.value
-            phase = .ready(AppModel(loaded))
+            let loaded = try await Task.detached { try AppModel.Loaded(store: SharedStore.shared.open()) }.value
+            let model = AppModel(loaded)
+            WatchSync.shared?.model = model
+            phase = .ready(model)
         } catch {
             phase = .failed(error.localizedDescription)
         }

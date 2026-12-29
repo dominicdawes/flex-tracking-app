@@ -2,13 +2,31 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 4C: sync (December 28, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| The iPhone always sends the whole plan, never a change to it | A lost, late or repeated plan then does no harm. The next one replaces it. Each has a number, and the Watch ignores lower ones. |
+| The plan's number follows the clock | An iPhone that goes back to an older backup would otherwise count from a lower number, and the Watch would ignore it |
+| The Watch sends a finished workout again until the iPhone confirms it | The iPhone saves first and answers second. The same workout twice is saved once, by its UUID and revision. |
+| The iPhone keeps a receipt of every workout from the Watch, also after the user deletes it | A late copy must not bring back a deleted workout |
+| The iPhone decides what is confirmed. Each plan lists the receipts, and the Watch follows them. | After an older backup, the Watch sends the missing workouts again, if it still has them |
+| A plan never touches a running workout, or one that waits on the Watch | Nobody should lose a set because of an edit on the iPhone |
+| A session that points to a deleted workout, exercise, gym or machine drops the link and keeps its copy of the names and weights | It could not be saved before. Rule 1: history is a copy. |
+| The weight unit and effort scale follow the iPhone | One answer for both devices |
+| The Watch keeps the last workout with each exercise and machine, and removes the rest | It shows "last time", and stays small |
+| Heart rate travels with the workout, without the single readings, into a file outside backups and exports | Rule 9 |
+| The sync logic is in FlexStore behind `DeviceLink` | Tests can lose, repeat, delay and reorder messages without Apple devices |
+| **A running workout is not shown on the other device yet** | M15 asks that the workout reaches the iPhone. Mirroring a live one (rule 5) needs real devices to get right. |
+| **Apple's guaranteed queue cannot be tested here** | [Apple says simulators do not support it](https://developer.apple.com/documentation/watchconnectivity/wcsession/transferuserinfo(_:)). The paired simulators check live messages and the plan. The queue needs Dominic's devices. |
+
 ## Milestone 4B: the Watch app (December 28, 2026)
 
 | Decision | Reason |
 | --- | --- |
 | The iPhone and the Watch run a workout with the same `LiveModel`, now in `Shared` | Saving on tap, timers and clock changes are the hardest part. One copy means one set of bugs and fixes. |
 | The Watch has its own database, without the starter library | A workout must work with the iPhone out of reach. The Watch only needs the exercises in its plan, and opens faster. |
-| **The plan reaches a real Watch only with 4C (sync).** Until then a real Watch shows "No workouts yet". Pictures and tests use demo data. | One part per pull request |
+| **The plan reaches a real Watch only with 4C (sync).** Without it a real Watch shows "No workouts yet". Pictures and tests use demo data. | One part per pull request |
 | The Crown reports steps, not a value | A number that changes for another reason then cannot set off the Crown |
 | Lock stops the Crown and the numbers. Done still works. | Dominic asked for a lock against stray Crown turns. Unlocking before every set would be worse than the problem. |
 | Rest is rated with the Crown while it runs | People know how hard a set was right after it |

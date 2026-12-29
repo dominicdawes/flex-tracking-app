@@ -9,6 +9,7 @@ enum Schema {
         migrator.registerMigration("v3") { db in try db.execute(sql: v3) }
         migrator.registerMigration("v4") { db in try db.execute(sql: v4) }
         migrator.registerMigration("v5") { db in try db.execute(sql: v5) }
+        migrator.registerMigration("v6") { db in try db.execute(sql: v6) }
         return migrator
     }
 
@@ -376,5 +377,21 @@ enum Schema {
     private static let v5 = """
         ALTER TABLE exercise_muscle ADD COLUMN parts TEXT;
         ALTER TABLE session_exercise_muscle ADD COLUMN parts TEXT;
+        """
+
+    /// Sync between the iPhone and the Watch. A receipt says that the iPhone has
+    /// a workout from the Watch, and it stays when that workout is deleted. Both
+    /// tables are about this pair of devices, so neither is exported.
+    private static let v6 = """
+        CREATE TABLE sync_receipt (
+            session_id BLOB PRIMARY KEY NOT NULL,
+            revision INTEGER NOT NULL,
+            received_at INTEGER NOT NULL
+        );
+        CREATE INDEX sync_receipt_received ON sync_receipt(received_at);
+        CREATE TABLE sync_state (
+            key TEXT PRIMARY KEY NOT NULL,
+            value TEXT NOT NULL
+        );
         """
 }

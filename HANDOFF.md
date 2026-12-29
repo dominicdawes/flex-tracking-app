@@ -157,7 +157,7 @@ HANDOFF.md
 project.yml      phase 1 only
 docs/            PRD.md, DECISIONS.md, references/ (Dominic's screenshots)
 scripts/         cloud-setup.sh, test-core.sh, sim.sh, screenshots.sh, ci-report.sh,
-                 get-shots.sh, get-shots.ps1, mini-setup.sh, watch-check.sh
+                 get-shots.sh, get-shots.ps1, mini-setup.sh, watch-check.sh, sync-check.sh
 .github/workflows/ci.yml
 .vscode/tasks.json
 Packages/

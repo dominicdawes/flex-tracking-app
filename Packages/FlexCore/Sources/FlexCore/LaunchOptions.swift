@@ -8,6 +8,9 @@ public struct LaunchOptions: Equatable, Sendable {
     /// Keeps the sample data in a file, so a test can force-quit FLEX and reopen
     /// it: `-FLEXDemo NEW`, then `-FLEXDemo KEEP`.
     public var demoFile: DemoFile?
+    /// Whether the iPhone and the Watch talk to each other. Demo data only does
+    /// when a test asks for it: `-FLEXSync YES`.
+    public var syncs = true
     /// The screen to open, or nil for the normal first screen.
     public var screen: String?
     /// Show the welcome flow from its first step, for UI tests: `-FLEXWelcome restart`.
@@ -19,6 +22,7 @@ public struct LaunchOptions: Equatable, Sendable {
         let demo = Self.value(after: "-FLEXDemo", in: arguments)?.uppercased()
         demoFile = demo.flatMap(DemoFile.init)
         usesDemoData = demo == "YES" || demoFile != nil
+        syncs = !usesDemoData || Self.value(after: "-FLEXSync", in: arguments) == "YES"
         screen = Self.value(after: "-FLEXScreen", in: arguments)
         restartsWelcome = Self.value(after: "-FLEXWelcome", in: arguments) == "restart"
     }
@@ -63,6 +67,8 @@ public struct LaunchOptions: Equatable, Sendable {
 
 public enum DemoFile: String, Sendable {
     case new = "NEW", keep = "KEEP"
+    /// A new file with nothing in it, like FLEX on a new Watch.
+    case empty = "EMPTY"
 }
 
 /// Watch screens that screenshots can open directly. Raw values are

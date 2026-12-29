@@ -8,13 +8,13 @@ import Observation
 @MainActor @Observable
 final class AppModel: LiveHost {
     /// The whole library by name, with archived exercises.
-    private(set) var exercises: [Exercise]
-    private(set) var workouts: [Workout]
-    private(set) var routines: [Routine]
+    private(set) var exercises: [Exercise] { didSet { planChanged() } }
+    private(set) var workouts: [Workout] { didSet { planChanged() } }
+    private(set) var routines: [Routine] { didSet { planChanged() } }
     /// Every gym, with archived ones, so old workouts keep their gym's name.
-    private(set) var gyms: [Gym]
-    private(set) var equipment: [Equipment]
-    private var machines: [GymMachine]
+    private(set) var gyms: [Gym] { didSet { planChanged() } }
+    private(set) var equipment: [Equipment] { didSet { planChanged() } }
+    private var machines: [GymMachine] { didSet { planChanged() } }
     /// The muscles each workout works, for its tiny map. Filled in the background.
     private(set) var workoutMuscles: [UUID: [MuscleUse]] = [:]
     /// What the user was still building when FLEX closed.
@@ -26,7 +26,7 @@ final class AppModel: LiveHost {
     var showsLive = false
     private var isStarting = false
     /// Changes when a workout is finished, so Logs knows to load again.
-    private(set) var historyVersion = 0
+    private(set) var historyVersion = 0 { didSet { planChanged() } }
     private(set) var profile: Profile
     /// The newest entries, or nil when the user has none.
     private(set) var bodyWeight: BodyWeight?
@@ -86,6 +86,9 @@ final class AppModel: LiveHost {
         refreshMuscles()
         if let running = loaded.live { open(running) }
     }
+
+    /// The Watch gets a new copy of whatever it needs from all this.
+    private func planChanged() { WatchSync.shared?.planChanged() }
 
     var activeExercises: [Exercise] {
         exercises.filter { $0.archivedAt == nil }
@@ -183,6 +186,13 @@ final class AppModel: LiveHost {
     /// Called by the running workout once it is saved or thrown away.
     func closeLive() {
         if showsLive { showsLive = false } else { live = nil } // `forgetLive` runs once the screen is gone
+        historyChanged()
+    }
+
+    /// A workout from the Watch was saved.
+    func didReceiveWorkout() { historyChanged() }
+
+    private func historyChanged() {
         lastKilograms = nil
         historyVersion += 1
         refreshMuscles()
@@ -225,6 +235,8 @@ final class AppModel: LiveHost {
     struct SessionDetails: Sendable {
         let session: Session
         let muscles: [MuscleUse]
+        /// From the Watch. Nil when it was not worn, or on another iPhone.
+        let heart: HeartLog?
     }
 
     /// `count` is how many workouts the list already shows, so loading again never shortens it.
@@ -251,7 +263,8 @@ final class AppModel: LiveHost {
     func sessionDetails(_ id: UUID) async -> SessionDetails? {
         let store = store
         return await Task.detached {
-            (try? store.session(id)).map { SessionDetails(session: $0, muscles: Training.muscleShares(of: $0).uses()) }
+            guard let session = try? store.session(id) else { return nil }
+            return SessionDetails(session: session, muscles: Training.muscleShares(of: session).uses(), heart: await HeartFiles.shared.load(id))
         }.value
     }
 

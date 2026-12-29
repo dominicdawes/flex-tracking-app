@@ -4,7 +4,7 @@ import GRDB
 
 /// FLEX's database on this device.
 public final class FlexStore: Sendable {
-    private let writer: any DatabaseWriter
+    let writer: any DatabaseWriter
 
     /// Opens the database file, creating and updating it as needed. The Watch
     /// leaves out the starter library, because the iPhone sends what it needs.
@@ -482,6 +482,7 @@ public final class FlexStore: Sendable {
             for table in [
                 "session", "program", "routine", "workout", "exercise", "equipment", "gym",
                 "body_weight", "body_fat", "profile", "draft",
+                "sync_receipt", "sync_state", // the Watch sends again whatever this copy does not have
             ] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
