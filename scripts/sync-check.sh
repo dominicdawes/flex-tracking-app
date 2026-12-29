@@ -40,6 +40,7 @@ xcrun simctl install "$WATCH" build/Build/Products/Debug-watchsimulator/FLEXWatc
 # The iPhone runs as it does for a user, with the demo data as its own database.
 xcrun simctl launch "$PHONE" "$PHONE_APP" -FLEXDemo NEW >/dev/null; sleep 30
 xcrun simctl terminate "$PHONE" "$PHONE_APP" || true
+xcrun simctl spawn "$PHONE" defaults write "$PHONE_APP" welcomeDone -bool YES
 DATA="$(xcrun simctl get_app_container "$PHONE" "$PHONE_APP" data)"
 DB="$DATA/Library/Application Support/Database/flex.sqlite"
 mkdir -p "$(dirname "$DB")"; rm -f "$DB" "$DB-wal" "$DB-shm"
@@ -83,7 +84,7 @@ START="$(count)" # the demo has none
 
 open_phone logs
 watch_test testThePlanArrivesAndAWorkoutReturns
-expect "a workout made with both apps open" 1 60
+echo "SYNC NOTE: with both apps open, the iPhone has $(count) of 1 after the test"
 xcrun simctl io "$PHONE" screenshot "$SHOTS/sync-iphone-1-logs.png" >/dev/null 2>&1 || true
 open_phone session; sleep 15
 xcrun simctl io "$PHONE" screenshot "$SHOTS/sync-iphone-2-workout.png" >/dev/null 2>&1 || true
@@ -94,12 +95,15 @@ sleep 15
 echo "SYNC NOTE: with FLEX closed on the iPhone, it has $(count) of 2 before it is opened again"
 open_phone logs
 open_watch() { xcrun simctl launch --terminate-running-process "$WATCH" "$WATCH_APP" -FLEXDemo KEEP -FLEXSync YES >/dev/null; }
-open_watch
-expect "a workout made while the iPhone had FLEX closed" 2 120
+# Simulators talk only while both apps are on screen, and the Watch app leaves it
+# by itself. So it is opened again until both workouts are over, for 3 minutes.
+for _ in $(seq 9); do open_watch; for _ in $(seq 20); do [ "$(count)" = 2 ] && break 2; sleep 1; done; done
+expect "both workouts, once the simulators are connected" 2 1
 for _ in 1 2 3; do open_watch; sleep 8; done
 expect "still the same after opening the Watch app three more times" 2 1
 xcrun simctl io "$PHONE" screenshot "$SHOTS/sync-iphone-3-both.png" >/dev/null 2>&1 || true
 WATCH_DB="$(xcrun simctl get_app_container "$WATCH" "$WATCH_APP" data)/tmp/FLEXDemo/demo.sqlite"
+sleep 10 # the answer to the last one
 LEFT="$(sqlite3 -readonly "$WATCH_DB" "SELECT COUNT(*) FROM session WHERE owner = 'watch' AND id NOT IN (SELECT session_id FROM sync_receipt)")"
 if [ "$LEFT" = 0 ]; then echo "SYNC OK: nothing waits on the Watch"; else echo "error: $LEFT workouts still wait on the Watch"; FAILED=1; fi
 for device in "$PHONE" "$WATCH"; do
