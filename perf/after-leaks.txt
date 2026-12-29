@@ -1,0 +1,28 @@
+Process:         FLEX [94555]
+Path:            /Users/runner/Library/Developer/CoreSimulator/Devices/4A8CDC3A-B5E0-4109-BF24-7E4B852CF572/data/Containers/Bundle/Application/F1517383-F76C-4AD6-BA8D-7CCCD3B3964E/FLEX.app/FLEX
+Load Address:    0x102188000
+Identifier:      com.dominicdawes.flex
+Version:         0.5.0 (1)
+Code Type:       ARM64
+Platform:        iOS Simulator
+Parent Process:  launchd_sim [1542]
+Target Type:     corpse
+
+Date/Time:       2026-12-29 01:39:16.938 +0000
+Launch Time:     2026-12-29 01:06:13.507 +0000
+OS Version:      macOS 26.7.3 (25G342)
+Report Version:  7
+Analysis Tool:   /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/bin/leaks
+Analysis Tool Version:  iOS Simulator 26.5 (23F77)
+
+Physical footprint:         116.7M
+Physical footprint (peak):  121.4M
+Idle exit:                  untracked
+----
+
+leaks Report Version: 4.0
+Process 94555: 371568 nodes malloced for 52557 KB
+Process 94555: 1 leak for 48 total leaked bytes.
+
+    1 (48 bytes) ROOT LEAK: <CFString 0x11c85bb70> [48]  length: 15  "glassBackground"
+
