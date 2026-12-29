@@ -15,7 +15,7 @@ Simulators on GitHub build and check most of FLEX. This page lists what they can
 | 7 Presets, programs, camera, photo sharing, music | 7A and 7B yes. 7C is built, but only a real iPhone can prove it. | Camera, Instagram and TikTok, Apple Music and Spotify |
 | 8 TestFlight and four weeks of use | No | All of it. Needs the paid Apple Developer Program. |
 | 9 Release 1.1 | Partly | On-device AI (needs an Apple Intelligence iPhone), focus mode (needs Apple's approval) |
-| 10 Import from Hevy and Strong | **Yes, all of it** | Nothing, but it needs a real export file from each app |
+| 10 Import from Hevy and Strong | **Yes, all of it.** Built. | Nothing, but it needs a real export file from each app |
 
 ## Session 1: the borrowed Mac
 
