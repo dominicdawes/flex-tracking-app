@@ -2,6 +2,22 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Release scope: 1.0 to v2 (December 29, 2026)
+
+Dominic's decision. The scope is under "Releases" in [PRD.md](PRD.md#releases).
+
+| Decision | Reason |
+| --- | --- |
+| File import stays visible | Dominic would hide it unless the format could be tested without a Hevy subscription. It can: on December 29, 2026 FLEX read public sample files from the openweight project, two of them named as real exports. For the five files counted separately, workouts, sets, reps and volume all matched. The samples are not in this repo. The tests use made-up files with the same columns. No export from an account of our own has been tried. |
+| 1.0 and 1.1 are what works offline inside FLEX. Connections to other apps and services wait for 1.2, after testing on real hardware. | The core has to be proven in a gym first |
+| Progress pictures (C7) move from 2.0 to 1.1 | They stay on the iPhone and need no service. Not built yet. |
+| Focus mode (S4) is in 1.2. It was dropped earlier the same day. | **How is still open.** Blocking other apps needs Family Controls and Apple's approval, and Dominic wants as little access as possible. Using the iPhone's own Focus would avoid that. Ask before building. |
+| The connector for Claude and ChatGPT (S3) is in 1.2, AI coaching in v2 | The connector only reads a file that the user exports |
+| The share sheet stays in the app before 1.2 | It is Apple's own, already works, and needs no account. Only Save to Photos has to pass on a real iPhone. |
+| Every permission stays optional, and is asked for only when its feature is first used | The same reason |
+| The Apple Developer Program is on hold | Dominic will say when. Until then FLEX installs from Xcode, for 7 days at a time. |
+| Checks on a real iPhone and Watch: Dominic has both ready | Ask when a build is ready for "Session 1" in `docs/HARDWARE.md` |
+
 ## Milestone 9D: gym detection and reminder (December 28, 2026)
 
 | Decision | Reason |

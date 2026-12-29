@@ -28,7 +28,7 @@ The fix is the commit "Fix the photo button's label for Xcode". Pull requests fo
 
 ## Next steps
 
-1. Get `milestone-9d` to pass its iPhone UI tests (see "The last iPhone run"). On a Mac, `scripts/sim.sh both` is much faster than waiting for GitHub.
+1. Run the speed test on a Mac that does nothing else (see "The last iPhone run").
 2. Look at the pictures of every screen that is new since `milestone-5`. Nobody has seen most of them on a simulator yet.
 3. Open the pull requests in the order above, with requirement IDs and pictures. Merge only when Dominic says so.
 4. Run "Session 1" in [HARDWARE.md](HARDWARE.md) on a real iPhone and Apple Watch. It proves sync, sounds, alarms, Health and the Lock Screen.
@@ -39,18 +39,12 @@ Commit `0defb41` on `milestone-9d`, December 28, 2026. It compiled, and the smok
 
 **Fixed on December 29, 2026: opening Share closed FLEX** on iOS 26.5, for a workout and for a split. It never happened on iOS 27.3, so test Share on both. With the fix, both screens open in light, dark and the largest text size. Moving the text, picking a photo, Save to Photos and the share sheet work on an iOS 26.5 simulator. This was checked on a Mac with Xcode 27.3. GitHub has not run it yet, and no real iPhone has. See [DECISIONS.md](DECISIONS.md).
 
-**May be a real bug**
-- `testTheActiveRoutineShowsItsWeekAndMonth`: a tap on "Weeks ahead" on a routine's page opened nothing. Dash and Logs have the same button.
-- The `iphone-plan-preview-dark` picture shows the Workouts tab, not the plan file, with a second tab bar behind the first.
+**The other failing UI tests are fixed too** (December 29, 2026, on a Mac). Two were real faults in FLEX: controls whose name VoiceOver read twice, and text buttons that only took a tap on the words ("Weeks ahead", "Add set", "Add load", "Skip", "Set up later"). The rest were mistakes in the tests. The iPhone UI tests ran on iOS 26.5 and 27.3, 76 passes and 3 failures. The two tests behind those failures were corrected, and then passed in repeated runs on both.
 
-**Probably the test, because the right screen was open**
-- `testCorrectsAnOldWorkout`: the text was typed in front of the name ("fixedLeg day").
-- `testLogsAWorkoutFromPaper`: the weight field had no keyboard focus yet.
-- `testARuleSaysWhyAndARecordGetsAMedal` and `testBuildsAPlanThatRepeatsInOrder`: the steppers were on screen, but not under the name or type the test looks for.
-- `testUsesThenModifiesAReadyMadePlan`: Back goes to "Ready-made plans", and the test expects Workouts.
-- `testMusicPlaysDuringAWorkout`: the test ended up in "Pick an exercise" instead of the music sheet.
-- `testAGymKeepsItsPlates`: the gym page was open, but without the field name the test looks for.
-- `testStaysFastAndSmallWithUse`: it stopped in Profile, at a button that it could not find.
+**Still open**
+- `testStaysFastAndSmallWithUse` has not been run again. It needs the Mac to itself.
+- The `iphone-plan-preview-dark` picture shows the Workouts tab, not the plan file, with a second tab bar behind the first.
+- GitHub has not run any of this yet.
 
 ## Known problems
 
@@ -67,17 +61,19 @@ Commit `0defb41` on `milestone-9d`, December 28, 2026. It compiled, and the smok
 
 | What | Why it waits |
 | --- | --- |
-| S3, connector for Claude and ChatGPT | Dominic must agree to how it works |
-| S4, focus mode | Needs Apple's approval for Family Controls |
-| Milestone 8, TestFlight | Needs the paid Apple Developer Program |
+| S3, connector for Claude and ChatGPT | In 1.2, see "Releases" in [PRD.md](PRD.md#releases) |
+| C7, progress pictures | Moved into 1.1 on December 29, 2026. The only 1.0 or 1.1 feature not built. |
+| One-tap Instagram and TikTok | In 1.2. They need a Meta app ID and a TikTok developer app. |
+| S4, focus mode | In 1.2. How it works without far-reaching access is open. |
+| Milestone 8, TestFlight | Needs the paid Apple Developer Program, which is on hold |
 | A running workout shown on both devices | Needs real devices to get right |
 | Import with a Hevy API key | A file does the same without a network call |
 
 ## Waiting for Dominic
 
-- A real export file from Hevy and one from Strong
 - A coach to read the season plans before 1.1 ships
-- A Meta app ID for Instagram Stories, the TikTok app, the license, and the Apple Developer Program
+- The license and the Apple Developer Program
+- For 1.2: a Meta app ID for Instagram Stories, a TikTok developer app, and how focus mode should work
 - Kinder words for "overtrained" and "risk" in the training load labels
 
 ## Not in the repository

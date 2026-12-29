@@ -12,10 +12,10 @@ Simulators on GitHub build and check most of FLEX. This page lists what they can
 | 4 Watch and sync | Yes. Simulators cannot prove sync: they often do not connect, and one of two workouts never left the Watch. | Digital Crown feel, wrist taps, real heart rate, sync out of range |
 | 5 Health, Lock Screen, alarm, widget | Yes | Alarm on a silent locked phone, one workout in Health, the Lock Screen over a whole workout |
 | 6 Dash, charts, calendar, load | **Yes, all of it** | Only smooth scrolling |
-| 7 Presets, programs, camera, photo sharing, music | 7A and 7B yes. 7C is built, but only a real iPhone can prove it. | Camera, Instagram and TikTok, Apple Music and Spotify |
+| 7 Presets, programs, camera, photo sharing, music | 7A and 7B yes. 7C is built, but only a real iPhone can prove it. | Camera and Save to Photos. Instagram, TikTok and the audio apps wait for 1.2. |
 | 8 TestFlight and four weeks of use | No | All of it. Needs the paid Apple Developer Program. |
-| 9 Release 1.1 | 9A (progression rules, medals), 9B (plan files, PDF, split pictures, strength balance) and 9C (plans that build to a date) are built. 9D (gym detection and reminder) is built. The connector for Claude and ChatGPT (S3) needs Dominic's OK first. | Focus mode (S4) needs Apple's approval. Gym detection needs a walk into a gym. On-device AI needs an Apple Intelligence iPhone. |
-| 10 Import from Hevy and Strong | **Yes, all of it.** Built. | Nothing, but it needs a real export file from each app |
+| 9 Release 1.1 | 9A (progression rules, medals), 9B (plan files, PDF, split pictures, strength balance) and 9C (plans that build to a date) are built. 9D (gym detection and reminder) is built. Progress pictures (C7) are not. | Gym detection needs a walk into a gym. On-device AI needs an Apple Intelligence iPhone. |
+| 10 Import from Hevy and Strong | **Yes, all of it.** Built. | Public sample files import correctly. An export from a real account is still untried, and waits until someone has one |
 
 ## Session 1: the borrowed Mac
 
@@ -40,12 +40,8 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 
 - [ ] Export everything to Files, and open a spreadsheet export in Numbers. *Blocks 7*
 - [ ] Drag a session to another day in the weeks ahead, while the list also scrolls. *Blocks 7*
-- [ ] Take a photo in Share, move the text, and send it from the share sheet. *Blocks 7*
-- [ ] Post a workout photo to an Instagram Story. The direct button needs a Meta app ID first. *Blocks 7*
+- [ ] Take a photo in Share, move the text, and save it to Photos. *Blocks 7*
 - [ ] Refuse the camera: picking a photo still works. *Blocks 7*
-- [ ] Strava: the picture is in Photos, the caption can be pasted, and Strava opens. *Blocks 7*
-- [ ] Apple Music: connect, then play, pause and skip during a workout. A playlist starts. *Blocks 7*
-- [ ] Every audio app you have opens from the Music tab. *Blocks 7*
 - [ ] Send a plan to another iPhone with AirDrop. A tap on the file opens FLEX and shows the plan. *Blocks 9*
 - [ ] In Profile > My gyms, turn on both location switches and save a gym's place. Walk away at least 300 m, close FLEX, and come back: one reminder comes, and Start shows that gym. *Blocks 9*
 - [ ] Refuse location, then allow only "While Using": FLEX says what is missing, and everything else works. *Blocks 9*
@@ -67,6 +63,16 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 **On the Mac**
 
 - [ ] Instruments: no hangs, hitches or leaks on the iPhone. `CLAUDE.md` does not allow calling a screen smooth before this.
+
+## Release 1.2: other apps and services
+
+Not needed for Session 1. These start once everything above has passed.
+
+- [ ] Post a workout photo to an Instagram Story. The direct button needs a Meta app ID first. *Blocks 1.2*
+- [ ] Strava: the picture is in Photos, the caption can be pasted, and Strava opens. *Blocks 1.2*
+- [ ] Apple Music: connect, then play, pause and skip during a workout. A playlist starts. *Blocks 1.2*
+- [ ] Every audio app you have opens from the Music tab. *Blocks 1.2*
+- [ ] Post a workout photo to TikTok with one tap. Needs a TikTok developer app first. *Blocks 1.2*
 
 ## Later
 

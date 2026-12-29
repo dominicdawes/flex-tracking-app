@@ -43,10 +43,34 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 | Release | Contents |
 | --- | --- |
 | 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch, S46 streak page, S47 quick add, S48 ring timer, S49 circuit options, S50 bands, S51 routine and program page, S52 plan calendar, S53 simple program builder, S54 week strip and month view, S55 dot-art dumbbell, S56 two-part Profile, S57 workout details page, S58 dot-art poses, S59 muscle parts, S60 rest alarm |
-| 1.1 | S2 ready-made periodized plans, S3 FLEX connector for Claude and ChatGPT, S4 focus mode, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing |
-| 1.2 | S8 history import (Milestone 10), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
-| 2.0 | C6 Workouts Wrapped, C7 progress pictures, C8 periodization builder |
-| Someday | C11 workout from a Reel or TikTok |
+| 1.1 | S2 ready-made periodized plans, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing, C7 progress pictures, and file import (part of S8) |
+| 1.2, after testing on real hardware | S3 connector for Claude and ChatGPT, S4 focus mode, a one-tap Instagram Story through a Meta app ID (S13), a one-tap TikTok post or Story (S13), full testing of the audio apps and their connections (N5, S21), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
+| 2.0 (v2) | C6 Workouts Wrapped, C8 periodization builder with automatic suggestions, AI coaching, S8 data from Hevy, Strava, WHOOP and others, C11 workout from a Reel or TikTok |
+
+### Where the line is
+
+Dominic's decision, December 29, 2026.
+
+- **1.0 and 1.1 are everything that works offline, inside FLEX:** onboarding, building workouts, timers, logs, calendars, Dash, progress pictures kept in FLEX's own data on the iPhone, and sync with the Watch. The story screen and its overlays belong here too. For now its one supported result is a picture saved to Photos.
+- **1.2 is what connects FLEX to other apps and services.** It starts once 1.0 and 1.1 have been tested on Dominic's own iPhone and Watch.
+
+### What v2 means
+
+**v2 is the mature app, after the first TestFlight release** (the one that needs the $99 Apple Developer Program). Decided December 29, 2026.
+
+| Before v2 | Where it stands |
+| --- | --- |
+| A workout photo as a story post | Built (S13, S20). Save to Photos is what 1.0 promises. The share sheet is there too. One-tap Instagram and TikTok are in 1.2. |
+| Stickers on the story: overlays to place on the photo | Partly built. One overlay (stats, top lifts, muscles, record or split) can be moved. Several at once, resizing and turning are not. |
+| Export all data as JSON, to the iPhone or Google Drive | Built (M16), through the share sheet: Save to Files, or Google Drive when its app is installed. Saving to Drive has not been tried. FLEX never connects to Google itself. |
+| Other extras | Added here as Dominic picks them |
+
+| v2 | Note |
+| --- | --- |
+| Workouts from TikTok or a Reel, read by an AI model (C11) | Was "Someday" |
+| AI coaching | The connector it builds on (S3) is in 1.2 |
+| Data from other apps: Hevy, Strava, WHOOP and others (S8) | Was 1.2. File import from Hevy, Strong, FitNotes, Fitbod and CSV is already built, and stays visible (see [DECISIONS.md](DECISIONS.md)). Strava's rules, as the PRD notes, keep its data away from AI. |
+| Advanced periodization programs, where FLEX suggests progressions and weight increases by itself (C8) | Not to be built yet. The research is in [Program_periodization.md](Program_periodization.md). Ready-made dated plans (S2) and the progression rules a user picks (S39) are already built, and v2 builds on them. |
 
 **Not planned:** fitness instructors, celebrity routines, 90-day or 6-week transformation plans, running or marathon plans, an Android app, a social feed, accounts, an admin dashboard, any server that Dominic hosts or pays for, or an AI assistant that FLEX hosts or pays for.
 
@@ -115,7 +139,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S1 | Exercise muscle heatmap | Every exercise shows primary and secondary muscles, front and back. Exercise rows carry a tiny version. |
 | S2 | Ready-made periodized plans | Plans for Hyrox, powerlifting, wrestling, bodybuilding and dunk training place phases and a peak week before a chosen date. |
 | S3 | Claude and ChatGPT access through MCP | An assistant can answer questions from an export and propose a workout, which is added only after the user approves it in FLEX. |
-| S4 | Focus mode | Chosen apps are blocked during a workout and unblocked when it ends or after a safety limit. |
+| S4 | Focus mode | **Version 1.2. How it works is open, see [DECISIONS.md](DECISIONS.md).** Chosen apps are blocked during a workout and unblocked when it ends or after a safety limit. |
 | S5 | Lock Screen Live Activity | Time, set number, weight, reps and rest are correct while the phone is locked. The user can log a set, skip the rest or go to the next exercise without opening FLEX. |
 | S6 | Dark and light themes | Every screen works in both and follows the system by default. |
 | S7 | Number animation | Weight and rep digits roll like a combination lock, and stay still when Reduce Motion is on. |
@@ -183,7 +207,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | C4 | Strava workout upload | Sends sets, reps and weights. Never reads Strava data. |
 | C5 | Fatigue, recovery and readiness score | Uses Apple Health data only, including what WHOOP and others write there |
 | C6 | Workouts Wrapped | Version 2.0 or later |
-| C7 | Progress pictures | Physique, dunk progress and sprint times on a timeline, with a before-and-after slider. Version 2.0 or later |
+| C7 | Progress pictures | Physique, dunk progress and sprint times on a timeline, with a before-and-after slider. Pictures stay in FLEX's own data on the iPhone. Version 1.1, not built yet |
 | C8 | Periodization builder | Plans phases of building, loading, peaking and deloading toward a date, on top of S53. See “Mature programs” below. Version 2.0 or later |
 | C9 | Larger library with demos | A nice-to-have after the MVP. Goal: over 5,600 exercises, each with an animation or a picture. Needs a source whose license lets FLEX ship it. |
 | C10 | iCloud sync | Optional. Keeps the user's Apple devices in step through their own iCloud. No FLEX account or server. See “iCloud sync” below. |

@@ -52,6 +52,30 @@ private let strong = """
     #expect(session.blocks[0].exercises[0].note == "Deep" && session.allSets[1].load?.total.unit == .lb && session.allSets[1].type == .working)
 }
 
+@Test func readsAHevyExportInKilograms() throws {
+    let file = try read("""
+        "title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+        "Push","9 Jun 2026, 07:05","9 Jun 2026, 08:00","Slept well","Bench Press (Barbell)",,"",0,"normal",82.5,5,,,9
+        "Push","9 Jun 2026, 07:05","9 Jun 2026, 08:00","Slept well","Running",,"",0,"normal",,,2.5,900,
+        """)
+    #expect(file.app == .hevy && !file.needsUnit && file.count == 1)
+    let session = file.sessions(unit: .lb, exercises: [:])[0], sets = session.allSets
+    #expect(session.notes == "Slept well" && sets[0].load?.total == Weight(hundredths: 8_250, unit: .kg) && sets[0].rpe == 9)
+    #expect(sets[1].load == nil && sets[1].meters == 2_500 && sets[1].seconds == 900)
+}
+
+/// Some files carry both units, with a zero in the one that was not used.
+@Test func readsAHevyExportWithBothWeightColumns() throws {
+    let file = try read("""
+        title,start_time,end_time,description,exercise_title,superset_id,reps,weight_kg,weight_lbs,duration_seconds,distance_km,distance_miles,rpe,set_index,set_type
+        Pull,2026-06-10T10:00:00Z,2026-06-10T11:00:00Z,,Row,,5,100,220.46,0,0,0,8,1,normal
+        Pull,2026-06-10T10:00:00Z,2026-06-10T11:00:00Z,,Row,,5,0,185,0,0,0,8,2,normal
+        """)
+    let sets = file.sessions(unit: .kg, exercises: [:])[0].allSets
+    #expect(file.app == .hevy && !file.needsUnit && sets.count == 2)
+    #expect(abs((sets[0].load?.total.kilograms ?? 0) - 100) < 0.01 && abs((sets[1].load?.total.kilograms ?? 0) - 83.91) < 0.01)
+}
+
 @Test func readsFitbodFitNotesAndPlainFiles() throws {
     let fitbod = try read("""
         Date,Exercise,Reps,Weight(kg),Duration(s),Distance(m),Incline,Resistance,isWarmup,Note,multiplier
