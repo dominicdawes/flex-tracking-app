@@ -140,11 +140,14 @@ final class ShareTests: XCTestCase {
         // The timer counts down, and a second press stops it.
         tap(app.buttons["Timer"])
         XCTAssertEqual(value(app.buttons["Timer"]), "3 seconds")
+        tap(app.buttons["Timer"]) // a busy simulator can need more than 3 seconds to press stop
+        XCTAssertEqual(value(app.buttons["Timer"]), "10 seconds")
         tap(shutter)
         tap(app.buttons["Stop the timer"])
         XCTAssertTrue(shutter.waitForExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 4)
+        Thread.sleep(forTimeInterval: 11)
         XCTAssertTrue(shutter.exists, "A stopped timer takes no picture")
+        tap(app.buttons["Timer"]) // off again
         tap(shutter)
         let picture = app.descendants(matching: .any)["Picture"].firstMatch
         XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 15), app.debugDescription)

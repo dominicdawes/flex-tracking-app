@@ -46,7 +46,7 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 | 1.1 | S2 ready-made periodized plans, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing, C7 progress pictures, C12 camera and looks to swipe, C14 quick timers, and file import (part of S8) |
 | Not placed yet, before 1.5 | C15 training load card with Learn more. |
 | 1.2, after testing on real hardware | S3 connector for Claude and ChatGPT, S4 focus mode, a one-tap Instagram Story through a Meta app ID (S13), a one-tap TikTok post or Story (S13), full testing of the audio apps and their connections (N5, S21), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
-| 1.5 | Stickers the user drags, turns and sizes on a photo (part of S13) |
+| 1.5 | Stickers the user drags, turns and sizes on a photo (part of S13). The first twelve 3D gym stickers are drawn, in `assets/stickers`. |
 | 2.0 (v2) | C6 Workouts Wrapped, C8 periodization builder with automatic suggestions, AI coaching, S8 data from Hevy, Strava, WHOOP and others, C11 workout from a Reel or TikTok, C13 40-yard dash timer |
 
 ### Where the line is

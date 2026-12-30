@@ -35,6 +35,9 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Sprint times stay until the user clears them | They are not in the logs, so a stray tap on Close must not lose them |
 | Next for photos: a camera with Front, Back and Both, then a swipe sideways through ready-made looks | Dominic's direction, with mockups. The camera has no border, a small white shutter, and its controls on top of the picture. Swiping comes first. Swiping between looks is built, and the photo stays a card there. The camera is not built yet. |
 | Stickers are hidden until 1.5, not deleted. `ShareView.hasStickers` brings them back. | Dominic. Milestone 9F had already built them. |
+| The 3D stickers come in glass, ore and dots. They are finished pictures, not 3D models in the app. | Dominic's three styles. Pictures cost no drawing time on the iPhone. |
+| The glass is nearly solid, pink and lilac, with flashes of grey, blue and amber | Dominic. Clear glass gets lost on a photo, and plain pink does not look iridescent. |
+| The ore is a dark carbon grey that shines, but stays rough | Dominic, after a dull steel and a smooth silver |
 | After 15 quiet minutes FLEX asks "Still training?". After 30 without an answer, the workout ends at its last set. | Dominic, as in Apple's Workout app |
 | The question can be turned off for one workout. It then still ends, after 3 quiet hours. | Dominic asked for the mute, for long workouts. The 3 hours are our addition: without them, a muted workout could run all night again. |
 | Every change to the workout counts as an answer. A pause, a timed interval and a rest with a limit are not quiet. A clock only the user can stop, such as a long run, counts for 2 hours. | Nobody should have to answer in the middle of a set |
