@@ -1,0 +1,184 @@
+import FlexCore
+import SwiftUI
+
+/// The photo as a card. It stays still while the user swipes sideways between looks (C12).
+struct LookPager: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let photo: UIImage?
+    let card: ShareCard
+    let unit: WeightUnit
+    @Binding var look: ShareLook?
+
+    var body: some View {
+        let looks = card.looks
+        VStack(spacing: 12) {
+            GeometryReader { space in
+                let scale = max(0.01, min(space.size.width / ShareCanvas.size.width, space.size.height / ShareCanvas.size.height))
+                let size = CGSize(width: ShareCanvas.size.width * scale, height: ShareCanvas.size.height * scale)
+                ZStack {
+                    PhotoBack(photo: photo).scaleEffect(scale).frame(width: size.width, height: size.height)
+                    ScrollView(.horizontal) {
+                        LazyHStack(spacing: 0) {
+                            ForEach(looks) { look in
+                                LookLayer(look: look, card: card, unit: unit, hasPhoto: photo != nil)
+                                    .scaleEffect(scale)
+                                    .frame(width: size.width, height: size.height)
+                            }
+                        }
+                        .scrollTargetLayout()
+                    }
+                    .scrollTargetBehavior(.paging)
+                    .scrollPosition(id: $look)
+                    .scrollIndicators(.hidden)
+                }
+                .frame(width: size.width, height: size.height)
+                .clipShape(.rect(cornerRadius: 24))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Picture")
+            .accessibilityValue("\(photo == nil ? "No photo" : "With your photo"), \(look.map { card.spoken($0, in: unit) } ?? "")")
+            .accessibilityHint("Swipe up or down for another look")
+            .accessibilityAdjustableAction { move($0 == .increment ? 1 : -1, in: looks) }
+            VStack(spacing: 8) {
+                Text(look?.title ?? "").font(.flexSubheadlineMedium).foregroundStyle(Theme.text)
+                HStack(spacing: 6) {
+                    ForEach(looks) { item in
+                        Capsule().fill(item == look ? Theme.accentText : Theme.border).frame(width: item == look ? 18 : 6, height: 6)
+                    }
+                }
+                .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: look)
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityHidden(true) // the picture says it
+        }
+    }
+
+    private func move(_ step: Int, in looks: [ShareLook]) {
+        guard let place = look.flatMap(looks.firstIndex), looks.indices.contains(place + step) else { return }
+        look = looks[place + step]
+    }
+}
+
+/// What lies behind every look: the photo, or FLEX's own background.
+struct PhotoBack: View {
+    let photo: UIImage?
+
+    var body: some View {
+        ZStack {
+            if let photo {
+                Image(uiImage: photo).resizable().scaledToFill().frame(width: ShareCanvas.size.width, height: ShareCanvas.size.height).clipped()
+                LinearGradient(
+                    stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .clear, location: 0.3), .init(color: .clear, location: 0.5), .init(color: .black.opacity(0.75), location: 1)],
+                    startPoint: .top, endPoint: .bottom
+                )
+            } else {
+                Theme.background
+                LinearGradient(colors: [.clear, Theme.surfaceRaised], startPoint: .top, endPoint: .bottom)
+            }
+        }
+        .frame(width: ShareCanvas.size.width, height: ShareCanvas.size.height)
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// The words and numbers of one look, always at the bottom, away from a face.
+struct LookLayer: View {
+    let look: ShareLook
+    let card: ShareCard
+    let unit: WeightUnit
+    let hasPhoto: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(look == .name ? "" : card.name).font(.flexSubheadlineMedium).lineLimit(1)
+                Spacer(minLength: 0)
+                Text("FLEX").font(.custom("InstrumentSerif-Italic", size: 26, relativeTo: .title2))
+            }
+            Spacer(minLength: 0)
+            content
+        }
+        .foregroundStyle(Theme.text)
+        .shadow(color: .black.opacity(hasPhoto ? 0.4 : 0), radius: 4)
+        .padding(24)
+        .frame(width: ShareCanvas.size.width, height: ShareCanvas.size.height)
+        .environment(\.colorScheme, .dark)
+        .environment(\.dynamicTypeSize, .large)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch look {
+        case .split:
+            rows(card.split.prefix(7).map { ($0.id, $0.name, false) })
+        case .volume:
+            Text("Lifted").font(.flexSubheadlineMedium)
+            big("\(card.volume(in: unit).formatted())", unit.rawValue)
+        case .lifts:
+            rows(card.lifts.prefix(3).map { ($0.name, $0.text, $0.isRecord) })
+        case .sets:
+            big("\(card.sets)", card.sets == 1 ? "set" : "sets")
+            dots
+        case .muscles:
+            HStack(spacing: 20) {
+                ForEach(BodySide.allCases, id: \.self) { MuscleMapView(side: $0, muscles: card.muscles).frame(height: 170) }
+            }
+            .padding(.bottom, 12)
+            Text(card.muscles.filter { $0.role == .primary }.prefix(4).map(\.muscle.title).formatted(.list(type: .and))).font(.flexSubheadlineMedium).lineLimit(2)
+        case .glance:
+            HStack(alignment: .top, spacing: 24) {
+                fact("\(card.seconds / 60)", "minutes")
+                if card.kilograms > 0 { fact(card.volume(in: unit).formatted(), unit.rawValue) }
+                fact("\(card.sets)", card.sets == 1 ? "set" : "sets")
+            }
+        case .name:
+            let words = card.name.split(separator: " ")
+            Text("\(words.dropLast().joined(separator: " ")) \(Text(words.last ?? "").font(.custom("InstrumentSerif-Italic", size: 60, relativeTo: .largeTitle)))")
+                .font(.flexSet)
+                .lineLimit(3)
+                .minimumScaleFactor(0.5)
+        }
+    }
+
+    private func big(_ number: String, _ unit: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(number).font(.custom("InstrumentSerif-Regular", size: 100, relativeTo: .largeTitle))
+            Text(unit).font(.custom("InstrumentSerif-Regular", size: 30, relativeTo: .title))
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.4)
+    }
+
+    private var dots: some View {
+        let count = card.setDots, all = count.warmUps + count.working
+        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(16), spacing: 8), count: 11), alignment: .leading, spacing: 8) {
+            ForEach(0..<all, id: \.self) { Circle().fill($0 < count.warmUps ? Theme.textSecondary : Theme.accent).frame(width: 16, height: 16) }
+        }
+    }
+
+    private func fact(_ value: String, _ name: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(.flexReps).lineLimit(1).minimumScaleFactor(0.6)
+            Text(name).font(.flexFootnote)
+        }
+    }
+
+    private func rows(_ rows: [(name: String, value: String, isRecord: Bool)]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                Rectangle().fill(.white.opacity(0.25)).frame(height: 1)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(row.isRecord ? "\(row.name) · New best" : row.name).font(.flexFootnote).lineLimit(1)
+                    Text(row.value)
+                        .font(.custom("InstrumentSerif-Regular", size: 28, relativeTo: .title))
+                        .foregroundStyle(row.isRecord ? Theme.accent : Theme.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, look == .split ? 5 : 8)
+            }
+        }
+    }
+}

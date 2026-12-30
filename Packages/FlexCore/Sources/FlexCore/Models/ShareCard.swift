@@ -46,6 +46,7 @@ public struct ShareCard: Equatable, Sendable {
     public var day: LocalDay
     public var seconds: Int
     public var sets: Int
+    public var warmUps = 0
     public var exercises: Int
     public var kilograms: Double
     /// The best set of each exercise, heaviest first.
@@ -59,6 +60,7 @@ public struct ShareCard: Equatable, Sendable {
         day = session.localDay
         seconds = Int(session.activeSeconds ?? 0)
         sets = session.allSets.count
+        warmUps = session.allSets.count { $0.type == .warmUp }
         kilograms = session.workingSets.reduce(0) { $0 + $1.volume }
         muscles = Training.muscleShares(of: session).uses()
         var best: [UUID: Lift] = [:], names: Set<String> = []

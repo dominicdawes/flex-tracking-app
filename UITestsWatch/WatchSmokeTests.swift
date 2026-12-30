@@ -218,6 +218,37 @@ final class WatchSmokeTests: XCTestCase {
 
     /// The rows of docs/TIMERS.md that need a finger: pages left and right, the
     /// second screen, a double tap, the Home Screen and a force-quit.
+    /// Rows F1 and F2 of docs/TIMERS.md.
+    func testAQuietWorkoutAsks() {
+        launch("YES", "quiet")
+        let keep = app.buttons["Keep training"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 60), app.debugDescription)
+        shoot("12-quiet")
+        XCTAssertTrue(app.buttons["Don't ask again"].exists, app.debugDescription)
+        tap(keep)
+        XCTAssertTrue(keep.waitForNonExistence(timeout: 10))
+        app.terminate()
+
+        launch("YES", "quiet")
+        tap(app.buttons["End workout"])
+        XCTAssertTrue(app.staticTexts["Up to your last set"].waitForExistence(timeout: 15), app.debugDescription)
+        shoot("13-quiet-finish")
+        tap(app.buttons["Save workout"])
+        XCTAssertTrue(app.buttons["Save workout"].waitForNonExistence(timeout: 15))
+    }
+
+    /// The tap that closes a hint of watchOS must not finish a set or skip a rest.
+    func testTouchesWaitForTheHint() {
+        launch("YES", "covered")
+        let done = app.buttons["Mark warm-up 1 done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 60), app.debugDescription)
+        done.tap()
+        XCTAssertFalse(app.descendants(matching: .any)["Rest time"].firstMatch.waitForExistence(timeout: 1), "The first tap must not count")
+        Thread.sleep(forTimeInterval: 8)
+        tap(done)
+        XCTAssertTrue(app.descendants(matching: .any)["Rest time"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+    }
+
     func testTheRestSurvivesStrayTapsAndSwipes() throws {
         launch("NEW", "today")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Push and pull'")).firstMatch

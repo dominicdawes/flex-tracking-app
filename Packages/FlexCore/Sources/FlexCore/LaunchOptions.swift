@@ -35,6 +35,7 @@ public struct LaunchOptions: Equatable, Sendable {
     public var initialTab: AppTab {
         if let detail, [.session, .editSession, .share, .logsMonth, .searchNotes].contains(detail) { return .logs }
         if detail == .musicApps { return .music }
+        if detail == .quickIntervals || detail == .quickSprints { return .start }
         if let detail, [.streak, .muscles, .trainingLoad, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
         if detail != nil { return .workouts }
         return screen.flatMap(AppTab.init(rawValue:)) ?? .dash
@@ -80,7 +81,9 @@ public enum DemoFile: String, Sendable {
 /// Watch screens that screenshots can open directly. Raw values are
 /// `FLEXScreen` names in scripts/watch-check.sh.
 public enum WatchScreen: String, CaseIterable, Sendable {
-    case today, before, lifting, rest, rating, interval, controls, exercises, finish, complications
+    case today, before, lifting, rest, rating, interval, controls, exercises, finish, complications, quiet
+    /// A workout that has just started, with touches off as under a hint of watchOS.
+    case covered
     /// Squats to hill sprints, then the bike and a stretch.
     case handover, ready, count, sprint, recover, bike, hard, result, easy, stretch, holding
 }
@@ -107,7 +110,13 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case routineWeek = "routine-week"
     case routineFinish = "routine-finish"
     case live, interval, finish
+    /// A workout nobody has touched for 15 minutes, and for 30.
+    case liveQuiet = "live-quiet"
+    case liveForgotten = "live-forgotten"
     case bar
+    /// The timers on the Start tab.
+    case quickIntervals = "quick-intervals"
+    case quickSprints = "quick-sprints"
     case exerciseBar = "exercise-bar"
     case exerciseMachine = "exercise-machine"
     case myGyms = "my-gyms"

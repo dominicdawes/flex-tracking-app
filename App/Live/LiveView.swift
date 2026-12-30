@@ -61,6 +61,7 @@ struct LiveView: View {
             Text("What you finished stays.")
         }
         .errorAlert($live.error)
+        .quietQuestion(live)
     }
 
     // MARK: Sets

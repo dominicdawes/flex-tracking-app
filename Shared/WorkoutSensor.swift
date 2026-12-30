@@ -79,8 +79,12 @@ final class HealthSensor: NSObject, WorkoutSensor {
 
     func finish(_ workout: Session) async {
         wanted = nil
-        let session = session, measured = builder
+        var session = session, measured = builder
         forget()
+        if session == nil, let old = try? await health.recoverActiveWorkoutSession(), let start = old.startDate {
+            // FLEX was closed, and the system still measures.
+            if abs(start.timeIntervalSince(workout.start)) < 1 { (session, measured) = (old, old.associatedWorkoutBuilder()) }
+        }
         session?.end()
         // Without a session, such as when Apple Health was turned on halfway, only the times are saved.
         let setup = HKWorkoutConfiguration()

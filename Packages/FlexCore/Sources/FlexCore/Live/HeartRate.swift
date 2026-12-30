@@ -40,6 +40,15 @@ public struct HeartLog: Codable, Equatable, Sendable {
     private var total = 0.0
     private var count = 0
     private var top = 0.0
+    /// The totals at the last set, for a workout that ends there.
+    private var atLastSet: Totals?
+
+    private struct Totals: Codable, Equatable, Sendable {
+        let date: Date
+        let total: Double
+        let count: Int
+        let top: Double
+    }
 
     public init(sessionId: UUID) {
         self.sessionId = sessionId
@@ -81,8 +90,22 @@ public struct HeartLog: Codable, Equatable, Sendable {
             guard let work = workout.workTime(of: log.id) else { continue }
             sets[log.id] = HeartRange(readings.filter { work.contains($0.date) })
         }
+        if let last = workout.lastDone?.completedAt, last != atLastSet?.date {
+            atLastSet = Totals(date: last, total: total, count: count, top: top)
+        }
         whole = count == 0 ? nil : HeartRange(average: total / Double(count), highest: top)
         return old.0 != sets || old.1 != whole
+    }
+}
+
+extension HeartLog {
+    /// Leaves out what came after the last set. For a forgotten workout, where
+    /// that is someone on a couch.
+    public mutating func endAtLastSet() {
+        guard let end = atLastSet else { return }
+        (total, count, top) = (end.total, end.count, end.top)
+        readings.removeAll { $0.date > end.date }
+        whole = count == 0 ? nil : HeartRange(average: total / Double(count), highest: top)
     }
 }
 

@@ -43,9 +43,11 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 | Release | Contents |
 | --- | --- |
 | 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch, S46 streak page, S47 quick add, S48 ring timer, S49 circuit options, S50 bands, S51 routine and program page, S52 plan calendar, S53 simple program builder, S54 week strip and month view, S55 dot-art dumbbell, S56 two-part Profile, S57 workout details page, S58 dot-art poses, S59 muscle parts, S60 rest alarm |
-| 1.1 | S2 ready-made periodized plans, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing, C7 progress pictures, and file import (part of S8) |
+| 1.1 | S2 ready-made periodized plans, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing, C7 progress pictures, C14 quick timers, and file import (part of S8) |
+| Not placed yet, before 1.5 | C12 camera with Front, Back and Both, and swiping between looks |
 | 1.2, after testing on real hardware | S3 connector for Claude and ChatGPT, S4 focus mode, a one-tap Instagram Story through a Meta app ID (S13), a one-tap TikTok post or Story (S13), full testing of the audio apps and their connections (N5, S21), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
-| 2.0 (v2) | C6 Workouts Wrapped, C8 periodization builder with automatic suggestions, AI coaching, S8 data from Hevy, Strava, WHOOP and others, C11 workout from a Reel or TikTok |
+| 1.5 | Stickers the user drags, turns and sizes on a photo (part of S13) |
+| 2.0 (v2) | C6 Workouts Wrapped, C8 periodization builder with automatic suggestions, AI coaching, S8 data from Hevy, Strava, WHOOP and others, C11 workout from a Reel or TikTok, C13 40-yard dash timer |
 
 ### Where the line is
 
@@ -61,7 +63,7 @@ Dominic's decision, December 29, 2026.
 | Before v2 | Where it stands |
 | --- | --- |
 | A workout photo as a story post | Built (S13, S20). Save to Photos is what 1.0 promises. The share sheet is there too. One-tap Instagram and TikTok are in 1.2. |
-| Stickers on the story: overlays to place on the photo | Built in Milestone 9F. Name, stats, top lifts, muscles, record and split can be shown together, and each can be moved, resized and turned. |
+| Stickers on the story: overlays to place on the photo | Built in Milestone 9F, and hidden until 1.5. Swiping between looks (C12) takes its place. Name, stats, top lifts, muscles, record and split can be shown together, and each can be moved, resized and turned. |
 | Export all data as JSON, to the iPhone or Google Drive | Built (M16), through the share sheet: Save to Files, or Google Drive when its app is installed. Saving to Drive has not been tried. FLEX never connects to Google itself. |
 | Other extras | Added here as Dominic picks them |
 
@@ -71,6 +73,17 @@ Dominic's decision, December 29, 2026.
 | AI coaching | The connector it builds on (S3) is in 1.2 |
 | Data from other apps: Hevy, Strava, WHOOP and others (S8) | Was 1.2. File import from Hevy, Strong, FitNotes, Fitbod and CSV is already built, and stays visible (see [DECISIONS.md](DECISIONS.md)). Strava's rules, as the PRD notes, keep its data away from AI. |
 | Advanced periodization programs, where FLEX suggests progressions and weight increases by itself (C8) | Not to be built yet. The research is in [Program_periodization.md](Program_periodization.md). Ready-made dated plans (S2) and the progression rules a user picks (S39) are already built, and v2 builds on them. |
+| 40-yard dash timer (C13): the Watch starts it, passing the iPhone stops it | Research below |
+
+#### 40-yard dash timer
+
+Researched December 29, 2026. Nothing is built or tried.
+
+- **Start:** the Watch can feel the first movement. Apple's [CMBatchedSensorManager](https://developer.apple.com/documentation/coremotion/cmbatchedsensormanager) reads motion 200 times a second on Series 8, Ultra and later.
+- **Stop by distance:** [Nearby Interaction](https://developer.apple.com/documentation/nearbyinteraction) measures the distance between Watch and iPhone while both apps are open. One study found an average error [under 20 cm](https://arxiv.org/abs/2303.11220). How often it updates, and how much a body in between disturbs it, needs a test on real devices.
+- **Stop by camera:** the iPhone stands at the finish line and sees the runner cross. A study of the Photo Finish app found [errors of about 0.01 seconds, 0.09 at worst](https://www.mdpi.com/1424-8220/24/20/6719).
+- **By hand** is [about 0.3 seconds too fast](https://pubmed.ncbi.nlm.nih.gov/20072055/), so a timer that starts and stops itself is worth having.
+- **First choice:** start on the Watch, stop with the camera. Try stopping by distance next to it.
 
 **Not planned:** fitness instructors, celebrity routines, 90-day or 6-week transformation plans, running or marathon plans, an Android app, a social feed, accounts, an admin dashboard, any server that Dominic hosts or pays for, or an AI assistant that FLEX hosts or pays for.
 
@@ -211,6 +224,9 @@ Each requirement is done when its check passes on a real device or, where noted 
 | C8 | Periodization builder | Plans phases of building, loading, peaking and deloading toward a date, on top of S53. See “Mature programs” below. Version 2.0 or later |
 | C9 | Larger library with demos | A nice-to-have after the MVP. Goal: over 5,600 exercises, each with an animation or a picture. Needs a source whose license lets FLEX ship it. |
 | C10 | iCloud sync | Optional. Keeps the user's Apple devices in step through their own iCloud. No FLEX account or server. See “iCloud sync” below. |
+| C12 | Camera with Front, Back and Both, and looks to swipe | The camera fills the screen edge to edge, with a small white shutter and the controls on top of the picture. The user takes a photo with either camera, or both at once with one inside the other, and taps the small one to swap them. Then they swipe sideways between looks: volume, top lifts, sets, muscles, at a glance, only the name. Both cameras at once needs an iPhone that supports it; the others hide that choice. The looks are built in Milestone 9H, and the photo stays a card there. The camera has mockups, and is not built. |
+| C13 | 40-yard dash timer | Starts with the first movement of the Watch, and stops when the runner reaches the iPhone. For v2. |
+| C14 | Quick timers | An interval timer and a sprint timer on the Start tab. They log nothing. Built in Milestone 9H. |
 | C11 | Workout from a Reel or TikTok | Pie in the sky, for a mature product, with no release yet. From Instagram or TikTok, the user shares a workout video or a vlog to FLEX. A multimodal AI model reads the captions, speech and movements, and drafts a workout with exercises, sets, reps and rests. The user checks and edits it before it is saved. **To settle first:** the share usually passes only a link, not the video, and the apps' rules on reading the video. The AI must run on the iPhone or on the user's own Claude or ChatGPT, because FLEX hosts none. |
 
 ## Data model

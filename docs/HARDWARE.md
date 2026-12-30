@@ -86,6 +86,9 @@ Only the real Ultra 2 can show these. Use a workout with squats, then hill sprin
 - [ ] A fast turn of the Crown and a fast swipe move the weight fast, and a slow one goes step by step
 - [ ] Sliding over the effort bars does not turn the page
 - [ ] A rest without a limit counts up with the wrist down, and one with a limit taps the wrist when it ends
+- [ ] The hint for the Action button and the Crown comes once, not at every workout. The tap that closes it changes nothing. The Action button still does the next step in the second workout, started by touch.
+- [ ] After 15 quiet minutes with the iPhone locked, "Still training?" comes, and each of its three buttons works. The same on the Watch with the wrist down.
+- [ ] A workout that FLEX ended at its last set has the same end in Apple Health
 - [ ] After a phone call, Low Power Mode or an empty battery, the rest shows the right time ([TIMERS.md](TIMERS.md))
 - [ ] A long title slides twice, then rests
 

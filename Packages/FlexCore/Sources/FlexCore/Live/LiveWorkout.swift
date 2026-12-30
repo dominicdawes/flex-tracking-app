@@ -74,6 +74,10 @@ public struct LiveState: Codable, Equatable, Sendable {
     /// The phone's clock when this was last saved. An earlier time now means that
     /// the clock was set back.
     public var lastTick: Date?
+    /// The last thing the user did. Nil in workouts from before 0.17.
+    public var lastTouch: Date?
+    /// No "Still training?" for the rest of this workout.
+    public var isQuestionMuted: Bool?
 
     public init(sessionId: UUID) {
         self.sessionId = sessionId
@@ -616,6 +620,7 @@ public struct LiveWorkout: Equatable, Sendable {
             session.pauses[index].start += seconds
             session.pauses[index].end? += seconds
         }
+        state.lastTouch? += seconds
         state.rest?.shift(by: seconds)
         state.run?.shift(by: seconds)
         state.effort?.shift(by: seconds)
@@ -656,6 +661,9 @@ public struct LiveWorkout: Equatable, Sendable {
     public func finished(at now: Date, rpe: Double?, notes: String) -> Session {
         var done = session
         if isPaused { done.pauses[done.pauses.count - 1].end = now }
+        // It may end at the last set, before a later pause.
+        done.pauses.removeAll { $0.start >= now }
+        if let end = done.pauses.last?.end, end > now { done.pauses[done.pauses.count - 1].end = now }
         done.end = now
         done.rpe = rpe
         done.notes = notes

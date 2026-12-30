@@ -33,6 +33,9 @@ struct FinishView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .card()
+                    if let end = live.endsAt {
+                        Text("Ends at your last set, \(end.formatted(date: .omitted, time: .shortened)).").foregroundStyle(Theme.textSecondary)
+                    }
                     if progress.done < progress.planned {
                         let left = progress.planned - progress.done
                         Text("\(left) planned \(left == 1 ? "set was" : "sets were") not done.").foregroundStyle(Theme.textSecondary)
@@ -83,7 +86,7 @@ struct FinishView: View {
 
     @ViewBuilder
     private func facts(_ done: Int) -> some View {
-        fact("Time", clockText(Int(live.workout.elapsed(at: opened))))
+        fact("Time", clockText(Int(live.workout.elapsed(at: live.endsAt ?? opened))))
         fact("Sets", "\(done)")
         fact("Volume", "\(Int(live.workout.volume(in: unit).rounded()).formatted()) \(unit.rawValue)")
     }

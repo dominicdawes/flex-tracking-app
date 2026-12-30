@@ -2,6 +2,27 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 9H: greetings and quick timers (December 29, 2026)
+
+| Decision or surprise | Reason |
+| --- | --- |
+| Dash greets by the time of day: morning from 5, afternoon from 12, evening from 17, night from 21. Two or three words, 8 phrases for each. | Dominic asked for a whimsical title. The small title stays "Dashboard". |
+| The greeting changes after 10 minutes away, or when today's workout gets done. Never while someone looks at it. | A title that changes by itself draws the eye away from the numbers |
+| The interval and sprint timers log nothing, and closing them stops the clock | Dominic: not a workout, at least for now. A hidden clock could beep during something else. |
+| Opening a workout stops a quick timer | One clock at a time, as in [TIMERS.md](TIMERS.md) |
+| Sprint times stay until the user clears them | They are not in the logs, so a stray tap on Close must not lose them |
+| Next for photos: a camera with Front, Back and Both, then a swipe sideways through ready-made looks | Dominic's direction, with mockups. The camera has no border, a small white shutter, and its controls on top of the picture. Swiping comes first. Swiping between looks is built, and the photo stays a card there. The camera is not built yet. |
+| Stickers are hidden until 1.5, not deleted. `ShareView.hasStickers` brings them back. | Dominic. Milestone 9F had already built them. |
+| After 15 quiet minutes FLEX asks "Still training?". After 30 without an answer, the workout ends at its last set. | Dominic, as in Apple's Workout app |
+| The question can be turned off for one workout. It then still ends, after 3 quiet hours. | Dominic asked for the mute, for long workouts. The 3 hours are our addition: without them, a muted workout could run all night again. |
+| Every change to the workout counts as an answer. A pause, a timed interval and a rest with a limit are not quiet. A clock only the user can stop, such as a long run, counts for 2 hours. | Nobody should have to answer in the middle of a set |
+| A forgotten workout without any set is paused, not deleted | It has no last set to end at, and FLEX does not throw data away by itself |
+| iOS stops a closed FLEX, so the workout really ends when FLEX opens again. The log is the same. | The notification with the three buttons comes on time either way |
+| The heart rate average stops at the last set too | Half an hour on a couch would lower it |
+| The Watch ignores touches and the Crown while watchOS covers FLEX, half a second after, and 2 seconds after a workout starts (4 the first time) | Dominic: the tap that closed the hint for the buttons also moved the workout on. The hint belongs to watchOS. Apple has no setting for how long it stays. |
+| FLEX tells watchOS what the Action button does only once, not at every workout | That is the likely reason for the hint. Not proven yet: it needs the real Ultra 2. A press still does the next step, because "start today's workout" does that while one runs. |
+| The mockups are not in this repo | They show Dominic's own photos, and the repo is public |
+
 ## Milestone 9G: the Watch follows the activity (December 29, 2026)
 
 | Decision or surprise | Reason |

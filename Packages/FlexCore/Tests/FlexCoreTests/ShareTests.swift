@@ -81,3 +81,12 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
     #expect(AudioApp.read(AudioApp.text(AudioApp.usual)) == AudioApp.usual && AudioApp.read("").isEmpty)
     for app in AudioApp.allCases { #expect(URL(string: app.link)?.scheme != nil) }
 }
+
+@Test func aCardOffersOnlyLooksWithSomethingToShow() {
+    let card = ShareCard(session([(.warmUp, 45, 10), (.working, 185, 8), (.working, 200, 3)], exerciseId: UUID()))
+    #expect(card.looks == [.volume, .lifts, .sets, .muscles, .glance, .name])
+    #expect(card.setDots == (1, 2))
+    #expect(card.spoken(.volume, in: .lb) == "Volume: 2,080 lb" && card.spoken(.sets, in: .lb) == "Sets: 3 sets")
+    let split = ShareCard(Routine(name: "PPL"), workouts: [:], muscles: [], weekdays: [], firstWeekday: 1)
+    #expect(!split.looks.contains(.glance) && !split.looks.contains(.volume))
+}

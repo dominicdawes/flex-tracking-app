@@ -13,6 +13,8 @@ struct DashView: View {
     @State private var titleBottom: CGFloat = 0
     @State private var hasOpenedDetail = false
     @State private var showsWeeks = false
+    @State private var greeting = Self.hello()
+    @State private var greetedAt = Date()
     /// Goes to the START tab.
     let onStart: () -> Void
 
@@ -26,7 +28,7 @@ struct DashView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    DisplayTitle(lead: "Your", accent: "progress").largeTitle(bottom: $titleBottom).padding(.bottom, 12)
+                    DisplayTitle(lead: greeting.lead, accent: greeting.accent).largeTitle(bottom: $titleBottom).padding(.bottom, 12)
                     if let data { cards(data) }
                 }
                 .padding(16)
@@ -40,6 +42,14 @@ struct DashView: View {
                 if let data { page(route, data) }
             }
         }
+        // A new one after a while away, never while the user looks at it.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { greetedAt = .now }
+            if phase == .active, greetedAt.timeIntervalSinceNow < -600 { greeting = Self.hello(isDone: model.today.isDoneToday, not: greeting) }
+        }
+        .onChange(of: model.today.isDoneToday, initial: true) { old, isDone in
+            if isDone || old != isDone { greeting = Self.hello(isDone: isDone, not: greeting) }
+        }
         .task(id: Reload(
             version: model.historyVersion, isActive: scenePhase == .active, weight: model.bodyWeight, start: weekStart, sessions: model.weeklySessions
         )) {
@@ -48,6 +58,13 @@ struct DashView: View {
             if data != loaded { data = loaded }
             openDetail()
         }
+    }
+
+    /// Always the same for demo data, so that screenshots can be compared.
+    private static func hello(isDone: Bool = false, not last: Greeting? = nil) -> Greeting {
+        if LaunchOptions.current.usesDemoData { return Greeting.all(.morning)[0] }
+        var random = SystemRandomNumberGenerator()
+        return Greeting.pick(hour: Calendar.current.component(.hour, from: .now), isDone: isDone, not: last, using: &random)
     }
 
     @ViewBuilder

@@ -6,7 +6,7 @@ Development is paused. Dominic decides what comes next.
 
 ## Branches
 
-Each branch contains the ones above it. **`milestone-9g` has everything.** Check GitHub Actions for its newest build result.
+Each branch contains the ones above it. **`milestone-9h` has everything.** Check GitHub Actions for its newest build result.
 
 | Branch | What it adds | Compiled by Xcode | Pull request |
 | --- | --- | --- | --- |
@@ -25,7 +25,8 @@ Each branch contains the ones above it. **`milestone-9g` has everything.** Check
 | `milestone-9d` | Gym detection and reminder (S38), and the fix for the Share screen | **Yes.** Watch and paired sync checks passed. The last GitHub run had 11 failing iPhone UI tests. The two for Share are fixed since. | #14, merged with the Share crash. The fix needs a new one. |
 | `milestone-9e` | Progress pictures and sprint times (C7) | Yes, on a Mac. GitHub has not run it yet. | None yet |
 | `milestone-9f` | Several stickers on one story, each moved, resized and turned (S13) | Yes, on a Mac. GitHub has not run it yet. | None yet |
-| `milestone-9g` | Watch screens for sprints, machines and stretches, breaks between blocks, a touch scale for effort, timers that survive stray taps (M6, M12, M15) | Yes, on a Mac. GitHub has not run it yet. | None yet |
+| `milestone-9g` | Watch screens for sprints, machines and stretches, breaks between blocks, a touch scale for effort, timers that survive stray taps (M6, M12, M15) | Yes, on a Mac, and on Dominic's iPhone and Watch. GitHub was still running it on December 29, 2026. | None yet |
+| `milestone-9h` | A greeting on Dash, quick timers on the Start tab (C14), and "Still training?" for forgotten workouts (M6), and looks to swipe on a shared photo (C12, without its camera) | Yes, on a Mac. | None yet |
 
 The fix is the commit "Fix the photo button's label for Xcode". Pull requests for 7C to 9C need it too.
 

@@ -3,7 +3,6 @@ import SwiftUI
 
 /// Runs one interval block: a ring that empties, the station, and what is next (S48).
 struct RingTimer: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let live: LiveModel
     let run: IntervalRun
 
@@ -38,9 +37,6 @@ struct RingTimer: View {
         .screenBackground { buttons }
     }
 
-    /// UI tests wait for the screen to be still, so demo data moves once a second too.
-    private var isStepped: Bool { reduceMotion || LaunchOptions.current.usesDemoData }
-
     private var progress: String? {
         if run.type == .amrap { return "\(roundsDone) \(roundsDone == 1 ? "round" : "rounds") done" }
         return run.round.map { "Round \($0) of \(run.rounds)" }
@@ -50,13 +46,8 @@ struct RingTimer: View {
 
     private var roundsDone: Int { block?.exercises.map(\.sets.count).min() ?? 0 }
 
-    /// Only this part is drawn again as time passes.
     private func clock(_ phase: RunPhase) -> some View {
-        TimelineView(.animation(minimumInterval: isStepped ? 1 : 0.05, paused: run.isPaused)) { context in
-            RingClock(run: run, phase: phase, isPaused: run.isPaused, now: context.date, isStepped: isStepped)
-        }
-        .containerRelativeFrame(.horizontal) { width, _ in min(width * 0.68, 340) }
-        .aspectRatio(1, contentMode: .fit)
+        RunningRing(run: run, phase: phase)
     }
 
     @ViewBuilder
@@ -136,6 +127,23 @@ struct RingTimer: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(16)
+    }
+}
+
+/// The ring alone, for a timer that is not part of a workout.
+struct RunningRing: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let run: IntervalRun
+    let phase: RunPhase
+
+    var body: some View {
+        // UI tests wait for the screen to be still, so demo data moves once a second too.
+        let isStepped = reduceMotion || LaunchOptions.current.usesDemoData
+        TimelineView(.animation(minimumInterval: isStepped ? 1 : 0.05, paused: run.isPaused)) { context in
+            RingClock(run: run, phase: phase, isPaused: run.isPaused, now: context.date, isStepped: isStepped)
+        }
+        .containerRelativeFrame(.horizontal) { width, _ in min(width * 0.68, 340) }
+        .aspectRatio(1, contentMode: .fit)
     }
 }
 

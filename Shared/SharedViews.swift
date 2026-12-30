@@ -68,3 +68,27 @@ extension Effort {
         }
     }
 }
+
+extension View {
+    /// Asks whether the user is still training, after 15 quiet minutes.
+    func quietQuestion(_ live: LiveModel?, onEnd: @escaping () -> Void = {}) -> some View {
+        alert("Still training?", isPresented: Binding(get: { live?.asksIfDone == true }, set: { _ in })) {
+            #if os(watchOS)
+            Button(QuietAnswer.keep.title) { live?.answer(.keep) } // a cancel button goes last, below the edge
+            #else
+            Button(QuietAnswer.keep.title, role: .cancel) { live?.answer(.keep) }
+            #endif
+            Button(QuietAnswer.end.title) {
+                live?.answer(.end)
+                onEnd()
+            }
+            Button(QuietAnswer.mute.title) { live?.answer(.mute) }
+        } message: {
+            #if os(watchOS)
+            Text(live?.workout.lastDone == nil ? "FLEX pauses soon." : "Or FLEX ends it at your last set.")
+            #else
+            Text("Nothing has happened for 15 minutes. After 30, FLEX \(live?.workout.lastDone == nil ? "pauses the workout" : "ends the workout at your last set").")
+            #endif
+        }
+    }
+}

@@ -11,6 +11,7 @@ struct StartView: View {
     @State private var picksGym = false
     @State private var error: String?
     @State private var titleBottom: CGFloat = 0
+    @State private var tool: QuickTimer.Tool? = LaunchOptions.current.detail == .quickIntervals ? .intervals : LaunchOptions.current.detail == .quickSprints ? .sprints : nil
 
     private static let ownGym = "Each workout’s own"
 
@@ -25,6 +26,7 @@ struct StartView: View {
                         running(live)
                     } else {
                         today
+                        QuickTimerButtons(running: model.quick.running) { tool = $0 }
                         if model.workouts.isEmpty {
                             note("Create a workout in the Workouts tab, then start it here.")
                         } else {
@@ -45,6 +47,7 @@ struct StartView: View {
         .sheet(isPresented: $picksGym) {
             GymPicker(gymId: $gymId, noneTitle: Self.ownGym)
         }
+        .fullScreenCover(item: $tool) { QuickTimerView(timer: model.quick, tool: $0) }
         .errorAlert($error)
         // Follows the user from gym to gym. What they pick after that stays.
         .onChange(of: model.finder.here, initial: true) { old, new in

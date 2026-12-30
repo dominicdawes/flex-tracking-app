@@ -54,6 +54,8 @@ final class AppModel: LiveHost {
     private(set) var usesHealth: Bool
     let health: any HealthReader
     let music: MusicModel
+    /// The timers on the Start tab, outside any workout.
+    let quick = QuickTimer()
     /// Which gym the user is in (S38).
     let finder: GymFinder
     /// The newest heart rate of the running workout. Nil without a sensor.
@@ -480,8 +482,11 @@ final class AppModel: LiveHost {
     }
 
     private func open(_ workout: LiveWorkout) {
+        quick.stop() // one clock at a time
         let alerts: any WorkoutAlerts = LaunchOptions.current.usesDemoData ? SilentAlerts() : SystemAlerts()
         live = LiveModel(workout, store: store, app: self, alerts: alerts)
+        live?.opened()
+        guard running != nil else { return } // forgotten long ago, and now ended
         showsLive = true
         showOnLockScreen()
         if usesHealth { measure(workout.session) }
@@ -515,6 +520,24 @@ final class AppModel: LiveHost {
 
     func didFinish(_ session: Session) { finished = session }
 
+    /// Shown once the workout's screen is gone.
+    var notice: String?
+
+    func didForget(_ name: String, endedAt end: Date) {
+        notice = "You had not touched \(name) for a while, so FLEX saved it up to your last set, at \(end.formatted(date: .omitted, time: .shortened)). You can correct it in Logs."
+    }
+
+    /// A button on the "Still training?" notification.
+    func answer(_ answer: QuietAnswer) async {
+        guard let live = running else { return }
+        live.catchUp()
+        guard running != nil else { return }
+        if answer == .end { live.endForgotten() } else { live.answer(answer) }
+        if UIApplication.shared.applicationState == .background { enterBackground() }
+        await live.alertsSettled()
+        await lockScreen.settled()
+    }
+
     private func showOnLockScreen() {
         guard let live = running else { return }
         lockScreen.show(live.card, of: live.session.id)
@@ -523,6 +546,7 @@ final class AppModel: LiveHost {
     /// FLEX is on screen again.
     func enterForeground() {
         running?.enterForeground()
+        quick.catchUp()
         lockScreen.refresh()
         finder.lookAround()
         // The day may have changed, and with it the week of a program.
@@ -530,7 +554,10 @@ final class AppModel: LiveHost {
         shareGrid()
     }
 
-    func enterBackground() { running?.enterBackground(runsOn: sensor.isRunning) }
+    func enterBackground() {
+        running?.enterBackground(runsOn: sensor.isRunning)
+        quick.enterBackground()
+    }
 
     /// A button on the Lock Screen (S5). One that belongs to an old card does nothing.
     func run(_ command: LiveCommand) async {
@@ -558,7 +585,16 @@ final class AppModel: LiveHost {
         pulse = nil
         lockScreen.show(nil, of: nil)
         if !usesHealth { sensor.discard() } else if let done { Task { [sensor] in await sensor.finish(done) } } else { sensor.discard() }
-        if showsLive { showsLive = false } else { live = nil } // `forgetLive` runs once the screen is gone
+        if showsLive {
+            showsLive = false // `forgetLive` runs once the screen is gone
+            // A screen that closes before it has opened never says that it is gone.
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                self?.forgetLive()
+            }
+        } else {
+            live = nil
+        }
         historyChanged()
     }
 

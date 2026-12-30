@@ -27,6 +27,7 @@ struct WatchLiveView: View {
             }
         }
         .errorAlert($live.error)
+        .quietQuestion(live)
         .environment(\.turnPage, TurnPage(page: $page))
         .onChange(of: live.workout.state.rest?.setId) { if live.workout.state.rest != nil { page = .main } }
         .onChange(of: live.workout.state.effort?.setId) { if live.workout.state.effort != nil { page = .main } }
@@ -525,7 +526,8 @@ private struct WatchFinishView: View {
                     .font(.custom("InstrumentSerif-Regular", size: 28, relativeTo: .title2))
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
-                fact("Time", clockText(Int(live.workout.elapsed(at: opened))))
+                fact("Time", clockText(Int(live.workout.elapsed(at: live.endsAt ?? opened))))
+                if live.endsAt != nil { Text("Up to your last set").font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
                 fact("Sets", "\(done)")
                 fact("Volume", "\(Int(live.workout.volume(in: unit).rounded()).formatted()) \(unit.rawValue)")
                 if let whole = model.heart?.whole { fact("Heart rate", "\(whole.average) bpm") }

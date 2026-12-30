@@ -43,29 +43,25 @@ final class ShareTests: XCTestCase {
         open("share")
         let picture = app.descendants(matching: .any)["Picture"].firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 60), app.debugDescription)
-        XCTAssertEqual(picture.value as? String, "No photo, Name and Stats")
-        for (index, name) in ["Top lifts", "Muscles", "Stats"].enumerated() {
-            tap(app.buttons[name].firstMatch)
-            XCTAssertEqual((picture.value as? String)?.contains(name), name != "Stats", "A tap adds it, or takes it away")
-            shoot("\(index + 4)-share-\(name.lowercased().replacingOccurrences(of: " ", with: "-"))")
+        // Swiping goes through every look (C12).
+        for (index, name) in ["Volume", "Top lifts", "Sets", "Muscles", "At a glance", "Just the name"].enumerated() {
+            if index > 0 { picture.swipeLeft() }
+            let isShown = expectation(for: NSPredicate(format: "value CONTAINS %@", name), evaluatedWith: picture)
+            wait(for: [isShown], timeout: 10)
+            shoot("look-\(index + 1)")
         }
+        XCTAssertFalse(app.buttons["Stats"].exists, "Stickers are hidden until 1.5")
         XCTAssertTrue(app.buttons["Pick a photo"].exists, app.debugDescription)
         tap(app.buttons["Share"].firstMatch)
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), app.debugDescription)
         shoot("7-share-sheet")
     }
 
-    /// The text moves with a finger, a photo goes behind it, and the picture is saved (S13).
-    func testMovesTheTextPicksAPhotoAndSaves() {
+    /// A photo goes behind the look, and the picture is saved (S13).
+    func testPicksAPhotoAndSaves() {
         open("share")
         let picture = app.descendants(matching: .any)["Picture"].firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 60), app.debugDescription)
-        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-            .press(forDuration: 0.1, thenDragTo: picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
-        shoot("15-share-moved")
-        picture.pinch(withScale: 1.5, velocity: 1)
-        picture.rotate(0.5, withVelocity: 1)
-        shoot("18-share-sized-and-turned")
         tap(app.buttons["Pick a photo"])
         let first = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo,'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 30), app.debugDescription)

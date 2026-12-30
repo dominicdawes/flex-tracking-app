@@ -11,6 +11,34 @@ final class TimerTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// Rows F1 to F3: nobody has touched the workout for 15 minutes, and for 30.
+    func testAForgottenWorkoutAsksAndEnds() {
+        launch("YES", screen: "live-quiet")
+        let question = app.alerts["Still training?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 60), app.debugDescription)
+        shoot("quiet-1-question")
+        tap(question.buttons["Keep training"])
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Minimize workout"].waitForExistence(timeout: 5), "The workout must go on")
+        app.terminate()
+
+        launch("YES", screen: "live-quiet")
+        XCTAssertTrue(question.waitForExistence(timeout: 60))
+        tap(question.buttons["End workout"])
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Ends at your last set'")).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("quiet-2-finish")
+        tap(app.buttons["Save workout"])
+        XCTAssertTrue(app.buttons["Save workout"].waitForNonExistence(timeout: 10))
+        app.terminate()
+
+        launch("YES", screen: "live-forgotten")
+        let ended = app.alerts["Workout ended"]
+        XCTAssertTrue(ended.waitForExistence(timeout: 60), app.debugDescription)
+        shoot("quiet-3-ended")
+        tap(ended.buttons["OK"])
+        XCTAssertFalse(app.buttons["Continue workout"].exists)
+    }
+
     func testTheRestSurvivesStrayTapsAndNavigation() throws {
         launch("NEW")
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Push and pull'")).firstMatch, timeout: 60)
@@ -101,8 +129,8 @@ final class TimerTests: XCTestCase {
 
     private func value(_ element: XCUIElement) -> String { element.value as? String ?? "" }
 
-    private func launch(_ demo: String) {
-        app.launchArguments = ["-FLEXDemo", demo, "-FLEXScreen", "start"]
+    private func launch(_ demo: String, screen: String = "start") {
+        app.launchArguments = ["-FLEXDemo", demo, "-FLEXScreen", screen]
         app.launch()
     }
 

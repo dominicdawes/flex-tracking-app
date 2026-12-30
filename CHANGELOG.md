@@ -2,6 +2,14 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.17.0 (Milestone 9H, unreleased)
+
+- Dash greets you by the time of day, with a new phrase now and then. The small title on scrolling still says "Dashboard".
+- An interval timer and a sprint timer on the Start tab, for when you only need a clock. Nothing is logged.
+- Share a workout by swiping: volume, top lifts, sets, muscles, at a glance or just the name, on your photo. Placing stickers by hand is gone for now, and comes back in 1.5.
+- On the Watch, the tap that closes a hint of watchOS no longer finishes a set or skips a rest. FLEX asks for the Action button hint only once.
+- "Still training?" After 15 minutes without a tap, FLEX asks on the iPhone or the Watch: keep training, end the workout, or don't ask again. Without an answer, it ends the workout at your last set after 30 minutes, so a forgotten workout no longer logs a whole night.
+
 ## 0.16.0 (Milestone 9G, unreleased)
 
 **On Apple Watch**

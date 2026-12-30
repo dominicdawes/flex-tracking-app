@@ -41,6 +41,8 @@ struct RootView: View {
         .fullScreenCover(isPresented: $model.showsLive, onDismiss: { model.forgetLive() }) {
             if let live = model.live { LiveView(live: live) } else { ScreenBackground() }
         }
+        .quietQuestion(model.showsLive ? nil : model.running) { model.showsLive = true }
+        .errorAlert(Binding(get: { model.live == nil ? model.notice : nil }, set: { model.notice = $0 }), title: "Workout ended")
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.enterForeground() }
             if phase == .background { model.enterBackground() }
@@ -63,7 +65,7 @@ struct RootView: View {
 
     /// Opens the live screen named in the launch arguments, for screenshots.
     private func openLiveDetail() async {
-        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveRest, .liveMinimized, .liveMusic, .interval, .finish].contains(detail),
+        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveRest, .liveMinimized, .liveMusic, .interval, .finish, .liveQuiet, .liveForgotten].contains(detail),
               model.live == nil
         else { return }
         let name = detail == .interval ? "Engine circuit" : "Push and pull"
@@ -75,6 +77,9 @@ struct RootView: View {
             for _ in 0..<2 { live.finishPhase(isDone: true) } // get ready and warm-up
             return
         }
+        #if DEBUG
+        if detail == .liveQuiet || detail == .liveForgotten { return live.pretendQuiet(for: detail == .liveQuiet ? Quiet.askAfter : Quiet.endAfter) }
+        #endif
         for set in first.targets.prefix(2) { live.toggleDone(set.id) }
         if detail != .liveRest { live.skipRest() }
         if detail == .livePlates { live.usePlates(true, for: first, set: first.targets[2].id) }

@@ -81,9 +81,15 @@ extension WatchModel {
         await start(next.id)
     }
 
-    /// Tells watchOS what the button does while a workout runs, however it was started.
-    func setsActionButton() {
-        guard !LaunchOptions.current.usesDemoData else { return }
+    private static let hintKey = "actionButtonHintShown"
+
+    /// Tells watchOS what the button does while a workout runs. Only once, because
+    /// watchOS may answer with a hint over the workout. Without it, a press starts
+    /// "today's workout", which is the next step while one runs. Returns whether it did.
+    func setsActionButton() -> Bool {
+        guard !LaunchOptions.current.usesDemoData, !UserDefaults.standard.bool(forKey: Self.hintKey) else { return false }
+        UserDefaults.standard.set(true, forKey: Self.hintKey)
         Task { _ = try? await NextStepIntent().donate() }
+        return true
     }
 }

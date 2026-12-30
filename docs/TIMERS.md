@@ -75,6 +75,29 @@ Where a row is tested:
 | C9 | Force-quits and opens FLEX again | The rest shows the right time | iPhone, Watch |
 | C10 | Changes the phone's clock | The rest shows the same time as before | Core |
 
+## Quick timers on the Start tab
+
+| Row | What the user does | What must happen | Tested |
+| --- | --- | --- | --- |
+| Q1 | Closes the screen while a clock runs | The clock stops | iPhone |
+| Q2 | Pauses intervals | The time stands still until Resume | Core, iPhone |
+| Q3 | Taps Stop during 3, 2, 1 | No time is saved | Core, iPhone |
+| Q4 | Opens a workout while a quick timer runs | The quick timer stops | Not yet |
+
+## A forgotten workout
+
+| Row | What the user does | What must happen | Tested |
+| --- | --- | --- | --- |
+| F1 | Touches nothing for 15 minutes | FLEX asks "Still training?" | Core, iPhone, Watch |
+| F2 | Taps Keep training, or changes anything | It asks again after another 15 quiet minutes | Core, iPhone, Watch |
+| F3 | Does not answer for 30 minutes, or comes back the next day | The workout is saved up to its last set | Core, iPhone |
+| F4 | Taps Don't ask again | No question. It ends after 3 quiet hours. | Core |
+| F5 | Pauses the workout | It is left alone | Core |
+| F6 | Runs a timed exercise, or rests with a limit | The 15 minutes start when that ends | Core |
+| F7 | Leaves a sprint clock running | It counts as training for 2 hours, then FLEX asks | Core |
+| F8 | Never logs a set | The workout is paused, not deleted | Core |
+| F9 | Pauses after the last set, then forgets it | The later pause is left out | Core |
+
 ## Everything at once
 
 | Row | What the user does | What must happen | Tested |
@@ -83,6 +106,5 @@ Where a row is tested:
 
 ## Not covered yet
 
-- **A workout that is never finished.** Its total time runs until the user taps Finish, so finishing the next morning saves a very long workout. Dominic decides what should happen.
 - **On real devices:** the wrist down for a whole rest, a phone call, Low Power Mode and an empty battery. See `HARDWARE.md`.
 - A workout runs on one device at a time. The iPhone and the Watch never share a running clock, so they cannot disagree.

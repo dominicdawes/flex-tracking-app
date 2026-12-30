@@ -73,6 +73,10 @@ final class PerformanceTests: XCTestCase {
         for tab in ["Logs", "Music", "Start"] { tap(app.buttons[tab]) }
         useHistory()
         tap(app.buttons["Start"])
+        for tool in ["Interval timer", "Sprint timer"] {
+            tap(app.buttons[tool])
+            tap(app.buttons["Close"])
+        }
         useALiveWorkout()
         tap(app.buttons["Workouts"])
 

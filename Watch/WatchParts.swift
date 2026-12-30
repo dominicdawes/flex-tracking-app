@@ -41,8 +41,8 @@ extension View {
             .contentShape(.rect)
     }
 
-    func errorAlert(_ message: Binding<String?>) -> some View {
-        alert("That could not be saved", isPresented: Binding(
+    func errorAlert(_ message: Binding<String?>, title: String = "That could not be saved") -> some View {
+        alert(title, isPresented: Binding(
             get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } }
         )) {
             Button("OK", role: .cancel) {}
@@ -68,6 +68,7 @@ extension View {
 /// Reports differences, never a value, so a number that changes for another
 /// reason cannot set off the Crown, and the Crown cannot loop.
 private struct CrownSteps: ViewModifier {
+    @Environment(WatchModel.self) private var model
     let isOn: Bool
     let isFast: Bool
     let onStep: (Int) -> Void
@@ -89,7 +90,7 @@ private struct CrownSteps: ViewModifier {
                 let clicks = now - last
                 last = now
                 let steps = isFast ? speed.steps(clicks, at: ProcessInfo.processInfo.systemUptime) : clicks
-                if isOn { onStep(steps) }
+                if isOn, !model.ignoresTouches { onStep(steps) }
             }
             .onAppear { hasCrown = isOn }
             .onChange(of: isOn) { hasCrown = isOn }

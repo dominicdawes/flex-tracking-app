@@ -10,6 +10,7 @@ struct FLEXWatchApp: App {
         let settings = UserDefaults.standard
         settings.register(defaults: ["weightUnit": Locale.current.measurementSystem == .us ? "lb" : "kg"])
         settings.register(defaults: AlertSetting.defaults)
+        QuietQuestion.shared.start { answer in await WatchModel.ready()?.answer(answer) }
         _ = WatchSync.shared // connects, also when watchOS starts FLEX without a screen
     }
 
@@ -61,18 +62,20 @@ private struct WatchRoot: View {
             if LaunchOptions.current.watchScreen == .complications {
                 GlancePreview(week: model.plan.week, today: model.plan.today)
             } else if let live = model.live {
-                WatchLiveView(live: live).id(live.session.id)
+                WatchLiveView(live: live).id(live.session.id).allowsHitTesting(!model.ignoresTouches)
             } else {
                 TodayView()
             }
         }
         .errorAlert($model.error)
+        .errorAlert($model.notice, title: "Workout ended")
         .task { await prepare() }
         .task {
             // The Watch's clock follows the iPhone's, also when that one is changed.
             for await _ in NotificationCenter.default.notifications(named: .NSSystemClockDidChange).map({ _ in }) { model.live?.catchUp() }
         }
         .onChange(of: scenePhase) {
+            model.isCovered(scenePhase != .active)
             if scenePhase == .background { model.enterBackground() }
             guard scenePhase == .active else { return }
             model.live?.catchUp()
@@ -96,6 +99,9 @@ private struct WatchRoot: View {
         await model.start(id)
         guard let live = model.live else { return }
         switch options.watchScreen {
+        #if DEBUG
+        case .quiet: live.pretendQuiet(for: Quiet.askAfter)
+        #endif
         case .rest, .rating, .controls, .exercises, .finish:
             if let first = live.workout.state.currentSetId { live.toggleDone(first) }
         case .interval:

@@ -20,6 +20,7 @@ struct FLEXApp: App {
         useFlexFontInNavigationBars()
         // Also when a Lock Screen button started FLEX without a screen.
         LiveButtons.handle = { command in await (try? ModelLoader.shared.model())?.run(command) }
+        QuietQuestion.shared.start { answer in await (try? ModelLoader.shared.model())?.answer(answer) }
         _ = WatchSync.shared // connects, also when the Watch woke FLEX without a screen
         if !LaunchOptions.current.usesDemoData {
             // iOS opens FLEX in the background when the user walks into a saved gym.

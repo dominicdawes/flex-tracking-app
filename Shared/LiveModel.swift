@@ -19,6 +19,8 @@ protocol LiveHost: AnyObject {
     func didSave(_ workout: LiveWorkout)
     /// The workout is saved with its end, just before it closes.
     func didFinish(_ session: Session)
+    /// Nobody answered, so FLEX ended the workout at its last set. Called before `didFinish`.
+    func didForget(_ name: String, endedAt end: Date)
     func closeLive()
 }
 
@@ -42,7 +44,17 @@ final class LiveModel {
     private(set) var restsEnded = 0
     /// AMRAP: the time is up, and the user may have done part of a round.
     var askedForExtraReps: UUID?
-    var showsFinish = false
+    var showsFinish = false {
+        // "Keep training" on the finish screen also answers the question.
+        didSet { if oldValue, !showsFinish, endsAt != nil, !isClosed { answer(.keep) } }
+    }
+    /// Nobody has touched the workout for a while, and FLEX asks about it.
+    private(set) var asksIfDone = false
+    /// Set when the user ends a quiet workout: its last set, not now.
+    private(set) var endsAt: Date?
+    /// The clocks change the workout now, not the user.
+    private var isAutomatic = false
+    private var isOpen = false
     /// Saved or thrown away. Nothing changes after this, not even a late Undo.
     private(set) var isClosed = false
     /// No sounds or speech for the rest of this workout.
@@ -123,10 +135,12 @@ final class LiveModel {
         do {
             try edit(&next)
             next.state.lastTick = .now
+            if !isAutomatic { next.touch(at: .now) }
             if savesSession { try store.save(next.session) }
             try store.saveDraft(next.state, as: .live)
             typing?.cancel()
             workout = next
+            if !isAutomatic { (asksIfDone, endsAt) = (false, nil) }
             schedule()
             app.didSave(next)
             return true
@@ -155,6 +169,7 @@ final class LiveModel {
             }
         } else {
             workout.state.entries[setId] = entry
+            workout.touch(at: .now)
             // Typing changes this on every key, so wait for a short pause.
             typing?.cancel()
             typing = Task { [weak self] in
@@ -206,7 +221,7 @@ final class LiveModel {
         toggleDone(setId)
     }
 
-    func toggleDone(_ setId: UUID) {
+    func toggleDone(_ setId: UUID, at now: Date = .now) {
         if workout.isDone(setId) {
             change {
                 try store.deleteSet(setId)
@@ -215,7 +230,6 @@ final class LiveModel {
             return
         }
         guard let exercise = workout.exercise(ofSet: setId) else { return }
-        let now = Date()
         guard let log = workout.finished(setId, entry: entry(setId), at: now) else {
             error = "Enter reps, time or distance first."
             return
@@ -595,6 +609,8 @@ final class LiveModel {
     /// Collects everything that ended while FLEX was closed or asleep.
     func catchUp() {
         guard !isClosed else { return }
+        isAutomatic = true
+        defer { isAutomatic = false }
         guard followClock() else { return tryAgainLater() }
         let now = Date()
         if var run = workout.state.run {
@@ -619,8 +635,77 @@ final class LiveModel {
             tell("Rest is over", at: end)
             startsNextRound(after: end, isSame: isSame)
         }
+        guard lookIfForgotten() else { return tryAgainLater() }
         schedule()
     }
+
+    // MARK: A workout nobody touches
+
+    /// The app has this workout now, so it may ask, or end it.
+    func opened() {
+        isOpen = true
+        catchUp()
+    }
+
+    /// Returns false if the end could not be saved.
+    private func lookIfForgotten(at now: Date = .now) -> Bool {
+        guard isOpen, !isClosed else { return true }
+        switch workout.quiet(at: now) {
+        case .active: asksIfDone = false
+        case .ask:
+            // The finish screen already asks.
+            guard !asksIfDone, !showsFinish, let date = workout.askDate else { return true }
+            asksIfDone = true
+            tell("Still training?", at: date)
+        case .forgotten: return endForgotten()
+        }
+        return true
+    }
+
+    func answer(_ answer: QuietAnswer) {
+        guard !isClosed else { return }
+        switch answer {
+        case .keep: change { _ in } // any change counts as an answer
+        case .mute: change { $0.muteQuestion() }
+        case .end:
+            asksIfDone = false
+            endsAt = workout.lastDone?.completedAt
+            showsFinish = true
+        }
+    }
+
+    /// Ends the workout at its last set. One without sets is paused instead, so
+    /// nothing is thrown away.
+    @discardableResult
+    func endForgotten() -> Bool {
+        guard let end = workout.lastDone?.completedAt else {
+            asksIfDone = false
+            return change(savesSession: true) { $0.pauseForgotten() }
+        }
+        do {
+            let session = workout.finished(at: end, rpe: nil, notes: workout.session.notes)
+            try store.save(session)
+            app.didForget(session.name, endedAt: end)
+            app.didFinish(session)
+            close()
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
+    }
+
+    #if DEBUG
+    /// Demo data: the first set was done a while ago, and nothing since.
+    func pretendQuiet(for seconds: TimeInterval) {
+        let then = Date.now - seconds
+        workout.shiftClocks(by: -seconds - 600)
+        if let first = workout.state.currentSetId { toggleDone(first, at: then) }
+        change { $0.state.rest = nil }
+        workout.state.lastTouch = then
+        catchUp()
+    }
+    #endif
 
     /// Goes straight into the next sprint, if the user asked for that. Never into
     /// another activity, and never one that should have started while FLEX was asleep.
@@ -695,16 +780,22 @@ final class LiveModel {
         if let effort = workout.state.effort, let end = effort.end {
             waiting.append(TimerAlert(date: end, title: "Time is up", body: workout.exercise(ofSet: effort.setId)?.name ?? session.name))
         }
+        if isOpen, let ask = workout.askDate, ask > .now {
+            let next = workout.lastDone == nil ? "pauses it" : "ends it at your last set"
+            waiting.append(TimerAlert(date: ask, title: "Still training?", body: "\(session.name). Without an answer, FLEX \(next) in 15 minutes.", isQuestion: true))
+        }
         alerts.schedule(waiting, isMuted: isMuted)
     }
 
     /// Wakes up when the rest, sprint or interval ends, with beeps just before. Hidden,
     /// it is quiet and a second late, so iOS has given its own alert by then.
     private func waitForNext() {
-        guard let end = [
+        let quiet = isOpen ? workout.nextQuietCheck(after: .now) : nil
+        let change = [
             workout.state.run?.upcoming().first?.date, workout.state.rest?.end, workout.state.effort?.upcoming(after: .now).first,
-        ].compactMap(\.self).min() else { return }
-        let warns = !runsHidden && UserDefaults.standard.bool(forKey: AlertSetting.warning)
+        ].compactMap(\.self).min()
+        guard let end = [change, quiet].compactMap(\.self).min() else { return }
+        let warns = end == change && !runsHidden && UserDefaults.standard.bool(forKey: AlertSetting.warning)
         let beeps = warns ? Countdown.beeps(before: end, after: .now) : [], next = runsHidden ? end + 1 : end
         wake = Task { [weak self] in
             for beep in beeps {
@@ -741,7 +832,7 @@ final class LiveModel {
 
     func finish(rpe: Double?, notes: String) {
         do {
-            let session = workout.finished(at: .now, rpe: rpe, notes: notes)
+            let session = workout.finished(at: endsAt ?? .now, rpe: rpe, notes: notes)
             try store.save(session)
             app.didFinish(session)
             close()

@@ -18,6 +18,8 @@ struct TimerAlert: Equatable, Sendable {
     let title: String
     let body: String
     var isRest = false
+    /// "Still training?", with buttons to answer.
+    var isQuestion = false
 }
 
 /// Tells the user that a timer changed. Tests and demo data use the silent one,
