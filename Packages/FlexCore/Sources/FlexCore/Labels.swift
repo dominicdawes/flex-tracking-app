@@ -3,6 +3,7 @@ import Foundation
 extension Muscle {
     public var title: String {
         switch self {
+        case .erectorSpinae: "Erector spinae"
         case .lowerBack: "Lower back"
         case .middleBack: "Middle back"
         case .hipFlexors: "Hip flexors"
@@ -10,6 +11,9 @@ extension Muscle {
         default: rawValue.capitalized
         }
     }
+
+    /// The whole muscle, beside its parts: "Deltoids (general)"
+    public var generalTitle: String { "\(self == .shoulders ? "Deltoids" : title) (general)" }
 }
 
 extension MusclePart {
@@ -19,6 +23,7 @@ extension MusclePart {
         case .lowerAbs: "Lower abs"
         case .obliques: "Obliques"
         case .upperChest: "Upper chest"
+        case .middleChest: "Middle chest"
         case .lowerChest: "Lower chest"
         case .frontDelts: "Front delts"
         case .sideDelts: "Side delts"
@@ -29,8 +34,8 @@ extension MusclePart {
         case .wristExtensors: "Wrist extensors"
         case .upperTraps: "Upper traps"
         case .lowerTraps: "Lower traps"
-        case .upperGlutes: "Upper glutes"
-        case .lowerGlutes: "Lower glutes"
+        case .upperGlutes: "Glute medius"
+        case .lowerGlutes: "Glute maximus"
         case .innerQuads: "Inner quads (VMO)"
         case .middleQuads: "Middle quads"
         case .outerQuads: "Outer quads"
@@ -185,6 +190,12 @@ extension Exercise {
         case .secondary: muscles[index].role = .auxiliary
         case .auxiliary: muscles.remove(at: index)
         }
+    }
+
+    /// Lights up every part of a muscle again.
+    public mutating func useWhole(_ muscle: Muscle) {
+        guard let index = muscles.firstIndex(where: { $0.muscle == muscle }) else { return }
+        muscles[index].parts = []
     }
 
     /// Picks or drops one part of a muscle. All of the parts, or none, is the whole muscle.

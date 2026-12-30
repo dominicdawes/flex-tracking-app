@@ -8,6 +8,8 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - **Post to story** goes straight to the camera, without an empty story first
 - **Post to story** on every finished workout in Logs, in case you missed it after the workout
 - On iPhone, the muscle maps, poses and exercise pictures show new, sculpted bodies in gym clothes, with real muscle shapes, light and shadow
+- The erector spinae, the long muscles beside the spine, are a muscle of their own. Deadlifts, back extensions, cleans, swings and bent-over rows count toward them from now on.
+- Pick the middle chest, the gluteus medius or the gluteus maximus for an exercise. If you do not know which part of a muscle works most, leave it on general, such as "Deltoids (general)", and all of it lights up.
 - A female body for the muscle maps, the poses and the exercise pictures. The welcome asks for your name and sex on one page, and Settings changes it at any time. It stays on your iPhone, and can stay empty.
 - "Workout complete", with a checkered flag, once every planned set is done. You can still add sets and exercises.
 - Dash can greet you with "Liftmaxxing", "Pilatesmaxxing", "Hybridmaxxing" or "Recoverymaxxing". What you train for decides which greetings come up more often, and your sex a little.

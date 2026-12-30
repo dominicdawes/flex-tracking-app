@@ -95,7 +95,7 @@ class Body:
             on = lambda origin, axes, x, y, z: origin + axes @ vec(s * x, y, z)
             # Torso
             self.oval("chest", on(chest, ribs, f(0.043, 0.037), f(0.054, 0.046), f(0.034, 0.031)), ribs @ turn(0, 0, s * 10), (f(0.047, 0.037), 0.036, 0.032),
-                      by("y", "lowerChest", 0.2, "upperChest"))
+                      by("y", "lowerChest", -0.33, "middleChest", 0.2, "upperChest"))
             self.oval("lats", on(chest, ribs, f(0.058, 0.041), -0.016, f(-0.038, -0.029)), ribs @ turn(0, 0, s * f(14, 8)), (f(0.034, 0.024), f(0.076, 0.064), f(0.028, 0.023)))
             self.oval("middleBack", on(chest, ribs, f(0.024, 0.019), 0.014, f(-0.044, -0.037)), ribs, (f(0.027, 0.023), 0.045, 0.022))
             self.oval("traps", on(chest, ribs, f(0.024, 0.020), 0.088, f(-0.034, -0.029)), ribs @ turn(0, 0, s * -20), (f(0.042, 0.035), 0.042, 0.022),

@@ -45,9 +45,12 @@ public final class FlexStore: Sendable {
     /// Starter exercises whose first name was misleading: the old name, then the new one.
     static let renamedStarters = [(old: "Air Bike", new: "Bicycle Crunch")]
 
+    /// Muscles that FLEX learned after the first version.
+    static let newMuscles: Set<Muscle> = [.erectorSpinae]
+
     /// Adds starter exercises that are missing. Never touches one that exists,
-    /// so the user's edits survive app updates. The one exception is a misleading
-    /// name that the user has not changed. A fingerprint of the file kept
+    /// so the user's edits survive app updates. The two exceptions are a misleading
+    /// name and a list of muscles without a new one, if the user has not changed them. A fingerprint of the file kept
     /// in the database skips all of this when nothing changed since last time.
     private func addStarterLibrary() throws {
         let file = try Self.starterFile()
@@ -58,6 +61,12 @@ public final class FlexStore: Sendable {
         try writer.write { db in
             let existing = try Set(UUID.fetchAll(db, sql: "SELECT id FROM exercise"))
             for exercise in starters where !existing.contains(exercise.id) {
+                try db.write(exercise)
+            }
+            let grown = Dictionary(starters.filter { $0.muscles.contains { Self.newMuscles.contains($0.muscle) } }.map { ($0.id, $0.muscles) }) { first, _ in first }
+            for var exercise in try db.exercises(where: "created_by = 'flex'") {
+                guard let muscles = grown[exercise.id], exercise.muscles == muscles.filter({ !Self.newMuscles.contains($0.muscle) }) else { continue }
+                exercise.muscles = muscles
                 try db.write(exercise)
             }
             for name in Self.renamedStarters {

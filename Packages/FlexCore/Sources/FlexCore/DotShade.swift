@@ -12,7 +12,7 @@ public struct DotShade: Equatable, Sendable {
     ///   - isOnDark: On a light page the dots are dark, so the strong ones are the shadow, as in a newspaper.
     public init(light: Double, isLit: Bool, isOnDark: Bool) {
         let share = isOnDark ? light : 1 - light
-        radius = isLit ? 0.30 + 0.18 * share : 0.24 + 0.22 * share
-        opacity = isLit ? 0.40 + 0.60 * share : 0.24 + 0.68 * share
+        radius = isLit ? 0.32 + 0.16 * share : 0.24 + 0.22 * share
+        opacity = isLit ? 0.54 + 0.46 * share : 0.24 + 0.68 * share
     }
 }

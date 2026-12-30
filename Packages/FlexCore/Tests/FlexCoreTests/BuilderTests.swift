@@ -22,7 +22,7 @@ func everyPartIsOnTheBodyInItsMuscle(sex: Sex) {
         let found = dots.filter { $0.part == part }
         return found.map(value).reduce(0, +) / Double(found.count)
     }
-    for (upper, lower) in [(MusclePart.upperAbs, MusclePart.lowerAbs), (.upperChest, .lowerChest), (.upperCalves, .lowerCalves), (.upperTraps, .lowerTraps)] {
+    for (upper, lower) in [(MusclePart.upperAbs, MusclePart.lowerAbs), (.upperChest, .middleChest), (.middleChest, .lowerChest), (.upperGlutes, .lowerGlutes), (.upperCalves, .lowerCalves), (.upperTraps, .lowerTraps)] {
         #expect(mean(upper, \.y) < mean(lower, \.y))
     }
     for (inner, outer) in [(MusclePart.innerQuads, MusclePart.outerQuads), (.frontDelts, .sideDelts), (.innerHamstrings, .outerHamstrings)] {
@@ -59,6 +59,7 @@ func tapsFindMuscles(sex: Sex) {
     #expect(DotFigure.standing(.back, sex)?.muscle(atX: middle - 0.05, y: 0.485) == .glutes)
     #expect(DotFigure.standing(.front, sex)?.muscle(atX: middle + 0.055, y: 0.445) == .hipFlexors)
     #expect(DotFigure.standing(.front, sex)?.muscle(atX: middle + 0.068, y: 0.77) == .tibialis)
+    #expect(DotFigure.standing(.back, sex)?.muscle(atX: middle + 0.018, y: 0.36) == .erectorSpinae)
     #expect(DotFigure.standing(.front, sex)?.muscle(atX: middle, y: 0.05) == nil)
     #expect(DotFigure.standing(.front, sex)?.muscle(atX: 0, y: 0.9) == nil)
 }

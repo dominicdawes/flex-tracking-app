@@ -57,6 +57,11 @@ import Testing
     #expect(exercise.muscles[0].parts.isEmpty, "Every part is the whole muscle")
     #expect(exercise.muscles[0].covers(.obliques) && exercise.muscles[0].covers(nil))
 
+    exercise.muscles = [MuscleUse(.shoulders, .primary, parts: [.rearDelts])]
+    exercise.useWhole(.shoulders)
+    #expect(Muscle.shoulders.generalTitle == "Deltoids (general)")
+    #expect(Muscle.shoulders.parts.allSatisfy(exercise.muscles[0].covers), "General lights up the front, side and rear")
+
     // Files from before parts have no such field.
     let old = try JSONDecoder().decode(MuscleUse.self, from: Data(#"{"muscle":"lats","role":"primary"}"#.utf8))
     #expect(old == MuscleUse(.lats, .primary))

@@ -129,41 +129,40 @@ struct ExerciseEditor: View {
         } header: {
             Text("Muscles").foregroundStyle(Theme.textSecondary)
         } footer: {
-            Text("Each tap steps through primary, secondary and auxiliary (muscles that hold you steady). Pick at least one to save. Then narrow it to a part, such as lower abs, if you like.")
+            Text("Each tap steps through primary, secondary and auxiliary (muscles that hold you steady). Pick at least one to save. If you know which part works most, such as the lower abs, pick it too. General lights up the whole muscle.")
                 .foregroundStyle(Theme.textSecondary)
         }
         .listRowBackground(Theme.surface)
     }
 
-    /// The parts of a muscle in use. None picked means all of it.
+    /// The parts of a muscle in use. "General" is all of it, for a user who does not know which part works most.
     private func parts(of use: MuscleUse) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(use.muscle.title).font(.flexSubheadlineMedium).foregroundStyle(Theme.text)
-                Spacer()
-                Text(use.parts.isEmpty ? "Whole muscle" : "Only these").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
-            }
-            .accessibilityElement(children: .combine)
+            Text(use.muscle.title).font(.flexSubheadlineMedium).foregroundStyle(Theme.text)
+            partChip(use.muscle.generalTitle, isPicked: use.parts.isEmpty) { draft.useWhole(use.muscle) }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: 8)], spacing: 8) {
                 ForEach(use.muscle.parts, id: \.self) { part in
-                    let isPicked = use.parts.contains(part)
-                    Button { draft.toggle(part) } label: {
-                        HStack(spacing: 4) {
-                            if isPicked { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
-                            Text(part.title).font(.flexSubheadline).multilineTextAlignment(.center)
-                        }
-                        .padding(.horizontal, 8)
-                        .foregroundStyle(Theme.text)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(isPicked ? Theme.surfaceSelected : Theme.surfaceRaised, in: .rect(cornerRadius: 8))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(part.title)
-                    .accessibilityAddTraits(isPicked ? .isSelected : [])
+                    partChip(part.title, isPicked: use.parts.contains(part)) { draft.toggle(part) }
                 }
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func partChip(_ title: String, isPicked: Bool, pick: @escaping () -> Void) -> some View {
+        Button(action: pick) {
+            HStack(spacing: 4) {
+                if isPicked { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
+                Text(title).font(.flexSubheadline).multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 8)
+            .foregroundStyle(Theme.text)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(isPicked ? Theme.surfaceSelected : Theme.surfaceRaised, in: .rect(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 
     private func chip(for muscle: Muscle) -> some View {

@@ -32,7 +32,7 @@ DEVICES = {
     "watch": dict(dots=56, points=136, scales=(2,), themes=("dark",), catalog="MuscleMapsWatch"),
 }
 # iPhone dots, as in DotShade.swift: the radius as a share of the spacing, and the opacity, in the deepest shadow and in full light
-SHADE = {"lit": ((0.30, 0.48), (0.40, 1.00)), "skin": ((0.24, 0.46), (0.24, 0.92))}
+SHADE = {"lit": ((0.32, 0.48), (0.54, 1.00)), "skin": ((0.24, 0.46), (0.24, 0.92))}
 # The Watch has no light and shadow: too few dots, and less to draw.
 WATCH_SHARE = {P: 0.45, S: 0.38, A: 0.32, "unused": 0.27, "body": 0.20}
 GAP = 0.011  # around the body, free of equipment
@@ -62,6 +62,8 @@ def original(side, dots, sex="male"):
         found = []
         for line in block.splitlines():
             muscle = re.match(r"\s*Region\(\.(\w+),", line)
+            if muscle and muscle[1] == "erectorSpinae":
+                continue  # the Watch's body is too small to tell it from the lower back
             v = {k: float(n) for k, n in re.findall(r"(\w+): (-?[\d.]+)", line)}
             split = re.search(r"\), \.(\w+)\(([^)]*)\)\)", line)
             split = split and (split[1], [w.strip(" .") if w.strip().startswith(".") else float(w) for w in split[2].split(",")])
@@ -86,6 +88,8 @@ def original(side, dots, sex="male"):
             part = values[0]
         elif kind == "thirds":
             part = values[0 if across < -0.33 else 1 if across < 0.33 else 2]
+        elif kind == "bands":
+            part = values[2 if along < values[0] else 3 if along < values[1] else 4]
         else:
             part = values[1 if (along if kind == "along" else across) < values[0] else 2]
         return f"{muscle}.{part}"

@@ -46,12 +46,24 @@ OVERLOOKED = [
     (r"serratus|push-up plus", "serratus"),
 ]
 
+# The source has no erector spinae either. They hold the spine in every hinge: (words in the name, role).
+SPINE = [
+    (r"clean grip|sledgehammer|balance|stretch|glute ham", None),
+    (r"dead ?lift|hyperextension|good morning|superman|rack pull|atlas stone", "primary"),
+    (r"\bcleans?\b|snatch|swing|pull through|keg load|sandbag load|tire flip|stiff legs|bent over .*row|high pull\b", "secondary"),
+]
+
 
 def uses(name, primary, secondary):
     lower = name.lower()
     for words, muscle in OVERLOOKED:
         if re.search(words, lower):
             primary, secondary = [muscle], [m for m in dict.fromkeys(primary + secondary) if m != muscle]
+    spine = next((role for words, role in SPINE if re.search(words, lower)), None)
+    if spine == "primary":
+        primary = primary + ["erectorSpinae"]
+    elif spine:
+        secondary = secondary + ["erectorSpinae"]
     found = []
     for muscle, role in [(m, "primary") for m in primary] + [(m, "secondary") for m in secondary if m not in primary]:
         use = {"muscle": muscle, "role": role}

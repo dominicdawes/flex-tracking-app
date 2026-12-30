@@ -164,16 +164,16 @@ There are two bodies, male and female, picked by the sex in Profile, also in the
 
 | Level | Token | Dark | Light | Dot radius, share of the spacing | Opacity |
 | --- | --- | --- | --- | --- | --- |
-| Primary | `muscle-primary` | `#C5EC5D` | `#4B6600` | 0.30 to 0.48 | 40 to 100% |
-| Secondary | `muscle-secondary` | `#8FB03A` | `#67851C` | 0.30 to 0.48 | 40 to 100% |
-| Auxiliary (stabilizers) | `muscle-auxiliary` | `#5C7326` | `#87A83A` | 0.30 to 0.48 | 40 to 100% |
+| Primary | `muscle-primary` | `#C5EC5D` | `#4B6600` | 0.32 to 0.48 | 54 to 100% |
+| Secondary | `muscle-secondary` | `#8FB03A` | `#67851C` | 0.32 to 0.48 | 54 to 100% |
+| Auxiliary (stabilizers) | `muscle-auxiliary` | `#5C7326` | `#87A83A` | 0.32 to 0.48 | 54 to 100% |
 | The rest of the body, on iPhone | `muscle-skin` | `#DEDBE2` | `#47444D` | 0.24 to 0.46 | 24 to 92% |
 | Not used, on the tiny map and the Watch | `muscle-unused` | `#8C8992` | `#A9A6AE` | One size | 100% |
 | The body around the muscles, there | `muscle-body` | `#6E6B73` | `#A9A6AE` | One size, smaller | 100% |
 
 **Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. It has fewer, larger dots, without light and shadow: 45 to a body in rows, and 70 where it is 112 points tall. The Watch has 56. It drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
 
-**Parts** (S59). 21 muscles, and ten of them divide into parts. When an exercise names parts, only their dots light up, and the rest of that muscle stays like the body. In the editor, each picked muscle that has parts shows them as chips below the muscle list. `surface-selected` and a check mark mean picked, and none picked means the whole muscle. [muscles-dark.png](../assets/previews/muscles-dark.png) names them all. The tiny map shows them too.
+**Parts** (S59). 22 muscles, and ten of them divide into parts. When an exercise names parts, only their dots light up, and the rest of that muscle stays like the body. In the editor, each picked muscle that has parts shows them as chips below the muscle list. `surface-selected` and a check mark mean picked. The first chip is the whole muscle, such as "Deltoids (general)", and is picked until the user picks a part. [muscles-dark.png](../assets/previews/muscles-dark.png) names them all. The tiny map shows them too.
 
 **Map modes** (M4, Milestone 6). A segmented control switches between Volume, Recovery and Untrained. Volume uses the limes above. Recovery is the strain map below. Untrained marks muscles with no work in the chosen period with a `text` outline and lists them by name.
 

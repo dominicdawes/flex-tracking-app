@@ -70,6 +70,8 @@ public enum BodyMap {
         case all(MusclePart)
         /// The upper part, down to a line across the oval, then the lower part.
         case along(Double, MusclePart, MusclePart)
+        /// The upper, middle and lower parts, between two lines across the oval.
+        case bands(Double, Double, MusclePart, MusclePart, MusclePart)
         /// The inner part, out to a line down the oval, then the outer part.
         case across(Double, MusclePart, MusclePart)
         /// Inner, middle and outer thirds.
@@ -80,6 +82,7 @@ public enum BodyMap {
             case .none: nil
             case .all(let part): part
             case .along(let line, let upper, let lower): place.along < line ? upper : lower
+            case .bands(let high, let low, let upper, let middle, let lower): place.along < high ? upper : place.along < low ? middle : lower
             case .across(let line, let inner, let outer): place.across < line ? inner : outer
             case .thirds(let inner, let middle, let outer): place.across < -0.33 ? inner : place.across < 0.33 ? middle : outer
             }
@@ -115,7 +118,7 @@ public enum BodyMap {
         Region(.neck, Oval(x: 0.012, y: 0.138, radiusX: 0.014, radiusY: 0.022)),
         Region(.traps, Oval(x: 0.045, y: 0.163, radiusX: 0.032, radiusY: 0.013, tilt: -25), .all(.upperTraps)),
         Region(.shoulders, Oval(x: 0.120, y: 0.205, radiusX: 0.031, radiusY: 0.040, tilt: 10), .across(0.1, .frontDelts, .sideDelts)),
-        Region(.chest, Oval(x: 0.048, y: 0.223, radiusX: 0.043, radiusY: 0.036), .along(-0.2, .upperChest, .lowerChest)),
+        Region(.chest, Oval(x: 0.048, y: 0.223, radiusX: 0.043, radiusY: 0.036), .bands(-0.2, 0.33, .upperChest, .middleChest, .lowerChest)),
         Region(.biceps, Oval(x: 0.146, y: 0.290, radiusX: 0.021, radiusY: 0.048, tilt: 10)),
         Region(.forearms, Oval(x: 0.176, y: 0.400, radiusX: 0.021, radiusY: 0.062, tilt: 12), .across(0, .wristFlexors, .wristExtensors)),
         Region(.abdominals, Oval(x: 0.018, y: 0.350, radiusX: 0.026, radiusY: 0.088), .along(0.05, .upperAbs, .lowerAbs)),
@@ -134,6 +137,7 @@ public enum BodyMap {
         Region(.traps, Oval(x: 0.022, y: 0.192, radiusX: 0.046, radiusY: 0.042), .along(-0.1, .upperTraps, .lowerTraps)),
         Region(.shoulders, Oval(x: 0.120, y: 0.205, radiusX: 0.031, radiusY: 0.040, tilt: 10), .across(0.1, .rearDelts, .sideDelts)),
         Region(.rotatorCuff, Oval(x: 0.076, y: 0.226, radiusX: 0.020, radiusY: 0.018, tilt: 15)),
+        Region(.erectorSpinae, Oval(x: 0.016, y: 0.330, radiusX: 0.012, radiusY: 0.070)),
         Region(.middleBack, Oval(x: 0.022, y: 0.268, radiusX: 0.028, radiusY: 0.045)),
         Region(.lats, Oval(x: 0.070, y: 0.295, radiusX: 0.032, radiusY: 0.068, tilt: -14)),
         Region(.triceps, Oval(x: 0.146, y: 0.285, radiusX: 0.022, radiusY: 0.052, tilt: 10), .across(0, .tricepsLongHead, .tricepsOuterHead)),
@@ -179,7 +183,7 @@ public enum BodyMap {
         Region(.neck, Oval(x: 0.010, y: 0.142, radiusX: 0.012, radiusY: 0.021)),
         Region(.traps, Oval(x: 0.037, y: 0.168, radiusX: 0.028, radiusY: 0.011, tilt: -25), .all(.upperTraps)),
         Region(.shoulders, Oval(x: 0.090, y: 0.207, radiusX: 0.024, radiusY: 0.035, tilt: 11), .across(0.1, .frontDelts, .sideDelts)),
-        Region(.chest, Oval(x: 0.040, y: 0.230, radiusX: 0.034, radiusY: 0.037), .along(-0.25, .upperChest, .lowerChest)),
+        Region(.chest, Oval(x: 0.040, y: 0.230, radiusX: 0.034, radiusY: 0.037), .bands(-0.25, 0.3, .upperChest, .middleChest, .lowerChest)),
         Region(.biceps, Oval(x: 0.112, y: 0.288, radiusX: 0.016, radiusY: 0.046, tilt: 11)),
         Region(.forearms, Oval(x: 0.143, y: 0.398, radiusX: 0.017, radiusY: 0.060, tilt: 14), .across(0, .wristFlexors, .wristExtensors)),
         Region(.abdominals, Oval(x: 0.014, y: 0.354, radiusX: 0.034, radiusY: 0.084), .along(0.05, .upperAbs, .lowerAbs)),
@@ -198,6 +202,7 @@ public enum BodyMap {
         Region(.traps, Oval(x: 0.019, y: 0.195, radiusX: 0.039, radiusY: 0.040), .along(-0.1, .upperTraps, .lowerTraps)),
         Region(.shoulders, Oval(x: 0.090, y: 0.207, radiusX: 0.024, radiusY: 0.035, tilt: 11), .across(0.1, .rearDelts, .sideDelts)),
         Region(.rotatorCuff, Oval(x: 0.056, y: 0.226, radiusX: 0.015, radiusY: 0.017, tilt: 15)),
+        Region(.erectorSpinae, Oval(x: 0.016, y: 0.325, radiusX: 0.011, radiusY: 0.068)),
         Region(.middleBack, Oval(x: 0.016, y: 0.266, radiusX: 0.022, radiusY: 0.042)),
         Region(.lats, Oval(x: 0.051, y: 0.290, radiusX: 0.020, radiusY: 0.058, tilt: -8)),
         Region(.triceps, Oval(x: 0.112, y: 0.284, radiusX: 0.017, radiusY: 0.050, tilt: 11), .across(0, .tricepsLongHead, .tricepsOuterHead)),

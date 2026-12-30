@@ -2,13 +2,13 @@ import Foundation
 
 public enum Muscle: String, Codable, CaseIterable, Sendable {
     // In the order that lists show them
-    case abdominals, abductors, adductors, biceps, calves, chest, forearms, glutes, hamstrings, hipFlexors
+    case abdominals, abductors, adductors, biceps, calves, chest, erectorSpinae, forearms, glutes, hamstrings, hipFlexors
     case lats, lowerBack, middleBack, neck, quadriceps, rotatorCuff, serratus, shoulders, tibialis, traps, triceps
 
     /// Large muscles recover more slowly in the fatigue model.
     public var isLarge: Bool {
         switch self {
-        case .chest, .glutes, .hamstrings, .lats, .lowerBack, .middleBack, .quadriceps: true
+        case .chest, .erectorSpinae, .glutes, .hamstrings, .lats, .lowerBack, .middleBack, .quadriceps: true
         default: false
         }
     }
@@ -17,11 +17,12 @@ public enum Muscle: String, Codable, CaseIterable, Sendable {
 /// A smaller area of one muscle. It never counts on its own: volume and fatigue go to the whole muscle.
 public enum MusclePart: String, Codable, CaseIterable, Sendable {
     case upperAbs, lowerAbs, obliques
-    case upperChest, lowerChest
+    case upperChest, middleChest, lowerChest
     case frontDelts, sideDelts, rearDelts
     case tricepsLongHead, tricepsOuterHead
     case wristFlexors, wristExtensors
     case upperTraps, lowerTraps
+    /// The gluteus medius and maximus. Saved workouts hold these names, so they stay.
     case upperGlutes, lowerGlutes
     case innerQuads, middleQuads, outerQuads
     case innerHamstrings, outerHamstrings
@@ -30,7 +31,7 @@ public enum MusclePart: String, Codable, CaseIterable, Sendable {
     public var muscle: Muscle {
         switch self {
         case .upperAbs, .lowerAbs, .obliques: .abdominals
-        case .upperChest, .lowerChest: .chest
+        case .upperChest, .middleChest, .lowerChest: .chest
         case .frontDelts, .sideDelts, .rearDelts: .shoulders
         case .tricepsLongHead, .tricepsOuterHead: .triceps
         case .wristFlexors, .wristExtensors: .forearms

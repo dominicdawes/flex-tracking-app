@@ -96,7 +96,7 @@ FIGURES = {
         ),
         views={"front": (58, 4), "back": (128, 4)},
         muscles=dict(quadriceps=P, hamstrings=P, glutes=P, calves=P, abductors=S, adductors=S, abdominals=S,
-                     hipFlexors=P, tibialis=S, lowerBack=A, shoulders=A),
+                     hipFlexors=P, tibialis=S, erectorSpinae=A, lowerBack=A, shoulders=A),
     ),
     # A jump with both arms up and one knee high.
     "jump": dict(
@@ -108,7 +108,7 @@ FIGURES = {
             rightFoot=dict(at=(-0.095, 0.215, -0.090), knee=(-0.1, 0, 1), toes=(-0.08, -1, 0.22)),
         ),
         views={"front": (24, 0), "back": (156, 0)},
-        muscles=dict(quadriceps=P, glutes=P, calves=P, hamstrings=S, shoulders=S, abdominals=S, hipFlexors=S, tibialis=A, lowerBack=A, traps=A),
+        muscles=dict(quadriceps=P, glutes=P, calves=P, hamstrings=S, shoulders=S, abdominals=S, hipFlexors=S, tibialis=A, erectorSpinae=S, lowerBack=A, traps=A),
     ),
     # The classical statue: weight on the right leg, hips and shoulders tilted
     # opposite ways, head turned, one hand at the shoulder and one palm out.
@@ -124,7 +124,7 @@ FIGURES = {
         ),
         views={"front": (0, 0), "back": (180, 0)},
         muscles={m: P for m in ("chest", "shoulders", "abdominals", "quadriceps", "lats", "glutes")} | {
-            m: S for m in ("biceps", "serratus", "hipFlexors", "rotatorCuff", "triceps", "traps", "middleBack", "hamstrings", "calves")} | {
+            m: S for m in ("biceps", "serratus", "hipFlexors", "rotatorCuff", "triceps", "traps", "middleBack", "erectorSpinae", "hamstrings", "calves")} | {
             m: A for m in ("forearms", "tibialis", "neck", "lowerBack", "abductors", "adductors")},
     ),
 }

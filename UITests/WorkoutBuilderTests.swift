@@ -103,6 +103,7 @@ final class WorkoutBuilderTests: XCTestCase {
         XCTAssertEqual(app.buttons["Lats"].value as? String, "Primary")
         tap(reveal(app.buttons["Lower abs"]))
         XCTAssertTrue(app.buttons["Lower abs"].isSelected)
+        XCTAssertFalse(app.buttons["Abdominals (general)"].isSelected)
         shoot("muscle-parts-1-editor")
         tap(app.buttons["Save"])
         XCTAssertTrue(app.textFields["Exercise name"].waitForNonExistence(timeout: 10))

@@ -73,6 +73,23 @@ private func temporaryPath() -> String {
     #expect(try reopen(named: "My bike crunch").exercise(id)?.name == "My bike crunch")
 }
 
+/// The erector spinae came after the first version. An exercise the user changed keeps its muscles.
+@Test func oldStartersLearnNewMuscles() throws {
+    let path = temporaryPath(), first = try FlexStore(path: path)
+    let new = try ["Barbell Deadlift", "Power Clean"].map { name in try #require(try first.exercises(search: name).first { $0.name == name }) }
+    #expect(new.map { $0.role(of: .erectorSpinae) } == [.primary, .secondary])
+    var old = new
+    for index in old.indices { old[index].muscles.removeAll { $0.muscle == .erectorSpinae } }
+    old[0].name = "My deadlift"
+    old[1].muscles[0].role = .auxiliary
+    for exercise in old { try first.save(exercise) }
+    try first.writer.write { try $0.execute(sql: "PRAGMA user_version = 1") }
+    let store = try FlexStore(path: path)
+    #expect(try store.exercise(old[0].id)?.muscles == new[0].muscles)
+    #expect(try store.exercise(old[0].id)?.name == "My deadlift")
+    #expect(try store.exercise(old[1].id) == old[1])
+}
+
 @Test func editedStartersSurviveReopening() throws {
     let path = temporaryPath()
     var edited = try #require(try FlexStore(path: path).exercises().first)
