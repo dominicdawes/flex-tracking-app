@@ -13,7 +13,8 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - On the Watch, the rest and the effort scale are one page that scrolls. The clock shrinks to the top and keeps running while the rest blurs into the effort scale. The dial no longer rattles on the way.
 - On the Watch, the workout buttons have colors: lime to finish, amber to pause, blue for the rest, red to stop
 - Finish within 15 seconds, before any set, and FLEX does not keep the workout. Within the first minute, it asks whether to discard it.
-- **Post to story** on the finish screen. It saves the workout first, then opens the picture. Save is still there beside it.
+- A camera that fills the screen, with **Front**, **Back** and **Both**. Both takes the two pictures at once, one inside the other. Drag the small one to either side, or tap it to swap them, also afterwards. Quick zooms for every lens your iPhone has. With a flash, a timer, and the volume buttons as shutter.
+- **Post to story** on the finish screen. It saves the workout first, then opens the camera. Save is still there beside it.
 - Logging a past workout is clearer: "Log workout manually" at the top, then your recent workouts
 
 ## 0.16.0 (Milestone 9G, unreleased)

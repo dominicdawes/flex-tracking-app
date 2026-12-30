@@ -63,7 +63,12 @@ final class ShareTests: XCTestCase {
         XCTAssertTrue(app.buttons["Save workout"].waitForExistence(timeout: 60), app.debugDescription)
         shoot("18-finish-buttons")
         tap(app.buttons["Post to story"])
-        XCTAssertTrue(app.descendants(matching: .any)["Picture"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        // The camera is first. Closing it still leaves the numbers to share.
+        let shutter = app.buttons["Take the picture"], picture = app.descendants(matching: .any)["Picture"].firstMatch
+        XCTAssertTrue(shutter.waitForExistence(timeout: 20), app.debugDescription)
+        tap(app.buttons["Close"].firstMatch)
+        XCTAssertTrue(picture.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(value(picture).hasPrefix("No photo"), value(picture))
         shoot("19-story")
         tap(app.navigationBars["Share"].buttons["Close"])
         XCTAssertTrue(app.buttons["Logs"].waitForExistence(timeout: 10))
@@ -71,6 +76,63 @@ final class ShareTests: XCTestCase {
         tap(app.buttons["Logs"])
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push and pull' AND label CONTAINS ' 2 sets'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
+    }
+
+    /// Front, Back and Both, the swap and the timer, with drawn pictures (C12).
+    func testTakesAPictureWithBothCameras() {
+        open("story-camera")
+        let shutter = app.buttons["Take the picture"], swap = app.buttons["Swap the two pictures"].firstMatch
+        XCTAssertTrue(shutter.waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(app.buttons["camera-both"].isSelected)
+        shoot("20-camera-both")
+        tap(swap)
+        Thread.sleep(forTimeInterval: 1)
+        shoot("21-camera-swapped")
+        tap(swap)
+
+        // The small picture goes where a finger drags it, and ends on a side. The controls go to the other one.
+        let middle = app.frame.midX, close = app.buttons["Close"].firstMatch, start = swap.frame
+        XCTAssertLessThan(start.midX, middle)
+        XCTAssertGreaterThan(close.frame.midX, middle)
+        let grip = swap.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        grip.press(forDuration: 0.05, thenDragTo: grip.withOffset(CGVector(dx: 150, dy: 150)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertGreaterThan(swap.frame.midX, middle)
+        XCTAssertGreaterThan(swap.frame.minY, start.minY + 50)
+        XCTAssertEqual(app.frame.maxX - swap.frame.maxX, start.minX, accuracy: 2, "Flush with the side")
+        XCTAssertLessThan(close.frame.midX, middle)
+        XCTAssertTrue(close.isHittable)
+
+        // Quick zooms, one at a time.
+        XCTAssertTrue(app.buttons["Zoom 1 times"].isSelected)
+        tap(app.buttons["Zoom 0.5 times"])
+        XCTAssertTrue(app.buttons["Zoom 0.5 times"].isSelected)
+        XCTAssertFalse(app.buttons["Zoom 1 times"].isSelected)
+        shoot("21b-camera-moved")
+        for mode in ["front", "back", "front", "both", "back"] { app.buttons["camera-\(mode)"].tap() } // faster than cameras start
+        XCTAssertTrue(app.buttons["camera-back"].isSelected)
+        XCTAssertTrue(swap.waitForNonExistence(timeout: 5))
+        shoot("22-camera-back")
+        tap(app.buttons["Turn the camera around"])
+        XCTAssertTrue(app.buttons["camera-front"].isSelected)
+        app.buttons["camera-both"].tap()
+
+        // The timer counts down, and a second press stops it.
+        tap(app.buttons["Timer"])
+        XCTAssertEqual(value(app.buttons["Timer"]), "3 seconds")
+        tap(shutter)
+        tap(app.buttons["Stop the timer"])
+        XCTAssertTrue(shutter.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertTrue(shutter.exists, "A stopped timer takes no picture")
+        tap(shutter)
+        let picture = app.descendants(matching: .any)["Picture"].firstMatch
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 15), app.debugDescription)
+        wait(for: [expectation(for: NSPredicate(format: "value BEGINSWITH 'With your photo'"), evaluatedWith: picture)], timeout: 10)
+        shoot("23-camera-result")
+        tap(app.buttons["Swap the two pictures"])
+        Thread.sleep(forTimeInterval: 1)
+        shoot("24-result-swapped")
     }
 
     /// A photo goes behind the look, and the picture is saved (S13).
@@ -127,6 +189,8 @@ final class ShareTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    private func value(_ element: XCUIElement) -> String { element.value as? String ?? "" }
 
     private func open(_ screen: String) {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", screen]

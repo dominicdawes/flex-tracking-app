@@ -29,6 +29,14 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The Crown rates only after the scroll stood still for a moment. Turning back before anything is rated scrolls back. | The end of the same turn must not rate the set |
 | Colors on the Watch buttons: lime ends or goes on, amber pauses, blue is about the rest, red throws away. The rest are grey. | Dominic asked for color coding in our theme. Symbols and words still say the same. |
 | The finish screen has two buttons: Post to story takes two thirds in lime, Save takes a third in grey. Both save the workout. | Dominic wants to encourage posting. Saving comes first, so closing the story never costs a workout. At the largest text sizes they stack. |
+| Post to story opens the camera at once. Closing it still leaves the numbers to share. | As in Instagram and TikTok. After a "no" to the camera, FLEX goes to the numbers and does not ask again. |
+| The camera is our own, because Apple's camera screen cannot use two cameras or change its buttons. Progress pictures keep Apple's. | Dominic: edge to edge, a small white shutter, the controls on top of the picture |
+| Both is the first choice where the iPhone supports it. The others hide it. | It is what sets the camera apart. Two cameras share what the iPhone can carry, so their pictures are smaller than from one, but still enough for a story. |
+| A selfie is saved mirrored, as it looked on the screen | A picture that flips after the tap looks wrong to the one in it |
+| The small picture can be dragged, and always ends flush with the left or right side. The controls, as one column, fade to the other side. | Dominic, as in FaceTime |
+| The story shows the small picture on the side and near the height the user chose, but never over the numbers | What you see is what you post, and the numbers stay readable |
+| Quick zooms are the lenses of the iPhone, plus 1 and 2. With two cameras at once there can be fewer. | Dominic asked for whatever the iPhone allows. Two cameras with every lens can be more than the iPhone can carry, and FLEX then uses the main lens. |
+| No tap to focus yet | The camera focuses by itself |
 | "Recents" holds only workouts that were done. The rest are under "Other workouts", or "Your workouts" when none was done yet. | Dominic asked for the heading "Recents". Under it, a workout nobody has done would be wrong. |
 
 ## Milestone 9G: the Watch follows the activity (December 29, 2026)

@@ -72,9 +72,9 @@ struct SessionPage: View {
         .task(id: Reload(version: model.historyVersion, id: id)) {
             page = await model.sessionDetails(id)
             isMissing = page == nil
-            if let detail = LaunchOptions.current.detail, [.editSession, .share].contains(detail), !hasOpenedEditor, let page {
+            if let detail = LaunchOptions.current.detail, [.editSession, .share, .storyCamera].contains(detail), !hasOpenedEditor, let page {
                 hasOpenedEditor = true
-                if detail == .share { share(page.session) } else { edit = SessionEdit(page.session) }
+                if detail != .editSession { share(page.session) } else { edit = SessionEdit(page.session) }
             }
         }
     }

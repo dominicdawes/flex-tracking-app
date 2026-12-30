@@ -26,7 +26,7 @@ Each branch contains the ones above it. **`milestone-9h` has everything.** Check
 | `milestone-9e` | Progress pictures and sprint times (C7) | Yes, on a Mac. GitHub has not run it yet. | None yet |
 | `milestone-9f` | Several stickers on one story, each moved, resized and turned (S13) | Yes, on a Mac. GitHub has not run it yet. | None yet |
 | `milestone-9g` | Watch screens for sprints, machines and stretches, breaks between blocks, a touch scale for effort, timers that survive stray taps (M6, M12, M15) | Yes, on a Mac, and on Dominic's iPhone and Watch. GitHub was still running it on December 29, 2026. | None yet |
-| `milestone-9h` | A greeting on Dash, quick timers on the Start tab (C14), "Still training?" for forgotten workouts, a count before a Watch workout, a rest that scrolls to the effort scale (M6, M12), and looks to swipe on a shared photo (C12, without its camera) | Yes, on a Mac. | None yet |
+| `milestone-9h` | A greeting on Dash, quick timers on the Start tab (C14), "Still training?" for forgotten workouts, a count before a Watch workout, a rest that scrolls to the effort scale (M6, M12), and a camera with Front, Back and Both and looks to swipe (C12) | Yes, on a Mac. | None yet |
 
 The fix is the commit "Fix the photo button's label for Xcode". Pull requests for 7C to 9C need it too.
 

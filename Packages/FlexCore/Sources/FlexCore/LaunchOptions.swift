@@ -33,7 +33,7 @@ public struct LaunchOptions: Equatable, Sendable {
 
     /// The tab to open first. An unknown name falls back to Dash.
     public var initialTab: AppTab {
-        if let detail, [.session, .editSession, .share, .logsMonth, .searchNotes].contains(detail) { return .logs }
+        if let detail, [.session, .editSession, .share, .storyCamera, .logsMonth, .searchNotes].contains(detail) { return .logs }
         if detail == .musicApps { return .music }
         if detail == .quickIntervals || detail == .quickSprints { return .start }
         if let detail, [.streak, .muscles, .trainingLoad, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
@@ -142,6 +142,7 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case rotation, equipment
     /// Photo sharing, and the audio apps.
     case share
+    case storyCamera = "story-camera"
     case musicApps = "music-apps"
     case liveMusic = "live-music"
     case seasonPlan = "season-plan"

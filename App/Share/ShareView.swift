@@ -8,6 +8,10 @@ struct ShareView: View {
     @Environment(\.openURL) private var openURL
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
     let card: ShareCard
+    /// From the finish screen: the picture comes first.
+    var startsWithCamera = false
+    @State private var shot: CameraShot?
+    @State private var hasStarted = false
     @State private var photo: UIImage?
     @State private var look: ShareLook?
     @State private var board: ShareBoard
@@ -18,8 +22,9 @@ struct ShareView: View {
     @State private var error: String?
     @State private var isBusy = false
 
-    init(card: ShareCard) {
+    init(card: ShareCard, startsWithCamera: Bool = false) {
         self.card = card
+        self.startsWithCamera = startsWithCamera
         _look = State(initialValue: card.looks.first)
         _board = State(initialValue: ShareBoard(card.overlays))
     }
@@ -49,11 +54,19 @@ struct ShareView: View {
         .flexStyle()
         .onChange(of: picked) { _, item in if let item { load(item) } }
         .fullScreenCover(isPresented: $showsCamera) {
-            CameraPicker { image in
+            StoryCameraView { result in
                 showsCamera = false
-                if let image { use(image) }
+                switch result {
+                case .shot(let taken): use(taken)
+                case .library(let item): load(item)
+                case .closed: break
+                }
             }
-            .ignoresSafeArea()
+        }
+        .task {
+            guard !hasStarted, startsWithCamera || LaunchOptions.current.detail == .storyCamera else { return }
+            hasStarted = true
+            if StoryCameras.isAvailable, StoryCameras.mayAsk { openCamera() }
         }
         .sheet(item: $shared, onDismiss: SharePicture.clean) { ShareSheet(items: [$0.file]) }
         .errorAlert($error, title: "That did not work")
@@ -64,10 +77,17 @@ struct ShareView: View {
     private var controls: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                if StoryCameras.isAvailable {
                     round("Take a photo", "camera") { openCamera() }
                 }
                 PhotosPicker(selection: $picked, matching: .images) { RoundIcon("photo.on.rectangle") }.accessibilityLabel("Pick a photo")
+                if shot?.small != nil {
+                    round("Swap the two pictures", "arrow.triangle.2.circlepath") {
+                        guard var taken = shot else { return }
+                        taken.swap()
+                        use(taken)
+                    }
+                }
                 round("Save to Photos", "square.and.arrow.down") { save() }
                 if Instagram.isReady { round("Instagram Story", "circle.dashed") { sendToInstagram() } }
                 round("Strava", "figure.run") { sendToStrava() }
@@ -94,12 +114,21 @@ struct ShareView: View {
         }
     }
 
+    private func use(_ taken: CameraShot) {
+        shot = taken
+        Task {
+            photo = await taken.picture()
+            done = nil
+        }
+    }
+
     /// A smaller copy, because a photo can have 48 million dots and a story shows two million.
     private func use(_ image: UIImage) {
         Task {
             let target = CGSize(width: ShareCanvas.size.width * SharePicture.scale, height: ShareCanvas.size.height * SharePicture.scale)
             let fill = max(target.width / max(image.size.width, 1), target.height / max(image.size.height, 1))
             let size = CGSize(width: image.size.width * fill, height: image.size.height * fill)
+            shot = nil
             photo = await image.byPreparingThumbnail(ofSize: size) ?? image
             done = nil
         }
@@ -107,7 +136,7 @@ struct ShareView: View {
 
     private func openCamera() {
         Task {
-            if await CameraPicker.isAllowed() { showsCamera = true } else { error = CameraPicker.notAllowed }
+            if await StoryCameras.isAllowed() { showsCamera = true } else { error = CameraPicker.notAllowed }
         }
     }
 

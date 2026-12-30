@@ -216,6 +216,11 @@ final class PerformanceTests: XCTestCase {
         for _ in 0..<4 { app.swipeUp(velocity: .fast) }
         for _ in 0..<5 { app.swipeDown(velocity: .fast) }
         open("Push and pull")
+        // The camera must stop, and leave nothing behind, when it closes.
+        tap(app.buttons["Share workout"])
+        tap(app.buttons["Take a photo"])
+        tap(app.buttons["Take the picture"])
+        tap(app.navigationBars["Share"].buttons["Close"])
         app.swipeUp(velocity: .fast)
         app.swipeDown(velocity: .fast)
         tap(app.navigationBars.buttons.firstMatch)
