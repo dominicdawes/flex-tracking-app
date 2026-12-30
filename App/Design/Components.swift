@@ -219,9 +219,11 @@ private struct ProfileButton: ViewModifier {
 struct DisplayTitle: View {
     let lead: String
     let accent: String
+    /// Whether the two are halves of one word.
+    var isOneWord = false
 
     var body: some View {
-        Text("\(lead) \(Text(accent).font(.flexDisplayItalic))")
+        Text("\(lead)\(isOneWord ? "" : " ")\(Text(accent).font(.flexDisplayItalic))")
             .font(.flexDisplay)
             .foregroundStyle(Theme.text)
             .accessibilityAddTraits(.isHeader)

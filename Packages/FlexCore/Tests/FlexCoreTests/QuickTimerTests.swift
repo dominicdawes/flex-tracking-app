@@ -52,6 +52,20 @@ private let noon = Date(timeIntervalSince1970: 1_798_000_000)
     }
     #expect(Greeting.done.contains(Greeting.pick(hour: 14, isDone: true, using: &random)))
     for greeting in Greeting.Part.allCases.flatMap(Greeting.all) + Greeting.done {
-        #expect((2...3).contains("\(greeting.lead) \(greeting.accent)".split(separator: " ").count), "\(greeting)")
+        #expect((greeting.isOneWord ? 1...1 : 2...3).contains(greeting.text.split(separator: " ").count), "\(greeting)")
     }
+}
+
+@Test func greetingsSuitTheUser() {
+    #expect(Greeting.maxxing.map(\.text) == ["Liftmaxxing", "Pilatesmaxxing", "Hybridmaxxing", "Recoverymaxxing"])
+    let pilates = Greeting.maxxing[1], lift = Greeting.maxxing[0]
+    let her = Profile(goals: [.pilates], sex: .female), him = Profile(goals: [.buildMuscle], sex: .male)
+    #expect(pilates.weight(for: her) == 8 && pilates.weight(for: him) == 1 && lift.weight(for: him) == 6 && lift.weight(for: her) == 1)
+    #expect(pilates.weight(for: Profile(goals: [.pilates], sex: .male)) == 4, "The goal counts, whoever picks it")
+    #expect(pilates.weight(for: Profile(sex: .female)) == 2 && pilates.weight(for: Profile()) == 1)
+    #expect(Greeting.maxxing[2].weight(for: Profile(goals: [.hybrid])) == 4 && Greeting.maxxing[3].weight(for: Profile(goals: [.recovery])) == 4)
+    var random = SystemRandomNumberGenerator()
+    func count(_ profile: Profile) -> Int { (0..<4_000).count { _ in Greeting.pick(hour: 9, for: profile, using: &random) == pilates } }
+    let (hers, his) = (count(her), count(him))
+    #expect(his > 0 && hers > his * 4, "\(hers) and \(his) of 4,000")
 }

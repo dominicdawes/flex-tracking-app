@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Goal: String, Codable, CaseIterable, Sendable {
-    case buildMuscle, getStronger, loseFat, conditioning, sport, stayHealthy
+    case buildMuscle, getStronger, loseFat, conditioning, hybrid, sport, pilates, recovery, stayHealthy
 }
 
 /// Picks the body on the muscle maps, and which body fat pictures come first.

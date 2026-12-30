@@ -223,7 +223,10 @@ extension Goal {
         case .getStronger: "Get stronger"
         case .loseFat: "Lose fat"
         case .conditioning: "Improve conditioning"
+        case .hybrid: "Hybrid training"
         case .sport: "Train for a sport"
+        case .pilates: "Pilates"
+        case .recovery: "Mobility and recovery"
         case .stayHealthy: "Stay healthy"
         }
     }

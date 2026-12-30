@@ -36,7 +36,7 @@ public struct LaunchOptions: Equatable, Sendable {
         if let detail, [.session, .editSession, .share, .storyCamera, .logsMonth, .searchNotes].contains(detail) { return .logs }
         if detail == .musicApps { return .music }
         if detail == .quickIntervals || detail == .quickSprints { return .start }
-        if let detail, [.streak, .muscles, .musclesFemale, .trainingLoad, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
+        if let detail, [.greeting, .streak, .muscles, .musclesFemale, .trainingLoad, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
         if detail != nil { return .workouts }
         return screen.flatMap(AppTab.init(rawValue:)) ?? .dash
     }
@@ -99,6 +99,8 @@ extension DetailScreen {
 /// Raw values are `FLEXScreen` names in scripts/screenshots.sh.
 public enum DetailScreen: String, CaseIterable, Sendable {
     case library, exercise, profile, targets
+    /// Dash with "Pilatesmaxxing".
+    case greeting
     case newExercise = "new-exercise"
     case workout
     case workoutOrder = "workout-order"

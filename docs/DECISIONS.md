@@ -17,6 +17,8 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | In the welcome, the scroll view's bottom edge sits 40 points above the buttons (`safeAreaPadding`) | Dominic: the keyboard left the name half hidden behind Continue. SwiftUI moves the typed field to that edge by itself; scrolling there in code was overridden. |
 | "Workout complete" is only a sign, and goes when the user adds a set | Dominic: it signals, and must not end anything |
 | Dash greets by the time of day: morning from 5, afternoon from 12, evening from 17, night from 21. Two or three words, 8 phrases for each. | Dominic asked for a whimsical title. The small title stays "Dashboard". |
+| Greetings are drawn by weight. A picked goal counts 4 times. Pilates counts double for women, and lifting 1.5 times for men. Never below 1. Every second greeting is still the plain hello. | Dominic: someone who picked Pilates should see "Pilatesmaxxing" more often. Sex only adds, so a goal counts whoever picks it, and nobody is shut out. |
+| Three new goals: hybrid training, Pilates, mobility and recovery. The backup format goes to 12. | The weights need an answer to go by. An older FLEX cannot read the new goals, and now says so. |
 | The greeting changes after 10 minutes away, or when today's workout gets done. Never while someone looks at it. | A title that changes by itself draws the eye away from the numbers |
 | The interval and sprint timers log nothing, and closing them stops the clock | Dominic: not a workout, at least for now. A hidden clock could beep during something else. |
 | Opening a workout stops a quick timer | One clock at a time, as in [TIMERS.md](TIMERS.md) |
