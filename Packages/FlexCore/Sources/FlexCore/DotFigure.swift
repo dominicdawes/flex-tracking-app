@@ -10,7 +10,7 @@ extension Sex {
     public var artPrefix: String { self == .female ? "female-" : "" }
 }
 
-/// A pose from one side. One unit is the body's height.
+/// A body from one side, lit from the upper left. One unit is the body's height. `BodyMap` is the flat one, for small sizes and the Watch.
 public struct DotFigure: Sendable {
     public let width: Double
     public let height: Double
@@ -23,16 +23,43 @@ public struct DotFigure: Sendable {
     public static let all: [Sex: [Pose: [BodySide: DotFigure]]] = load("Poses", Pose.self)
     /// The figures of the muscle look on a story. Read on first use, because most launches never need them.
     private static let stories: [Sex: [StoryPose: [BodySide: DotFigure]]] = load("StoryPoses", StoryPose.self)
+    private enum Map: String, CaseIterable { case stand }
+    private static let maps: [Sex: [Map: [BodySide: DotFigure]]] = load("Poses", Map.self)
+
+    /// Reads what the first pages need.
+    public static func prepare() { _ = (all, maps) }
 
     public static func story(_ pose: StoryPose, _ side: BodySide, _ sex: Sex) -> DotFigure? { stories[sex]?[pose]?[side] }
 
     /// Nil only if FLEX's own file is broken, which the tests rule out.
     public static func figure(_ pose: Pose, _ side: BodySide, _ sex: Sex) -> DotFigure? { all[sex]?[pose]?[side] }
 
+    /// The standing muscle map, in the same frame as `BodyMap`.
+    public static func standing(_ side: BodySide, _ sex: Sex) -> DotFigure? { maps[sex]?[.stand]?[side] }
+
+    /// The muscle nearest to a tap, within a small reach. Nil off the body.
+    public func muscle(atX x: Double, y: Double) -> Muscle? {
+        let near = dots.lazy.filter { $0.muscle != nil }.map { (distance: hypot($0.x - x, $0.y - y), muscle: $0.muscle) }
+        return near.min { $0.distance < $1.distance }.flatMap { $0.distance <= 0.03 ? $0.muscle : nil }
+    }
+
     private struct Stored: Decodable {
         var width: Double, height: Double, spacing: Double
-        /// x, y, x, y and so on for each muscle, or `muscle.part`, or `body`.
-        var dots: [String: [Double]]
+        /// Where the first column and the top row are.
+        var x: Double, y: Double
+        /// Column, row and light from 0 to 9, again and again, for each muscle, or `muscle.part`, or `body`.
+        var dots: [String: [Int]]
+
+        func dots(_ name: String) -> [BodyDot] {
+            let parts = name.split(separator: ".").map(String.init), numbers = dots[name] ?? []
+            let muscle = parts.first.flatMap(Muscle.init), part = parts.count > 1 ? MusclePart(rawValue: parts[1]) : nil
+            return stride(from: 0, to: numbers.count - 2, by: 3).map {
+                BodyDot(
+                    x: x + Double(numbers[$0]) * spacing, y: y + Double(numbers[$0 + 1]) * spacing,
+                    muscle: muscle, part: part, light: Double(numbers[$0 + 2]) / 9
+                )
+            }
+        }
     }
 
     private static func load<P: Hashable & CaseIterable & RawRepresentable<String>>(_ file: String, _: P.Type) -> [Sex: [P: [BodySide: DotFigure]]] {
@@ -46,20 +73,11 @@ public struct DotFigure: Sendable {
                 guard let figure = stored["\(sex.artPrefix)\(pose.rawValue)-\(side.rawValue)"] else { continue }
                 all[sex, default: [:]][pose, default: [:]][side] = DotFigure(
                     width: figure.width, height: figure.height, spacing: figure.spacing,
-                    dots: figure.dots.sorted { $0.key < $1.key }.flatMap { name, places in name == "gear" ? [] : dots(name, places) },
-                    gear: dots("gear", figure.dots["gear"] ?? [])
+                    dots: figure.dots.keys.sorted().filter { $0 != "gear" }.flatMap(figure.dots), gear: figure.dots("gear")
                 )
             }
         }
         return all
-    }
-
-    private static func dots(_ name: String, _ places: [Double]) -> [BodyDot] {
-        let parts = name.split(separator: ".").map(String.init)
-        let muscle = parts.first.flatMap(Muscle.init), part = parts.count > 1 ? MusclePart(rawValue: parts[1]) : nil
-        return stride(from: 0, to: places.count - 1, by: 2).map {
-            BodyDot(x: places[$0], y: places[$0 + 1], muscle: muscle, part: part)
-        }
     }
 }
 

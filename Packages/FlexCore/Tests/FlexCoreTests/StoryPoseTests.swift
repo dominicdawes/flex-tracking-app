@@ -11,7 +11,7 @@ func everyStoryFigureHasItsMuscles(pose: StoryPose, side: BodySide) throws {
         #expect(Set(figure.dots.compactMap(\.muscle)).contains(side == .front ? .quadriceps : .glutes))
         #expect(figure.gear.isEmpty != [.clean, .hybrid, .pilates].contains(pose))
         // The front and back fit on a story, with a few points to spare at its edges.
-        #expect(figure.width * 204 <= (pose == .pilates ? 324 : 166))
+        #expect(figure.width * 180 <= (pose == .pilates ? 324 : 166))
     }
 }
 

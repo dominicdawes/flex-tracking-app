@@ -115,8 +115,10 @@ FIGURES = {
     "classic": dict(
         pose=dict(
             pelvis=(-0.022, 0.497, 0), hips=(-8, 0, -8), ribs=(4, -2, 7), head=(38, 3, -4),
-            leftHand=dict(at=(0.168, 0.815, 0.090), elbow=(0.9, -1, 0.05), points=(-0.35, 0.9, 0.1), palm=(0.2, 0, 1), thumb=1),
-            rightHand=dict(at=(-0.262, 0.565, 0.060), elbow=(-0.5, 0, -1), points=(-0.55, -1, 0.12), palm=(0, 0.1, 1), thumb=-1),
+            leftHand=dict(at=(0.168, 0.815, 0.090), elbow=(0.9, -1, 0.05), points=(-0.35, 0.9, 0.1), palm=(0.2, 0, 1), thumb=1,
+                          phone=dict(at=(0.172, 0.790, 0.115), elbow=(0.9, -1, 0.1), points=(-0.30, 1, 0.10), palm=(-0.9, -0.1, -0.35), curl=3.2)),
+            rightHand=dict(at=(-0.262, 0.565, 0.060), elbow=(-0.5, 0, -1), points=(-0.55, -1, 0.12), palm=(0, 0.1, 1), thumb=-1,
+                           phone=dict(at=(-0.215, 0.520, 0.045), points=(-0.05, -1, 0.25), palm=(1, 0, -0.1), curl=1.7)),
             leftFoot=dict(at=(0.118, 0.052, 0.050), knee=(0.45, 0, 1), toes=(0.65, -0.10, 1)),
             rightFoot=dict(at=(-0.052, 0.050, -0.010), knee=(-0.1, 0, 1), toes=(-0.28, -0.10, 1)),
         ),
@@ -166,8 +168,8 @@ STORY = {
     "clean": dict(
         pose=dict(
             pelvis=(0, 0.405, -0.050), hips=(0, 14, 0), ribs=(0, 4, 0), head=(0, -4, 0),
-            leftHand=dict(at=(0.135, 0.712, 0.085), elbow=(0.35, -0.10, 1), fist=True),
-            rightHand=dict(at=(-0.135, 0.712, 0.085), elbow=(-0.35, -0.10, 1), fist=True),
+            leftHand=dict(at=(0.135, 0.712, 0.085), elbow=(0.35, -0.70, 1), fist=True),
+            rightHand=dict(at=(-0.135, 0.712, 0.085), elbow=(-0.35, -0.70, 1), fist=True),
             leftFoot=dict(at=(0.120, 0.050, 0.000), knee=(0.55, 0, 1), toes=(0.45, -0.10, 1)),
             rightFoot=dict(at=(-0.120, 0.050, 0.000), knee=(-0.55, 0, 1), toes=(-0.45, -0.10, 1)),
             gear=barbell,
@@ -228,11 +230,13 @@ FEET_APART = dict(
 )
 
 
-def hands(left, elbow, **more):
-    """Both hands, mirrored."""
+def hands(left, elbow, phone=None, **more):
+    """Both hands, mirrored. `phone` is where the elbows point on iPhone, if its longer arms need another way."""
     flip = lambda v: (-v[0], v[1], v[2])
     more = dict(fist=True) | more
-    return dict(leftHand=dict(at=left, elbow=elbow, **more), rightHand=dict(at=flip(left), elbow=flip(elbow), **more))
+    phone = phone or elbow
+    return dict(leftHand=dict(at=left, elbow=elbow, phone=dict(elbow=phone), **more),
+                rightHand=dict(at=flip(left), elbow=flip(elbow), phone=dict(elbow=flip(phone)), **more))
 
 
 def handle(grip, along=(1, 0, 0), length=0.075):
@@ -263,7 +267,7 @@ def shoulder_press(t):
 def biceps_curl(t):
     parts, pulleys = two_towers(0.12)
     pose = dict(pelvis=(0, 0.485, 0), **FEET_APART,
-                **hands(mix((0.205, 0.530, 0.055), (0.165, 0.765, 0.150), t), (0.25, -0.2, -1)))
+                **hands(mix((0.205, 0.530, 0.055), (0.165, 0.765, 0.150), t), (0.25, -0.2, -1), mix((0.25, -0.2, -1), (0.10, -1, -0.30), t)))
     return pose, parts, both_cables(pulleys), lambda b: [handle(b.leftGrip), handle(b.rightGrip)]
 
 

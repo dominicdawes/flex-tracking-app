@@ -27,19 +27,25 @@ The pictures have clear backgrounds.
 - **Muscles that change**, such as a user's week: draw from the JSON.
 - **Muscles that are always the same**, such as an exercise or a welcome screen: use the picture.
 
-In the JSON, one unit is the body's height, measured from the picture's top left. `dots` lists x, y, x, y and so on for each muscle, named as in `Muscle`, or `muscle.part` for a part, as in `MusclePart`. `body` is not a muscle. `uses` can also name a part, which wins over its whole muscle. Draw `behind`, clear a circle 1.25 `spacing` in radius around every dot, draw the dots, then draw `front`. In dark mode, equipment is see-through: `docs/DESIGN.md` has the amounts. Shapes with the same `group` share one outline. A shape with two points, or a `radius`, is a line with round ends.
+In the JSON, one unit is the body's height, measured from the picture's top left. `dots` lists x, y, x, y and so on for each muscle, named as in `Muscle`, or `muscle.part` for a part, as in `MusclePart`. `body` is not a muscle. `uses` can also name a part, which wins over its whole muscle. `light` has a number from 0 to 9 for each dot, in the same order, on iPhone only: 0 is the deepest shadow. Draw `behind`, clear a circle around every dot (0.012 in radius on iPhone, 1.25 `spacing` on the Watch), draw the dots, then draw `front`. In dark mode, equipment is see-through: `docs/DESIGN.md` has the amounts. Shapes with the same `group` share one outline. A shape with two points, or a `radius`, is a line with round ends.
 
-The app reads its copy of the poses from `Packages/FlexCore/Sources/FlexCore/Resources/Poses.json`, which the script also writes. The six figures of the muscle look on stories have no pictures here, because the app always draws them: `StoryPoses.json` beside it holds their dots, and `gear` in it is the barbell, sandbag or dumbbell. See them in [previews/stories.png](previews/stories.png).
+The app reads its copy of the poses from `Packages/FlexCore/Sources/FlexCore/Resources/Poses.json`, which the script also writes, with the standing map. To stay small, it lists column, row and light for each dot, in whole numbers. `x` and `y` say where the first column and the top row are. The six figures of the muscle look on stories have no pictures here, because the app always draws them: `StoryPoses.json` beside it holds their dots, and `gear` in it is the barbell, sandbag or dumbbell. See them in [previews/stories.png](previews/stories.png).
 
 ## Making them again
 
 Do not edit the pictures by hand. Change a pose in `scripts/dotart/scenes.py` or a color in `docs/DESIGN.md`, then run:
 
 ```sh
-pip install numpy pillow
+pip install numpy pillow scipy
 python scripts/build-dot-art.py run    # a quick look, in results/
 python scripts/build-dot-art.py        # everything
 ```
+
+## The iPhone's bodies
+
+`scripts/dotart/bodies` holds a man and a woman, and `scripts/dotart/anatomy.py` poses and lights them. The shape comes from [Blender Studio's Human Base Meshes](https://www.blender.org/download/demo), version 1.4.1, which are CC0, so free for any use. It was fitted to Dominic's own reference pictures, which also gave the light on the skin. The borders of the muscles were traced by hand. The faces were smoothed away. This was done once, and the steps for it are not in the repository, so keep these two files.
+
+The Watch has too few dots for that. It keeps the simple shapes in `scripts/dotart/body.py`.
 
 ## Stickers
 

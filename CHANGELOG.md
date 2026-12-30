@@ -5,13 +5,14 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 ## 0.18.0 (Milestone 9H, unreleased)
 
 - The camera no longer closes FLEX as it opens
+- **Post to story** goes straight to the camera, without an empty story first
 - **Post to story** on every finished workout in Logs, in case you missed it after the workout
-- The muscle maps are drawn with 25% more dots on iPhone, and the abs have lines between them
+- On iPhone, the muscle maps, poses and exercise pictures show new, sculpted bodies in gym clothes, with real muscle shapes, light and shadow
 - A female body for the muscle maps, the poses and the exercise pictures. The welcome asks for your name and sex on one page, and Settings changes it at any time. It stays on your iPhone, and can stay empty.
 - "Workout complete", with a checkered flag, once every planned set is done. You can still add sets and exercises.
 - Dash can greet you with "Liftmaxxing", "Pilatesmaxxing", "Hybridmaxxing" or "Recoverymaxxing". What you train for decides which greetings come up more often, and your sex a little.
 - A location look for stories: the name of your gym and rough coordinates. It is only on a story where you pick it. The welcome asks for your location, and you can say no.
-- The muscle look for stories is brighter, 20% larger and turned a little to the side. Its pose fits the workout: a statue for lifting, a runner for sprints, a barbell clean for CrossFit, a sandbag lunge for hybrid training, and poses for Pilates and for stretching or yoga.
+- The muscle look for stories is clearer but still see-through, a little larger and turned a little to the side. Its pose fits the workout: a statue for lifting, a runner for sprints, a barbell clean for CrossFit, a sandbag lunge for hybrid training, and poses for Pilates and for stretching or yoga.
 - On the Watch, the text of the rest and effort screens keeps its distance from the large numbers, also when a long name takes two lines
 - "Weeks ahead" now says "View weeks ahead"
 - New goals to train for: hybrid training, Pilates, and mobility and recovery

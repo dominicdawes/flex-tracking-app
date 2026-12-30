@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Draws FLEX's dot-art muscle maps into assets/. See assets/README.md.
 
-    pip install numpy pillow
+    pip install numpy pillow scipy
     python scripts/build-dot-art.py            # everything
     python scripts/build-dot-art.py run jump   # only these, for a quick look
 
-Colors come from docs/DESIGN.md, and the original standing map from BodyMap.swift.
+Colors come from docs/DESIGN.md, and the Watch's standing map from BodyMap.swift.
 """
 import json
 import re
 import sys
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -20,19 +21,21 @@ sys.dont_write_bytecode = True
 import numpy as np  # noqa: E402
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont  # noqa: E402
 
+import anatomy  # noqa: E402
 from body import Body, camera, look, outlined  # noqa: E402
 from scenes import A, EXERCISES, FIGURES, P, S, STORY  # noqa: E402
 
 ASSETS = ROOT / "assets"
 # Dots per body height. The Watch gets fewer, larger dots, because it is small.
 DEVICES = {
-    "iphone": dict(dots=105, points=280, scales=(2, 3), themes=("dark", "light"), catalog="MuscleMaps"),
+    "iphone": dict(dots=170, points=280, scales=(2, 3), themes=("dark", "light"), catalog="MuscleMaps"),
     "watch": dict(dots=56, points=136, scales=(2,), themes=("dark",), catalog="MuscleMapsWatch"),
 }
-# Dot radius as a share of the spacing, as in MuscleMapView.swift
-SHARE = {P: 0.44, S: 0.36, A: 0.28, "unused": 0.24, "body": 0.16}
-# On the Watch the smallest dots would vanish.
+# iPhone dots, as in DotShade.swift: the radius as a share of the spacing, and the opacity, in the deepest shadow and in full light
+SHADE = {"lit": ((0.30, 0.48), (0.40, 1.00)), "skin": ((0.24, 0.46), (0.24, 0.92))}
+# The Watch has no light and shadow: too few dots, and less to draw.
 WATCH_SHARE = {P: 0.45, S: 0.38, A: 0.32, "unused": 0.27, "body": 0.20}
+GAP = 0.011  # around the body, free of equipment
 EDGE = 0.0034  # half the width of the line around equipment
 CABLE = 0.0032
 # How solid equipment is: its fill, and its outline and cables. Faint in dark mode, so the body leads.
@@ -44,7 +47,7 @@ def colors():
     text = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     pairs = dict((n, (d, l)) for n, d, l in re.findall(r'^  ([\w-]+):\s*\["(#\w{6})", "(#\w{6})"\]', text, re.M))
     names = {P: "muscle-primary", S: "muscle-secondary", A: "muscle-auxiliary", "unused": "muscle-unused",
-             "body": "muscle-body", "fill": "equipment", "edge": "equipment-edge", "background": "background"}
+             "body": "muscle-body", "skin": "muscle-skin", "fill": "equipment", "edge": "equipment-edge", "background": "background"}
     return {theme: {k: pairs[n][i] for k, n in names.items()} for i, theme in enumerate(("dark", "light"))}
 
 
@@ -122,6 +125,21 @@ def flat(part, view):
     return (kind, [(float(x), float(y)) for x, y, _ in points], *part[2:])
 
 
+def observe(body, view, dots, shaded):
+    """The dots of a posed body, and their light on iPhone."""
+    return anatomy.look(body, view, 1 / dots) if shaded else (look(body, view, 1 / dots), None)
+
+
+def flat_dots(seen):
+    return {cell: muscle for cell, (muscle, _) in seen.items()}
+
+
+def shade(level, light, theme):
+    """The radius and opacity of an iPhone dot. Dark dots on a light page work the other way around: the strong ones are the shadow."""
+    t = light / 9 if theme == "dark" else 1 - light / 9
+    return [low + (high - low) * t for low, high in SHADE["lit" if level in (P, S, A) else "skin"]]
+
+
 def picture(job):
     """One picture's dots and equipment, in body heights with y up."""
     name, device = job
@@ -129,16 +147,22 @@ def picture(job):
     figure, _, frame = name.rpartition("-")
     sex = "female" if figure.startswith("female-") else "male"
     figure = figure.removeprefix("female-")
+    shaded = device == "iphone"
     if figure == "stand":
-        return name, device, dict(dots=original(frame, dots, sex), behind=[], front=[], uses=FIGURES["classic"]["muscles"])
+        found = dict(behind=[], front=[], uses=FIGURES["classic"]["muscles"])
+        if not shaded:
+            return name, device, found | dict(dots=original(frame, dots, sex))
+        seen, light = anatomy.standing(sex, frame)
+        return name, device, found | dict(dots=flat_dots(seen), light=light)
     if figure in FIGURES or figure in STORY:
         scene = FIGURES.get(figure) or STORY[figure]
-        seen = look(Body(scene["pose"], sex), camera(*scene["views"][frame]), 1 / dots)
-        return name, device, dict(dots=outlined(seen), behind=[], front=[], uses=scene["muscles"])
+        body, view = Body(scene["pose"], sex), camera(*scene["views"][frame])
+        seen, light = observe(body, view, dots, shaded)
+        return name, device, dict(dots=flat_dots(seen) if shaded else outlined(seen), light=light, behind=[], front=[], uses=scene["muscles"])
     build, angle, uses = EXERCISES[figure]
     pose, parts, cables, held = build({"start": 0.0, "stop": 1.0}[frame])
     body, view = Body(pose, sex), camera(*angle)
-    seen = look(body, view, 1 / dots)
+    seen, light = observe(body, view, dots, shaded)
 
     def hidden(line):
         """Whether a cable passes behind the body. Its last bit is always inside the hand."""
@@ -158,7 +182,7 @@ def picture(job):
         covered = part[0] == "round" and there and there[1] > depth + 0.035
         if not covered:
             layers["front"].append(flat(part, view))
-    return name, device, dict(dots=outlined(seen), uses=uses, **layers)
+    return name, device, dict(dots=flat_dots(seen) if shaded else outlined(seen), light=light, uses=uses, **layers)
 
 
 # ----------------------------------------------------------------- drawing
@@ -206,7 +230,6 @@ def bounds(pictures, dots):
 def draw(p, box, device, theme, pixels, palette, uses=None):
     """`pixels` per body height."""
     dots, over = DEVICES[device]["dots"], 4
-    share = WATCH_SHARE if device == "watch" else SHARE
     scale = pixels * over
     size = [max(1, round((box[2 + i] - box[i]) * pixels)) * over for i in (0, 1)]
     at = lambda x, y: ((x - box[0]) * scale, (box[3] - y) * scale)
@@ -250,12 +273,18 @@ def draw(p, box, device, theme, pixels, palette, uses=None):
         gap = Image.new("L", size, 255)
         pen = ImageDraw.Draw(gap)
         for c, r in p["dots"]:
-            circle(pen, (c + 0.5) / dots, (r + 0.5) / dots, 1.25 / dots, 0)
+            circle(pen, (c + 0.5) / dots, (r + 0.5) / dots, GAP if p.get("light") else 1.25 / dots, 0)
         image.putalpha(ImageChops.multiply(image.getchannel("A"), gap))
     pen = ImageDraw.Draw(image)
     for (c, r), muscle in p["dots"].items():
         level = "body" if muscle is None else uses.get(muscle, uses.get(muscle.partition(".")[0], "unused"))
-        circle(pen, (c + 0.5) / dots, (r + 0.5) / dots, share[level] / dots, color[level])
+        fill = color[level]
+        if p.get("light"):
+            radius, opacity = shade(level, p["light"][c, r], theme)
+            fill = ImageColor.getrgb(color[level if level in (P, S, A) else "skin"]) + (round(255 * opacity),)
+        else:
+            radius = WATCH_SHARE[level]
+        circle(pen, (c + 0.5) / dots, (r + 0.5) / dots, radius / dots, fill)
     if p["front"]:
         image.alpha_composite(equipment(p["front"]))
     # Shrink with the color weighted by opacity, so edges get no dark fringe.
@@ -279,7 +308,7 @@ def export(job):
             for scale in spec["scales"]:
                 file = f"{name}-{theme}@{scale}x.png"
                 image = draw(p, box, device, theme, spec["points"] * scale, palette)
-                image.quantize(96, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(folder / file, optimize=True)
+                image.quantize(96 if device == "watch" else 128, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(folder / file, optimize=True)
                 entry = {"filename": file, "idiom": "watch" if device == "watch" else "universal", "scale": f"{scale}x"}
                 if theme == "dark" and len(spec["themes"]) > 1:
                     entry["appearances"] = [{"appearance": "luminosity", "value": "dark"}]
@@ -295,9 +324,13 @@ def export(job):
             return [dict(radius=round(radius, 4), points=[round(v, 4) for x, y in points for v in (x - left, top - y)],
                          kind="cable" if part[0] == "line" else "solid", group=i)
                     for part, i in single(parts) for points, radius in [shape(part)]]
+        light = {}
+        if p.get("light"):
+            for cell, muscle in sorted(p["dots"].items(), key=lambda d: (-d[0][1], d[0][0])):
+                light.setdefault(muscle or "body", []).append(p["light"][cell])
         data[name] = dict(
             width=round(box[2] - box[0], 4), height=round(box[3] - box[1], 4), spacing=round(1 / dots, 6),
-            uses=p["uses"], dots=muscles, behind=solid(p["behind"]), front=solid(p["front"]))
+            uses=p["uses"], dots=muscles, **(dict(light=light) if light else {}), behind=solid(p["behind"]), front=solid(p["front"]))
     return device, data
 
 
@@ -310,11 +343,15 @@ def chart(file, theme, pixels=1150):
     labels = (ROOT / "Packages/FlexCore/Sources/FlexCore/Labels.swift").read_text(encoding="utf-8")
     titles = dict(re.findall(r'case \.(\w+): "([^"]+)"', labels))
     font = ImageFont.truetype(str(ROOT / "App/Fonts/InstrumentSans-Regular.ttf"), 25)
-    page = Image.new("RGB", (2800, pixels + 120), palette["background"])
+    page = Image.new("RGB", (2860, pixels + 120), palette["background"])
     pen = ImageDraw.Draw(page)
     shades = [palette[P], palette[S], palette[A]]
     for middle, side in ((690, "front"), (2110, "back")):
-        found = original(side, dots)
+        seen, light = anatomy.standing("male", side)
+        found = flat_dots(seen)
+        size = Counter(m for m in found.values() if m)
+        # A dot or two at the edge of a muscle that belongs to the other side needs no label.
+        found = {cell: m if size[m] >= 24 else None for cell, m in found.items()}
         names = sorted({m for m in found.values() if m})
         spots = {}
         for n in names:
@@ -328,18 +365,21 @@ def chart(file, theme, pixels=1150):
                     for i in (-1, 0, 1) for j in (-1, 0, 1)} - {n, None} for n in order}
         random, best = np.random.default_rng(1), None
         for _ in range(400):
-            shade = {}
+            tones = {}
             for n in random.permutation(order):
-                taken = [shade[m] for m in near[n] if m in shade]
-                shade[n] = min(random.permutation(3), key=taken.count)
-            clashes = sum(shade[a] == shade[b] for a in near for b in near[a])
+                taken = [tones[m] for m in near[n] if m in tones]
+                tones[n] = min(random.permutation(3), key=taken.count)
+            clashes = sum(tones[a] == tones[b] for a in near for b in near[a])
             if best is None or clashes < best[0]:
-                best = (clashes, shade)
-        shade = best[1]
+                best = (clashes, tones)
+        shade_of = best[1]
         for (c, r), m in found.items():
             x, y = at(c + 0.5, r + 0.5)
-            radius = pixels / dots * (0.44 if m else 0.16)
-            pen.ellipse((x - radius, y - radius, x + radius, y + radius), fill=shades[shade[m]] if m else palette["body"])
+            radius, opacity = shade(P if m else "skin", light[c, r], theme)
+            radius *= pixels / dots
+            ink = ImageColor.getrgb(shades[shade_of[m]] if m else palette["skin"])
+            under = ImageColor.getrgb(palette["background"])
+            pen.ellipse((x - radius, y - radius, x + radius, y + radius), fill=tuple(round(a * opacity + b * (1 - opacity)) for a, b in zip(ink, under)))
         for s in (-1, 1):
             mine = order[::2] if s < 0 else order[1::2]
             ys, last = [], 0
@@ -386,14 +426,17 @@ def plain(name):
     return name.rpartition("-")[0].removeprefix("female-")
 
 
-def figure_data(p):
-    """One figure in its own frame, for the app to draw."""
+def figure_data(name, p):
+    """One figure in its own frame, for the app to draw. Each dot is its column, its row from the top, and its light from 0 to 9."""
     dots = DEVICES["iphone"]["dots"]
-    left, _, right, top = box = bounds([p], dots)
+    # The standing map keeps the frame that the app always had for it.
+    left, bottom, right, top = (-0.26, 0.0, 0.26, 1.0) if plain(name) == "stand" else bounds([p], dots)
+    first, last = min(c for c, _ in p["dots"]), max(r for _, r in p["dots"])
     found = {}
     for (c, r), muscle in sorted(p["dots"].items(), key=lambda d: (-d[0][1], d[0][0])):
-        found.setdefault(muscle or "body", []).extend([round((c + 0.5) / dots - left, 4), round(top - (r + 0.5) / dots, 4)])
-    return dict(width=round(right - left, 4), height=round(top - box[1], 4), spacing=round(1 / dots, 6), dots=found)
+        found.setdefault(muscle or "body", []).extend([c - first, last - r, p["light"][c, r]])
+    return dict(width=round(right - left, 4), height=round(top - bottom, 4), spacing=round(1 / dots, 6),
+                x=round((first + 0.5) / dots - left, 5), y=round(top - (last + 0.5) / dots, 5), dots=found)
 
 
 def main():
@@ -412,7 +455,8 @@ def main():
             print("Look at results/dot-art-iphone.png and results/dot-art-watch.png")
             return
         # The app draws the story figures itself, so they get no picture files.
-        stories = {n: figure_data(made[n, "iphone"]) for n in names if plain(n) in STORY}
+        stories = {n: figure_data(n, made[n, "iphone"]) for n in names if plain(n) in STORY}
+        poses = {n: figure_data(n, made[n, "iphone"]) for n in names if plain(n) in ("stand", *FIGURES)}
         groups = [g for g in groups if plain(g[0]) not in STORY]
         jobs = [(g, [made[n, d] for n in g], d) for g in groups for d in DEVICES if shown(g[0], d)]
         data = {d: {} for d in DEVICES}
@@ -425,9 +469,7 @@ def main():
         (ASSETS / "data").mkdir(exist_ok=True)
         (ASSETS / "data" / f"{spec['catalog']}.json").write_text(
             json.dumps(data[device], separators=(",", ":")) + "\n", newline="\n")
-    # The app draws these itself, to light up the user's own muscles. It has the standing map in code.
-    poses = {n: {k: v for k, v in data["iphone"][n].items() if k in ("width", "height", "spacing", "dots")}
-             for n in data["iphone"] if n.rpartition("-")[0].removeprefix("female-") in FIGURES}
+    # The app draws these itself, to light up the user's own muscles.
     (ROOT / "Packages/FlexCore/Sources/FlexCore/Resources/Poses.json").write_text(
         json.dumps(poses, separators=(",", ":")) + "\n", newline="\n")
     (ROOT / "Packages/FlexCore/Sources/FlexCore/Resources/StoryPoses.json").write_text(
@@ -436,11 +478,16 @@ def main():
     sheet(made, "dark", "iphone", told, ASSETS / "previews" / "stories.png", 4, 340)
     figures = [n for n in names if n.rpartition("-")[0].removeprefix("female-") in ["stand", *FIGURES]]
     moves = [n for n in names if n not in figures]
-    for theme in ("dark", "light"):
-        chart(ASSETS / "previews" / f"muscles-{theme}.png", theme)
-        sheet(made, theme, "iphone", figures, ASSETS / "previews" / f"figures-{theme}.png", 4, 420)
-        sheet(made, theme, "iphone", moves, ASSETS / "previews" / f"exercises-{theme}.png", 4, 340)
-    sheet(made, "dark", "watch", [n for n in names if shown(n, "watch")], ASSETS / "previews" / "watch.png", 6, 272)
+    with ProcessPoolExecutor(6) as pool:
+        previews = [pool.submit(sheet, made, "dark", "watch", [n for n in names if shown(n, "watch")], ASSETS / "previews" / "watch.png", 6, 272)]
+        for theme in ("dark", "light"):
+            previews += [
+                pool.submit(chart, ASSETS / "previews" / f"muscles-{theme}.png", theme),
+                pool.submit(sheet, made, theme, "iphone", figures, ASSETS / "previews" / f"figures-{theme}.png", 4, 420),
+                pool.submit(sheet, made, theme, "iphone", moves, ASSETS / "previews" / f"exercises-{theme}.png", 4, 340),
+            ]
+        for preview in previews:
+            preview.result()
     print(f"{len(names)} pictures for each device")
 
 

@@ -30,6 +30,7 @@ public enum Palette {
     public static let muscleAuxiliary = Pair(dark: 0x5C7326, light: 0x87A83A)
     /// Muscles that are not used, and the body around them, such as the head and hands.
     public static let muscleUnused = Pair(dark: 0x8C8992, light: 0xA9A6AE)
+    public static let muscleSkin = Pair(dark: 0xDEDBE2, light: 0x47444D)
     public static let muscleBody = Pair(dark: 0x6E6B73, light: 0xA9A6AE)
     /// Dots and bars that are off, on charts and streaks.
     public static let dotOff = Pair(dark: 0x504F52, light: 0xA9A6AE)

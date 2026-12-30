@@ -66,7 +66,7 @@ class Body:
         self.gear = []  # a barbell and the like, drawn as dots of their own
         # Each number that differs is written as (male, female).
         self.sex, f = sex, lambda male, female: female if sex == "female" else male
-        p = pose
+        p = self.pose = pose
         pelvis = vec(*p["pelvis"])
         hips = turn(*p.get("hips", (0, 0, 0)))
         ribs = turn(*p.get("ribs", (0, 0, 0)))

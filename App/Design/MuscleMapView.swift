@@ -6,7 +6,7 @@ extension EnvironmentValues {
     @Entry var bodySex = Sex.male
 }
 
-/// FLEX's dot-art body. Bigger dots are primary muscles.
+/// FLEX's dot-art body. Color shows the muscles, and the strength of the dots shows light and shadow.
 struct MuscleMapView: View {
     let side: BodySide
     let muscles: [MuscleUse]
@@ -20,9 +20,7 @@ struct MuscleMapView: View {
             .contentShape(.rect)
             .gesture(
                 SpatialTapGesture().onEnded { tap in
-                    if let muscle = BodyMap.muscle(
-                        atX: tap.location.x / scale, y: tap.location.y / scale, on: side, sex
-                    ) { onTap?(muscle) }
+                    if let muscle = DotFigure.standing(side, sex)?.muscle(atX: tap.location.x / scale, y: tap.location.y / scale) { onTap?(muscle) }
                 },
                 including: onTap == nil ? .none : .all
             )
@@ -35,15 +33,15 @@ struct MuscleMapView: View {
     }
 
     private var spokenMuscles: String {
-        let shown = Set(BodyMap.dots(for: side, sex).compactMap(\.muscle))
+        let shown = Set(DotFigure.standing(side, sex)?.dots.compactMap(\.muscle) ?? [])
         let parts = muscles.filter { shown.contains($0.muscle) }.map { "\($0.title), \($0.role.title)" }
         return parts.isEmpty ? "No muscles" : parts.joined(separator: ". ")
     }
 }
 
 /// Only the drawing. It has no closures, so SwiftUI skips it unless the
-/// muscles change. Dots of one kind share a path, which makes five fills
-/// instead of about 1,000.
+/// muscles change. Dots of one kind share a path, which makes about 40 fills
+/// instead of about 5,000.
 private struct DotBody: View {
     enum Figure: Equatable { case standing(Sex), pose(Pose, Sex) }
 
@@ -55,43 +53,55 @@ private struct DotBody: View {
         (self.figure, self.side, self.muscles) = (figure, side, muscles)
     }
 
-    private var shape: (height: Double, spacing: Double, dots: [BodyDot]) {
+    private var shape: DotFigure? {
         switch figure {
-        case .standing(let sex): (1, BodyMap.spacing, BodyMap.dots(for: side, sex))
-        case .pose(let pose, let sex): DotFigure.figure(pose, side, sex).map { ($0.height, $0.spacing, $0.dots) } ?? (1, BodyMap.spacing, [])
+        case .standing(let sex): DotFigure.standing(side, sex)
+        case .pose(let pose, let sex): DotFigure.figure(pose, side, sex)
         }
     }
 
     var body: some View {
         Canvas { context, size in
-            let shape = self.shape
-            let scale = size.height / shape.height
-            let uses = Dictionary(muscles.map { ($0.muscle, $0) }, uniquingKeysWith: { first, _ in first })
-            var primary = Path(), secondary = Path(), auxiliary = Path(), unused = Path(), outline = Path()
-            func add(_ dot: BodyDot, to path: inout Path, share: Double) {
-                let radius = shape.spacing * share * scale
-                path.addEllipse(in: CGRect(
-                    x: dot.x * scale - radius, y: dot.y * scale - radius, width: radius * 2, height: radius * 2
-                ))
-            }
-            for dot in shape.dots {
-                guard let muscle = dot.muscle else {
-                    add(dot, to: &outline, share: 0.16)
-                    continue
+            guard let shape else { return }
+            DotPaths(shape, muscles: muscles, scale: size.height / shape.height, isOnDark: context.environment.colorScheme == .dark)
+                .fill(context) { role in
+                    switch role {
+                    case .primary: Theme.musclePrimary
+                    case .secondary: Theme.muscleSecondary
+                    case .auxiliary: Theme.muscleAuxiliary
+                    case nil: Theme.muscleSkin
+                    }
                 }
-                let use = uses[muscle]
-                switch use?.covers(dot.part) == true ? use?.role : nil {
-                case .primary: add(dot, to: &primary, share: 0.44)
-                case .secondary: add(dot, to: &secondary, share: 0.36)
-                case .auxiliary: add(dot, to: &auxiliary, share: 0.28)
-                case nil: add(dot, to: &unused, share: 0.24)
-                }
-            }
-            context.fill(outline, with: .color(Theme.muscleBody))
-            context.fill(unused, with: .color(Theme.muscleUnused))
-            context.fill(auxiliary, with: .color(Theme.muscleAuxiliary))
-            context.fill(secondary, with: .color(Theme.muscleSecondary))
-            context.fill(primary, with: .color(Theme.musclePrimary))
+        }
+    }
+}
+
+/// A shaded body as one path for each color and level of light.
+struct DotPaths {
+    private struct Kind: Hashable {
+        let role: MuscleRole?
+        let light: Double
+    }
+
+    private var paths: [Kind: Path] = [:]
+    private let isOnDark: Bool
+
+    init(_ figure: DotFigure, muscles: [MuscleUse], scale: Double, isOnDark: Bool) {
+        self.isOnDark = isOnDark
+        let uses = Dictionary(muscles.map { ($0.muscle, $0) }, uniquingKeysWith: { first, _ in first })
+        for dot in figure.gear + figure.dots {
+            let use = dot.muscle.flatMap { uses[$0] }, role = use?.covers(dot.part) == true ? use?.role : nil
+            let radius = DotShade(light: dot.light, isLit: role != nil, isOnDark: isOnDark).radius * figure.spacing * scale
+            let place = CGRect(x: dot.x * scale - radius, y: dot.y * scale - radius, width: radius * 2, height: radius * 2)
+            paths[Kind(role: role, light: dot.light), default: Path()].addEllipse(in: place)
+        }
+    }
+
+    /// `color` gives the color of each kind of dot at full strength. Nil is skin and equipment.
+    func fill(_ context: GraphicsContext, color: (MuscleRole?) -> Color) {
+        for (kind, path) in paths {
+            let shade = DotShade(light: kind.light, isLit: kind.role != nil, isOnDark: isOnDark)
+            context.fill(path, with: .color(color(kind.role).opacity(shade.opacity)))
         }
     }
 }

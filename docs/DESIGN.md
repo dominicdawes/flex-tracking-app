@@ -17,6 +17,7 @@ colors:            # [dark, light]
   muscle-primary:   ["#C5EC5D", "#4B6600"]
   muscle-secondary: ["#8FB03A", "#67851C"]
   muscle-auxiliary: ["#5C7326", "#87A83A"]
+  muscle-skin:      ["#DEDBE2", "#47444D"]
   muscle-unused:    ["#8C8992", "#A9A6AE"]
   muscle-body:      ["#6E6B73", "#A9A6AE"]
   dot-off:          ["#504F52", "#A9A6AE"]
@@ -155,21 +156,24 @@ The screen itself stays grey-black instead of filling with color, so lime still 
 
 The body is drawn from dots in FLEX's own shapes. It has no face, so each view is labeled **Front** or **Back** underneath, in small `text-secondary` type. A written list always goes with the picture.
 
-There are two bodies, male and female, picked by the sex in Profile, also in the poses and exercise pictures. The lines on the abs are dots left out: a midline and three rows on the male body, a midline down to the navel on the female one, with a faint curve of tiny dots on each side.
+There are two bodies, male and female, picked by the sex in Profile, also in the poses and exercise pictures. On iPhone they are sculpted figures with real muscle shapes, in gym clothes: very short shorts for the man, and a gym bra and full briefs for the woman, whose hair is in a bun. Neither has a face, only a lighter edge around a dark middle. Clothes are darker than skin, with a dark line at the hem. The Watch and the tiny map have simpler bodies.
 
-**Exercise map: which muscles it uses.** Brighter and bigger means more.
+**Light and shadow, on iPhone only.** All dots of a kind share one color. Light from the upper left sets how strong each is, in ten steps: mostly its opacity, and a little its size. So the eye sees skin, ribs and abs from a distance, neither solid nor faint. A body has 170 dots from head to foot. On a light page the dots are dark, so the strong ones are the shadow instead of the light. `DotShade` in FlexCore holds the numbers. The Watch and the tiny map stay flat, with one size for each level.
 
-| Level | Token | Dark | Light | Dot size |
-| --- | --- | --- | --- | --- |
-| Primary | `muscle-primary` | `#C5EC5D` | `#4B6600` | Large |
-| Secondary | `muscle-secondary` | `#8FB03A` | `#67851C` | Medium |
-| Auxiliary (stabilizers) | `muscle-auxiliary` | `#5C7326` | `#87A83A` | Small |
-| Not used | `muscle-unused` | `#8C8992` | `#A9A6AE` | Tiny |
-| The body around the muscles | `muscle-body` | `#6E6B73` | `#A9A6AE` | Tiniest |
+**Exercise map: which muscles it uses.** A brighter color means more.
 
-**Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. It uses the same dots, but fewer and larger: 45 to a body in rows, and 70 where it is 112 points tall. The large map has 105, and the Watch 56. It drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
+| Level | Token | Dark | Light | Dot radius, share of the spacing | Opacity |
+| --- | --- | --- | --- | --- | --- |
+| Primary | `muscle-primary` | `#C5EC5D` | `#4B6600` | 0.30 to 0.48 | 40 to 100% |
+| Secondary | `muscle-secondary` | `#8FB03A` | `#67851C` | 0.30 to 0.48 | 40 to 100% |
+| Auxiliary (stabilizers) | `muscle-auxiliary` | `#5C7326` | `#87A83A` | 0.30 to 0.48 | 40 to 100% |
+| The rest of the body, on iPhone | `muscle-skin` | `#DEDBE2` | `#47444D` | 0.24 to 0.46 | 24 to 92% |
+| Not used, on the tiny map and the Watch | `muscle-unused` | `#8C8992` | `#A9A6AE` | One size | 100% |
+| The body around the muscles, there | `muscle-body` | `#6E6B73` | `#A9A6AE` | One size, smaller | 100% |
 
-**Parts** (S59). 21 muscles, and ten of them divide into parts. When an exercise names parts, only their dots light up, and the rest of that muscle stays `muscle-unused`. In the editor, each picked muscle that has parts shows them as chips below the muscle list. `surface-selected` and a check mark mean picked, and none picked means the whole muscle. [muscles-dark.png](../assets/previews/muscles-dark.png) names them all. The tiny map shows them too.
+**Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. It has fewer, larger dots, without light and shadow: 45 to a body in rows, and 70 where it is 112 points tall. The Watch has 56. It drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
+
+**Parts** (S59). 21 muscles, and ten of them divide into parts. When an exercise names parts, only their dots light up, and the rest of that muscle stays like the body. In the editor, each picked muscle that has parts shows them as chips below the muscle list. `surface-selected` and a check mark mean picked, and none picked means the whole muscle. [muscles-dark.png](../assets/previews/muscles-dark.png) names them all. The tiny map shows them too.
 
 **Map modes** (M4, Milestone 6). A segmented control switches between Volume, Recovery and Untrained. Volume uses the limes above. Recovery is the strain map below. Untrained marks muscles with no work in the chosen period with a `text` outline and lists them by name.
 
@@ -213,7 +217,7 @@ For S54, in Milestone 6. Seven upright capsules in one row, each with a small we
 
 For S58. Four figures, each from the front and back, in the muscle map's dots and colors. The files and how to make more are in [assets/README.md](../assets/README.md). The app draws the poses from `Poses.json` in FlexCore, to light up the user’s own muscles (`PoseView`), and shows the exercises as pictures (`ExercisePictures`).
 
-The muscle look on a story has six figures of its own (`StoryFigures`), turned 15 degrees, or as far as a pose needs to be clear. They lie on any photo, so the body is `text` instead of grey, each dot has a black backing at 60%, and auxiliary muscles use `muscle-secondary` with smaller dots.
+The muscle look on a story has six figures of its own (`StoryFigures`), turned 15 degrees, or as far as a pose needs to be clear. They lie on any photo, so the body is `text` at 75% instead of grey, times the opacity of the light, and has no outline. The photo shows through. Auxiliary muscles use `muscle-secondary` at 80%.
 
 | Figure | Use |
 | --- | --- |

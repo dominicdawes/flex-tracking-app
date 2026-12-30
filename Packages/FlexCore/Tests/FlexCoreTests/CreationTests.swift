@@ -158,7 +158,7 @@ func tinyMapShowsEveryMuscle(sex: Sex) {
     for density in BodyMap.Density.allCases {
         let dots = BodySide.allCases.map { BodyMap.dots(for: $0, sex, density) }
         #expect(Set(dots.joined().compactMap(\.muscle)) == Set(Muscle.allCases), "\(density)")
-        #expect(dots.allSatisfy { $0.count < BodyMap.dots(for: .front, sex).count / 2 + 50 }, "Fewer dots than the large map")
+        #expect(dots.allSatisfy { $0.count < (DotFigure.standing(.front, sex)?.dots.count ?? 0) / 2 }, "Fewer dots than the large map")
     }
 }
 

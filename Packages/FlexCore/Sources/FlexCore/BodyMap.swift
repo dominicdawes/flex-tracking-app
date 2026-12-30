@@ -12,32 +12,24 @@ public struct BodyDot: Hashable, Sendable {
     public var muscle: Muscle?
     /// Nil for a muscle that FLEX does not divide.
     public var part: MusclePart?
+    /// From 0 in the deepest shadow to 1 in full light. Only `DotFigure` has shadows.
+    public var light = 1.0
 }
 
-/// FLEX's own dot-art bodies, one for each sex. Every shape is a tilted oval,
+/// FLEX's own flat dot-art bodies, one for each sex, for small maps. `DotFigure` has the large ones with light and shadow. Every shape is a tilted oval,
 /// drawn for FLEX and mirrored left to right. `scripts/build-dot-art.py` reads this file.
 public enum BodyMap {
     public static let width = 0.52
-    /// The distance between dots. The Watch's pictures have fewer.
-    public static let spacing = 1.0 / 105
 
-    /// One body in every size, front and back. Made on first use.
-    private struct Figure {
-        let large: [[BodyDot]]
-        let small: [Density: [[BodyDot]]]
+    /// Every size of one body, front and back. Made on first use.
+    private typealias Bodies = [Density: [[BodyDot]]]
+    private static let male = bodies(.male), female = bodies(.female)
 
-        init(_ sex: Sex) {
-            large = BodySide.allCases.map { BodyMap.dots($0, sex, spacing: spacing) }
-            small = Dictionary(uniqueKeysWithValues: Density.allCases.map { density in
-                (density, BodySide.allCases.map { BodyMap.dots($0, sex, spacing: density.spacing) })
-            })
-        }
+    private static func bodies(_ sex: Sex) -> Bodies {
+        Dictionary(uniqueKeysWithValues: Density.allCases.map { density in
+            (density, BodySide.allCases.map { dots($0, sex, spacing: density.spacing) })
+        })
     }
-
-    private static let male = Figure(.male)
-    private static let female = Figure(.female)
-
-    private static func figure(_ sex: Sex) -> Figure { sex == .male ? male : female }
 
     /// Fewer, larger dots, for a body too small for all of them.
     public enum Density: Double, CaseIterable, Sendable {
@@ -50,23 +42,7 @@ public enum BodyMap {
     }
 
     public static func dots(for side: BodySide, _ sex: Sex, _ density: Density) -> [BodyDot] {
-        figure(sex).small[density]?[side == .front ? 0 : 1] ?? []
-    }
-
-    public static func dots(for side: BodySide, _ sex: Sex) -> [BodyDot] {
-        figure(sex).large[side == .front ? 0 : 1]
-    }
-
-    /// The muscle nearest to a tap, within a small reach. Nil off the body.
-    public static func muscle(atX x: Double, y: Double, on side: BodySide, _ sex: Sex) -> Muscle? {
-        let reach = 0.03
-        var best: (distance: Double, muscle: Muscle)?
-        for dot in dots(for: side, sex) {
-            guard let muscle = dot.muscle else { continue }
-            let distance = hypot(dot.x - x, dot.y - y)
-            if distance <= reach, distance < best?.distance ?? .infinity { best = (distance, muscle) }
-        }
-        return best?.muscle
+        (sex == .male ? male : female)[density]?[side == .front ? 0 : 1] ?? []
     }
 
     private struct Oval {

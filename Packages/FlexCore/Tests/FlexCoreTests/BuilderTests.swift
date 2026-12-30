@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import FlexCore
 
-private func bothSides(_ sex: Sex) -> [BodyDot] { BodySide.allCases.flatMap { BodyMap.dots(for: $0, sex) } }
+private func bothSides(_ sex: Sex) -> [BodyDot] { BodySide.allCases.flatMap { BodyMap.dots(for: $0, sex, .low) } }
 
 @Test(arguments: Sex.allCases)
 func everyMuscleIsOnTheBody(sex: Sex) {
@@ -32,7 +32,7 @@ func everyPartIsOnTheBodyInItsMuscle(sex: Sex) {
 
 @Test(arguments: BodySide.allCases, Sex.allCases)
 func bodyIsSymmetricAndInsideItsFrame(side: BodySide, sex: Sex) {
-    let dots = BodyMap.dots(for: side, sex)
+    let dots = BodyMap.dots(for: side, sex, .low)
     #expect(dots.allSatisfy { (0...BodyMap.width).contains($0.x) && (0...1).contains($0.y) })
     func key(_ x: Double, _ dot: BodyDot) -> String { "\(Int((x * 10_000).rounded())) \(dot.y) \(String(describing: dot.muscle))" }
     #expect(Set(dots.map { key($0.x, $0) }) == Set(dots.map { key(BodyMap.width - $0.x, $0) }))
@@ -40,27 +40,27 @@ func bodyIsSymmetricAndInsideItsFrame(side: BodySide, sex: Sex) {
 
 @Test func theAbsHaveLines() {
     let middle = BodyMap.width / 2
-    func abs(_ sex: Sex) -> [BodyDot] { BodyMap.dots(for: .front, sex).filter { $0.muscle == .abdominals } }
+    func abs(_ sex: Sex) -> [BodyDot] { BodyMap.dots(for: .front, sex, .low).filter { $0.muscle == .abdominals } }
     /// Rows with a dot on the midline.
-    func center(_ sex: Sex) -> [Double] { abs(sex).filter { Swift.abs($0.x - middle) < BodyMap.spacing / 2 }.map(\.y) }
-    let rows = Set(abs(.male).filter { $0.part != .obliques }.map { Int($0.y / BodyMap.spacing) })
+    func center(_ sex: Sex) -> [Double] { abs(sex).filter { Swift.abs($0.x - middle) < BodyMap.Density.low.spacing / 2 }.map(\.y) }
+    let rows = Set(abs(.male).filter { $0.part != .obliques }.map { Int($0.y / BodyMap.Density.low.spacing) })
     #expect(center(.male).isEmpty && rows.max()! - rows.min()! + 1 - rows.count == 3, "A midline and three rows")
     #expect(!center(.female).isEmpty && center(.female).allSatisfy { $0 > 0.37 }, "Her midline ends at the navel")
     // The soft line on each side is made of the body's tiny dots.
-    let waist = BodyMap.dots(for: .front, .female).filter { Swift.abs($0.y - 0.35) < BodyMap.spacing / 2 }
-    #expect(waist.contains { $0.muscle == nil && Swift.abs(Swift.abs($0.x - middle) - 0.038) < 0.002 })
-    #expect(BodyMap.muscle(atX: middle, y: 0.34, on: .front, .male) == .abdominals, "A tap on a line still counts")
+    let waist = BodyMap.dots(for: .front, .female, .low).filter { Swift.abs($0.y - 0.35) < BodyMap.Density.low.spacing / 2 }
+    #expect(waist.contains { $0.muscle == nil && Swift.abs(Swift.abs($0.x - middle) - 0.038) < 0.006 })
+    #expect(DotFigure.standing(.front, .male)?.muscle(atX: middle, y: 0.34) == .abdominals, "A tap on a line still counts")
 }
 
 @Test(arguments: Sex.allCases)
 func tapsFindMuscles(sex: Sex) {
     let middle = BodyMap.width / 2
-    #expect(BodyMap.muscle(atX: middle + 0.05, y: 0.225, on: .front, sex) == .chest)
-    #expect(BodyMap.muscle(atX: middle - 0.05, y: 0.485, on: .back, sex) == .glutes)
-    #expect(BodyMap.muscle(atX: middle + 0.05, y: 0.476, on: .front, sex) == .hipFlexors)
-    #expect(BodyMap.muscle(atX: middle + (sex == .male ? 0.078 : 0.055), y: 0.80, on: .front, sex) == .tibialis)
-    #expect(BodyMap.muscle(atX: middle, y: 0.05, on: .front, sex) == nil)
-    #expect(BodyMap.muscle(atX: 0, y: 0.9, on: .front, sex) == nil)
+    #expect(DotFigure.standing(.front, sex)?.muscle(atX: middle + 0.05, y: 0.225) == .chest)
+    #expect(DotFigure.standing(.back, sex)?.muscle(atX: middle - 0.05, y: 0.485) == .glutes)
+    #expect(DotFigure.standing(.front, sex)?.muscle(atX: middle + 0.055, y: 0.445) == .hipFlexors)
+    #expect(DotFigure.standing(.front, sex)?.muscle(atX: middle + 0.068, y: 0.77) == .tibialis)
+    #expect(DotFigure.standing(.front, sex)?.muscle(atX: middle, y: 0.05) == nil)
+    #expect(DotFigure.standing(.front, sex)?.muscle(atX: 0, y: 0.9) == nil)
 }
 
 @Test func newBlocksUseTheirDefaults() {

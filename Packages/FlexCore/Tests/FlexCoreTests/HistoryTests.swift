@@ -90,6 +90,29 @@ func everyPoseHasDotsForItsMuscles(pose: Pose, side: BodySide) throws {
     #expect(figure.dots.allSatisfy { $0.part == nil || $0.part?.muscle == $0.muscle })
 }
 
+/// The map on iPhone is lit, stays in the frame of the flat one, and answers taps.
+@Test(arguments: BodySide.allCases, Sex.allCases)
+func standingMapHasLightAndMuscles(side: BodySide, sex: Sex) throws {
+    let figure = try #require(DotFigure.standing(side, sex)), middle = BodyMap.width / 2
+    #expect(figure.width == BodyMap.width && figure.height == 1)
+    #expect(figure.dots.allSatisfy { (0...figure.width).contains($0.x) && (0...1).contains($0.y) && (0...1).contains($0.light) })
+    #expect(Set(figure.dots.map(\.light)).count >= 8, "Many levels, for smooth shadows")
+    let flat = Set(BodyMap.dots(for: side, sex, .low).compactMap(\.muscle))
+    #expect(flat.isSubset(of: figure.dots.compactMap(\.muscle)), "Every muscle can be tapped")
+    #expect(figure.muscle(atX: middle + 0.05, y: side == .front ? 0.225 : 0.50) == (side == .front ? .chest : .glutes))
+    #expect(figure.muscle(atX: middle, y: 0.05) == nil && figure.muscle(atX: 0, y: 0.9) == nil)
+}
+
+@Test(arguments: [true, false])
+func dotsFollowTheLightOrTheShadow(isLit: Bool) {
+    func shade(_ light: Double, _ isOnDark: Bool) -> DotShade { DotShade(light: light, isLit: isLit, isOnDark: isOnDark) }
+    #expect(shade(1, true).opacity > shade(0.5, true).opacity && shade(0.5, true).opacity > shade(0, true).opacity)
+    #expect(shade(1, true).radius > shade(0, true).radius)
+    #expect(shade(1, false) == shade(0, true) && shade(0, false) == shade(1, true))
+    #expect(shade(1, true).radius <= 0.5, "Dots never overlap")
+    #expect(shade(1, true).opacity <= 1)
+}
+
 @Test func artFollowsTheKindOfWorkout() {
     func workout(_ type: WorkoutType, _ blocks: BlockType..., activity: Activity? = nil) -> Pose {
         Workout(name: "", type: type, activity: activity, blocks: blocks.map { Block(type: $0) }).pose
