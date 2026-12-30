@@ -90,6 +90,9 @@ struct RingTimer: View {
             VStack(spacing: 4) {
                 Text(exercise.name).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
                 if !exercise.goal.isEmpty { Text(exercise.goal).foregroundStyle(Theme.textSecondary) }
+                if let watts = live.workout.target(id)?.watts {
+                    Text("Hold \(watts) W").foregroundStyle(Theme.accentText)
+                }
                 if let load = entry.load?.selected { Text("\(load.text) \(load.unit.rawValue)").foregroundStyle(Theme.textSecondary) }
                 if let reps = entry.reps {
                     NumberField(name: "\(exercise.name) reps", value: "\(reps)", unit: "reps", font: .flexReps) { change in
@@ -106,6 +109,14 @@ struct RingTimer: View {
                     }
                     .frame(maxWidth: 260)
                     Text("meters").font(.flexFootnote).foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
+                } else if let calories = entry.calories {
+                    NumberField(name: "\(exercise.name) calories", value: "\(calories)", unit: "calories", font: .flexReps) { change in
+                        live.edit(id) { $0.calories = max(0, calories + change) }
+                    } onType: { text in
+                        if let typed = Int(text), typed <= 10_000 { live.edit(id) { $0.calories = typed } }
+                    }
+                    .frame(maxWidth: 260)
+                    Text("calories").font(.flexFootnote).foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
                 }
             }
         }

@@ -125,11 +125,9 @@ struct BeforeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 4) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(workout.name)
+                        SlidingTitle(workout.name)
                             .font(.custom("InstrumentSerif-Italic", size: 28, relativeTo: .title2))
                             .foregroundStyle(Theme.text)
-                            .lineLimit(3)
-                            .minimumScaleFactor(0.7)
                             .accessibilityAddTraits(.isHeader)
                         Text(details).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
                     }
@@ -148,7 +146,7 @@ struct BeforeView: View {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(name).foregroundStyle(Theme.text)
                                 Spacer(minLength: 4)
-                                Text("\(exercise.targets.count) ×").foregroundStyle(Theme.textSecondary)
+                                Text("\(exercise.targets.count) \(exercise.targets.count == 1 ? "set" : "sets")").foregroundStyle(Theme.textSecondary).fixedSize()
                                     .accessibilityLabel("\(exercise.targets.count) sets")
                             }
                             .font(.flexFootnote)

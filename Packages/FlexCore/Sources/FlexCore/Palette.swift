@@ -28,8 +28,11 @@ public enum Palette {
     public static let musclePrimary = Pair(dark: 0xC5EC5D, light: 0x4B6600)
     public static let muscleSecondary = Pair(dark: 0x8FB03A, light: 0x67851C)
     public static let muscleAuxiliary = Pair(dark: 0x5C7326, light: 0x87A83A)
-    /// The dots of the body itself and of muscles that are not used.
-    public static let muscleUnused = Pair(dark: 0x504F52, light: 0xA9A6AE)
+    /// Muscles that are not used, and the body around them, such as the head and hands.
+    public static let muscleUnused = Pair(dark: 0x8C8992, light: 0xA9A6AE)
+    public static let muscleBody = Pair(dark: 0x6E6B73, light: 0xA9A6AE)
+    /// Dots and bars that are off, on charts and streaks.
+    public static let dotOff = Pair(dark: 0x504F52, light: 0xA9A6AE)
     /// Machines, cables and weights drawn beside the body: the fill, then its thin outline.
     public static let equipment = Pair(dark: 0xD9D6DC, light: 0xECEAEE)
     /// In dark mode, draw the fill at 14% and the outline at 42%.

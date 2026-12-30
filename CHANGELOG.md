@@ -2,6 +2,32 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.16.0 (Milestone 9G, unreleased)
+
+**On Apple Watch**
+
+- The Watch changes with what you do. After your last squat, the screen splits: rest above, hill sprints below, with a different tap on the wrist.
+- Sprints: 3, 2, 1, then one huge clock. Done saves your time to a tenth of a second, and tells you when it is your best.
+- Bike, rower and other machines: hard and easy parts run by themselves, with the watts to hold under the clock. In the easy part, save the watts and calories that the machine showed.
+- Stretches: a calm ring, and a tap when it is time to change sides
+- Start, finish and move on with a double tap of finger and thumb, or with the Action button on Apple Watch Ultra
+- Swipe up or down on the highlighted number to change it. Turn the Crown or swipe fast, and the number moves fast.
+- Rest has a **Next** button. Turn the dial for a second screen with a large effort scale that you can touch.
+- Long names fade out and slide past twice, then rest
+
+**On iPhone**
+
+- A break between blocks. A clock counts up after the last set of a block. Set a limit in the workout, and it counts down and dings instead. The workout's length counts on 2 minutes, or your limit.
+- Changing the rest during a break changes that break only, not the sets of the block before it
+- The rest bar says what is up next. Tick the next set early and the rest closes, and FLEX records how long you rested.
+- Timers hold up against stray taps, wrong turns and closed apps. A rest you forget stops at 30 minutes. A double tap on Skip or Next no longer marks the next set done. An interval starts no second clock next to it. Lowering a rest keeps the time you really rested.
+- Rows you drag into another order no longer sit in a black box
+- Goals in calories and watts, easy watts, and stretches for each side
+- Changing the order: numbered blocks, and a line between the order of blocks and the exercises in them
+- The text you write for a saved workout is now its "Description", and no longer takes up space in the live workout. "Notes" is what you write about a workout you did.
+- In dark mode, muscles that are not used are easier to see
+- The small muscle map is drawn in dots too, and shows parts of muscles
+
 ## 0.15.0 (Milestone 9F, unreleased)
 
 - New workout types: Hybrid training, Sport-specific, Mobility, Pilates and Recovery. Each suggests its own blocks and goes to Apple Health as the right activity.

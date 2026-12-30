@@ -87,7 +87,7 @@ extension Program {
     ])
     let rows = Spreadsheet.sets([session]).components(separatedBy: "\r\n")
     #expect(rows.count == 4 && rows[0].hasPrefix("\u{FEFF}Date,Start,Workout"))
-    #expect(rows[1] == "2023-11-14,17:13,\"Push, A\",60,,Straight sets,Bench,,1,Working,135.5,lb,8,,,,8.5,,\"felt \"\"heavy\"\", slow\",,'=1+1")
+    #expect(rows[1] == "2023-11-14,17:13,\"Push, A\",60,,Straight sets,Bench,,1,Working,135.5,lb,8,,,,8.5,,\"felt \"\"heavy\"\", slow\",,'=1+1,,")
     #expect(rows[2].contains(",40,200,"))
     #expect(Spreadsheet.cell("-5") == "-5" && Spreadsheet.cell("-a") == "'-a" && Spreadsheet.cell("a\nb") == "\"a\nb\"")
     let body = Spreadsheet.body([BodyWeight(date: start, weight: Weight(hundredths: 8_000, unit: .kg))], [BodyFat(date: start - 86_400, percent: 15)], timeZone: .gmt)

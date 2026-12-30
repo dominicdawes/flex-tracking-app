@@ -1,0 +1,128 @@
+import XCTest
+
+/// The rows of docs/TIMERS.md that need a finger: stray taps, wrong turns and
+/// closing FLEX, while a rest runs.
+@MainActor
+final class TimerTests: XCTestCase {
+    private let app = XCUIApplication()
+    private var rest: XCUIElement { app.buttons["Rest time"] }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testTheRestSurvivesStrayTapsAndNavigation() throws {
+        launch("NEW")
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Push and pull'")).firstMatch, timeout: 60)
+
+        // Tick, untick and tick again: always one rest, from the start.
+        tap(app.buttons["Mark warm-up 1 done"])
+        XCTAssertTrue(rest.waitForExistence(timeout: 10))
+        tap(app.buttons["Warm-up 1 is done"])
+        XCTAssertTrue(rest.waitForNonExistence(timeout: 10), "Unticking must end the rest")
+        tap(app.buttons["Mark warm-up 1 done"])
+        XCTAssertTrue(rest.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Up next'")).firstMatch.exists, app.debugDescription)
+        shoot("1-up-next")
+
+        // More time, so that the rest lasts for the whole test.
+        for _ in 0..<12 { app.buttons["15 seconds more"].tap() }
+        app.buttons["15 seconds less"].tap()
+        var clock = Clock(seconds: seconds(), at: .now)
+        XCTAssertGreaterThan(clock.seconds, 180)
+
+        // Into the wheel by accident, and out again.
+        rest.tap()
+        tap(app.buttons["Cancel"])
+        check(&clock, "the wheel")
+
+        // Forward and back.
+        tap(reveal(app.buttons["Next"]))
+        XCTAssertTrue(rest.waitForExistence(timeout: 10))
+        tap(reveal(app.buttons["Previous"]))
+        check(&clock, "another exercise")
+
+        // Out of the workout, through every tab, and back in.
+        tap(app.buttons["Minimize workout"])
+        for tab in ["Dash", "Logs", "Workouts"] { tap(app.buttons[tab]) }
+        shoot("2-minimized")
+        tap(app.buttons["Back to Push and pull"])
+        check(&clock, "the tabs")
+
+        // Behind another app, then killed.
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 5)
+        app.activate()
+        check(&clock, "the Home Screen")
+        app.terminate()
+        launch("KEEP")
+        if !rest.waitForExistence(timeout: 30) { tap(app.buttons["Continue workout"]) }
+        check(&clock, "a force-quit")
+
+        // A double tap on pause is a pause and a resume.
+        app.buttons["Pause rest"].doubleTap()
+        XCTAssertTrue(app.buttons["Pause rest"].waitForExistence(timeout: 10))
+        check(&clock, "a double tap on pause")
+
+        // A double tap on Skip only skips.
+        let done = value(app.progressIndicators["Sets done"])
+        app.buttons["Skip rest"].doubleTap()
+        XCTAssertTrue(rest.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(value(app.progressIndicators["Sets done"]), done, "The second tap must not tick a set")
+        shoot("3-skipped")
+
+        // Straight on to the next set: the old rest closes, and a new one starts.
+        tap(app.buttons["Mark set 1 done"])
+        XCTAssertTrue(rest.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 4)
+        let before = seconds()
+        tap(app.buttons["Mark set 2 done"])
+        XCTAssertTrue(app.buttons["Set 2 is done"].waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(seconds(), before, "The next set starts its own rest")
+    }
+
+    // MARK: Helpers
+
+    private struct Clock {
+        var seconds: Int
+        var at: Date
+    }
+
+    /// The rest must have gone on by exactly the time that passed.
+    private func check(_ clock: inout Clock, _ after: String) {
+        XCTAssertTrue(rest.waitForExistence(timeout: 15), "The rest is gone after \(after)\n\(app.debugDescription)")
+        let now = seconds(), expected = clock.seconds - Int(Date().timeIntervalSince(clock.at).rounded())
+        XCTAssertLessThanOrEqual(abs(now - expected), 2, "After \(after) the rest shows \(now) s instead of \(expected) s")
+        clock = Clock(seconds: now, at: .now)
+    }
+
+    /// "1:23"
+    private func seconds() -> Int { value(rest).split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 } }
+
+    private func value(_ element: XCUIElement) -> String { element.value as? String ?? "" }
+
+    private func launch(_ demo: String) {
+        app.launchArguments = ["-FLEXDemo", demo, "-FLEXScreen", "start"]
+        app.launch()
+    }
+
+    private func tap(_ element: XCUIElement, timeout: TimeInterval = 15) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)\n\(app.debugDescription)")
+        element.tap()
+    }
+
+    private func reveal(_ element: XCUIElement) -> XCUIElement {
+        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        return element
+    }
+
+    private func shoot(_ name: String) {
+        let screenshot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
+        XCTAssertNoThrow(try screenshot.pngRepresentation.write(to: URL(filePath: folder).appending(path: "uitest-timer-\(name).png")))
+    }
+}

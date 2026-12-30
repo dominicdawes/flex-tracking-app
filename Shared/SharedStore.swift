@@ -19,6 +19,9 @@ nonisolated final class SharedStore: Sendable {
             } else {
                 try options.usesDemoData ? FlexStore.demo() : FlexStore.onDevice()
             }
+            #if os(watchOS)
+            if options.usesDemoData, options.demoFile != .keep, options.demoFile != .empty { try new.addHybridDemo() }
+            #endif
             store = new
             return new
         }

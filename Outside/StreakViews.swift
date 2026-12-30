@@ -16,7 +16,7 @@ struct FlameView: View {
                 let place = CGRect(x: (Double(dot.column) + 0.5) * pitch - radius, y: (Double(dot.row) + 0.5) * pitch - radius, width: radius * 2, height: radius * 2)
                 if !isLit { out.addEllipse(in: place) } else if dot.isCore { core.addEllipse(in: place) } else { burning.addEllipse(in: place) }
             }
-            context.fill(out, with: .color(Theme.muscleUnused))
+            context.fill(out, with: .color(Theme.dotOff))
             context.fill(burning, with: .color(color))
             context.fill(core, with: .color(Theme.text))
         }

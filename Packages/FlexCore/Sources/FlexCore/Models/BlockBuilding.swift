@@ -103,16 +103,18 @@ extension Block {
 }
 
 extension BlockExercise {
-    /// "3 × 8", "12, 10, 8, 6" or "8 × 20 s".
+    /// "3 × 8", "12, 10, 8, 6", "5 × 15 cal" or "8 × 20 s at 400 W".
     public var summary: String {
         let parts = targets.map { target in
             if let reps = target.reps { return "\(reps)" }
             if let seconds = target.seconds { return "\(seconds) s" }
             if let meters = target.meters { return "\(Int(meters)) m" }
+            if let calories = target.calories { return "\(calories) cal" }
             return "–"
         }
         guard let first = parts.first else { return "No sets" }
-        return Set(parts).count == 1 ? "\(parts.count) × \(first)" : parts.joined(separator: ", ")
+        let sides = targets.contains { $0.sides == 2 } ? " each side" : "", watts = targets.first?.watts.map { " at \($0) W" } ?? ""
+        return (Set(parts).count == 1 ? "\(parts.count) × \(first)" : parts.joined(separator: ", ")) + sides + watts
     }
 }
 
@@ -181,14 +183,15 @@ extension WorkoutType {
 
 /// What a planned set counts.
 public enum Measure: String, CaseIterable, Sendable {
-    case reps, time, distance
+    case reps, time, distance, calories
 }
 
 extension SetTarget {
     public var measure: Measure {
         if reps != nil { return .reps }
         if seconds != nil { return .time }
-        return meters != nil ? .distance : .reps
+        if meters != nil { return .distance }
+        return calories != nil ? .calories : .reps
     }
 }
 
@@ -201,6 +204,9 @@ extension BlockExercise {
             targets[index].reps = measure == .reps ? 8 : nil
             targets[index].seconds = measure == .time ? workSeconds ?? 40 : nil
             targets[index].meters = measure == .distance ? 200 : nil
+            targets[index].calories = measure == .calories ? 15 : nil
+            if measure != .time { targets[index].sides = nil }
+            if measure == .reps { (targets[index].watts, targets[index].easyWatts) = (nil, nil) }
         }
     }
 }
@@ -211,9 +217,14 @@ extension Block {
         self.init(new: .straight)
         add(exerciseId)
         let done = (last?.sets ?? []).map { set in
-            SetTarget(
+            // A sprint has a distance and a time, and only its plan says which one was the goal.
+            let planned = last?.targets.first { $0.id == set.id }
+            let isDistance = set.meters != nil && planned?.measure != .time, isCalories = planned?.measure == .calories || set.seconds == nil
+            return SetTarget(
                 type: set.type, reps: set.reps, load: set.load?.selected,
-                seconds: set.seconds, meters: set.meters, restSeconds: nil
+                seconds: isDistance || isCalories ? nil : set.seconds, meters: isDistance ? set.meters : nil,
+                calories: isDistance || !isCalories ? nil : set.calories,
+                watts: planned?.watts, easyWatts: planned?.easyWatts, sides: planned?.sides, restSeconds: nil
             )
         }
         if !done.isEmpty { exercises[0].targets = done }

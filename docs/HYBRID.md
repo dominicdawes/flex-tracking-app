@@ -1,6 +1,6 @@
 # Hybrid training: lifts, sprints and machine goals in one workout
 
-**Proposed December 29, 2026. Not built, and not approved yet.** The five new workout types (hybrid, sport-specific, mobility, pilates, recovery) are built, and the crunch that was called "Air Bike" is now "Bicycle Crunch".
+**Approved December 29, 2026. The Watch screens and the data are built in Milestone 9G** (parts 1 to 3 below). The builder question and the iPhone screens (parts 4 and 5) are not built yet. The five new workout types (hybrid, sport-specific, mobility, pilates, recovery) are built, and the crunch that was called "Air Bike" is now "Bicycle Crunch".
 
 **The Watch leads.** Nobody holds a phone during a sprint. Every step below works on the wrist alone, and the iPhone shows the same workout for those who want it.
 
@@ -65,12 +65,13 @@ A drawing, not the running app.
 | --- | --- |
 | Start or finish a round | The big button, double tap (finger and thumb), or the Action button on an Ultra |
 | Pause | The round button beside it, or Action and side button together on an Ultra |
-| Change the distance, time, calories or watts | The Crown on Ready, for this round or all that are left |
-| Correct a result, rate the effort | The Crown on Recover |
+| Change the distance, time, calories or watts | The Crown or a swipe up or down on Ready, for this round or all that are left |
+| Correct a result | Tap it on Recover |
+| Rate the effort | Turn the Crown, swipe up or tap "Rate". A second screen has a large scale to touch. |
 | Skip the rest, or a round | "Go now", or Skip on the left page |
 | Do one round more or fewer, redo the last one | The left page |
 | Do the bike before the hill, or go back to squats | The right page, as now |
-| Block sleeves, sweat and rain | Lock on the left page: touch does nothing, the Action button still works |
+| Block sleeves, sweat and rain | Lock on the left page: the Crown and swipes on the numbers do nothing. The buttons still work. |
 
 Double tap needs a Series 9, an Ultra 2 or newer. The Action button needs an Ultra, and the user must choose FLEX for it once in the Watch's Settings. Both are extras: every step also has a button on the screen. Apple allows [one double-tap action per screen](https://developer.apple.com/documentation/watchos-apps/enabling-double-tap) and [one next action for the Action button](https://developer.apple.com/documentation/appintents/actionbuttonarticle), which fits, because each screen here has one main button.
 

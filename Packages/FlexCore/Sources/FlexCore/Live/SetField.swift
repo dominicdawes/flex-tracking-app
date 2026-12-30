@@ -2,15 +2,16 @@ import Foundation
 
 /// A number of a set that the Watch changes with the Digital Crown (M15).
 public enum SetField: String, CaseIterable, Sendable {
-    case weight, reps, seconds, meters, effort
+    case weight, reps, seconds, meters, calories, watts, effort
 
     /// The fields of one set, in the order they are shown.
     public static func fields(of entry: SetEntry, measure: Measure, kind: EquipmentKind, scale: EffortScale) -> [SetField] {
-        var fields: [SetField] = kind == .bodyweight && entry.load == nil ? [] : [.weight]
+        var fields: [SetField] = (kind == .bodyweight || measure == .calories) && entry.load == nil ? [] : [.weight]
         switch measure {
         case .reps: fields.append(.reps)
         case .time: fields.append(.seconds)
         case .distance: fields.append(.meters)
+        case .calories: fields.append(.calories)
         }
         if scale != .hidden { fields.append(.effort) }
         return fields
@@ -37,6 +38,8 @@ extension SetEntry {
             if let rightReps { entry.rightReps = max(0, rightReps + steps) }
         case .seconds: entry.seconds = max(0, (seconds ?? 0) + steps * 5)
         case .meters: entry.meters = max(0, (meters ?? 0) + Double(steps) * 10)
+        case .calories: entry.calories = max(0, (calories ?? 0) + steps)
+        case .watts: entry.watts = max(0, (watts ?? 0) + steps * 5)
         case .effort: entry.rpe = Effort.turning(rpe, by: steps)
         }
         return entry

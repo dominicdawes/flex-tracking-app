@@ -79,11 +79,13 @@ struct FactRow: View {
 
 struct DetailNotes: View {
     let notes: String
+    /// What the user wrote about a finished workout. A saved workout has a description.
+    var title = "Notes"
 
     var body: some View {
         if !notes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Notes").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                Text(title).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
                 Text(notes).foregroundStyle(Theme.text)
             }
             .card()

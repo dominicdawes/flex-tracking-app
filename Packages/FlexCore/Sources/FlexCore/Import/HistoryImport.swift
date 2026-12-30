@@ -44,6 +44,8 @@ public struct HistoryImport: Sendable {
         var reps: Int?
         var seconds: Int?
         var meters: Double?
+        var calories: Int?
+        var watts: Int?
         /// Kilometers or miles, whichever goes with the unit the user picks.
         var distance: Double?
         var rpe: Double?
@@ -86,6 +88,8 @@ public struct HistoryImport: Sendable {
     private enum Field: CaseIterable {
         case date, clock, end, minutes, duration, workout, exercise, order, type, warmUp, weight, pounds, kilograms, unit, reps
         case distance, meters, kilometers, miles, distanceUnit, seconds, note, exerciseNote, workoutNote, rpe, superset
+        /// FLEX's own.
+        case calories, watts
 
         /// Lowercase, with only letters and digits.
         var names: [String] {
@@ -116,6 +120,8 @@ public struct HistoryImport: Sendable {
             case .workoutNote: ["workoutnotes", "workoutnote", "description"]
             case .rpe: ["rpe"]
             case .superset: ["supersetid"]
+            case .calories: ["calories"]
+            case .watts: ["watts"]
             }
         }
     }
@@ -212,11 +218,12 @@ public struct HistoryImport: Sendable {
             let set = OldSet(
                 type: Self.type(text(.type), order: order, isWarmUp: ["true", "yes", "1"].contains(text(.warmUp).lowercased())), weight: weight, unit: unit,
                 reps: try number(.reps).flatMap { $0 < 10_000 ? Int($0.rounded()) : nil }, seconds: Self.seconds(clock).flatMap { $0 > 0 ? Int($0.rounded()) : nil },
-                meters: meters, distance: plainDistance, rpe: try number(.rpe).flatMap { (1...10).contains($0) ? ($0 * 2).rounded() / 2 : nil }, note: Self.unguarded(text(.note))
+                meters: meters, calories: try number(.calories).flatMap { (1..<10_000).contains($0) ? Int($0) : nil },
+                watts: try number(.watts).flatMap { (1..<10_000).contains($0) ? Int($0) : nil }, distance: plainDistance, rpe: try number(.rpe).flatMap { (1...10).contains($0) ? ($0 * 2).rounded() / 2 : nil }, note: Self.unguarded(text(.note))
             )
             guard (set.weight ?? 0) < 5_000 else { throw ReadError.badRow(line) }
             // A planned set that was never done.
-            if set.weight == nil, set.reps == nil, set.seconds == nil, set.meters == nil, set.distance == nil { continue }
+            if set.weight == nil, set.reps == nil, set.seconds == nil, set.meters == nil, set.distance == nil, set.calories == nil { continue }
             workouts[place].exercises[index].sets.append(set)
         }
         for index in workouts.indices { workouts[index].exercises.removeAll { $0.sets.isEmpty } }
@@ -289,7 +296,8 @@ public struct HistoryImport: Sendable {
                         return SetLog(
                             id: Self.id("\(seed)|e\(index)|s\(place)"), type: set.type,
                             load: set.weight.map { Load(Weight(hundredths: Int(($0 * 100).rounded()), unit: set.unit ?? usual)) },
-                            reps: set.reps, seconds: set.seconds, meters: set.meters ?? set.distance.map { $0 * (usual == .kg ? 1_000 : 1_609.344) }, rpe: set.rpe, completedAt: time, note: set.note
+                            reps: set.reps, seconds: set.seconds, meters: set.meters ?? set.distance.map { $0 * (usual == .kg ? 1_000 : 1_609.344) },
+                            calories: set.calories, watts: set.watts, rpe: set.rpe, completedAt: time, note: set.note
                         )
                     }
                 ))

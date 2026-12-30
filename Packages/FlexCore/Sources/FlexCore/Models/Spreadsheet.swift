@@ -7,6 +7,7 @@ public enum Spreadsheet {
         var rows = [[
             "Date", "Start", "Workout", "Minutes", "Gym", "Block", "Exercise", "Equipment", "Set", "Set type",
             "Weight", "Weight unit", "Reps", "Left reps", "Seconds", "Meters", "RPE", "Rest seconds", "Set note", "Workout RPE", "Workout note",
+            "Calories", "Watts",
         ]]
         for session in sessions.sorted(by: { $0.start < $1.start }) {
             let clock = Clock(session.timeZone)
@@ -17,8 +18,9 @@ public enum Spreadsheet {
                         rows.append([
                             clock.day(session.start), clock.time(session.start), session.name, minutes, session.gymName ?? "", block.type.title,
                             exercise.name, exercise.equipmentName ?? "", String(index + 1), set.type.title,
-                            set.load?.total.text ?? "", set.load?.total.unit.rawValue ?? "", text(set.reps), text(set.leftReps), text(set.seconds),
+                            set.load?.total.text ?? "", set.load?.total.unit.rawValue ?? "", text(set.reps), text(set.leftReps), number(set.exactSeconds),
                             number(set.meters), number(set.rpe), text(set.restSeconds), set.note, number(session.rpe), session.notes,
+                            text(set.calories), text(set.watts),
                         ])
                     }
                 }

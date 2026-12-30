@@ -24,6 +24,22 @@ public enum BodyMap {
     public static let front = dots(.front)
     public static let back = dots(.back)
 
+    /// Fewer, larger dots, for a body too small for all of them.
+    public enum Density: Double, CaseIterable, Sendable {
+        /// The Watch's pictures, and the small map beside a workout's muscles.
+        case low = 56
+        /// Rows, where the body is about 44 points tall.
+        case lowest = 36
+
+        public var spacing: Double { 1 / rawValue }
+    }
+
+    private static let lowDots = Density.allCases.map { density in (density, BodySide.allCases.map { dots($0, spacing: density.spacing) }) }
+
+    public static func dots(for side: BodySide, _ density: Density) -> [BodyDot] {
+        lowDots.first { $0.0 == density }?.1[side == .front ? 0 : 1] ?? []
+    }
+
     public static func dots(for side: BodySide) -> [BodyDot] {
         side == .front ? front : back
     }
@@ -38,26 +54,6 @@ public enum BodyMap {
             if distance <= reach, distance < best?.distance ?? .infinity { best = (distance, muscle) }
         }
         return best?.muscle
-    }
-
-    /// A solid shape for the tiny map, on one side of the body. Mirror it at `width / 2`.
-    public struct Shape: Sendable {
-        /// Center, measured from the body's midline.
-        public let x: Double, y: Double
-        public let radiusX: Double, radiusY: Double
-        /// Degrees. Positive leans the bottom outward.
-        public let tilt: Double
-        /// Nil for the body's outline.
-        public let muscle: Muscle?
-    }
-
-    /// The outline first, then the muscles. Where they overlap, draw in this order.
-    public static func shapes(for side: BodySide) -> [Shape] {
-        func shape(_ oval: Oval, _ muscle: Muscle?) -> Shape {
-            Shape(x: oval.x, y: oval.y, radiusX: oval.radiusX, radiusY: oval.radiusY, tilt: oval.tilt, muscle: muscle)
-        }
-        let muscles = side == .front ? frontMuscles : backMuscles
-        return outline.map { shape($0, nil) } + muscles.reversed().map { shape($0.oval, $0.muscle) }
     }
 
     private struct Oval {
@@ -162,7 +158,7 @@ public enum BodyMap {
         Region(.calves, Oval(x: 0.067, y: 0.795, radiusX: 0.028, radiusY: 0.066), .along(0.25, .upperCalves, .lowerCalves)),
     ]
 
-    private static func dots(_ side: BodySide) -> [BodyDot] {
+    private static func dots(_ side: BodySide, spacing: Double = spacing) -> [BodyDot] {
         let muscles = side == .front ? frontMuscles : backMuscles
         let halfColumns = Int(width / 2 / spacing)
         let rows = Int(1 / spacing)

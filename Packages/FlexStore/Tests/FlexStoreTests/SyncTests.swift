@@ -246,3 +246,32 @@ private struct Pair {
     let broken = try pair.watch.writer.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check") }
     #expect(broken.isEmpty)
 }
+
+@Test func theWatchKnowsTheFastestSprint() throws {
+    let pair = try Pair()
+    let hill = try #require(try pair.phone.exercises(search: "Hill Sprints").first)
+    let workout = Workout(name: "Hills", type: .sprints, blocks: [
+        Block(type: .straight, exercises: [BlockExercise(exerciseId: hill.id, targets: [SetTarget(meters: 60), SetTarget(calories: 15, watts: 300)])]),
+    ])
+    try pair.phone.save(workout)
+    func run(_ store: FlexStore, _ seconds: Int, _ tenths: Int, daysAgo: Double, owner: Device = .iPhone) throws {
+        let start = now - daysAgo * 86_400
+        var session = try #require(try store.startSession(workoutId: workout.id, at: start, owner: owner))
+        session.blocks[0].exercises[0].sets = [
+            SetLog(seconds: seconds, tenths: tenths, meters: 60, completedAt: start + 60),
+            SetLog(seconds: 40, calories: 15, watts: 310, completedAt: start + 120),
+        ]
+        session.end = start + 600
+        try store.save(session)
+        #expect(try store.sessions(from: session.localDay, through: session.localDay).contains(session), "Tenths, calories and watts are kept")
+    }
+    try run(pair.phone, 9, 2, daysAgo: 30)
+    try run(pair.phone, 9, 8, daysAgo: 3) // the Watch only gets this workout
+    #expect(try pair.sync())
+    #expect(try pair.watch.exportArchive().sessions.allSatisfy { $0.allSets.first?.tenths != 2 })
+    func best() throws -> [Int] { try pair.watch.bestEfforts().filter { $0.exerciseId == hill.id }.map(\.tenths) }
+    #expect(try Set(best()) == [92, 400])
+    // A faster one on the Watch counts at once.
+    try run(pair.watch, 8, 9, daysAgo: 0, owner: .watch)
+    #expect(try Set(best()) == [89, 400])
+}

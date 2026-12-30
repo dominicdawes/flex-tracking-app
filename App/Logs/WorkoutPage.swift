@@ -38,7 +38,7 @@ struct WorkoutPage: View {
                 )
                 FactRow(facts: facts(workout))
                 if let gym = model.gym(workout.gymId) { Text("At \(gym.name)").foregroundStyle(Theme.textSecondary) }
-                DetailNotes(notes: workout.notes)
+                DetailNotes(notes: workout.notes, title: "Description")
                 ForEach(workout.blocks) { block($0) }
             }
             .padding(16)

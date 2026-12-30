@@ -13,6 +13,8 @@ extension Font {
 
     /// The weight of the set in progress, and its reps.
     static let flexSet = custom("InstrumentSerif-Regular", size: 60, relativeTo: .largeTitle)
+    /// The number of a block: tall and thin beside its name.
+    static let flexBlockNumber = custom("InstrumentSerif-Regular", size: 26, relativeTo: .title3)
     static let flexReps = custom("InstrumentSerif-Regular", size: 42, relativeTo: .largeTitle)
 
     /// Instrument Sans: everything else.

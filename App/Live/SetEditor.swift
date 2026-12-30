@@ -192,6 +192,8 @@ struct SetEditor: View {
             number("seconds", item.entry.seconds ?? 0, step: 5) { value in live.edit(item.id) { $0.seconds = value } }
         case .distance:
             number("meters", Int(item.entry.meters ?? 0), step: 10) { value in live.edit(item.id) { $0.meters = Double(value) } }
+        case .calories:
+            number("calories", item.entry.calories ?? 0, step: 1) { value in live.edit(item.id) { $0.calories = value } }
         }
     }
 

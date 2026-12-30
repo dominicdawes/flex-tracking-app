@@ -75,6 +75,20 @@ Not needed for Session 1. These start once everything above has passed.
 - [ ] Every audio app you have opens from the Music tab. *Blocks 1.2*
 - [ ] Post a workout photo to TikTok with one tap. Needs a TikTok developer app first. *Blocks 1.2*
 
+## Milestone 9G, on the Watch
+
+Only the real Ultra 2 can show these. Use a workout with squats, then hill sprints, a fan bike and a stretch.
+
+- [ ] Double tap of finger and thumb presses the main button: Next, Start, Done, Go now
+- [ ] The Action button starts today's workout, then goes to the next step. Choose FLEX first in the Watch's **Settings > Action Button > Workout**.
+- [ ] The taps on the wrist feel different for "go", "rest is over" and "new activity"
+- [ ] A sprint keeps its time with the wrist down
+- [ ] A fast turn of the Crown and a fast swipe move the weight fast, and a slow one goes step by step
+- [ ] Sliding over the effort bars does not turn the page
+- [ ] A rest without a limit counts up with the wrist down, and one with a limit taps the wrist when it ends
+- [ ] After a phone call, Low Power Mode or an empty battery, the rest shows the right time ([TIMERS.md](TIMERS.md))
+- [ ] A long title slides twice, then rests
+
 ## Later
 
 - [ ] VoiceOver through one whole workout, on both devices

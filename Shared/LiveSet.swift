@@ -56,6 +56,7 @@ struct LiveSet: Identifiable, Equatable {
             return entry.rightReps.map { "\(reps) + \($0) reps" } ?? "\(reps) \(reps == 1 ? "rep" : "reps")"
         case .time: return durationText(entry.seconds ?? 0)
         case .distance: return "\(Int(entry.meters ?? 0)) m"
+        case .calories: return "\(entry.calories ?? 0) cal"
         }
     }
 

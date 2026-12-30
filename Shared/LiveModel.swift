@@ -82,6 +82,8 @@ final class LiveModel {
         #if os(iOS)
         // The Watch only knows the last few workouts, so its medals would be wrong.
         workout.records = try store.records(of: Set(session.blocks.flatMap(\.exercises).compactMap(\.exerciseId)), before: session.start)
+        #else
+        workout.bests = try store.bestEfforts()
         #endif
         return workout
     }
@@ -183,6 +185,10 @@ final class LiveModel {
         edit(setId) { $0 = $0.turning(field, by: steps, setup: setup) }
     }
 
+    func rate(_ setId: UUID, _ rpe: Double) {
+        edit(setId) { $0.rpe = rpe }
+    }
+
     func setPlates(_ plates: [Int], of setId: UUID) {
         guard let exercise = workout.exercise(ofSet: setId) else { return }
         let setup = setup(exercise)
@@ -191,6 +197,13 @@ final class LiveModel {
 
     func setType(_ type: SetType, of setId: UUID) {
         edit(setId) { $0.type = type }
+    }
+
+    /// A tap on a checkbox. The second half of a double tap on Skip lands on the
+    /// checkbox that was behind it, so that one does not count.
+    func tapDone(_ setId: UUID) {
+        if let lastSkip, lastSkip.duration(to: .now) < .milliseconds(400) { return }
+        toggleDone(setId)
     }
 
     func toggleDone(_ setId: UUID) {
@@ -209,12 +222,13 @@ final class LiveModel {
         }
         change {
             if $0.isPaused { try resume(&$0, at: now) }
-            if let rested = $0.endRest(at: now, byNextSet: true) { try save(rested, in: $0) }
+            if let rested = $0.endRest(at: now, byFinishing: setId) { try save(rested, in: $0) }
             try store.log(log, in: exercise.id)
             $0.apply(log)
             $0.moveOn(from: setId, at: now)
         }
         if let next = workout.state.currentSetId { focusId = workout.exercise(ofSet: next)?.id }
+        if workout.isDone(setId) { tellIfActivityChanges(after: setId, at: now) }
     }
 
     private func save(_ log: SetLog, in workout: LiveWorkout) throws {
@@ -346,6 +360,8 @@ final class LiveModel {
 
     // MARK: Rest
 
+    private var lastSkip: ContinuousClock.Instant?
+
     func pauseRest() {
         let now = Date()
         change { workout in
@@ -365,31 +381,142 @@ final class LiveModel {
     }
 
     func skipRest() {
+        guard workout.state.rest != nil else { return }
+        lastSkip = .now
         change { if let rested = $0.endRest(at: .now) { try save(rested, in: $0) } }
     }
 
-    /// Sets the rest for the whole block, and for the rest that is running.
-    func setRest(_ seconds: Int?, forBlock blockId: UUID) {
-        change(savesSession: true) { workout in
-            workout.setRest(seconds, forBlock: blockId)
-            if let rest = workout.state.rest, let exercise = workout.exercise(ofSet: rest.setId), workout.block(of: exercise.id)?.id == blockId {
-                var changed = RestTimer(after: rest.setId, seconds: seconds, at: rest.start)
-                if let pausedAt = rest.pausedAt { changed.pause(at: pausedAt) }
-                workout.state.rest = changed
-            }
-        }
+    /// Sets the rest that is running, and the others of its block.
+    func setRest(_ seconds: Int?) {
+        change(savesSession: true) { $0.setRest(seconds, at: .now) }
         catchUp()
+    }
+
+    // MARK: Sprints, efforts and stretches
+
+    /// Which kind of screen a set needs.
+    func face(ofSet id: UUID) -> SetFace {
+        guard let exercise = workout.exercise(ofSet: id), let block = workout.block(of: exercise.id), let target = workout.target(id) else { return .lifting }
+        let known = exercise.exerciseId.flatMap(app.exercise)
+        return SetFace(target, in: block.type, category: known?.category, pattern: known?.pattern)
+    }
+
+    /// Whether the user goes on to something else than the set just done.
+    func changesActivity(after setId: UUID) -> Bool {
+        guard let next = workout.state.currentSetId, let old = workout.exercise(ofSet: setId), let new = workout.exercise(ofSet: next) else { return false }
+        return LiveWorkout.isActivityChange(from: (old.id, face(ofSet: setId)), to: (new.id, face(ofSet: next)))
+    }
+
+    private func tellIfActivityChanges(after setId: UUID, at date: Date) {
+        guard changesActivity(after: setId), date.timeIntervalSinceNow > -3,
+              let next = workout.state.currentSetId.flatMap({ workout.exercise(ofSet: $0) }) else { return }
+        alerts.newActivity(next.name, isMuted: isMuted)
+    }
+
+    /// Ends the rest, counts 3, 2, 1 and starts the clock of the current set.
+    func startEffort(at now: Date = .now, countIn: Int = EffortTimer.countIn) {
+        guard let id = workout.state.currentSetId, workout.state.run == nil, workout.state.effort == nil else { return }
+        let entry = entry(id)
+        change(savesSession: true) {
+            if $0.isPaused { try resume(&$0, at: now) }
+            if let rested = $0.endRest(at: now) { try save(rested, in: $0) }
+            $0.startEffort(id, entry: entry, at: now, countIn: countIn)
+        }
+        focusId = workout.exercise(ofSet: id)?.id
+        if countIn == 0 { catchUp() }
+    }
+
+    /// Saves the time, then goes on to the rest. During the count-in it only cancels.
+    @discardableResult
+    func finishEffort(at date: Date = .now) -> Bool {
+        guard let effort = workout.state.effort, let exercise = workout.exercise(ofSet: effort.setId) else { return true }
+        guard let log = workout.finishedEffort(entry: entry(effort.setId), at: date) else { return cancelEffort() }
+        let isSaved = change {
+            if $0.isPaused { try resume(&$0, at: date) }
+            try store.log(log, in: exercise.id)
+            $0.apply(log)
+            $0.moveOn(from: log.id, at: date)
+        }
+        guard isSaved else { return false }
+        if let next = workout.state.currentSetId { focusId = workout.exercise(ofSet: next)?.id }
+        if changesActivity(after: log.id) { tellIfActivityChanges(after: log.id, at: date) } else { tell("Done", at: date) }
+        return true
+    }
+
+    /// Stops the clock and logs nothing.
+    @discardableResult
+    func cancelEffort() -> Bool { change { $0.state.effort = nil } }
+
+    /// Sets whose result the user has looked at.
+    private var answered: Set<UUID> = []
+
+    /// Whether a machine showed numbers that only the user can read.
+    func asksForResult(_ setId: UUID) -> Bool {
+        guard !answered.contains(setId), let log = workout.log(setId), log.watts == nil, let exercise = workout.exercise(ofSet: setId) else { return false }
+        return ActivityWords.showsPower(exercise.name) || workout.target(setId)?.watts != nil
+    }
+
+    /// Nil and 0 mean that the user did not give a number.
+    func saveResult(_ setId: UUID, watts: Int?, calories: Int?, tenths: Int? = nil, rpe: Double? = nil) {
+        answered.insert(setId)
+        edit(setId) { entry in
+            entry.watts = watts.flatMap { $0 > 0 ? $0 : nil }
+            entry.calories = calories.flatMap { $0 > 0 ? $0 : nil }
+            if let tenths, tenths != (entry.seconds ?? 0) * 10 + (entry.tenths ?? 0) {
+                entry.seconds = tenths / 10
+                entry.tenths = tenths % 10
+            }
+            if let rpe { entry.rpe = rpe }
+        }
+    }
+
+    /// Runs the last sprint again. Its first time is deleted.
+    func redo(_ setId: UUID) {
+        change {
+            try store.deleteSet(setId)
+            $0.redo(setId)
+        }
+        focusId = workout.exercise(ofSet: setId)?.id
+    }
+
+    func dropSet(of exerciseId: UUID) {
+        change(savesSession: true) { $0.dropSet(of: exerciseId) }
+    }
+
+    /// The one thing the big button does now, for the Action button.
+    func mainAction() {
+        let state = workout.state
+        if isPaused {
+            togglePause()
+        } else if let run = state.run {
+            // Timed phases move on by themselves. A stray press must not end one.
+            if run.type == .amrap, run.current?.kind == .work { addRound() } else if run.current?.seconds == nil { finishPhase(isDone: true) }
+        } else if let effort = state.effort {
+            if effort.seconds == nil, effort.untilStart(at: .now) == nil { finishEffort() }
+        } else if let id = state.currentSetId, let exercise = workout.exercise(ofSet: id) {
+            if let rest = state.rest, changesActivity(after: rest.setId) || face(ofSet: id) == .lifting {
+                skipRest()
+            } else if let block = workout.block(of: exercise.id), block.type.isInterval {
+                startRun(block)
+            } else if face(ofSet: id) == .lifting {
+                toggleDone(id)
+            } else {
+                startEffort()
+            }
+        } else {
+            showsFinish = true
+        }
     }
 
     // MARK: Intervals
 
-    func startRun(_ block: SessionBlock) {
+    func startRun(_ block: SessionBlock, at start: Date = .now) {
+        guard workout.state.run == nil else { return } // a second tap must not start it over
         var random = SystemRandomNumberGenerator()
-        let run = block.run(at: .now, using: &random)
+        let run = block.run(at: start, using: &random)
         change {
             if $0.isPaused { try resume(&$0, at: .now) }
-            if let rested = $0.endRest(at: .now, byNextSet: true) { try save(rested, in: $0) }
-            $0.state.run = run
+            if let rested = $0.startRun(run, at: .now) { try save(rested, in: $0) }
         }
     }
 
@@ -437,7 +564,7 @@ final class LiveModel {
                 workout.apply(log)
             }
             workout.state.run = run.isFinished ? nil : run
-            if run.isFinished { workout.state.currentSetId = workout.order.first { !workout.isDone($0) } }
+            if run.isFinished { workout.moveOn(fromBlock: run.blockId, at: ended[ended.count - 1].date) }
         }
         guard isSaved else { return false }
         let date = ended[ended.count - 1].date
@@ -474,13 +601,36 @@ final class LiveModel {
             let ended = run.advance(to: now)
             guard collect(ended, run) else { return tryAgainLater() }
         }
+        if var effort = workout.state.effort {
+            let events = effort.events(at: now)
+            if !events.isEmpty {
+                guard change({ $0.state.effort = effort }) else { return tryAgainLater() }
+                for item in events where item.date.timeIntervalSinceNow > -3 {
+                    if item.event == .go { alerts.go(isMuted: isMuted) } else { tell("Change sides", at: item.date) }
+                }
+            }
+            if let end = effort.end, end <= now { guard finishEffort(at: end) else { return tryAgainLater() } }
+        }
         if let rest = workout.state.rest, rest.isOver(at: now) {
+            let isSame = !changesActivity(after: rest.setId)
             let end = rest.end ?? now
             guard change({ if let rested = $0.endRest(at: now) { try save(rested, in: $0) } }) else { return tryAgainLater() }
             restsEnded += 1
             tell("Rest is over", at: end)
+            startsNextRound(after: end, isSame: isSame)
         }
         schedule()
+    }
+
+    /// Goes straight into the next sprint, if the user asked for that. Never into
+    /// another activity, and never one that should have started while FLEX was asleep.
+    private func startsNextRound(after end: Date, isSame: Bool) {
+        #if os(watchOS)
+        guard isSame, UserDefaults.standard.bool(forKey: AlertSetting.autoStart), end.timeIntervalSinceNow > -3, !isPaused,
+              let id = workout.state.currentSetId, face(ofSet: id) != .lifting,
+              let block = workout.exercise(ofSet: id).flatMap({ workout.block(of: $0.id) }), !block.type.isInterval else { return }
+        startEffort(at: end, countIn: 0)
+        #endif
     }
 
     /// Keeps every clock right when the phone's own clock was changed. Returns
@@ -542,13 +692,18 @@ final class LiveModel {
             let set = workout.state.currentSetId.flatMap { workout.exercise(ofSet: $0)?.name }
             waiting.append(TimerAlert(date: end, title: "Rest is over", body: set.map { "Next: \($0)" } ?? session.name, isRest: true))
         }
+        if let effort = workout.state.effort, let end = effort.end {
+            waiting.append(TimerAlert(date: end, title: "Time is up", body: workout.exercise(ofSet: effort.setId)?.name ?? session.name))
+        }
         alerts.schedule(waiting, isMuted: isMuted)
     }
 
-    /// Wakes up when the rest or interval ends, with beeps just before. Hidden,
+    /// Wakes up when the rest, sprint or interval ends, with beeps just before. Hidden,
     /// it is quiet and a second late, so iOS has given its own alert by then.
     private func waitForNext() {
-        guard let end = [workout.state.run?.upcoming().first?.date, workout.state.rest?.end].compactMap(\.self).min() else { return }
+        guard let end = [
+            workout.state.run?.upcoming().first?.date, workout.state.rest?.end, workout.state.effort?.upcoming(after: .now).first,
+        ].compactMap(\.self).min() else { return }
         let warns = !runsHidden && UserDefaults.standard.bool(forKey: AlertSetting.warning)
         let beeps = warns ? Countdown.beeps(before: end, after: .now) : [], next = runsHidden ? end + 1 : end
         wake = Task { [weak self] in

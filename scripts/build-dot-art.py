@@ -44,7 +44,7 @@ def colors():
     text = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     pairs = dict((n, (d, l)) for n, d, l in re.findall(r'^  ([\w-]+):\s*\["(#\w{6})", "(#\w{6})"\]', text, re.M))
     names = {P: "muscle-primary", S: "muscle-secondary", A: "muscle-auxiliary", "unused": "muscle-unused",
-             "body": "muscle-unused", "fill": "equipment", "edge": "equipment-edge", "background": "background"}
+             "body": "muscle-body", "fill": "equipment", "edge": "equipment-edge", "background": "background"}
     return {theme: {k: pairs[n][i] for k, n in names.items()} for i, theme in enumerate(("dark", "light"))}
 
 

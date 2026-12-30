@@ -18,7 +18,7 @@ extension Database {
             try insert("block", [
                 "id": block.id, "workout_id": workout.id, "position": position(index),
                 "type": block.type.rawValue, "rounds": block.rounds,
-                "work_seconds": block.workSeconds, "rest_seconds": block.restSeconds,
+                "work_seconds": block.workSeconds, "rest_seconds": block.restSeconds, "break_seconds": block.breakSeconds,
                 "options": try JSONColumn.optionsText(block.options),
             ])
             for (index, exercise) in block.exercises.enumerated() {
@@ -32,7 +32,8 @@ extension Database {
                         "id": target.id, "block_exercise_id": exercise.id, "position": position(index),
                         "type": target.type.rawValue, "reps": target.reps, "load": target.load?.hundredths,
                         "unit": target.load?.unit.rawValue, "rpe": target.rpe,
-                        "seconds": target.seconds, "meters": target.meters, "rest_seconds": target.restSeconds,
+                        "seconds": target.seconds, "meters": target.meters, "calories": target.calories,
+                        "watts": target.watts, "easy_watts": target.easyWatts, "sides": target.sides, "rest_seconds": target.restSeconds,
                     ])
                 }
             }
@@ -43,7 +44,8 @@ extension Database {
         let targets = try children("SELECT * FROM set_target ORDER BY position", of: "block_exercise_id") { row in
             SetTarget(
                 id: row["id"], type: try row.value("type"), reps: row["reps"], load: try row.weight("load"),
-                rpe: row["rpe"], seconds: row["seconds"], meters: row["meters"],
+                rpe: row["rpe"], seconds: row["seconds"], meters: row["meters"], calories: row["calories"],
+                watts: row["watts"], easyWatts: row["easy_watts"], sides: row["sides"],
                 restSeconds: row["rest_seconds"]
             )
         }
@@ -56,7 +58,7 @@ extension Database {
         let blocks = try children("SELECT * FROM block ORDER BY position", of: "workout_id") { row in
             Block(
                 id: row["id"], type: try row.value("type"), rounds: row["rounds"],
-                workSeconds: row["work_seconds"], restSeconds: row["rest_seconds"],
+                workSeconds: row["work_seconds"], restSeconds: row["rest_seconds"], breakSeconds: row["break_seconds"],
                 options: try JSONColumn.options(row["options"]), exercises: exercises[row["id"]] ?? []
             )
         }

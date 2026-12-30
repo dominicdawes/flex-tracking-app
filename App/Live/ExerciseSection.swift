@@ -32,7 +32,7 @@ struct ExerciseSection: View {
                         open(item.id)
                     } onDone: {
                         closeKeyboard()
-                        live.toggleDone(item.id)
+                        live.tapDone(item.id)
                     } onType: { type in
                         live.setType(type, of: item.id)
                     } onSides: {
@@ -165,7 +165,7 @@ struct ExerciseSection: View {
     private var lastText: String? {
         guard let last = live.workout.lastTimes[exercise.id]?.exercise.sets.filter({ $0.type != .warmUp }), !last.isEmpty else { return nil }
         let counts = last.map { set in
-            set.reps.map(String.init) ?? set.seconds.map(durationText) ?? "\(Int(set.meters ?? 0)) m"
+            set.reps.map(String.init) ?? set.amountText ?? "–"
         }.joined(separator: ", ")
         let top = last.compactMap(\.load).max { $0.total.kilograms < $1.total.kilograms }?.selected
         let other = live.workout.lastTimes[exercise.id].flatMap { $0.isSameMachine ? nil : $0.exercise.equipmentName }

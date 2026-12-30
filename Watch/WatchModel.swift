@@ -21,6 +21,8 @@ final class WatchModel: LiveHost {
     private let store: FlexStore
     private let sensor: any WorkoutSensor
     private let files = HeartFiles.shared
+    /// The open one, for the Action button.
+    private(set) static weak var current: WatchModel?
 
     /// Read away from the main thread.
     struct Plan: Sendable {
@@ -73,6 +75,7 @@ final class WatchModel: LiveHost {
         self.sensor = sensor
         sensor.onReading = { [weak self] in self?.receive($0) }
         shareWithWatchFace()
+        Self.current = self
         if let running = loaded.live { open(running) }
     }
 
@@ -120,6 +123,7 @@ final class WatchModel: LiveHost {
         let alerts: any WorkoutAlerts = LaunchOptions.current.usesDemoData ? SilentAlerts() : WatchAlerts { [weak sensor] in sensor?.isRunning ?? false }
         live = LiveModel(workout, store: store, app: self, alerts: alerts)
         let session = workout.session
+        setsActionButton()
         Task { [weak self, files] in
             // A force-quit in the middle of a workout keeps the readings so far.
             if let saved = await files.load(session.id), self?.heart?.sessionId == session.id { self?.merge(saved) }

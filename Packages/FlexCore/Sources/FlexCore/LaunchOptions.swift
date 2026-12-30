@@ -80,7 +80,9 @@ public enum DemoFile: String, Sendable {
 /// Watch screens that screenshots can open directly. Raw values are
 /// `FLEXScreen` names in scripts/watch-check.sh.
 public enum WatchScreen: String, CaseIterable, Sendable {
-    case today, before, lifting, rest, interval, controls, exercises, finish, complications
+    case today, before, lifting, rest, rating, interval, controls, exercises, finish, complications
+    /// Squats to hill sprints, then the bike and a stretch.
+    case handover, ready, count, sprint, recover, bike, hard, result, easy, stretch, holding
 }
 
 extension DetailScreen {

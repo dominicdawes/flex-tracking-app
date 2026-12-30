@@ -150,7 +150,7 @@ private struct SetFields: View {
         let name: String
     }
 
-    private enum Measure { case reps, seconds, meters }
+    private enum Measure { case reps, seconds, meters, calories }
 
     @State private var weight: String
     @State private var amount: String
@@ -170,8 +170,8 @@ private struct SetFields: View {
         load = set?.load
         self.unit = set?.load?.total.unit ?? unit
         let entry = set.map(SetEntry.init)
-        measure = entry?.reps != nil ? .reps : entry?.seconds != nil ? .seconds : entry?.meters != nil ? .meters : .reps
-        let number = entry.flatMap { $0.reps ?? $0.seconds ?? $0.meters.map { Int($0) } }
+        measure = entry?.reps != nil ? .reps : entry?.seconds != nil ? .seconds : entry?.meters != nil ? .meters : entry?.calories != nil ? .calories : .reps
+        let number = entry.flatMap { $0.reps ?? $0.seconds ?? $0.meters.map { Int($0) } ?? $0.calories }
         _weight = State(initialValue: set?.load.map { $0.selected.text } ?? "")
         _amount = State(initialValue: number.map(String.init) ?? "")
     }
@@ -210,6 +210,7 @@ private struct SetFields: View {
         case .reps: "reps"
         case .seconds: "s"
         case .meters: "m"
+        case .calories: "cal"
         }
     }
 
@@ -240,6 +241,7 @@ private struct SetFields: View {
             case .reps: entry.reps = number
             case .seconds: entry.seconds = number
             case .meters: entry.meters = Double(number)
+            case .calories: entry.calories = number
             }
         }
     }

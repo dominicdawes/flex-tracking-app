@@ -1,5 +1,6 @@
 import FlexCore
 import SwiftUI
+import WatchKit
 
 /// The one main button of a screen.
 struct WatchPrimaryStyle: ButtonStyle {
@@ -50,10 +51,17 @@ extension View {
         }
     }
 
-    /// Calls `onStep` for each click of the Digital Crown. Only one view on the
-    /// screen may have this on at a time.
-    func crownSteps(isOn: Bool, onStep: @escaping (Int) -> Void) -> some View {
-        modifier(CrownSteps(isOn: isOn, onStep: onStep))
+    /// Calls `onStep` as the Digital Crown turns, or a finger swipes up or down on
+    /// the view. Only one view on the screen may have this on at a time. `isFast`
+    /// makes fast turns count more, for numbers with a long way to go. Without
+    /// `swipes`, use `swipeSteps` on the part that takes the finger.
+    func crownSteps(isOn: Bool, isFast: Bool = true, swipes: Bool = true, onStep: @escaping (Int) -> Void) -> some View {
+        modifier(CrownSteps(isOn: isOn, isFast: isFast, onStep: onStep)).swipeSteps(isOn: isOn && swipes, isFast: isFast, onStep: onStep)
+    }
+
+    /// Up is more, as with the Crown. Sideways swipes still turn the page.
+    func swipeSteps(isOn: Bool, isFast: Bool = true, onStep: @escaping (Int) -> Void) -> some View {
+        modifier(SwipeSteps(isOn: isOn, isFast: isFast, onStep: onStep))
     }
 }
 
@@ -61,9 +69,11 @@ extension View {
 /// reason cannot set off the Crown, and the Crown cannot loop.
 private struct CrownSteps: ViewModifier {
     let isOn: Bool
+    let isFast: Bool
     let onStep: (Int) -> Void
     @State private var turn = 0.0
     @State private var last = 0
+    @State private var speed = TurnSpeed()
     @FocusState private var hasCrown: Bool
 
     func body(content: Content) -> some View {
@@ -76,12 +86,73 @@ private struct CrownSteps: ViewModifier {
             .onChange(of: turn) {
                 let now = Int(turn.rounded())
                 guard now != last else { return }
-                let steps = now - last
+                let clicks = now - last
                 last = now
+                let steps = isFast ? speed.steps(clicks, at: ProcessInfo.processInfo.systemUptime) : clicks
                 if isOn { onStep(steps) }
             }
             .onAppear { hasCrown = isOn }
             .onChange(of: isOn) { hasCrown = isOn }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var turnPage = TurnPage()
+}
+
+/// Goes to the controls (-1) or the exercises (1) beside the workout. Always
+/// equal, so that passing it on redraws nothing.
+struct TurnPage: Equatable {
+    var page: Binding<WatchLiveView.Page>?
+
+    static func == (_: Self, _: Self) -> Bool { true }
+
+    @MainActor
+    func callAsFunction(_ way: Int) { withAnimation { page?.wrappedValue = way < 0 ? .controls : .exercises } }
+}
+
+private struct SwipeSteps: ViewModifier {
+    @Environment(\.turnPage) private var turnPage
+    let isOn: Bool
+    let isFast: Bool
+    let onStep: (Int) -> Void
+    /// Clicks counted since the finger went down.
+    @State private var counted = 0
+    /// Decided once for each swipe. Nil before that.
+    @State private var isVertical: Bool?
+    @State private var hasTurned = false
+    @State private var speed = TurnSpeed()
+    @GestureState private var isTouching = false
+
+    func body(content: Content) -> some View {
+        content
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 6)
+                    .updating($isTouching) { _, touching, _ in touching = true }
+                    .onChanged { move($0) },
+                including: isOn ? .all : .subviews
+            )
+            // Also when the system takes the swipe away, where onEnded is not called.
+            .onChange(of: isTouching) { if !isTouching { (counted, isVertical, hasTurned, speed) = (0, nil, false, TurnSpeed()) } }
+    }
+
+    private func move(_ drag: DragGesture.Value) {
+        let vertical = isVertical ?? (abs(drag.translation.height) > abs(drag.translation.width))
+        if isVertical == nil { isVertical = vertical }
+        guard isOn else { return }
+        guard vertical else {
+            // watchOS gives a sideways swipe to this gesture too, and not to the pages.
+            if !hasTurned, abs(drag.translation.width) > 24 {
+                hasTurned = true
+                turnPage(drag.translation.width > 0 ? -1 : 1)
+            }
+            return
+        }
+        let now = Int(-drag.translation.height / TurnSpeed.pointsPerClick), clicks = now - counted
+        guard clicks != 0 else { return }
+        counted = now
+        WKInterfaceDevice.current().play(.click)
+        onStep(isFast ? speed.steps(clicks, at: drag.time.timeIntervalSinceReferenceDate) : clicks)
     }
 }
 

@@ -22,6 +22,7 @@ public struct TimelinePhase: Hashable, Sendable {
 enum WorkEstimate {
     static let secondsPerRep = 3.0
     static let secondsPerMeter = 0.3
+    static let secondsPerCalorie = 4.0
     static let unknownSet = 40
     static let restWithoutTimer = 90
 }
@@ -29,9 +30,10 @@ enum WorkEstimate {
 extension SetTarget {
     /// How long the set takes, and whether that is a guess.
     var duration: (seconds: Int, isEstimate: Bool) {
-        if let seconds { return (seconds, false) }
+        if let seconds { return (seconds * (sides ?? 1), false) }
         if let reps { return (Int((Double(reps) * WorkEstimate.secondsPerRep).rounded()), true) }
         if let meters { return (Int((meters * WorkEstimate.secondsPerMeter).rounded()), true) }
+        if let calories { return (Int((Double(calories) * WorkEstimate.secondsPerCalorie).rounded()), true) }
         return (WorkEstimate.unknownSet, true)
     }
 }
@@ -159,7 +161,12 @@ extension Block {
 
 extension Workout {
     /// A guess until there are past sessions to go by.
-    public var length: PlannedLength { PlannedLength(blocks.flatMap(\.timeline)) }
+    public var length: PlannedLength {
+        let blocks = blocks.filter { !$0.exercises.isEmpty }
+        var length = PlannedLength(blocks.flatMap(\.timeline))
+        length.seconds += blocks.dropLast().reduce(0) { $0 + ($1.breakSeconds ?? Block.usualBreak) }
+        return length
+    }
 }
 
 extension Routine {

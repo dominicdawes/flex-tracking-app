@@ -89,13 +89,14 @@ private struct WatchRoot: View {
         let name: String? = switch options.watchScreen {
         case .today, .before, .complications: nil
         case .interval: "Engine circuit"
+        case .handover, .ready, .count, .sprint, .recover, .bike, .hard, .result, .easy, .stretch, .holding: "Squats and sprints"
         default: "Push and pull"
         }
         guard let id = model.plan.workouts.values.first(where: { $0.name == name })?.id else { return }
         await model.start(id)
         guard let live = model.live else { return }
         switch options.watchScreen {
-        case .rest, .controls, .exercises, .finish:
+        case .rest, .rating, .controls, .exercises, .finish:
             if let first = live.workout.state.currentSetId { live.toggleDone(first) }
         case .interval:
             if let block = live.session.blocks.first {
@@ -103,6 +104,39 @@ private struct WatchRoot: View {
                 live.finishPhase(isDone: false) // the start delay
                 live.finishPhase(isDone: false) // the warm-up
             }
+        case .handover, .ready, .count, .sprint, .recover, .bike, .hard, .result, .easy, .stretch, .holding:
+            await prepareHybrid(live, for: options.watchScreen)
+        default: break
+        }
+    }
+
+    /// Goes through the workout as a user would, up to the screen that was asked for.
+    private func prepareHybrid(_ live: LiveModel, for screen: WatchScreen) async {
+        func go(to exercise: Int) {
+            live.focus(live.workout.exercises[exercise].id)
+            if live.workout.state.rest != nil { live.skipRest() }
+        }
+        if let squat = live.workout.state.currentSetId { live.toggleDone(squat) }
+        switch screen {
+        case .handover: break
+        case .ready: go(to: 1)
+        case .count:
+            go(to: 1)
+            live.startEffort()
+        case .sprint, .recover:
+            go(to: 1)
+            live.startEffort(at: .now - 7, countIn: 0)
+            if screen == .recover { live.finishEffort(at: .now + 1.9) }
+        case .bike, .hard, .result, .easy:
+            go(to: 2)
+            guard screen != .bike, let block = live.session.blocks.dropFirst(2).first else { return }
+            live.startRun(block, at: .now - (screen == .hard ? 0 : 22)) // a hard part takes 20 seconds
+            guard screen != .hard else { return }
+            live.finishPhase(isDone: true)
+            if screen == .easy, let id = live.workout.exercises[2].targets.first?.id { live.saveResult(id, watts: 410, calories: 7) }
+        case .stretch, .holding:
+            go(to: 3)
+            if screen == .holding { live.startEffort(countIn: 0) }
         default: break
         }
     }

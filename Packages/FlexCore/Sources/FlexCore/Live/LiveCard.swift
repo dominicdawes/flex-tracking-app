@@ -16,6 +16,9 @@ public struct LiveCard: Codable, Hashable, Sendable {
         /// Set while it stands still.
         public var pausedAt: Date?
 
+        /// Where a clock without an end stops, because iOS runs it on without FLEX.
+        public var stops: Date { start + Double(isWork ? EffortTimer.longest : RestTimer.longestCount) }
+
         /// Seconds to show while paused: what is left, or what has passed.
         public var pausedSeconds: Int? {
             guard let pausedAt else { return nil }

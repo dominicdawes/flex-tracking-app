@@ -75,7 +75,7 @@ struct MiniBars: View {
                 let bar = Path(roundedRect: CGRect(x: Double(index) * pitch, y: size.height - height, width: max(1, pitch - 2), height: height), cornerRadius: 1.5)
                 if index >= values.count - bright { new.addPath(bar) } else { old.addPath(bar) }
             }
-            context.fill(old, with: .color(Theme.muscleUnused))
+            context.fill(old, with: .color(Theme.dotOff))
             context.fill(new, with: .color(Theme.text))
         }
         .frame(height: 40)

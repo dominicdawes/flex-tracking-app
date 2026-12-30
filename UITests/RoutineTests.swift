@@ -77,6 +77,9 @@ final class RoutineTests: XCTestCase {
     func testAnUnfinishedRoutineSurvivesAForceQuit() throws {
         launch(demo: false)
         tap(app.buttons["Create routine"], timeout: 60)
+        // Left behind by a run that failed halfway.
+        let old = app.buttons["Discard it and start over"]
+        if old.waitForExistence(timeout: 2) { tap(old) }
         type("Night shift split", into: app.textFields["Routine name"])
         tap(app.buttons["Continue"])
         tap(app.buttons["Friday"])

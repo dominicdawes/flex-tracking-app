@@ -63,6 +63,7 @@ extension FlexStore {
             let growing = exerciseIds.filter { id in plan.routine?.progression != nil || plan.exercises.contains { $0.id == id && $0.progression != nil } }
             for id in growing { sessions.formUnion(try db.newestSessions(with: id, before: .distantFuture, limit: ProgressionRule.missesForStall)) }
             plan.history = try db.sessions(where: "id IN (\(sessions.marks))", StatementArguments(Array(sessions))).reversed()
+            plan.bests = try db.bestEfforts().filter { exerciseIds.contains($0.exerciseId) }
             plan.received = try Row.fetchAll(db, sql: "SELECT * FROM sync_receipt ORDER BY received_at DESC, session_id LIMIT 200")
                 .map { Receipt(sessionId: $0["session_id"], revision: $0["revision"]) }
             return plan
@@ -83,6 +84,15 @@ extension FlexStore {
             if isNew { try db.write(session) }
             try db.confirm(Receipt(sessionId: session.id, revision: max(session.revision, seen ?? 0)), at: date)
             return isNew
+        }
+    }
+
+    /// The fastest time of each exercise over each distance or number of calories.
+    /// The Watch adds what the iPhone told it, because it only has a few workouts.
+    public func bestEfforts() throws -> [BestEffort] {
+        try writer.read { db in
+            let known: [BestEffort] = try JSONColumn.list(try db.syncValue("bests") ?? "[]")
+            return BestEffort.fastest(try db.bestEfforts() + known)
         }
     }
 
@@ -153,6 +163,7 @@ extension FlexStore {
             if let routine = plan.routine { try db.write(routine) }
             try db.setSyncValue("agenda", try JSONColumn.listText(plan.agenda ?? []))
             try db.setSyncValue("finished", try JSONColumn.listText(plan.finished ?? []))
+            try db.setSyncValue("bests", try JSONColumn.listText(plan.bests ?? []))
 
             // This Watch's own copy of its workouts is as good as the iPhone's.
             for session in plan.history {
@@ -229,5 +240,21 @@ private extension Database {
 
     func setSyncValue(_ key: String, _ value: String) throws {
         try execute(sql: "INSERT OR REPLACE INTO sync_state (key, value) VALUES (?, ?)", arguments: [key, value])
+    }
+}
+
+private extension Database {
+    /// Sorted, so that the same history always makes the same plan.
+    func bestEfforts() throws -> [BestEffort] {
+        try Row.fetchAll(self, sql: """
+            SELECT exercise_id, meters, CASE WHEN meters IS NULL THEN set_log.calories END AS calories, MIN(seconds * 10 + COALESCE(tenths, 0)) AS time
+            FROM set_log
+            JOIN session_exercise ON session_exercise.id = session_exercise_id
+            JOIN session_block ON session_block.id = block_id
+            JOIN session ON session.id = session_id
+            WHERE exercise_id IS NOT NULL AND end IS NOT NULL AND set_log.type = 'working' AND set_log.reps IS NULL
+                AND seconds * 10 + COALESCE(tenths, 0) > 0 AND (meters > 0 OR set_log.calories > 0)
+            GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
+            """).map { BestEffort(exerciseId: $0["exercise_id"], meters: $0["meters"], calories: $0["calories"], tenths: $0["time"]) }
     }
 }

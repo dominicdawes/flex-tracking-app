@@ -156,6 +156,7 @@ struct NoteSheet: View {
 struct RestWheel: View {
     @Environment(\.dismiss) private var dismiss
     @State var seconds: Int
+    let isBreak: Bool
     let onSave: (Int?) -> Void
 
     var body: some View {
@@ -166,7 +167,7 @@ struct RestWheel: View {
                     ForEach(Array(stride(from: 5, through: RestTimer.longest, by: 5)), id: \.self) { Text(durationText($0)).tag($0) }
                 }
                 .pickerStyle(.wheel)
-                Text("For every set of this block today.").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                Text(isBreak ? "For this break today." : "For every set of this block today.").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
             }
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

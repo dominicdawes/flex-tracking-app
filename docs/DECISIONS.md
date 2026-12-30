@@ -2,13 +2,36 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 9G: the Watch follows the activity (December 29, 2026)
+
+| Decision or surprise | Reason |
+| --- | --- |
+| The set decides the screen, not the workout type | A squat day can end with sprints, and a hybrid day can hold only lifts |
+| Watts and calories are asked for after every round, and skipping is allowed. The goal is filled in, but is only saved once the user saves it or turns the Crown. | FLEX must not record a number nobody saw on the machine |
+| A break between blocks counts up, unless the user set a limit in the builder. Then it counts down and dings. It belongs to the block before it and replaces the set's own rest. | Dominic: most people do not care, and strict lifters set a limit. |
+| Without a limit, the workout's length counts on 2 minutes for a break. No log ever gets that number. | It is a guess. Logs only hold the rest that was taken. |
+| Fast turns and swipes count up to eight times, slow ones and a change of direction one by one. Effort never speeds up. | Dominic: the Crown alone was slow. The scale for effort only has eight steps. |
+| A swipe changes only the highlighted number | A finger that starts on another number should not change this one |
+| Effort has its own screen below the rest | Dominic: "Turn to rate" was unclear, and the space was too small to touch |
+| "Next" is on the rest screen | It was only in the controls, one swipe away, and Dominic could not find it |
+| A rest is recorded when the user goes straight on, also one that counts up, minus the time of the set just done | It was dropped before, because it included that set. Dominic wants it for later analytics. Set lengths by reps are a guess, so this rest is too. The time each set ended is exact and was always saved. |
+| Every clock ends by itself: a rest without a limit at 30 minutes, a sprint or station at 6 hours | Nothing else would stop them, and a night of "rest" would spoil the averages. `TIMERS.md` has every case. |
+| Sets ticked right after each other save no rest between them | They were done earlier, so the real rest is not known. A 0 would look like a fact. |
+| The rest itself remembers that it is a break | Looking at another exercise turned a rest into a break, and the wheel then changed the wrong number |
+| Surprise: a random "monkey" user found an interval clock that never ended | Every set of its block had been deleted, so it had no phase to finish |
+| A lifted row is cut to a rounded shape. No line around it. | iOS paints a black square behind it. A line showed on the empty place it left, and not on the row. |
+| Titles slide twice and stop | Dominic: no endless scrolling. With Reduce Motion they take two lines. |
+| The large map keeps 84 dots to a body. The small one has 56, or 36 in rows. | More dots than that blur into a grey shape at 44 points |
+| `muscle-unused` is brighter in dark mode, with `muscle-body` beside it. `dot-off` keeps the old grey. | Charts and streaks used the same grey for "nothing here", which should stay quiet |
+| Surprise: `TimelineView(.explicit([start]))` hands over a start in the future at once | The 3, 2, 1 was skipped until a date in the past came first |
+
 ## Air bike and bicycle crunch (December 29, 2026)
 
 | Decision | Reason |
 | --- | --- |
 | The crunch called "Air Bike" is now "Bicycle Crunch". The machine stays "Fan Bike", and searches and imports also find it as air, assault or echo bike. | Dominic: the air or fan bike is equipment, the bicycle crunch is an exercise |
 | FLEX renames the crunch on devices that already have it, but only if it is still called "Air Bike" | Starter exercises are otherwise never touched, so that the user's own names survive. Finished workouts keep the name they were saved with. |
-| Hybrid training is designed for the Watch first, in [HYBRID.md](HYBRID.md). Proposed, not built. | Dominic: the Watch must show the change of activity, and work without the phone |
+| Hybrid training is designed for the Watch first, in [HYBRID.md](HYBRID.md). The Watch part is built in Milestone 9G. | Dominic: the Watch must show the change of activity, and work without the phone |
 
 ## Release scope: 1.0 to v2 (December 29, 2026)
 

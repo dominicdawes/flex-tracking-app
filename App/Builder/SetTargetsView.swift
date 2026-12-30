@@ -86,6 +86,17 @@ struct SetTargetsView: View {
             )) {
                 ForEach(Measure.allCases, id: \.self) { Text($0.title) }
             }
+            if planned.measure == .time, exercise?.category == .recovery || exercise?.pattern == .hold {
+                Toggle("Each side", isOn: Binding(
+                    get: { planned.targets.contains { $0.sides == 2 } },
+                    set: { isOn in edit { targets in for index in targets.indices { targets[index].sides = isOn ? 2 : nil } } }
+                ))
+                .tint(Theme.accentText)
+            }
+            if planned.measure != .reps, planned.targets.contains(where: { $0.watts != nil }) || ActivityWords.showsPower(exercise?.name ?? "") {
+                watts("Watts to hold", planned.targets.first?.watts) { target, watts in target.watts = watts }
+                if block.type.isInterval { watts("Easy watts", planned.targets.first?.easyWatts) { target, watts in target.easyWatts = watts } }
+            }
             if exercise?.defaultEquipment == .machine {
                 let machine = model.machine(for: planned, at: workout.gymId)
                 Button { picksMachine = true } label: {
@@ -115,6 +126,23 @@ struct SetTargetsView: View {
             }
         }
         .listRowBackground(Theme.surface)
+    }
+
+    /// One number for every set. Empty means no goal.
+    private func watts(_ title: String, _ value: Int?, _ change: @escaping (inout SetTarget, Int?) -> Void) -> some View {
+        FieldRow(title: title) {
+            TextField("Optional", text: Binding(
+                get: { value.map(String.init) ?? "" },
+                set: { typed in
+                    let watts = Int(typed.filter(\.isNumber).prefix(4)).flatMap { $0 > 0 ? $0 : nil }
+                    edit { targets in for index in targets.indices { change(&targets[index], watts) } }
+                }
+            ))
+            .keyboardType(.numberPad)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .accessibilityLabel(title)
+        }
     }
 
     private func fact(_ name: String, _ value: String) -> some View {
@@ -194,6 +222,11 @@ private struct SetTargetRow: View {
             ValueStepper(
                 title: "\(name) distance", value: "\(Int(meters)) m", range: 10...50_000, step: meters >= 1000 ? 100 : 10,
                 amount: Binding(get: { Int(target.meters ?? meters) }, set: { target.meters = Double($0) })
+            )
+        } else if let calories = target.calories {
+            ValueStepper(
+                title: "Calories", value: "\(calories) cal", range: 1...1_000, step: 1,
+                amount: Binding(get: { target.calories ?? calories }, set: { target.calories = $0 }), spokenTitle: "\(name) calories", titleColor: Theme.text
             )
         }
         if hasOwnRest {

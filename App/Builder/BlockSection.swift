@@ -95,6 +95,32 @@ struct BlockSection: View {
     }
 }
 
+/// The break between two blocks, for changing shoes, machines or places. A clock
+/// counts up, unless the user wants a limit.
+struct BreakSection: View {
+    @Binding var seconds: Int?
+    let after: String
+
+    var body: some View {
+        Section {
+            Toggle("Limit the break", isOn: Binding(get: { seconds != nil }, set: { seconds = $0 ? Block.usualBreak : nil }))
+                .foregroundStyle(Theme.text)
+                .accessibilityLabel("Limit the break after \(after)")
+            if let limit = seconds {
+                ValueStepper(
+                    title: "Break", value: limit > 0 ? durationText(limit) : "None", range: 0...RestTimer.longest, step: 30,
+                    amount: Binding(get: { seconds ?? limit }, set: { seconds = $0 }), spokenTitle: "Break after \(after)"
+                )
+            } else {
+                Text("A clock counts up. The workout’s length counts on \(durationText(Block.usualBreak)).")
+                    .font(.flexFootnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .listRowBackground(Color.clear)
+    }
+}
+
 struct BlockTypePicker: View {
     @Environment(\.dismiss) private var dismiss
     /// Decides which block types come first.

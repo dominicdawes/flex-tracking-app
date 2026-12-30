@@ -81,7 +81,7 @@ private struct DotBody: View {
                 case nil: add(dot, to: &unused, share: 0.24)
                 }
             }
-            context.fill(outline, with: .color(Theme.muscleUnused))
+            context.fill(outline, with: .color(Theme.muscleBody))
             context.fill(unused, with: .color(Theme.muscleUnused))
             context.fill(auxiliary, with: .color(Theme.muscleAuxiliary))
             context.fill(secondary, with: .color(Theme.muscleSecondary))

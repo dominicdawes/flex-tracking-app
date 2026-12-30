@@ -13,8 +13,15 @@ public struct SetLog: Codable, Hashable, Identifiable, Sendable {
     public var reps: Int?
     /// Nil when both sides worked at once. The right side did the rest of `reps`.
     public var leftReps: Int?
-    public var seconds: Int?
+    /// Whole seconds. A new number clears `tenths`, which belonged to the old one.
+    public var seconds: Int? { didSet { tenths = nil } }
+    /// 0 to 9, after `seconds`. Nil when nobody measured that closely.
+    public var tenths: Int?
     public var meters: Double?
+    /// From the machine's screen, typed by the user.
+    public var calories: Int?
+    /// The average, also from the machine's screen.
+    public var watts: Int?
     public var rpe: Double?
     public var restSeconds: Int?
     public var completedAt: Date
@@ -23,7 +30,8 @@ public struct SetLog: Codable, Hashable, Identifiable, Sendable {
 
     public init(
         id: UUID = UUID(), type: SetType = .working, load: Load? = nil, reps: Int? = nil, leftReps: Int? = nil,
-        seconds: Int? = nil, meters: Double? = nil, rpe: Double? = nil, restSeconds: Int? = nil,
+        seconds: Int? = nil, tenths: Int? = nil, meters: Double? = nil, calories: Int? = nil, watts: Int? = nil,
+        rpe: Double? = nil, restSeconds: Int? = nil,
         completedAt: Date, note: String = "", revision: Int = 1
     ) {
         self.id = id
@@ -32,7 +40,10 @@ public struct SetLog: Codable, Hashable, Identifiable, Sendable {
         self.reps = reps
         self.leftReps = leftReps
         self.seconds = seconds
+        self.tenths = tenths
         self.meters = meters
+        self.calories = calories
+        self.watts = watts
         self.rpe = rpe
         self.restSeconds = restSeconds
         self.completedAt = completedAt
@@ -87,18 +98,22 @@ public struct SessionBlock: Codable, Hashable, Identifiable, Sendable {
     public var rounds: Int
     public var workSeconds: Int?
     public var restSeconds: Int?
+    /// The break before the next block, as in `Block`.
+    public var breakSeconds: Int?
     public var options: BlockOptions
     public var exercises: [SessionExercise]
 
     public init(
         id: UUID = UUID(), type: BlockType = .straight, rounds: Int = 1,
-        workSeconds: Int? = nil, restSeconds: Int? = nil, options: BlockOptions = .init(), exercises: [SessionExercise] = []
+        workSeconds: Int? = nil, restSeconds: Int? = nil, breakSeconds: Int? = nil, options: BlockOptions = .init(),
+        exercises: [SessionExercise] = []
     ) {
         self.id = id
         self.type = type
         self.rounds = rounds
         self.workSeconds = workSeconds
         self.restSeconds = restSeconds
+        self.breakSeconds = breakSeconds
         self.options = options
         self.exercises = exercises
     }
@@ -176,7 +191,7 @@ public struct Session: Codable, Hashable, Identifiable, Sendable {
             blocks: workout.blocks.map { block in
                 SessionBlock(
                     type: block.type, rounds: block.rounds,
-                    workSeconds: block.workSeconds, restSeconds: block.restSeconds, options: block.options,
+                    workSeconds: block.workSeconds, restSeconds: block.restSeconds, breakSeconds: block.breakSeconds, options: block.options,
                     exercises: block.exercises.compactMap { planned in
                         guard let exercise = exercises[planned.exerciseId] else { return nil }
                         let machine = machineIds[exercise.id].flatMap { equipment[$0] }

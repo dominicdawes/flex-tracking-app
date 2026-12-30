@@ -89,7 +89,7 @@ struct CardClock: View {
             } else if let end = clock.end {
                 Text(timerInterval: clock.start...max(clock.start, end), countsDown: true)
             } else {
-                Text(clock.start, style: .timer)
+                Text(timerInterval: clock.start...clock.stops, countsDown: false)
             }
         }
         .monospacedDigit()

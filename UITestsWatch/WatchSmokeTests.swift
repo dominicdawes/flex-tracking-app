@@ -32,6 +32,14 @@ final class WatchSmokeTests: XCTestCase {
         turn(-1, until: reps, isNot: value(reps))
         XCTAssertLessThan(number(reps), 12)
         XCTAssertEqual(value(weight), heavier, "Only the reps may change")
+        // A finger works too, on the highlighted number only.
+        let fewer = number(reps)
+        let middle = reps.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -45)))
+        wait("A swipe up must add reps") { self.number(reps) > fewer }
+        let other = weight.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        other.press(forDuration: 0.05, thenDragTo: other.withOffset(CGVector(dx: 0, dy: -45)))
+        XCTAssertEqual(value(weight), heavier, "The weight is not highlighted")
         shoot("04-reps")
 
         // 3. Done starts the rest, and the Crown rates the set.
@@ -40,10 +48,23 @@ final class WatchSmokeTests: XCTestCase {
         XCTAssertTrue(rest.waitForExistence(timeout: 15), app.debugDescription)
         let first = value(rest)
         wait("The rest must count down") { self.value(rest) != first }
+        // A turn opens the second screen, and only then rates.
+        let hint = app.buttons["Rate effort"]
+        XCTAssertEqual(value(hint), "Not rated")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
         let effort = app.descendants(matching: .any)["Effort"].firstMatch
+        XCTAssertTrue(effort.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertEqual(value(effort), "Not rated")
+        Thread.sleep(forTimeInterval: 1)
         turn(1, until: effort, isNot: "Not rated")
         XCTAssertTrue(value(effort).hasPrefix("RPE"), value(effort))
+        // A touch on the last bar.
+        effort.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.8)).tap()
+        wait("The last bar is RPE 10") { self.value(effort).hasPrefix("RPE 10") }
+        shoot("05-rate")
+        app.buttons["Back to the rest"].tap()
+        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+        XCTAssertEqual(value(hint), "RPE 10")
         shoot("05-rest")
 
         // 4. Pause and resume, one swipe away.
@@ -72,6 +93,8 @@ final class WatchSmokeTests: XCTestCase {
         shoot("08-locked")
         tap(app.buttons["Mark set 1 done"])
         XCTAssertTrue(rest.waitForExistence(timeout: 15))
+        app.buttons["Next set"].tap()
+        XCTAssertTrue(app.buttons["Set 2 weight"].waitForExistence(timeout: 10), "Next set must end the rest")
 
         // 7. A force-quit loses nothing.
         app.terminate()
@@ -95,10 +118,90 @@ final class WatchSmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 20) || row.waitForExistence(timeout: 5), app.debugDescription)
     }
 
+    /// From the last heavy squat to a sprint, without the iPhone. The clock survives a force-quit.
+    func testSquatsTurnIntoSprints() throws {
+        launch("NEW", "today")
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Squats and sprints'")).firstMatch
+        find(row, timeout: 60)
+        row.tap()
+        tap(app.buttons["Start Squats and sprints"])
+
+        // 1. The last squat set changes the whole page.
+        let squat = app.buttons["Mark set 1 done"]
+        XCTAssertTrue(squat.waitForExistence(timeout: 30), app.debugDescription)
+        squat.tap()
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Next: Hill Sprints'")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 15), app.debugDescription)
+        shoot("20-handover")
+        next.tap()
+
+        // 2. The Crown changes the distance.
+        let start = app.buttons["Start Hill Sprints"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), app.debugDescription)
+        let goal = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Goal, '")).firstMatch
+        let planned = goal.label
+        for _ in 0..<8 where goal.label == planned {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertNotEqual(goal.label, planned, "The Crown must change the distance")
+        shoot("21-ready")
+
+        // 3. 3, 2, 1, then the clock. Done logs the sprint and starts the recovery.
+        start.tap()
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 3), "It must count in first")
+        let finish = app.buttons["Finish Hill Sprints"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("22-sprint")
+        finish.tap()
+        let again = app.buttons["End the rest and start"]
+        XCTAssertTrue(again.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("23-recover")
+
+        // 4. A force-quit in the middle of the second sprint keeps the clock running.
+        again.tap()
+        XCTAssertTrue(finish.waitForExistence(timeout: 15), app.debugDescription)
+        app.terminate()
+        launch("KEEP", "today")
+        XCTAssertTrue(finish.waitForExistence(timeout: 60), "The sprint must still run\n\(app.debugDescription)")
+        finish.tap()
+        XCTAssertTrue(again.waitForExistence(timeout: 10), app.debugDescription)
+        let rounds = app.descendants(matching: .any)["Rounds"].firstMatch
+        XCTAssertEqual(value(rounds), "2 of 6 done")
+    }
+
+    /// The bike runs by itself, and asks what it showed. Nothing is made up when the user does not answer.
+    func testTheBikeAsksForItsResult() throws {
+        launch("YES", "bike")
+        tap(app.buttons["Start HIIT"])
+        XCTAssertTrue(app.descendants(matching: .any)["Hold 400 watts"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("24-hard")
+        let watts = app.buttons["watts"]
+        XCTAssertTrue(watts.waitForExistence(timeout: 40), app.debugDescription)
+        turn(1, until: watts, isNot: value(watts))
+        XCTAssertGreaterThan(number(watts), 400)
+        shoot("25-result")
+        app.buttons["Save result"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Hold 120 watts"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("26-easy")
+    }
+
+    /// A stretch counts down on one side, then the other.
+    func testAStretchChangesSides() throws {
+        launch("YES", "stretch")
+        tap(app.buttons["Start Kneeling Hip Flexor"])
+        let left = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Left'")).firstMatch
+        XCTAssertTrue(left.waitForExistence(timeout: 15), app.debugDescription)
+        shoot("27-stretch")
+        let right = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Right'")).firstMatch
+        XCTAssertTrue(right.waitForExistence(timeout: 70), app.debugDescription)
+    }
+
     /// The countdown runs and pauses, and a finished station is logged.
     func testAnIntervalBlockRuns() throws {
         launch("YES", "interval")
-        let work = app.descendants(matching: .any)["Work"].firstMatch
+        // The title above the clock says "Work" too, without a value.
+        let work = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Work' AND value CONTAINS ':'")).firstMatch
         XCTAssertTrue(work.waitForExistence(timeout: 60), app.debugDescription)
         let first = value(work)
         wait("The countdown must run") { self.value(work) != first }
@@ -111,6 +214,61 @@ final class WatchSmokeTests: XCTestCase {
         tap(app.buttons["Stop block"])
         app.swipeLeft()
         find(app.buttons.matching(NSPredicate(format: "label CONTAINS ' 1 of '")).firstMatch)
+    }
+
+    /// The rows of docs/TIMERS.md that need a finger: pages left and right, the
+    /// second screen, a double tap, the Home Screen and a force-quit.
+    func testTheRestSurvivesStrayTapsAndSwipes() throws {
+        launch("NEW", "today")
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Push and pull'")).firstMatch
+        find(row, timeout: 60)
+        row.tap()
+        tap(app.buttons["Start Push and pull"])
+        tap(app.buttons["Mark warm-up 1 done"])
+        let rest = app.descendants(matching: .any)["Rest time"].firstMatch
+        XCTAssertTrue(rest.waitForExistence(timeout: 15), app.debugDescription)
+        app.swipeRight()
+        let more = app.buttons["+15 s"]
+        for _ in 0..<8 { tap(more) }
+        app.swipeLeft()
+        XCTAssertTrue(rest.waitForExistence(timeout: 10))
+
+        func seconds() -> Int { value(rest).split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 } }
+        var last = (seconds: seconds(), at: Date())
+        XCTAssertGreaterThan(last.seconds, 90)
+        func check(_ after: String) {
+            XCTAssertTrue(rest.waitForExistence(timeout: 20), "The rest is gone after \(after)\n\(app.debugDescription)")
+            let now = seconds(), expected = last.seconds - Int(Date().timeIntervalSince(last.at).rounded())
+            XCTAssertLessThanOrEqual(abs(now - expected), 2, "After \(after) the rest shows \(now) s instead of \(expected) s")
+            last = (now, .now)
+        }
+
+        // To the exercises and back, and past the last page.
+        app.swipeLeft()
+        app.swipeLeft()
+        app.swipeRight()
+        check("the exercises")
+        // The effort screen, in and out.
+        tap(app.buttons["Rate effort"])
+        tap(app.buttons["Back to the rest"])
+        check("the effort screen")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 4)
+        app.activate()
+        check("the Home Screen")
+        app.terminate()
+        launch("KEEP", "today")
+        check("a force-quit")
+
+        // The second tap must not press Done on the page that follows.
+        app.buttons["Next set"].doubleTap()
+        XCTAssertTrue(app.buttons["Mark set 1 done"].waitForExistence(timeout: 10), app.debugDescription)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(rest.exists, "Set 1 is not done yet")
+        shoot("timer-after-double-tap")
+        // Done twice: one set, one rest.
+        app.buttons["Mark set 1 done"].doubleTap()
+        XCTAssertTrue(rest.waitForExistence(timeout: 10), "The second tap must not skip the rest")
     }
 
     // MARK: Helpers

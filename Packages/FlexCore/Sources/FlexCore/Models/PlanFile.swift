@@ -3,7 +3,7 @@ import Foundation
 /// A routine or program in a small file for another FLEX user (S43). It holds
 /// no weights, gyms, machines, dates or history, because those are personal.
 public struct PlanFile: Codable, Equatable, Sendable {
-    public static let currentVersion = 2
+    public static let currentVersion = 3
     /// Version 2 added workout types. Version 1 files still open.
     public static let fileExtension = "flexplan"
     /// A plan is a few kilobytes. Anything much larger is something else.
@@ -84,6 +84,7 @@ public struct PlanFile: Codable, Equatable, Sendable {
                 workouts[index].blocks[block].rounds = min(max(workouts[index].blocks[block].rounds, 1), 100)
                 workouts[index].blocks[block].workSeconds = Self.time(workouts[index].blocks[block].workSeconds)
                 workouts[index].blocks[block].restSeconds = Self.time(workouts[index].blocks[block].restSeconds)
+                workouts[index].blocks[block].breakSeconds = Self.time(workouts[index].blocks[block].breakSeconds)
                 workouts[index].blocks[block].options.roundRestSeconds = Self.time(workouts[index].blocks[block].options.roundRestSeconds)
                 workouts[index].blocks[block].options.warmUpSeconds = Self.time(workouts[index].blocks[block].options.warmUpSeconds)
                 workouts[index].blocks[block].options.coolDownSeconds = Self.time(workouts[index].blocks[block].options.coolDownSeconds)
@@ -111,6 +112,10 @@ public struct PlanFile: Codable, Equatable, Sendable {
         target.reps = target.reps.map { min(max($0, 1), 1_000) }
         target.seconds = target.seconds.map { min(max($0, 1), 86_400) }
         target.meters = target.meters.map { $0.isFinite ? min(max($0, 1), 1_000_000) : 1 }
+        target.calories = target.calories.map { min(max($0, 1), 10_000) }
+        target.watts = target.watts.map { min(max($0, 1), 5_000) }
+        target.easyWatts = target.easyWatts.map { min(max($0, 1), 5_000) }
+        target.sides = target.sides == 2 && target.seconds != nil ? 2 : nil
         target.rpe = target.rpe.map { $0.isFinite ? min(max($0, 1), 10) : 10 }
         target.restSeconds = time(target.restSeconds)
         return target
@@ -271,7 +276,8 @@ extension PlanFile {
         }
         for workout in workouts {
             lines.append(PlanLine(.heading, workout.name))
-            for block in workout.blocks {
+            for (index, block) in workout.blocks.enumerated() {
+                if index > 0, let pause = workout.blocks[index - 1].breakSeconds { lines.append(PlanLine(.text, pause > 0 ? "\(durationText(pause)) break" : "No break")) }
                 if block.type != .straight { lines.append(PlanLine(.text, block.type.title)) }
                 for exercise in block.exercises {
                     let rest = block.restSeconds.map { ", rest \(durationText($0))" } ?? ""

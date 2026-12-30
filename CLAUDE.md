@@ -12,6 +12,7 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - The Watch app is checked on a Mac of its own by `scripts/watch-check.sh`. Its pictures: `scripts/get-shots.sh <branch>-watch`
 - `scripts/sync-check.sh` checks sync on a paired iPhone and Watch, on a third Mac. Results: `scripts/get-shots.sh <branch>-sync`
 - Check run status: `gh api repos/{owner}/{repo}/actions/runs?branch=<branch>`
+- Changing a timer: keep every row of [docs/TIMERS.md](docs/TIMERS.md) true, and add a row for a new case
 - Smoke test: follow [docs/smoke_test.md](docs/smoke_test.md) on every Mac build once the live workout exists (Milestone 3C). Send Dominic its pictures.
 - Track every check that needs a Mac or a real device in [docs/HARDWARE.md](docs/HARDWARE.md). Only tick what someone has seen work.
 - On a Mac only: `scripts/sim.sh both`, then `scripts/screenshots.sh`

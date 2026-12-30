@@ -17,7 +17,9 @@ colors:            # [dark, light]
   muscle-primary:   ["#C5EC5D", "#4B6600"]
   muscle-secondary: ["#8FB03A", "#67851C"]
   muscle-auxiliary: ["#5C7326", "#87A83A"]
-  muscle-unused:    ["#504F52", "#A9A6AE"]
+  muscle-unused:    ["#8C8992", "#A9A6AE"]
+  muscle-body:      ["#6E6B73", "#A9A6AE"]
+  dot-off:          ["#504F52", "#A9A6AE"]
   equipment:        ["#D9D6DC", "#ECEAEE"]
   equipment-edge:   ["#A9A7AC", "#5C5A5E"]
   strain-high:      ["#FF9F43", "#C25700"]
@@ -160,11 +162,12 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 | Primary | `muscle-primary` | `#C5EC5D` | `#4B6600` | Large |
 | Secondary | `muscle-secondary` | `#8FB03A` | `#67851C` | Medium |
 | Auxiliary (stabilizers) | `muscle-auxiliary` | `#5C7326` | `#87A83A` | Small |
-| Not used | `muscle-unused` | `#504F52` | `#A9A6AE` | Tiny |
+| Not used | `muscle-unused` | `#8C8992` | `#A9A6AE` | Tiny |
+| The body around the muscles | `muscle-body` | `#6E6B73` | `#A9A6AE` | Tiniest |
 
-**Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. At this size it uses solid shapes instead of dots and drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
+**Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. It uses the same dots, but fewer and larger: 36 to a body in rows, and 56, as on the Watch, where it is 112 points tall. It drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
 
-**Parts** (S59). 21 muscles, and ten of them divide into parts. When an exercise names parts, only their dots light up, and the rest of that muscle stays `muscle-unused`. In the editor, each picked muscle that has parts shows them as chips below the muscle list. `surface-selected` and a check mark mean picked, and none picked means the whole muscle. [muscles-dark.png](../assets/previews/muscles-dark.png) names them all. The tiny map shows whole muscles only.
+**Parts** (S59). 21 muscles, and ten of them divide into parts. When an exercise names parts, only their dots light up, and the rest of that muscle stays `muscle-unused`. In the editor, each picked muscle that has parts shows them as chips below the muscle list. `surface-selected` and a check mark mean picked, and none picked means the whole muscle. [muscles-dark.png](../assets/previews/muscles-dark.png) names them all. The tiny map shows them too.
 
 **Map modes** (M4, Milestone 6). A segmented control switches between Volume, Recovery and Untrained. Volume uses the limes above. Recovery is the strain map below. Untrained marks muscles with no work in the chosen period with a `text` outline and lists them by name.
 
@@ -219,7 +222,7 @@ For S58. Four figures, each from the front and back, in the muscle map's dots an
 
 ## Dot-art dumbbell
 
-For S55. A 3D dumbbell drawn from dots, in FLEX's own shapes. Dots nearer the viewer are larger and brighter, from `muscle-unused` up to `text`. It turns slowly, only while it is on screen, and stands still with Reduce Motion on. File 75 is openGym's, so take the idea and never the drawing.
+For S55. A 3D dumbbell drawn from dots, in FLEX's own shapes. Dots nearer the viewer are larger and brighter, from `dot-off` up to `text`. It turns slowly, only while it is on screen, and stands still with Reduce Motion on. File 75 is openGym's, so take the idea and never the drawing.
 
 Goal pills below it: `surface-raised`, or `text` with a `background` label when picked. Lime stays on Continue.
 
@@ -246,8 +249,12 @@ Black background, one thing at a time, and numbers readable at arm's length.
 - **Before:** workout name, total time, the timeline as a thin bar, and a large Start.
 - **Intervals:** heart rate, a very large countdown in the phase color, the phase name, then set and round counts.
 - **Lifting:** exercise, weight and reps for the Digital Crown, and Done.
-- **Rest:** the info blue fills the screen and drains from the top, with the countdown in large serif digits. The last three seconds turn amber. Below it: the next set, and the effort of the set just done, which the Crown changes.
-- **The number the Crown changes** has a lime outline and lime digits. Tapping another number picks it.
+- **Rest:** the info blue fills the screen and drains from the top, with the countdown in large serif digits. The last three seconds turn amber. Below it: the next set, "Rate" with a down chevron, and **Next**. Between two activities there is room for "Turn dial to rate".
+- **Rate:** a second screen below the rest, opened by the Crown, a swipe up or a tap. The effort in large digits, what it means in words, and eight slanted bars to touch, in the effort colors. The rest clock stays at the top and leads back.
+- **Between two activities:** the page splits. Rest above, and what comes next below, in full lime for sprints and machines and in grey for stretches.
+- **Ready, sprint and count-in:** lime fills the page before the start. While the clock counts up, the page is black with a lime edge. Stretches use a white ring and no lime.
+- **Long titles** stay on one line, fade out on the right, slide past slowly twice and then rest. Never an endless loop. With Reduce Motion they take two lines.
+- **The number the Crown changes** has a lime outline and lime digits. Tapping another number picks it. A swipe up or down on it changes it too, and fast turns count more.
 - Three pages: buttons on the left, the workout in the middle, every exercise on the right.
 - Pause, Skip and Lock are one swipe away, so a sleeve cannot press them.
 - Check every screen at 40 mm and at 49 mm.

@@ -9,10 +9,17 @@ public struct RestTimer: Codable, Equatable, Sendable {
     public private(set) var start: Date
     public private(set) var seconds: Int?
     public private(set) var pausedAt: Date?
+    /// The break before another block. Kept here, so that looking at another
+    /// exercise does not change it. Nil in timers from before 0.16.
+    public let isBreak: Bool?
 
     public static let longest = 900
+    /// A rest without a limit stops counting here. Past half an hour the user has
+    /// left, and nothing else would ever stop the clock.
+    public static let longestCount = 1_800
 
-    public init(after setId: UUID, seconds: Int?, at start: Date) {
+    public init(after setId: UUID, seconds: Int?, isBreak: Bool = false, at start: Date) {
+        self.isBreak = isBreak
         self.setId = setId
         self.start = start
         self.seconds = seconds.map { min(max($0, 1), Self.longest) }
@@ -21,7 +28,8 @@ public struct RestTimer: Codable, Equatable, Sendable {
     public var isPaused: Bool { pausedAt != nil }
 
     public func elapsed(at now: Date) -> TimeInterval {
-        max(0, (pausedAt ?? now).timeIntervalSince(start))
+        let passed = max(0, (pausedAt ?? now).timeIntervalSince(start))
+        return seconds == nil ? min(passed, Double(Self.longestCount)) : passed
     }
 
     /// Seconds left, never below zero. Nil when counting up.
@@ -51,6 +59,13 @@ public struct RestTimer: Codable, Equatable, Sendable {
     mutating func shift(by seconds: TimeInterval) {
         start += seconds
         pausedAt? += seconds
+    }
+
+    /// Sets or takes away the limit. One that has already passed ends the rest, and
+    /// the time that was rested still counts.
+    public mutating func limit(to limit: Int?, at now: Date) {
+        let elapsed = Int(elapsed(at: now))
+        seconds = limit.map { max(min(max($0, 1), Self.longest), elapsed) }
     }
 
     /// −15 s and +15 s. Taking away more than is left ends the rest.

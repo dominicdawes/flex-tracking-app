@@ -17,12 +17,20 @@ public struct SetTarget: Codable, Hashable, Identifiable, Sendable {
     public var rpe: Double?
     public var seconds: Int?
     public var meters: Double?
+    /// What a bike or rower should show at the end.
+    public var calories: Int?
+    /// The power to hold, and the one for the easy part after it.
+    public var watts: Int?
+    public var easyWatts: Int?
+    /// 2 for a time on the left side, then the same on the right.
+    public var sides: Int?
     /// Rest after this set. Nil uses the block's rest.
     public var restSeconds: Int?
 
     public init(
         id: UUID = UUID(), type: SetType = .working, reps: Int? = nil, load: Weight? = nil,
-        rpe: Double? = nil, seconds: Int? = nil, meters: Double? = nil, restSeconds: Int? = nil
+        rpe: Double? = nil, seconds: Int? = nil, meters: Double? = nil, calories: Int? = nil,
+        watts: Int? = nil, easyWatts: Int? = nil, sides: Int? = nil, restSeconds: Int? = nil
     ) {
         self.id = id
         self.type = type
@@ -31,6 +39,10 @@ public struct SetTarget: Codable, Hashable, Identifiable, Sendable {
         self.rpe = rpe
         self.seconds = seconds
         self.meters = meters
+        self.calories = calories
+        self.watts = watts
+        self.easyWatts = easyWatts
+        self.sides = sides
         self.restSeconds = restSeconds
     }
 }
@@ -90,12 +102,17 @@ public struct Block: Codable, Hashable, Identifiable, Sendable {
     public var workSeconds: Int?
     /// Nil means no set rest: a clock counts up instead.
     public var restSeconds: Int?
+    /// The limit of the break before the next block. Nil counts up, and 0 is none.
+    public var breakSeconds: Int?
     public var options: BlockOptions
     public var exercises: [BlockExercise]
 
+    /// Only for guessing how long a workout takes. No timer or log uses it.
+    public static let usualBreak = 120
+
     public init(
         id: UUID = UUID(), type: BlockType = .straight, rounds: Int = 1,
-        workSeconds: Int? = nil, restSeconds: Int? = nil, options: BlockOptions = .init(),
+        workSeconds: Int? = nil, restSeconds: Int? = nil, breakSeconds: Int? = nil, options: BlockOptions = .init(),
         exercises: [BlockExercise] = []
     ) {
         self.id = id
@@ -103,6 +120,7 @@ public struct Block: Codable, Hashable, Identifiable, Sendable {
         self.rounds = rounds
         self.workSeconds = workSeconds
         self.restSeconds = restSeconds
+        self.breakSeconds = breakSeconds
         self.options = options
         self.exercises = exercises
     }

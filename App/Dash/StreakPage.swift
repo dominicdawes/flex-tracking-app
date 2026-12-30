@@ -82,7 +82,7 @@ struct StreakPage: View {
         HStack(alignment: .center, spacing: 16) {
             HStack(spacing: 6) {
                 ForEach(0..<Streak.mostFreezes, id: \.self) { place in
-                    Image(systemName: "snowflake").font(.title3).foregroundStyle(place < streak.freezes ? Theme.infoText : Theme.muscleUnused)
+                    Image(systemName: "snowflake").font(.title3).foregroundStyle(place < streak.freezes ? Theme.infoText : Theme.dotOff)
                 }
             }
             .accessibilityHidden(true)

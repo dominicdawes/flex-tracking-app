@@ -36,7 +36,7 @@ private struct DumbbellDots: View {
                 ))
             }
             for (index, path) in shades.enumerated() {
-                context.fill(path, with: .color(Theme.muscleUnused.mix(with: Theme.text, by: Double(index) / 4)))
+                context.fill(path, with: .color(Theme.dotOff.mix(with: Theme.text, by: Double(index) / 4)))
             }
         }
     }

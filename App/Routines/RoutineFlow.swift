@@ -295,6 +295,7 @@ private struct RotationOrder: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .accessibilityLabel("Change workout \(index + 1)")
                     }
+                    .liftsClean()
                     .deleteDisabled(true)
                 }
                 .onMove { from, to in if let index = from.first { draft.moveInRotation(at: index, toOffset: to) } }
@@ -367,6 +368,7 @@ private struct RoutineWeek: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .accessibilityLabel("\(slot.isFullRest ? "Add to" : "Change") \(Weekday.name(slot.weekday))")
                     }
+                    .liftsClean()
                     .deleteDisabled(true)
                 }
                 .onMove { from, to in

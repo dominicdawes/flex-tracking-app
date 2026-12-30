@@ -110,7 +110,7 @@ struct WorkoutBuilder: View {
                 Text("Automatic: \(draft.type.usualActivity.title)").tag(Activity?.none)
                 ForEach(Activity.allCases, id: \.self) { Text($0.title).tag(Activity?.some($0)) }
             }
-            TextField("Notes", text: $draft.notes, axis: .vertical)
+            TextField("Description", text: $draft.notes, axis: .vertical)
                 .focused($typingIn, equals: .notes)
         }
         .listRowBackground(Theme.surface)
@@ -122,6 +122,7 @@ struct WorkoutBuilder: View {
             } onDelete: {
                 draft.blocks.removeAll { $0.id == block.id }
             }
+            if block.id != draft.blocks.last?.id { BreakSection(seconds: $block.breakSeconds, after: block.type.title) }
         }
         Section {
             Button("Add block") {
@@ -177,22 +178,30 @@ struct WorkoutBuilder: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .accessibilityElement(children: .combine)
+                .liftsClean()
             }
             .onMove { draft.blocks.move(fromOffsets: $0, toOffset: $1) }
             .onDelete { draft.blocks.remove(atOffsets: $0) }
         } header: {
-            Text("Blocks").foregroundStyle(Theme.textSecondary)
+            Text("Block Order").foregroundStyle(Theme.textSecondary)
+        } footer: {
+            // Blocks above, the exercises inside each block below.
+            Rectangle().fill(Theme.textSecondary.opacity(0.5)).frame(height: 1).padding(.top, 16).accessibilityHidden(true)
         }
         .listRowBackground(Theme.surface)
-        ForEach($draft.blocks) { $block in
+        ForEach(Array($draft.blocks.enumerated()), id: \.element.id) { index, $block in
             Section {
                 ForEach(block.exercises) { exercise in
-                    Text(model.exercise(exercise.exerciseId)?.name ?? "").foregroundStyle(Theme.text)
+                    Text(model.exercise(exercise.exerciseId)?.name ?? "").foregroundStyle(Theme.text).liftsClean()
                 }
                 .onMove { block.exercises.move(fromOffsets: $0, toOffset: $1) }
                 .onDelete { block.exercises.remove(atOffsets: $0) }
             } header: {
-                Text(block.type.title).foregroundStyle(Theme.textSecondary)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(index + 1)").font(.flexBlockNumber).foregroundStyle(Theme.text)
+                    Text(block.type.title).foregroundStyle(Theme.textSecondary)
+                }
+                .accessibilityElement(children: .combine)
             }
             .listRowBackground(Theme.surface)
         }

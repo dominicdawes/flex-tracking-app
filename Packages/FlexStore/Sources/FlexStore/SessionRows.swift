@@ -19,7 +19,7 @@ extension Database {
             try insert("session_block", [
                 "id": block.id, "session_id": session.id, "position": position(index),
                 "type": block.type.rawValue, "rounds": block.rounds,
-                "work_seconds": block.workSeconds, "rest_seconds": block.restSeconds,
+                "work_seconds": block.workSeconds, "rest_seconds": block.restSeconds, "break_seconds": block.breakSeconds,
                 "options": try JSONColumn.optionsText(block.options),
             ])
             for (index, exercise) in block.exercises.enumerated() {
@@ -59,8 +59,8 @@ extension Database {
             "id": set.id, "session_exercise_id": sessionExerciseId, "position": position,
             "type": set.type.rawValue, "load": set.load?.total.hundredths, "unit": set.load?.total.unit.rawValue,
             "load_parts": try set.load?.parts.map(JSONColumn.text), "reps": set.reps,
-            "left_reps": set.leftReps, "seconds": set.seconds,
-            "meters": set.meters, "rpe": set.rpe, "rest_seconds": set.restSeconds,
+            "left_reps": set.leftReps, "seconds": set.seconds, "tenths": set.tenths,
+            "meters": set.meters, "calories": set.calories, "watts": set.watts, "rpe": set.rpe, "rest_seconds": set.restSeconds,
             "completed_at": set.completedAt.milliseconds, "note": set.note, "revision": set.revision,
         ])
     }
@@ -78,7 +78,8 @@ extension Database {
             load?.parts = try (row["load_parts"] as String?).map { try JSONColumn.value($0) }
             return SetLog(
                 id: row["id"], type: try row.value("type"), load: load, reps: row["reps"], leftReps: row["left_reps"],
-                seconds: row["seconds"], meters: row["meters"], rpe: row["rpe"], restSeconds: row["rest_seconds"],
+                seconds: row["seconds"], tenths: row["tenths"], meters: row["meters"],
+                calories: row["calories"], watts: row["watts"], rpe: row["rpe"], restSeconds: row["rest_seconds"],
                 completedAt: Date(milliseconds: row["completed_at"]), note: row["note"], revision: row["revision"]
             )
         }
@@ -106,7 +107,7 @@ extension Database {
         ) { row in
             SessionBlock(
                 id: row["id"], type: try row.value("type"), rounds: row["rounds"],
-                workSeconds: row["work_seconds"], restSeconds: row["rest_seconds"],
+                workSeconds: row["work_seconds"], restSeconds: row["rest_seconds"], breakSeconds: row["break_seconds"],
                 options: try JSONColumn.options(row["options"]), exercises: exercises[row["id"]] ?? []
             )
         }

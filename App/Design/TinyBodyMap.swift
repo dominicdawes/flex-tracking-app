@@ -1,14 +1,14 @@
 import FlexCore
 import SwiftUI
 
-/// Front and back, about 44 points tall, for cards and rows (S28). It uses solid
-/// shapes, because dots are unreadable this small.
+/// Front and back, about 44 points tall, for cards and rows (S28). It has fewer,
+/// larger dots than the large map, so they stay clear this small.
 struct TinyBodyMap: View {
     let muscles: [MuscleUse]
     var height: CGFloat = 44
 
     var body: some View {
-        TinyBodies(muscles: muscles)
+        TinyBodies(muscles: muscles, density: height < 80 ? .lowest : .low)
             .frame(width: height * TinyBodies.width, height: height)
             .accessibilityElement()
             .accessibilityLabel(spoken)
@@ -26,58 +26,33 @@ private struct TinyBodies: View {
     private static let gap = 0.06
 
     let muscles: [MuscleUse]
+    let density: BodyMap.Density
 
     var body: some View {
         Canvas { context, size in
-            let roles = Dictionary(muscles.map { ($0.muscle, $0.role) }, uniquingKeysWith: { first, _ in first })
-            for (index, side) in TinyShapes.sides.enumerated() {
-                let place = CGAffineTransform(
-                    a: size.height, b: 0, c: 0, d: size.height,
-                    tx: Double(index) * (BodyMap.width + Self.gap) * size.height, ty: 0
-                )
-                context.fill(side.outline.applying(place), with: .color(Theme.surfaceSelected))
-                for (muscle, path) in side.muscles {
-                    guard let role = roles[muscle] else { continue }
-                    let color = switch role {
-                    case .primary: Theme.musclePrimary
-                    case .secondary: Theme.muscleSecondary
-                    case .auxiliary: Theme.muscleAuxiliary
+            let uses = Dictionary(muscles.map { ($0.muscle, $0) }, uniquingKeysWith: { first, _ in first })
+            var lit: [MuscleRole: Path] = [:], unused = Path(), outline = Path()
+            for (index, side) in BodySide.allCases.enumerated() {
+                let left = Double(index) * (BodyMap.width + Self.gap)
+                for dot in BodyMap.dots(for: side, density) {
+                    // Dots touch almost, because the smallest ones would vanish at this size.
+                    let use = dot.muscle.flatMap { uses[$0] }, role = use?.covers(dot.part) == true ? use?.role : nil
+                    let share = switch role {
+                    case .primary: 0.46
+                    case .secondary: 0.42
+                    case .auxiliary: 0.38
+                    case nil: dot.muscle == nil ? 0.28 : 0.34
                     }
-                    context.fill(path.applying(place), with: .color(color))
+                    let radius = density.spacing * share * size.height
+                    let place = CGRect(x: (left + dot.x) * size.height - radius, y: dot.y * size.height - radius, width: radius * 2, height: radius * 2)
+                    if let role { lit[role, default: Path()].addEllipse(in: place) } else if dot.muscle == nil { outline.addEllipse(in: place) } else { unused.addEllipse(in: place) }
                 }
             }
-        }
-    }
-}
-
-/// The shapes as paths, made once, for a body one unit tall.
-private enum TinyShapes {
-    struct Side {
-        var outline = Path()
-        var muscles: [(Muscle, Path)] = []
-    }
-
-    static let sides: [Side] = BodySide.allCases.map { bodySide in
-        var side = Side()
-        for shape in BodyMap.shapes(for: bodySide) {
-            if let muscle = shape.muscle {
-                var path = Path()
-                add(shape, to: &path)
-                side.muscles.append((muscle, path))
-            } else {
-                add(shape, to: &side.outline)
+            context.fill(outline, with: .color(Theme.muscleBody))
+            context.fill(unused, with: .color(Theme.muscleUnused))
+            for (role, color) in [(MuscleRole.auxiliary, Theme.muscleAuxiliary), (.secondary, Theme.muscleSecondary), (.primary, Theme.musclePrimary)] {
+                if let path = lit[role] { context.fill(path, with: .color(color)) }
             }
-        }
-        return side
-    }
-
-    /// Both halves turn the same way, so shapes that overlap never cut holes.
-    private static func add(_ shape: BodyMap.Shape, to path: inout Path) {
-        let oval = CGRect(x: -shape.radiusX, y: -shape.radiusY, width: shape.radiusX * 2, height: shape.radiusY * 2)
-        for mirror in [1.0, -1.0] {
-            let turn = CGAffineTransform(rotationAngle: -shape.tilt * .pi / 180 * mirror)
-            let move = CGAffineTransform(translationX: BodyMap.width / 2 + shape.x * mirror, y: shape.y)
-            path.addEllipse(in: oval, transform: turn.concatenating(move))
         }
     }
 }

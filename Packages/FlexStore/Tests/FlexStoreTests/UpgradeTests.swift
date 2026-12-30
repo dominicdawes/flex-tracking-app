@@ -390,3 +390,20 @@ func upgradedDatabaseMatchesANewOne(from file: String) throws {
     try store.save(ProgressEntry(date: start, kind: .physique, thumbnail: Data([1])), picture: Data([2]))
     #expect(try store.progressEntries().count == 1)
 }
+
+@Test func version11DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v11.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 145 && upgraded.progress?.count == 1)
+    var hill = try #require(upgraded.workouts.first { $0.name == "Hill day" })
+    #expect(hill.blocks[0].exercises[0].goal == "350 watts" && hill.blocks[0].exercises[0].targets.map(\.measure) == [.time, .distance])
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v11-export.json"))
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
+    let phone = try FlexStore.inMemory()
+    try phone.restore(Archive(data: file))
+    #expect(try phone.exportArchive() == upgraded)
+    // The new numbers fit in the old file.
+    hill.blocks[0].exercises[0].targets = [SetTarget(seconds: 20, watts: 400, easyWatts: 120), SetTarget(calories: 15), SetTarget(seconds: 45, sides: 2)]
+    try store.save(hill)
+    #expect(try store.workouts().first { $0.id == hill.id } == hill)
+}

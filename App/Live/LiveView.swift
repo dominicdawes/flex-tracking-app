@@ -71,9 +71,6 @@ struct LiveView: View {
         let starts = Set(live.session.blocks.compactMap { block in shown.first { shown in block.exercises.contains { $0.id == shown.id } }?.id })
         return ScrollViewReader { scroll in
             List {
-                if let notes = live.session.workoutId.flatMap({ app.workout($0) })?.notes, !notes.isEmpty {
-                    Text(notes).font(.flexSubheadline).foregroundStyle(Theme.textSecondary).listRowBackground(Theme.surface)
-                }
                 ForEach(shown) { exercise in
                     ExerciseSection(live: live, exercise: exercise, showsStart: starts.contains(exercise.id), undo: $undo) { opened in
                         if case .remove(let exercise) = opened { removing = exercise } else { page = opened }
@@ -155,7 +152,7 @@ struct LiveView: View {
         }
         ToolbarItem(placement: .principal) {
             VStack(spacing: 0) {
-                Text(live.session.name).font(.flexSubheadlineMedium).foregroundStyle(Theme.text).lineLimit(1)
+                SlidingTitle(live.session.name).font(.flexSubheadlineMedium).foregroundStyle(Theme.text)
                 HStack(spacing: 8) {
                     WorkoutClock(live: live)
                     Pulse(app: app)
@@ -307,15 +304,19 @@ private struct RestBar: View {
     @State private var picksRest = false
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                time
-                Spacer(minLength: 0)
-                buttons
-            }
-            VStack(spacing: 4) {
-                time
-                HStack(spacing: 8) { buttons }
+        VStack(alignment: .leading, spacing: 0) {
+            // On its own line, so that a long name has the whole width.
+            title.font(.flexFootnote).lineLimit(1).truncationMode(.tail).padding(.trailing, 12)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    time
+                    Spacer(minLength: 0)
+                    buttons
+                }
+                VStack(spacing: 4) {
+                    time
+                    HStack(spacing: 8) { buttons }
+                }
             }
         }
         .padding(.leading, 20)
@@ -327,20 +328,21 @@ private struct RestBar: View {
         .padding(.vertical, 4)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .sheet(isPresented: $picksRest) {
-            RestWheel(seconds: rest.seconds.map { ($0 + 2) / 5 * 5 } ?? 0) { seconds in
-                guard let exercise = live.workout.exercise(ofSet: rest.setId), let block = live.workout.block(of: exercise.id) else { return }
-                live.setRest(seconds, forBlock: block.id)
-            }
+            RestWheel(seconds: rest.seconds.map { ($0 + 2) / 5 * 5 } ?? 0, isBreak: rest.isBreak == true) { live.setRest($0) }
         }
+    }
+
+    /// "Rest • Up next Hill Sprints"
+    private var title: Text {
+        let word = Text(rest.isPaused ? "Rest, paused" : "Rest").foregroundStyle(Theme.infoText)
+        guard let next = live.workout.upNext else { return word }
+        return Text("\(word) \(Text("• Up next \(next.name)").foregroundStyle(Theme.textSecondary))")
     }
 
     private var time: some View {
         TimelineView(.periodic(from: rest.start, by: 1)) { context in
             Button { picksRest = true } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(rest.isPaused ? "Rest, paused" : "Rest").font(.flexFootnote).foregroundStyle(Theme.infoText)
-                    SteadyNumber(text: text(at: context.date), font: .flexReps)
-                }
+                SteadyNumber(text: text(at: context.date), font: .flexReps)
                 .fixedSize()
                 .contentShape(.rect)
             }
@@ -444,7 +446,7 @@ struct LiveBanner: View {
                 Image(systemName: live.isPaused ? "pause.circle.fill" : "figure.strengthtraining.traditional")
                     .foregroundStyle(Theme.accentText)
                     .accessibilityHidden(true)
-                Text(live.session.name).font(.flexHeadline).foregroundStyle(Theme.text).lineLimit(1)
+                SlidingTitle(live.session.name).font(.flexHeadline).foregroundStyle(Theme.text)
                 Spacer(minLength: 0)
                 WorkoutClock(live: live)
                 Image(systemName: "chevron.up").foregroundStyle(Theme.textSecondary).accessibilityHidden(true)

@@ -154,8 +154,11 @@ func everyBlockTypeIsOfferedOnce(type: WorkoutType) {
 }
 
 @Test func tinyMapShowsEveryMuscle() {
-    let shown = Set(BodySide.allCases.flatMap { BodyMap.shapes(for: $0) }.compactMap(\.muscle))
-    #expect(shown == Set(Muscle.allCases))
+    for density in BodyMap.Density.allCases {
+        let dots = BodySide.allCases.map { BodyMap.dots(for: $0, density) }
+        #expect(Set(dots.joined().compactMap(\.muscle)) == Set(Muscle.allCases), "\(density)")
+        #expect(dots.allSatisfy { $0.count < BodyMap.front.count / 2 + 50 }, "Fewer dots than the large map")
+    }
 }
 
 // MARK: Creating routines (S24)

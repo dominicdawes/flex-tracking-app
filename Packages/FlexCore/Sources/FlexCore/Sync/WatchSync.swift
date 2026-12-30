@@ -49,6 +49,8 @@ public struct WatchPlan: Codable, Equatable, Sendable {
     /// The Watch's workouts that the iPhone has, newest first.
     public var received: [Receipt] = []
     public var settings = WatchSettings()
+    /// The fastest times, because `history` does not go back far enough.
+    public var bests: [BestEffort]?
 
     public init(source: UUID, number: Int) {
         self.source = source

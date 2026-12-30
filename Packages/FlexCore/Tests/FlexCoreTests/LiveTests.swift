@@ -285,8 +285,10 @@ private func finish(_ live: inout LiveWorkout, _ id: UUID, _ change: (inout SetE
     let late = live.endRest(at: noon + 900)
     #expect(late?.restSeconds == 90, "A timer that ran out took its own length")
     live.state.rest = RestTimer(after: ids[1], seconds: nil, at: noon)
-    let unknown = live.endRest(at: noon + 200, byNextSet: true)
-    #expect(unknown == nil && live.state.rest == nil)
+    let ahead = live.endRest(at: noon + 200, byFinishing: ids[2])
+    #expect(ahead?.restSeconds == 200 - 24 && live.state.rest == nil, "Without the 8 reps, at 3 seconds each")
+    live.state.rest = RestTimer(after: ids[1], seconds: 120, at: noon)
+    #expect(live.endRest(at: noon + 10, byFinishing: ids[2]) == nil, "Too short for a set, so it was ticked late")
 }
 
 @Test func pyramidWeightsAreNotOverwritten() throws {

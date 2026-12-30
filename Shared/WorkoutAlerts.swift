@@ -7,8 +7,10 @@ enum AlertSetting {
     static let haptics = "alertHaptics"
     static let warning = "alertWarning"
     static let flash = "restFlash"
+    /// The next sprint starts when the rest ends, on the Watch.
+    static let autoStart = "autoStartRounds"
 
-    static let defaults: [String: Bool] = [sound: true, speech: true, haptics: true, warning: true, flash: false]
+    static let defaults: [String: Bool] = [sound: true, speech: true, haptics: true, warning: true, flash: false, autoStart: false]
 }
 
 struct TimerAlert: Equatable, Sendable {
@@ -26,6 +28,10 @@ protocol WorkoutAlerts {
     func schedule(_ alerts: [TimerAlert], isMuted: Bool)
     /// Now, while FLEX is open. `spoken` is read aloud if the user wants that.
     func change(spoken: String, isMuted: Bool)
+    /// A sprint or stretch starts.
+    func go(isMuted: Bool)
+    /// The next set is another activity, such as sprints after squats.
+    func newActivity(_ name: String, isMuted: Bool)
     /// One of the three beeps before a change.
     func beep(isMuted: Bool)
     /// Waits until the alerts set last are with iOS, which may stop FLEX after that.
@@ -33,6 +39,8 @@ protocol WorkoutAlerts {
 }
 
 extension WorkoutAlerts {
+    func go(isMuted: Bool) { change(spoken: "Go", isMuted: isMuted) }
+    func newActivity(_ name: String, isMuted: Bool) {}
     func settled() async {}
 }
 

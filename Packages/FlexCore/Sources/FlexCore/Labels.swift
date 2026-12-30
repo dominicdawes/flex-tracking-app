@@ -50,11 +50,23 @@ extension MuscleUse {
 }
 
 extension SetLog {
-    /// "155 lb × 8 reps", "45 s" or "400 m". The weight is the one the user picked.
+    /// "8.9 s", "45 s" or "2 min 5 s"
+    public var timeText: String? {
+        guard let seconds else { return nil }
+        return tenths.map { seconds < 60 ? "\(seconds).\($0) s" : durationText(seconds) } ?? durationText(seconds)
+    }
+
+    /// "8 reps", "60 m · 8.9 s" or "20 s · 7 cal · 410 W"
+    public var amountText: String? {
+        if let reps { return "\(reps) \(reps == 1 ? "rep" : "reps")" }
+        let parts = [meters.map { "\(Int($0)) m" }, timeText, calories.map { "\($0) cal" }, watts.map { "\($0) W" }].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// "155 lb × 8 reps", "45 s" or "60 m · 8.9 s". The weight is the one the user picked.
     public var text: String {
         let weight = load.flatMap { $0.selected.hundredths == 0 ? nil : "\($0.selected.text) \($0.selected.unit.rawValue)" }
-        let amount = reps.map { "\($0) \($0 == 1 ? "rep" : "reps")" } ?? seconds.map(durationText) ?? meters.map { "\(Int($0)) m" }
-        return [weight, amount].compactMap(\.self).joined(separator: " × ")
+        return [weight, amountText].compactMap(\.self).joined(separator: " × ")
     }
 }
 

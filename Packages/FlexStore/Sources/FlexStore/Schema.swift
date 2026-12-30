@@ -15,6 +15,7 @@ enum Schema {
         migrator.registerMigration("v9") { db in try db.execute(sql: v9) }
         migrator.registerMigration("v10") { db in try db.execute(sql: v10) }
         migrator.registerMigration("v11") { db in try db.execute(sql: v11) }
+        migrator.registerMigration("v12") { db in try db.execute(sql: v12) }
         return migrator
     }
 
@@ -461,5 +462,19 @@ enum Schema {
             thumbnail BLOB NOT NULL,
             picture BLOB NOT NULL
         );
+        """
+
+    /// Calories and watts for bikes and rowers, tenths of a second for sprints,
+    /// and stretches that change sides.
+    private static let v12 = """
+        ALTER TABLE set_target ADD COLUMN calories INTEGER;
+        ALTER TABLE set_target ADD COLUMN watts INTEGER;
+        ALTER TABLE set_target ADD COLUMN easy_watts INTEGER;
+        ALTER TABLE set_target ADD COLUMN sides INTEGER;
+        ALTER TABLE set_log ADD COLUMN tenths INTEGER;
+        ALTER TABLE set_log ADD COLUMN calories INTEGER;
+        ALTER TABLE set_log ADD COLUMN watts INTEGER;
+        ALTER TABLE block ADD COLUMN break_seconds INTEGER;
+        ALTER TABLE session_block ADD COLUMN break_seconds INTEGER;
         """
 }

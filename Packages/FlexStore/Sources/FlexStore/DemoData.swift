@@ -107,6 +107,34 @@ extension FlexStore {
         }
     }
 
+    /// Squats, hill sprints, bike intervals and a stretch in one workout, done once before.
+    public func addHybridDemo(now: Date = .now) throws {
+        func planned(_ name: String, _ targets: [SetTarget]) throws -> BlockExercise {
+            guard let exercise = try exercises(search: name).first(where: { $0.name == name }) else { throw DemoError.missingExercise(name) }
+            return BlockExercise(exerciseId: exercise.id, targets: targets)
+        }
+        let squat = SetTarget(reps: 5, load: Weight(hundredths: 27_500, unit: .lb))
+        var bike = Block(type: .hiit, rounds: 8, workSeconds: 20, restSeconds: 40)
+        bike.exercises = [try planned("Fan Bike", (0..<8).map { _ in SetTarget(seconds: 20, watts: 400, easyWatts: 120) })]
+        let workout = Workout(name: "Squats and sprints", type: .hybrid, blocks: [
+            Block(type: .straight, restSeconds: 150, exercises: [try planned("Barbell Squat", [squat])]),
+            Block(type: .straight, restSeconds: 90, exercises: [try planned("Hill Sprints", (0..<6).map { _ in SetTarget(meters: 60) })]),
+            bike,
+            Block(type: .straight, restSeconds: 15, exercises: [try planned("Kneeling Hip Flexor", (0..<2).map { _ in SetTarget(seconds: 45, sides: 2) })]),
+        ])
+        try save(workout)
+        let start = Calendar.current.startOfDay(for: now) - 8 * 86_400 + 12 * 3_600
+        guard var past = try startSession(workoutId: workout.id, at: start) else { return }
+        for (index, tenths) in [96, 92, 94, 97, 99, 101].enumerated() {
+            past.blocks[1].exercises[0].sets.append(SetLog(
+                id: past.blocks[1].exercises[0].targets[index].id, seconds: tenths / 10, tenths: tenths % 10, meters: 60,
+                completedAt: start + 600 + Double(index) * 100
+            ))
+        }
+        past.end = start + 2_700
+        try save(past)
+    }
+
     /// About four workouts a week for 26 weeks, with a week off now and then.
     private static func history(before end: Date, plans: [Workout], exercises: [UUID: Exercise], gym: Gym) -> [Session] {
         var sessions: [Session] = []

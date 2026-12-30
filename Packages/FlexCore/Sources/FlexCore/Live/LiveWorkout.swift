@@ -7,21 +7,29 @@ public struct SetEntry: Codable, Hashable, Sendable {
     /// Reps, or the left side's reps when `rightReps` is set.
     public var reps: Int?
     public var rightReps: Int?
-    public var seconds: Int?
+    /// Whole seconds. A new number clears `tenths`, which belonged to the old one.
+    public var seconds: Int? { didSet { tenths = nil } }
+    public var tenths: Int?
     public var meters: Double?
+    public var calories: Int?
+    public var watts: Int?
     public var rpe: Double?
     public var note: String
 
     public init(
         type: SetType = .working, load: Load? = nil, reps: Int? = nil, rightReps: Int? = nil,
-        seconds: Int? = nil, meters: Double? = nil, rpe: Double? = nil, note: String = ""
+        seconds: Int? = nil, tenths: Int? = nil, meters: Double? = nil, calories: Int? = nil, watts: Int? = nil,
+        rpe: Double? = nil, note: String = ""
     ) {
         self.type = type
         self.load = load
         self.reps = reps
         self.rightReps = rightReps
         self.seconds = seconds
+        self.tenths = tenths
         self.meters = meters
+        self.calories = calories
+        self.watts = watts
         self.rpe = rpe
         self.note = note
     }
@@ -29,20 +37,22 @@ public struct SetEntry: Codable, Hashable, Sendable {
     public init(_ log: SetLog) {
         self.init(
             type: log.type, load: log.load, reps: log.leftReps ?? log.reps,
-            rightReps: log.leftReps.map { (log.reps ?? 0) - $0 }, seconds: log.seconds, meters: log.meters,
+            rightReps: log.leftReps.map { (log.reps ?? 0) - $0 }, seconds: log.seconds, tenths: log.tenths,
+            meters: log.meters, calories: log.calories, watts: log.watts,
             rpe: log.rpe, note: log.note
         )
     }
 
-    /// Nothing to save: no reps, time or distance.
+    /// Nothing to save: no reps, time, distance or calories.
     public var isEmpty: Bool {
-        (reps ?? 0) + (rightReps ?? 0) <= 0 && (seconds ?? 0) <= 0 && (meters ?? 0) <= 0
+        (reps ?? 0) + (rightReps ?? 0) <= 0 && (seconds ?? 0) <= 0 && (meters ?? 0) <= 0 && (calories ?? 0) <= 0
     }
 
     func log(id: UUID, at date: Date, replacing old: SetLog?) -> SetLog {
         SetLog(
             id: id, type: type, load: load, reps: reps.map { $0 + (rightReps ?? 0) },
-            leftReps: rightReps == nil ? nil : reps, seconds: seconds, meters: meters, rpe: rpe,
+            leftReps: rightReps == nil ? nil : reps, seconds: seconds, tenths: tenths,
+            meters: meters, calories: calories, watts: watts, rpe: rpe,
             restSeconds: old?.restSeconds, completedAt: old?.completedAt ?? date, note: note, revision: (old?.revision ?? 0) + 1
         )
     }
@@ -59,6 +69,8 @@ public struct LiveState: Codable, Equatable, Sendable {
     public var currentSetId: UUID?
     public var rest: RestTimer?
     public var run: IntervalRun?
+    /// One sprint, bike effort or stretch on its own clock.
+    public var effort: EffortTimer?
     /// The phone's clock when this was last saved. An earlier time now means that
     /// the clock was set back.
     public var lastTick: Date?
@@ -106,13 +118,25 @@ public struct LiveWorkout: Equatable, Sendable {
 
     /// By exercise. Empty where the whole history is not known, such as on the Watch.
     public var records: [UUID: LiftRecords] = [:]
+    /// The fastest times before today.
+    public var bests: [BestEffort] = []
 
     public init(_ session: Session, state: LiveState? = nil, lastTimes: [UUID: LastPerformance] = [:], lastSession: Session? = nil) {
         self.session = session
         self.state = state?.sessionId == session.id ? state! : LiveState(sessionId: session.id)
         self.lastTimes = lastTimes
         self.lastSession = lastSession
+        dropLostClocks()
         if self.state.currentSetId == nil { self.state.currentSetId = order.first { !isDone($0) } }
+    }
+
+    /// A clock whose set or block is gone could never be ended.
+    private mutating func dropLostClocks() {
+        func isLost(_ id: UUID?) -> Bool { id.map { exercise(ofSet: $0) == nil } ?? false }
+        if isLost(state.rest?.setId) { state.rest = nil }
+        if isLost(state.effort?.setId) { state.effort = nil }
+        if let run = state.run, !session.blocks.contains(where: { $0.id == run.blockId }) { state.run = nil }
+        if isLost(state.currentSetId) { state.currentSetId = order.first { !isDone($0) } }
     }
 
     // MARK: Finding things
@@ -207,7 +231,7 @@ public struct LiveWorkout: Equatable, Sendable {
         let reps = target.reps ?? (target.measure == .reps ? last?.leftReps ?? last?.reps ?? 8 : nil)
         return SetEntry(
             type: target.type, load: load, reps: reps, rightReps: isPerSide ? reps : nil,
-            seconds: target.seconds, meters: target.meters
+            seconds: target.seconds, meters: target.meters, calories: target.calories
         )
     }
 
@@ -232,6 +256,7 @@ public struct LiveWorkout: Equatable, Sendable {
         edit(set: setId) { $0.sets.removeAll { $0.id == setId } }
         state.currentSetId = setId
         if state.rest?.setId == setId { state.rest = nil }
+        state.effort = nil
     }
 
     // MARK: Rest
@@ -242,29 +267,59 @@ public struct LiveWorkout: Equatable, Sendable {
     }
 
     /// The rest due after a set. Supersets and their kind rest once a round, and
-    /// nothing follows the last set.
+    /// nothing follows the last set. Before another block comes the block's break.
     public func rest(after setId: UUID) -> RestPlan {
-        guard next(after: setId) != nil, let exercise = exercise(ofSet: setId), let block = block(of: exercise.id) else { return .none }
+        guard let next = next(after: setId), let exercise = exercise(ofSet: setId), let block = block(of: exercise.id) else { return .none }
         if block.type.usesRounds, let round = exercise.targets.firstIndex(where: { $0.id == setId }) {
             let stillToDo = block.exercises.contains {
                 $0.targets.indices.contains(round) && !isDone($0.targets[round].id) && $0.targets[round].id != setId
             }
             if stillToDo { return .none }
         }
+        if blockId(next) != block.id { return pause(after: block) }
         let own = exercise.targets.first { $0.id == setId }?.restSeconds
         guard let seconds = own ?? block.restSeconds else { return .countsUp }
         return seconds > 0 ? .seconds(seconds) : .none
     }
 
+    /// Counts up, unless the user set a limit. The usual two minutes are only for
+    /// guessing how long a workout takes.
+    private func pause(after block: SessionBlock) -> RestPlan {
+        guard let seconds = block.breakSeconds else { return .countsUp }
+        return seconds > 0 ? .seconds(seconds) : .none
+    }
+
+    /// Never next to an interval, which has its own clock. In a paused workout the
+    /// rest waits too.
+    private mutating func startRest(_ plan: RestPlan, after setId: UUID, isBreak: Bool, at now: Date) {
+        defer { if isPaused { state.rest?.pause(at: now) } }
+        switch state.run == nil ? plan : .none {
+        case .none: state.rest = nil
+        case .countsUp: state.rest = RestTimer(after: setId, seconds: nil, isBreak: isBreak, at: now)
+        case .seconds(let seconds): state.rest = RestTimer(after: setId, seconds: seconds, isBreak: isBreak, at: now)
+        }
+    }
+
+    /// After the last phase of a circuit or interval block: the next open set, and
+    /// the break before it. Nothing to break from when every round was skipped.
+    public mutating func moveOn(fromBlock id: UUID, at now: Date) {
+        state.currentSetId = order.first { !isDone($0) }
+        guard state.currentSetId != nil, let block = session.blocks.first(where: { $0.id == id }),
+              let last = block.exercises.flatMap(\.sets).max(by: { $0.completedAt < $1.completedAt }) else { return }
+        startRest(pause(after: block), after: last.id, isBreak: true, at: now)
+    }
+
     /// Ends the rest. Returns the set it followed, with the rest that was taken.
-    /// Finishing the next set also ends a rest that counts up, but its length then
-    /// includes that set, so it is not kept.
-    public mutating func endRest(at now: Date, byNextSet: Bool = false) -> SetLog? {
+    /// When the user goes on without ending it, and finishes the next set, that
+    /// set's time comes off. For a set by reps it is a guess. Sets ticked one after
+    /// the other were done earlier, so their rest is not known and nothing is saved.
+    public mutating func endRest(at now: Date, byFinishing next: UUID? = nil) -> SetLog? {
         guard let rest = state.rest else { return nil }
         state.rest = nil
-        if byNextSet, rest.seconds == nil { return nil }
         guard var log = log(rest.setId) else { return nil }
-        log.restSeconds = min(Int(rest.elapsed(at: now).rounded()), rest.seconds ?? .max)
+        let taken = Int(rest.elapsed(at: now).rounded()) - (next.flatMap(target)?.duration.seconds ?? 0)
+        guard taken >= 0 else { return nil }
+        log.restSeconds = min(taken, rest.seconds ?? .max)
         log.revision += 1
         apply(log)
         return log
@@ -272,17 +327,42 @@ public struct LiveWorkout: Equatable, Sendable {
 
     /// Moves on after a finished set: the next set, and the rest before it.
     public mutating func moveOn(from setId: UUID, at now: Date) {
+        state.effort = nil
         state.currentSetId = next(after: setId)
-        switch rest(after: setId) {
-        case .none: state.rest = nil
-        case .countsUp: state.rest = RestTimer(after: setId, seconds: nil, at: now)
-        case .seconds(let seconds): state.rest = RestTimer(after: setId, seconds: seconds, at: now)
-        }
+        startRest(rest(after: setId), after: setId, isBreak: blockId(setId) != blockId(state.currentSetId), at: now)
     }
 
-    /// Changes the rest for the whole block today. Nil counts up.
-    public mutating func setRest(_ seconds: Int?, forBlock id: UUID) {
-        guard let index = session.blocks.firstIndex(where: { $0.id == id }) else { return }
+    /// Starts an interval block, unless one runs. Only one clock runs at a time.
+    /// A block with nothing in it would have a clock that never ends.
+    /// Returns the rest it ended, to save.
+    public mutating func startRun(_ run: IntervalRun, at now: Date) -> SetLog? {
+        guard state.run == nil, !run.isFinished else { return nil }
+        let rested = endRest(at: now)
+        state.effort = nil
+        state.run = run
+        return rested
+    }
+
+    /// The exercise that follows the running rest.
+    public var upNext: SessionExercise? {
+        guard let rest = state.rest else { return nil }
+        // The user can look at a set that is done.
+        let set = state.currentSetId.flatMap { isDone($0) ? nil : $0 } ?? next(after: rest.setId)
+        return set.flatMap(exercise(ofSet:))
+    }
+
+    private func blockId(_ setId: UUID?) -> UUID? { setId.flatMap(exercise(ofSet:)).flatMap { block(of: $0.id)?.id } }
+
+    /// Changes the running rest, and every other rest of its block today. During a
+    /// break, only the break changes. Nil counts up.
+    public mutating func setRest(_ seconds: Int?, at now: Date) {
+        guard let rest = state.rest, let id = exercise(ofSet: rest.setId).flatMap({ block(of: $0.id)?.id }),
+              let index = session.blocks.firstIndex(where: { $0.id == id }) else { return }
+        state.rest?.limit(to: seconds, at: now)
+        if rest.isBreak == true {
+            session.blocks[index].breakSeconds = seconds
+            return
+        }
         session.blocks[index].restSeconds = seconds
         for exercise in session.blocks[index].exercises.indices {
             for target in session.blocks[index].exercises[exercise].targets.indices {
@@ -364,6 +444,7 @@ public struct LiveWorkout: Equatable, Sendable {
         state.entries[setId] = nil
         if state.currentSetId == setId { state.currentSetId = next == setId ? nil : next }
         if state.rest?.setId == setId { state.rest = nil }
+        if state.effort?.setId == setId { state.effort = nil }
         endRestIfNothingIsLeft()
         return removed
     }
@@ -374,7 +455,7 @@ public struct LiveWorkout: Equatable, Sendable {
         session.blocks.removeAll(where: \.exercises.isEmpty)
         sets.forEach { state.entries[$0] = nil }
         if let current = state.currentSetId, sets.contains(current) { state.currentSetId = order.first { !isDone($0) } }
-        if let rest = state.rest, sets.contains(rest.setId) { state.rest = nil }
+        dropLostClocks()
         endRestIfNothingIsLeft()
     }
 
@@ -420,6 +501,7 @@ public struct LiveWorkout: Equatable, Sendable {
             session.blocks[place].exercises.insert(new, at: index + 1)
         }
         for target in left { state.entries[target.id] = nil }
+        if let effort = state.effort, left.contains(where: { $0.id == effort.setId }) { state.effort = nil }
         state.currentSetId = new.targets.first?.id
     }
 
@@ -536,6 +618,7 @@ public struct LiveWorkout: Equatable, Sendable {
         }
         state.rest?.shift(by: seconds)
         state.run?.shift(by: seconds)
+        state.effort?.shift(by: seconds)
     }
 
     // MARK: The whole workout
@@ -549,12 +632,13 @@ public struct LiveWorkout: Equatable, Sendable {
         return copy.activeSeconds ?? 0
     }
 
-    /// Pauses the clock, the rest and the interval together.
+    /// Pauses the clock, the rest, the interval and the sprint together.
     public mutating func pause(at now: Date) {
         guard !isPaused else { return }
         session.pauses.append(Pause(start: now))
         state.rest?.pause(at: now)
         state.run?.pause(at: now)
+        state.effort?.pause(at: now)
     }
 
     public mutating func resume(at now: Date) {
@@ -564,6 +648,7 @@ public struct LiveWorkout: Equatable, Sendable {
         // A rest the user had paused before that stays paused.
         if let pausedAt = state.rest?.pausedAt, pausedAt >= start { state.rest?.resume(at: now) }
         state.run?.resume(at: now)
+        state.effort?.resume(at: now)
     }
 
     /// The finished session. Sets are put in the plan's order, so the next
@@ -630,7 +715,7 @@ public struct LiveWorkout: Equatable, Sendable {
         }
     }
 
-    private mutating func edit(set id: UUID, _ change: (inout SessionExercise) -> Void) {
+    mutating func edit(set id: UUID, _ change: (inout SessionExercise) -> Void) {
         if let exercise = exercise(ofSet: id) { edit(exercise: exercise.id, change) }
     }
 }

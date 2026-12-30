@@ -52,6 +52,9 @@ public struct IntervalRun: Codable, Equatable, Sendable {
         phases.dropFirst(index + 1).first { $0.kind == .work }
     }
 
+    /// The work that a rest follows.
+    public var lastWork: RunPhase? { phases.prefix(index).last { $0.kind == .work } }
+
     public var rounds: Int { phases.compactMap(\.round).max() ?? 1 }
 
     /// The round to show. A rest belongs to the work after it.
@@ -60,7 +63,10 @@ public struct IntervalRun: Codable, Equatable, Sendable {
     }
 
     public func elapsed(at now: Date) -> TimeInterval {
-        isFinished ? 0 : max(0, (pausedAt ?? now).timeIntervalSince(phaseStart))
+        guard let phase = current else { return 0 }
+        let passed = max(0, (pausedAt ?? now).timeIntervalSince(phaseStart))
+        // Nothing else stops a station that waits for the user.
+        return phase.seconds == nil ? min(passed, Double(EffortTimer.longest)) : passed
     }
 
     /// Nil when the phase waits for the user.
