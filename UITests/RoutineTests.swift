@@ -134,6 +134,8 @@ final class RoutineTests: XCTestCase {
 
     private func type(_ text: String, into field: XCUIElement) {
         tap(field)
+        // On a busy simulator the keyboard comes seconds late, and would move a button during the next tap.
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 15)
         field.typeText(text)
     }
 

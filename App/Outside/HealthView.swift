@@ -90,14 +90,34 @@ struct HealthView: View {
 struct HealthReasons: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            row("checkmark.circle", "Saves your workouts", "Each finished workout goes to Apple Health once.")
-            row("heart", "Shows your heart rate", "For each set, from a watch, a strap or AirPods that measure it.")
-            row("figure.run", "Reads weight, steps and workouts", "Only to show them. FLEX never copies or sends them.")
+            ReasonRow("checkmark.circle", "Saves your workouts", "Each finished workout goes to Apple Health once.")
+            ReasonRow("heart", "Shows your heart rate", "For each set, from a watch, a strap or AirPods that measure it.")
+            ReasonRow("figure.run", "Reads weight, steps and workouts", "Only to show them. FLEX never copies or sends them.")
         }
         .card()
     }
+}
 
-    private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
+/// What the location is for, before iOS asks.
+struct LocationReasons: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            ReasonRow("mappin.and.ellipse", "Your gym on a story", "The name and rough coordinates, only on a story where you pick that look.")
+            ReasonRow("building.2", "Finds your gym", "If you turn it on later, under My gyms.")
+            ReasonRow("lock", "Stays on this iPhone", "FLEX sends it to nobody. It leaves only in a picture you share.")
+        }
+        .card()
+    }
+}
+
+private struct ReasonRow: View {
+    let symbol: String, title: String, detail: String
+
+    init(_ symbol: String, _ title: String, _ detail: String) {
+        (self.symbol, self.title, self.detail) = (symbol, title, detail)
+    }
+
+    var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             Image(systemName: symbol).foregroundStyle(Theme.accentText).frame(width: 24).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {

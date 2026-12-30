@@ -16,9 +16,15 @@ public struct DotFigure: Sendable {
     public let height: Double
     public let spacing: Double
     public let dots: [BodyDot]
+    /// A barbell and the like. Only the story figures hold any.
+    public let gear: [BodyDot]
 
     /// Read once, on first use. Call it away from the main thread at launch.
-    public static let all: [Sex: [Pose: [BodySide: DotFigure]]] = load()
+    public static let all: [Sex: [Pose: [BodySide: DotFigure]]] = load("Poses", Pose.self)
+    /// The figures of the muscle look on a story. Read on first use, because most launches never need them.
+    private static let stories: [Sex: [StoryPose: [BodySide: DotFigure]]] = load("StoryPoses", StoryPose.self)
+
+    public static func story(_ pose: StoryPose, _ side: BodySide, _ sex: Sex) -> DotFigure? { stories[sex]?[pose]?[side] }
 
     /// Nil only if FLEX's own file is broken, which the tests rule out.
     public static func figure(_ pose: Pose, _ side: BodySide, _ sex: Sex) -> DotFigure? { all[sex]?[pose]?[side] }
@@ -29,18 +35,19 @@ public struct DotFigure: Sendable {
         var dots: [String: [Double]]
     }
 
-    private static func load() -> [Sex: [Pose: [BodySide: DotFigure]]] {
-        guard let url = Bundle.module.url(forResource: "Poses", withExtension: "json"),
+    private static func load<P: Hashable & CaseIterable & RawRepresentable<String>>(_ file: String, _: P.Type) -> [Sex: [P: [BodySide: DotFigure]]] {
+        guard let url = Bundle.module.url(forResource: file, withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let stored = try? JSONDecoder().decode([String: Stored].self, from: data)
         else { return [:] }
-        var all: [Sex: [Pose: [BodySide: DotFigure]]] = [:]
+        var all: [Sex: [P: [BodySide: DotFigure]]] = [:]
         for sex in Sex.allCases {
-            for (pose, side) in Pose.allCases.flatMap({ pose in BodySide.allCases.map { (pose, $0) } }) {
+            for (pose, side) in P.allCases.flatMap({ pose in BodySide.allCases.map { (pose, $0) } }) {
                 guard let figure = stored["\(sex.artPrefix)\(pose.rawValue)-\(side.rawValue)"] else { continue }
                 all[sex, default: [:]][pose, default: [:]][side] = DotFigure(
                     width: figure.width, height: figure.height, spacing: figure.spacing,
-                    dots: figure.dots.sorted { $0.key < $1.key }.flatMap { name, places in dots(name, places) }
+                    dots: figure.dots.sorted { $0.key < $1.key }.flatMap { name, places in name == "gear" ? [] : dots(name, places) },
+                    gear: dots("gear", figure.dots["gear"] ?? [])
                 )
             }
         }

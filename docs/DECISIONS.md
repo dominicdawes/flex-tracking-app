@@ -18,6 +18,15 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | "Workout complete" is only a sign, and goes when the user adds a set | Dominic: it signals, and must not end anything |
 | Dash greets by the time of day: morning from 5, afternoon from 12, evening from 17, night from 21. Two or three words, 8 phrases for each. | Dominic asked for a whimsical title. The small title stays "Dashboard". |
 | Greetings are drawn by weight. A picked goal counts 4 times. Pilates counts double for women, and lifting 1.5 times for men. Never below 1. Every second greeting is still the plain hello. | Dominic: someone who picked Pilates should see "Pilatesmaxxing" more often. Sex only adds, so a goal counts whoever picks it, and nobody is shut out. |
+| Stories have a location look: the gym's name and coordinates, in a thin frame. The user swipes to it, so no story shows a place by itself. | Dominic: "a classic story overlay". A post is public, so it must be a choice each time. |
+| The coordinates have two decimals, about a kilometer | Four would show the building, and some people train at home |
+| The place is the workout's own gym, if FLEX has it saved. If not, where the phone is, but only within 2 hours after the workout. | A post from Logs days later would otherwise show the user's home |
+| The name is the one the user gave the gym. FLEX does not look up places. | That needs a network call, and Dominic has not decided on one |
+| The muscle look picks its pose by plain rules, in `StoryPose`: first what the user called the workout, then how its blocks run, then the names of the exercises that were done | Dominic: conditional logic, not AI. An unclear workout gets the statue. |
+| One Olympic lift in three makes it a clean, and one cardio exercise in three makes it hybrid. Fewer change nothing. | A warm-up on the treadmill is still a lifting day |
+| Story figures are 204 points per body height, up from 170, with near-white dots on a dark backing. A lunge is drawn at the same scale, so it is lower than the statue. Pilates puts its two sides above each other. | Dominic: 20% larger, and easy to see on a photo |
+| The other screens keep their poses | Dominic asked for the overlay only |
+| The welcome ends with a question about the location | Dominic. It gives iOS's permission only. Finding the gym stays off until it is turned on under My gyms. |
 | Three new goals: hybrid training, Pilates, mobility and recovery. The backup format goes to 12. | The weights need an answer to go by. An older FLEX cannot read the new goals, and now says so. |
 | The greeting changes after 10 minutes away, or when today's workout gets done. Never while someone looks at it. | A title that changes by itself draws the eye away from the numbers |
 | The interval and sprint timers log nothing, and closing them stops the clock | Dominic: not a workout, at least for now. A hidden clock could beep during something else. |

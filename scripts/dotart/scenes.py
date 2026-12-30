@@ -1,7 +1,7 @@
 """The poses, and the equipment around them. Positions are in body heights; see body.py for the axes."""
 import numpy as np
 
-from body import turn, vec
+from body import frame, turn, unit, vec
 
 P, S, A = "primary", "secondary", "auxiliary"
 
@@ -124,6 +124,88 @@ FIGURES = {
         muscles={m: P for m in ("chest", "shoulders", "abdominals", "quadriceps", "lats", "glutes")} | {
             m: S for m in ("biceps", "serratus", "hipFlexors", "rotatorCuff", "triceps", "traps", "middleBack", "hamstrings", "calves")} | {
             m: A for m in ("forearms", "tibialis", "neck", "lowerBack", "abductors", "adductors")},
+    ),
+}
+
+
+# ------------------------------------------------------------- story figures
+# For the muscle look of a story: always seen from three quarters, never dead on.
+
+def rod(a, b, radius):
+    return ("cone", vec(*a), vec(*b), (radius, radius))
+
+
+def plate(center, axis, radius, thickness):
+    side = frame(vec(*axis), vec(0, 1, 0) if abs(axis[1]) < 0.9 else vec(0, 0, 1))
+    return ("oval", vec(*center), side, vec(radius, thickness, radius))
+
+
+def barbell(body):
+    """In the rack of a clean, across the front of the shoulders."""
+    left, right = body.leftGrip, body.rightGrip
+    y, z = (left[1] + right[1]) / 2, (left[2] + right[2]) / 2 + 0.004
+    return [rod((-0.37, y, z), (0.37, y, z), 0.009)] + [plate((s * x, y, z), (1, 0, 0), r, 0.016) for s in (1, -1) for x, r in ((0.285, 0.118), (0.318, 0.118))]
+
+
+def dumbbell(grip, along):
+    along = unit(vec(*along))
+    return [rod(grip - along * 0.05, grip + along * 0.05, 0.009)] + [plate(grip + along * s * d, along, 0.034, 0.013) for s in (1, -1) for d in (0.040, 0.058)]
+
+
+def sandbag(body):
+    middle = body.chest + body.ribs @ vec(0, 0.150, -0.050)
+    return [("oval", middle, body.ribs, vec(0.215, 0.046, 0.050))]
+
+
+STORY = {
+    "statue": dict(FIGURES["classic"], views={"front": (-34, 2), "back": (146, 2)}),
+    "sprint": dict(FIGURES["run"], views={"front": (42, 4), "back": (138, 4)}),
+    # The catch of a clean: bar on the shoulders, elbows high, hips just below standing.
+    "clean": dict(
+        pose=dict(
+            pelvis=(0, 0.405, -0.050), hips=(0, 14, 0), ribs=(0, 4, 0), head=(0, -4, 0),
+            leftHand=dict(at=(0.135, 0.712, 0.085), elbow=(0.35, -0.10, 1), fist=True),
+            rightHand=dict(at=(-0.135, 0.712, 0.085), elbow=(-0.35, -0.10, 1), fist=True),
+            leftFoot=dict(at=(0.120, 0.050, 0.000), knee=(0.55, 0, 1), toes=(0.45, -0.10, 1)),
+            rightFoot=dict(at=(-0.120, 0.050, 0.000), knee=(-0.55, 0, 1), toes=(-0.45, -0.10, 1)),
+            gear=barbell,
+        ),
+        views={"front": (34, 4), "back": (146, 4)}, muscles=FIGURES["classic"]["muscles"],
+    ),
+    # A walking lunge with a sandbag: strength and endurance at once.
+    "hybrid": dict(
+        pose=dict(
+            pelvis=(0, 0.345, 0), hips=(0, 4, 0), ribs=(0, 6, 0), head=(0, -2, 0),
+            leftHand=dict(at=(0.165, 0.690, 0.020), elbow=(0.45, -1, 0.25), fist=True),
+            rightHand=dict(at=(-0.165, 0.690, 0.020), elbow=(-0.45, -1, 0.25), fist=True),
+            leftFoot=dict(at=(0.062, 0.050, 0.215), knee=(0.05, 0.2, 1)),
+            rightFoot=dict(at=(-0.062, 0.085, -0.265), knee=(-0.05, -0.6, 1), toes=(-0.02, -0.80, 0.60)),
+            gear=sandbag,
+        ),
+        views={"front": (40, 4), "back": (140, 4)}, muscles=FIGURES["classic"]["muscles"],
+    ),
+    # On one hand and one knee: the other leg long behind, and a dumbbell held out in front.
+    "pilates": dict(
+        pose=dict(
+            pelvis=(0, 0.290, 0), hips=(0, 74, 6), ribs=(0, 76, 4), head=(0, 30, 0),
+            leftHand=dict(at=(0.105, 0.050, 0.290), elbow=(0.5, 0, -1), points=(0, -0.1, 1), palm=(0, -1, 0)),
+            rightHand=dict(at=(-0.175, 0.455, 0.590), elbow=(-0.5, -0.6, 0), fist=True),
+            leftFoot=dict(at=(0.075, 0.440, -0.405), knee=(0, -1, 0.1), toes=(0.05, 0.30, -1)),
+            rightFoot=dict(at=(-0.056, 0.034, -0.205), knee=(0, -1, 1), toes=(0, -0.10, -1)),
+            gear=lambda body: dumbbell(body.rightGrip, (0.15, 1, 0)),
+        ),
+        views={"front": (52, 7), "back": (128, 9)}, muscles=FIGURES["classic"]["muscles"],
+    ),
+    # The second warrior: a deep bent leg, a long straight one, and arms like one line.
+    "stretch": dict(
+        pose=dict(
+            pelvis=(0, 0.335, 0), hips=(6, 0, 0), ribs=(4, 0, 0), head=(78, 0, 0),
+            leftHand=dict(at=(0.412, 0.640, 0.010), elbow=(0, -0.3, -1), points=(1, 0, 0), palm=(0, -1, 0)),
+            rightHand=dict(at=(-0.412, 0.640, -0.010), elbow=(0, -0.3, -1), points=(-1, 0, 0), palm=(0, -1, 0)),
+            leftFoot=dict(at=(0.285, 0.050, 0.020), knee=(1, 0.6, 0.25), toes=(1, -0.10, 0.15)),
+            rightFoot=dict(at=(-0.385, 0.050, -0.010), knee=(-0.2, 0.2, 1), toes=(-0.45, -0.10, 1)),
+        ),
+        views={"front": (-50, 3), "back": (130, 3)}, muscles=FIGURES["classic"]["muscles"],
     ),
 }
 

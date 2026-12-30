@@ -90,3 +90,27 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
     let split = ShareCard(Routine(name: "PPL"), workouts: [:], muscles: [], weekdays: [], firstWeekday: 1)
     #expect(!split.looks.contains(.glance) && !split.looks.contains(.volume))
 }
+
+@Test func aStoryShowsWhereTheWorkoutWas() {
+    let end = Date(timeIntervalSince1970: 1_800_000_000), soon = end + 600, later = end + 3 * 86_400
+    let gym = Gym(name: "Planet Fitness"), here = PlaceFix(latitude: 14.7222, longitude: -17.4950, accuracy: 20)
+    var session = Session(name: "Legs", start: end - 3_600, gymId: gym.id, gymName: gym.name)
+    session.end = end
+    var card = ShareCard(session)
+    #expect(!card.looks.contains(.place), "Nobody's place shows by itself")
+
+    // Without a saved place, the phone's own one counts only soon after.
+    let place = card.whereabouts(places: GymPlaces(), fix: here, at: soon)
+    #expect(place?.name == "Planet Fitness" && place?.coordinates == "14.72° N, 17.50° W")
+    #expect(card.whereabouts(places: GymPlaces(), fix: here, at: later) == nil, "Days later the phone may be at home")
+    #expect(card.whereabouts(places: GymPlaces(), fix: nil, at: soon) == nil)
+    #expect(card.whereabouts(places: GymPlaces(), fix: PlaceFix(latitude: 1, longitude: 1, accuracy: 5_000), at: soon) == nil)
+
+    // A saved gym is right at any time, wherever the phone is.
+    var places = GymPlaces()
+    places.save(gym.id, at: PlaceFix(latitude: -33.8, longitude: 151.054, accuracy: 10))
+    #expect(card.whereabouts(places: places, fix: here, at: later)?.coordinates == "33.80° S, 151.05° E")
+
+    card.place = place
+    #expect(card.looks.contains(.place) && card.spoken(.place, in: .lb) == "Location: Planet Fitness, 14.72° N, 17.50° W")
+}

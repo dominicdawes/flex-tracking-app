@@ -8,7 +8,9 @@ struct ShareView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.bodySex) private var sex
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
-    let card: ShareCard
+    @Environment(AppModel.self) private var model
+    /// With the place, once FLEX knows it.
+    @State private var card: ShareCard
     /// From the finish screen: the picture comes first.
     var startsWithCamera = false
     @State private var shot: CameraShot?
@@ -24,7 +26,9 @@ struct ShareView: View {
     @State private var isBusy = false
 
     init(card: ShareCard, startsWithCamera: Bool = false) {
-        self.card = card
+        var card = card
+        card.offersPlace = card.isFresh(at: .now) || LaunchOptions.current.detail == .sharePlace
+        _card = State(initialValue: card)
         self.startsWithCamera = startsWithCamera
         _look = State(initialValue: card.looks.first)
         _board = State(initialValue: ShareBoard(card.overlays))
@@ -65,6 +69,12 @@ struct ShareView: View {
             }
         }
         .task {
+            // Only where the user allowed it before, or saved the gym's place. No question here.
+            if card.place == nil { card.place = await model.finder.place(of: card) }
+        }
+        .task {
+            if LaunchOptions.current.detail == .sharePlace { look = .place }
+            if LaunchOptions.current.detail == .shareMuscles { look = .muscles }
             guard !hasStarted, startsWithCamera || LaunchOptions.current.detail == .storyCamera else { return }
             hasStarted = true
             if StoryCameras.isAvailable, StoryCameras.mayAsk { openCamera() }
@@ -93,9 +103,13 @@ struct ShareView: View {
                 if Instagram.isReady { round("Instagram Story", "circle.dashed") { sendToInstagram() } }
                 round("Strava", "figure.run") { sendToStrava() }
             }
-            .disabled(isBusy)
+            .disabled(isBusy || needsPlace)
             if let done { Text(done).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
-            Button("Share") { share() }.buttonStyle(PrimaryButtonStyle()).disabled(isBusy)
+            if needsPlace {
+                Button("Add your location") { addPlace() }.buttonStyle(PrimaryButtonStyle()).disabled(isBusy)
+            } else {
+                Button("Share") { share() }.buttonStyle(PrimaryButtonStyle()).disabled(isBusy)
+            }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -103,6 +117,27 @@ struct ShareView: View {
     private func round(_ label: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { RoundIcon(symbol) }.buttonStyle(.plain).accessibilityLabel(label)
     }
+
+    // MARK: Location
+
+    /// The location look is up, and there is nothing on it yet.
+    private var needsPlace: Bool { look == .place && card.place == nil }
+
+    private func addPlace() {
+        isBusy = true
+        Task {
+            await model.finder.allow()
+            let place = LaunchOptions.current.detail == .sharePlace ? Self.demoPlace : await model.finder.place(of: card)
+            isBusy = false
+            if let place { return card.place = place }
+            error = model.finder.access == .refused
+                ? "Location is off for FLEX. Turn it on in Settings."
+                : "Your iPhone could not find where you are. Try again near a window, or pick another look."
+        }
+    }
+
+    /// The demo's workouts are days old, so their place would not show.
+    private static let demoPlace = StoryPlace(name: "Home Planet Fitness", latitude: 40.75, longitude: -73.98)
 
     // MARK: Photos in
 

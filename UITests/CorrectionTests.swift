@@ -60,7 +60,7 @@ final class CorrectionTests: XCTestCase {
         tap(app.buttons["Next week"])
         tap(starting("Monday"))
         shoot("6-next-week")
-        tap(app.buttons["Weeks ahead"])
+        tap(app.buttons["View weeks ahead"])
         XCTAssertTrue(app.staticTexts["This week"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         shoot("7-weeks-ahead")
     }

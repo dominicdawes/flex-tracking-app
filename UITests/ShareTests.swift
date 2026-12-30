@@ -57,6 +57,21 @@ final class ShareTests: XCTestCase {
         shoot("7-share-sheet")
     }
 
+    /// The location shows only on its own look, and only after the user adds it (C12).
+    func testAddsTheLocationToAStory() {
+        open("share-place")
+        let picture = app.descendants(matching: .any)["Picture"].firstMatch, add = app.buttons["Add your location"]
+        XCTAssertTrue(add.waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertFalse(app.buttons["Share"].exists, "An empty stamp must not be shared")
+        shoot("7b-location-empty")
+        tap(add)
+        wait(for: [expectation(for: NSPredicate(format: "value CONTAINS '40.75° N, 73.98° W'"), evaluatedWith: picture)], timeout: 10)
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 5))
+        shoot("7c-location")
+        picture.swipeLeft()
+        wait(for: [expectation(for: NSPredicate(format: "value CONTAINS 'Top lifts' AND NOT value CONTAINS '40.75'"), evaluatedWith: picture)], timeout: 10)
+    }
+
     /// The story starts on the finish screen, and the workout is saved before it opens.
     func testPostsAStoryFromTheFinishScreen() {
         open("finish")

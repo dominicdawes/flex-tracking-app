@@ -48,7 +48,7 @@ final class PlanTests: XCTestCase {
         tap(starting("Spring season"))
         XCTAssertTrue(app.buttons["Stop using this program"].waitForExistence(timeout: 10), app.debugDescription)
         shoot("7-program-page")
-        tap(app.buttons["Weeks ahead"])
+        tap(app.buttons["View weeks ahead"])
         let last = app.staticTexts["Week 8 of 8"]
         for _ in 0..<20 where !last.exists { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(last.exists, "An 8-week program shows every week\n\(app.debugDescription)")

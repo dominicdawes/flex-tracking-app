@@ -16,8 +16,8 @@ public enum ShareOverlay: String, CaseIterable, Sendable {
     }
 }
 
-/// The facts of one finished workout for a shared photo. No gym and no notes,
-/// because a post is public.
+/// The facts of one finished workout for a shared photo. No notes, because a post is
+/// public. The gym only shows on the location look, which the user has to pick.
 public struct ShareCard: Equatable, Sendable {
     public struct Lift: Equatable, Identifiable, Sendable {
         public var id: UUID
@@ -52,17 +52,27 @@ public struct ShareCard: Equatable, Sendable {
     /// The best set of each exercise, heaviest first.
     public var lifts: [Lift]
     public var muscles: [MuscleUse]
+    public var pose: StoryPose
+    public var gymId: UUID?
+    public var gymName: String?
+    public var end: Date?
+    /// Nil until FLEX knows it.
+    public var place: StoryPlace?
+    /// Shows the location look before the place is known, with a button to find it.
+    public var offersPlace = false
 
     /// `before` holds the best estimated max of each exercise up to this workout.
     /// The first time ever is not a record.
     public init(_ session: Session, before: [UUID: Double] = [:], settings: TrainingSettings = .init()) {
         name = session.name
         day = session.localDay
+        (gymId, gymName, end) = (session.gymId, session.gymName, session.end)
         seconds = Int(session.activeSeconds ?? 0)
         sets = session.allSets.count
         warmUps = session.allSets.count { $0.type == .warmUp }
         kilograms = session.workingSets.reduce(0) { $0 + $1.volume }
         muscles = Training.muscleShares(of: session).uses()
+        pose = session.storyPose
         var best: [UUID: Lift] = [:], names: Set<String> = []
         for exercise in session.blocks.flatMap(\.exercises) where !exercise.sets.isEmpty {
             names.insert(exercise.name)
@@ -83,6 +93,9 @@ public struct ShareCard: Equatable, Sendable {
         (name, day, seconds, sets, kilograms, lifts) = (routine.name, LocalDay(number: 0), 0, 0, 0, [])
         self.muscles = muscles
         exercises = 0
+        // Only when every workout agrees. A mixed week gets the statue.
+        let poses = Set(routine.days.compactMap { $0.workoutId.flatMap { workouts[$0]?.storyPose } })
+        pose = poses.count == 1 ? poses.first ?? .statue : .statue
         let days = routine.rotation == nil ? routine.days.sorted { ($0.weekday - firstWeekday + 7) % 7 < ($1.weekday - firstWeekday + 7) % 7 } : routine.days
         split = days.enumerated().map { index, day in
             let when = routine.rotation == nil && weekdays.count == 7 ? weekdays[(day.weekday - 1) % 7] : "Day \(index + 1)"

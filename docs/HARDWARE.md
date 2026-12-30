@@ -87,12 +87,13 @@ Only the real Ultra 2 can show these. Use a workout with squats, then hill sprin
 - [ ] Sliding over the effort bars does not turn the page
 - [ ] A rest without a limit counts up with the wrist down, and one with a limit taps the wrist when it ends
 - [ ] The hint for the Action button and the Crown comes once, not at every workout. The tap that closes it changes nothing. The Action button still does the next step in the second workout, started by touch.
-- [ ] The camera for stories opens right after "Allow", without closing FLEX. Build 2 crashed here on Dominic's iPhone, and build 3 has the fix.
+- [x] The camera for stories opens without closing FLEX. It crashed here before 0.18. Dominic took a story with Both on December 30, 2026.
 - [ ] The camera for stories: Front, Back and Both show a live picture that is upright, and fills the screen
 - [ ] Both: one tap takes the two pictures, and the small one swaps them before and after
 - [ ] Each quick zoom does what it says, with one camera and with both. The small picture drags smoothly.
 - [ ] The flash, the timer and the volume buttons work, and the camera comes back after a phone call or another app
 - [ ] Nothing gets hot or slow after a minute with both cameras on
+- [ ] The location look: Apple's question comes after "Add your location", then the right gym and coordinates show. A workout from days ago shows no place, unless its gym has one saved.
 - [ ] The rest scrolls smoothly to the effort scale with the Digital Crown, without a burst of taps, and the clock stays at the top. Then each click rates.
 - [ ] "Ready", 3, 2, 1 taps the wrist at every number. Drop your wrist during the count: the workout runs anyway.
 - [ ] A workout discarded within a minute leaves nothing in Apple Health

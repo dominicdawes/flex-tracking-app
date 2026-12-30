@@ -39,7 +39,7 @@ targets:
         NSHealthShareUsageDescription: FLEX shows your heart rate, body weight, steps and workouts. They stay in Apple Health.
         NSHealthUpdateUsageDescription: FLEX saves your finished workouts to Apple Health.
         NSAppleMusicUsageDescription: FLEX plays, pauses and skips your music, and lists your playlists.
-        NSLocationWhenInUseUsageDescription: FLEX picks the gym you are in. Your location stays on this iPhone.
+        NSLocationWhenInUseUsageDescription: FLEX adds your location to a story when you pick that look, and can find the gym you are in. It stays on this iPhone unless you share it.
         NSLocationAlwaysAndWhenInUseUsageDescription: FLEX reminds you to start when you walk into your gym, also while it is closed. Your location stays on this iPhone.
         NSCameraUsageDescription: FLEX takes photos that you can share with your workout or keep as progress pictures.
         NSPhotoLibraryAddUsageDescription: FLEX saves the picture you made to your photos.

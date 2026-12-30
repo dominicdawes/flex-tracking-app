@@ -136,7 +136,7 @@ struct DashView: View {
                     Button { showsWeeks = true } label: {
                         Image(systemName: "calendar").foregroundStyle(Theme.accentText).frame(width: 44, height: 44).contentShape(.rect)
                     }
-                    .accessibilityLabel("Weeks ahead")
+                    .accessibilityLabel("View weeks ahead")
                 }
             }
             .buttonStyle(.plain)

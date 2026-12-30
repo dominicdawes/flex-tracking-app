@@ -1,14 +1,17 @@
 import Foundation
 
-/// The welcome flow (S22), one question at a time, then Apple Health.
+/// The welcome flow (S22), one question at a time, then Apple Health and the location.
 /// Raw values follow `welcome-` in `FLEXScreen` names.
 public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
     case name, height, weight
     case bodyFat = "body-fat"
-    case goals, health
+    case goals, health, location
 
     /// The ones that Profile lists under "You".
-    public static let questions = allCases.filter { $0 != .health }
+    public static let questions = allCases.filter { !$0.isPermission }
+
+    /// Asks for something of iOS, and not about the user.
+    public var isPermission: Bool { self == .health || self == .location }
 
     public var number: Int { Self.allCases.firstIndex(of: self)! + 1 }
 
@@ -29,6 +32,7 @@ public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
         case .bodyFat: ("Your body", "fat level")
         case .goals: ("What are you", "training for?")
         case .health: ("Use Apple", "Health?")
+        case .location: ("Use your", "location?")
         }
     }
 
@@ -40,6 +44,7 @@ public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
         case .bodyFat: "Pick the closest picture or type a number. It is a rough estimate, not medical advice."
         case .goals: "Pick as many as you like."
         case .health: "iOS asks what FLEX may use. FLEX works without it, and you can change this in Profile."
+        case .location: "Only while FLEX is open. FLEX works without it, and you can change this in Settings."
         }
     }
 
@@ -52,6 +57,7 @@ public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
         case .bodyFat: "Body fat"
         case .goals: "Goals"
         case .health: "Apple Health"
+        case .location: "Location"
         }
     }
 }

@@ -28,7 +28,7 @@ The pictures have clear backgrounds.
 
 In the JSON, one unit is the body's height, measured from the picture's top left. `dots` lists x, y, x, y and so on for each muscle, named as in `Muscle`, or `muscle.part` for a part, as in `MusclePart`. `body` is not a muscle. `uses` can also name a part, which wins over its whole muscle. Draw `behind`, clear a circle 1.25 `spacing` in radius around every dot, draw the dots, then draw `front`. In dark mode, equipment is see-through: `docs/DESIGN.md` has the amounts. Shapes with the same `group` share one outline. A shape with two points, or a `radius`, is a line with round ends.
 
-The app reads its copy of the poses from `Packages/FlexCore/Sources/FlexCore/Resources/Poses.json`, which the script also writes.
+The app reads its copy of the poses from `Packages/FlexCore/Sources/FlexCore/Resources/Poses.json`, which the script also writes. The six figures of the muscle look on stories have no pictures here, because the app always draws them: `StoryPoses.json` beside it holds their dots, and `gear` in it is the barbell, sandbag or dumbbell. See them in [previews/stories.png](previews/stories.png).
 
 ## Making them again
 

@@ -104,7 +104,7 @@ A floating pill at the bottom holds four tabs in this order: Dash, Workouts, Log
 
 **Apple Watch:** pick today’s workout, see the current exercise and target, change weight and reps with the Digital Crown, complete a set, run the rest timer with haptics, and see heart rate and elapsed time. Building and editing workouts stays on iPhone.
 
-**First launch:** a short welcome for name and sex, height, weight, body fat, goals and Apple Health (S22). Every step can be skipped, and nothing needs an account.
+**First launch:** a short welcome for name and sex, height, weight, body fat, goals, Apple Health and location (S22). Every step can be skipped, and nothing needs an account.
 
 **Outside the app:** a Home Screen widget with a GitHub-style daily training grid, a widget that warns when a streak is in danger, and a Lock Screen Live Activity with elapsed time, set number, weight, reps and rest countdown.
 
@@ -170,7 +170,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S19 | Body fat picker | The user picks the closest picture from rough ranges, or types a number. It is optional, dated, labeled as an estimate and never used as medical advice. |
 | S20 | In-app camera | The user takes a photo inside FLEX, adds an overlay and sends it with S13 to an Instagram or TikTok Story. Without camera access, the photo picker still works. |
 | S21 | More music shortcuts | The user chooses which audio apps appear in the Music tab, such as YouTube Music, TIDAL, SoundCloud, Pocket Casts and Overcast. Each one opens its app. |
-| S22 | Welcome flow | Name and sex, height, weight, body fat, goals and Apple Health, one step at a time. Each step can be skipped, and FLEX then opens to Dash. |
+| S22 | Welcome flow | Name and sex, height, weight, body fat, goals, Apple Health and location, one step at a time. Each step can be skipped, and FLEX then opens to Dash. |
 | S23 | Workout creation flow | The user names a workout, picks a type (lifting, hybrid training, sport-specific, HIIT, sprints, circuit, mobility, pilates or recovery), and adds blocks, exercises and optional rest. With no set rest, a clock counts up. |
 | S24 | Routine creation flow | The user names a routine, picks weekdays, and fills each day with a saved or new workout, or leaves it as active rest. Saving a new workout moves on to the next day. Days can be rearranged by dragging. |
 | S25 | Plates | In a live set, the user can switch from weight to plates and tap − or + for each plate size. FLEX does the math in lb or kg for a barbell, EZ bar, trap bar, Smith machine or plate-loaded machine, including the bar or machine’s own weight. Each exercise loads plates per side, on a single stack, or not at all. A barbell exercise has its own bar, set on its page: standard, training, hex or EZ, or a typed weight. |
@@ -224,7 +224,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | C8 | Periodization builder | Plans phases of building, loading, peaking and deloading toward a date, on top of S53. See “Mature programs” below. Version 2.0 or later |
 | C9 | Larger library with demos | A nice-to-have after the MVP. Goal: over 5,600 exercises, each with an animation or a picture. Needs a source whose license lets FLEX ship it. |
 | C10 | iCloud sync | Optional. Keeps the user's Apple devices in step through their own iCloud. No FLEX account or server. See “iCloud sync” below. |
-| C12 | Camera with Front, Back and Both, and looks to swipe | The camera fills the screen edge to edge, with a small white shutter and the controls on top of the picture. The user takes a photo with either camera, or both at once with one inside the other, and taps the small one to swap them. Then they swipe sideways between looks: volume, top lifts, sets, muscles, at a glance, only the name. Both cameras at once needs an iPhone that supports it; the others hide that choice. Built in Milestone 9H. The photo stays a card while the user swipes. The real cameras still need a check on an iPhone. |
+| C12 | Camera with Front, Back and Both, and looks to swipe | The camera fills the screen edge to edge, with a small white shutter and the controls on top of the picture. The user takes a photo with either camera, or both at once with one inside the other, and taps the small one to swap them. Then they swipe sideways between looks: volume, location, top lifts, sets, muscles, at a glance, only the name. Both cameras at once needs an iPhone that supports it; the others hide that choice. The muscle look shows the front and back from three quarters, in a pose that fits the workout: statue, sprint, clean, hybrid, Pilates or stretch. Built in Milestone 9H. The photo stays a card while the user swipes. Both cameras at once work on Dominic's iPhone. |
 | C13 | 40-yard dash timer | Starts with the first movement of the Watch, and stops when the runner reaches the iPhone. For v2. |
 | C14 | Quick timers | An interval timer and a sprint timer on the Start tab. They log nothing. Built in Milestone 9H. |
 | C15 | A training load card that explains itself | When a muscle or the overall training load is too high, the muscle map on Dash marks it in red, with one sentence and a **Learn more** button. That opens what FLEX saw, how it worked it out, and what to do, such as an easier day. Reference: Dominic liked the "Major signs" card of the Oura app. It builds on M4 and the training load states below. The red pulses slowly and never flashes, and stands still with Reduce Motion. It is about training, not a diagnosis. |
@@ -362,7 +362,7 @@ It needs the paid Apple Developer Program, and the question below about Apple's 
 ## Privacy and quality
 
 - FLEX has no accounts, analytics, ads or tracking, and makes no network calls of its own. The one exception is a Hevy import with an API key (S8), which the user starts. iCloud sync (C10) runs through Apple, only for people who turn it on.
-- Location is asked for only if the user turns on gym detection or the gym reminder (S38), and it never leaves the phone or enters an export by default.
+- The welcome asks for the location, and it can be refused. It is used only for the location look of a story (C12), gym detection and the gym reminder (S38). It never enters an export, and leaves the phone only in a picture that the user shares with that look.
 - Apple Health values are read when needed. Any local copy is kept out of device backups, because [Apple’s rule 5.1.3](https://developer.apple.com/APP-store/review/guidelines/) bars storing personal health information in iCloud.
 - FLEX never writes to iCloud unless the user turns on sync (C10). The user chooses where an export goes.
 - Sending data to an outside AI needs a clear consent screen, under Apple’s rule 5.1.2.

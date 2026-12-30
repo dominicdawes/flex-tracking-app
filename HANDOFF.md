@@ -233,7 +233,7 @@ One interval engine in `FlexCore` drives every type. It takes a block and a time
 - **Instagram:** put the image on the pasteboard as `com.instagram.sharedSticker.backgroundImage`, then open `instagram-stories://share?source_application=<Meta app ID>`. Add `instagram-stories` to `LSApplicationQueriesSchemes`. Export at 1080 × 1920.
 - **TikTok:** save the image to Photos, then send its identifier through Share Kit. If TikTok is missing or not set up, use the share sheet.
 - **Strava:** save to Photos, copy the caption, open Strava. Before building the later upload feature, solve sign-in: check whether it needs a client secret, which an open-source app cannot hide.
-- Remove location data from every shared photo.
+- Remove location data from every shared photo. The location look (C12) is only words on the picture, and only when the user picks it.
 
 ## 4. Starter files
 

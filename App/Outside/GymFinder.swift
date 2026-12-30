@@ -26,6 +26,7 @@ final class GymFinder {
     /// iOS also reports the access each time FLEX opens. Only an answer to a
     /// question may bring up the next one.
     private var isAsking = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
 
     private static let onKey = "findsGym", remindsKey = "remindsAtGym", lastKey = "lastGymReminder"
 
@@ -66,6 +67,24 @@ final class GymFinder {
             if !isDemo { Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) } }
         }
         watch()
+    }
+
+    // MARK: Stories
+
+    /// Asks iOS for the location while FLEX is open, unless the user has answered before. It turns on nothing else.
+    func allow() async {
+        guard (access ?? .notAsked) == .notAsked else { return }
+        await withCheckedContinuation { next in
+            waiting.append(next)
+            if waiting.count == 1 { source.ask(always: false) }
+        }
+    }
+
+    /// Where the workout on this card was. It never brings up Apple's question.
+    func place(of card: ShareCard) async -> StoryPlace? {
+        if let saved = card.whereabouts(places: places, fix: nil, at: .now) { return saved }
+        guard card.isFresh(at: .now), let access, access != .notAsked, access != .refused else { return nil }
+        return card.whereabouts(places: places, fix: await source.fix(), at: .now)
     }
 
     /// Finds the gym again. It costs one location, and only when a gym has a place.
@@ -131,6 +150,11 @@ final class GymFinder {
 
     private func accessChanged(_ new: PlaceAccess) {
         if access != new { access = new }
+        if new != .notAsked {
+            let all = waiting
+            waiting = []
+            for next in all { next.resume() }
+        }
         if isAsking, new != .notAsked {
             isAsking = false
             if new == .whenOpen, reminds { source.ask(always: true) }

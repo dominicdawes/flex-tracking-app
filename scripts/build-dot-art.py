@@ -21,7 +21,7 @@ import numpy as np  # noqa: E402
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont  # noqa: E402
 
 from body import Body, camera, look, outlined  # noqa: E402
-from scenes import A, EXERCISES, FIGURES, P, S  # noqa: E402
+from scenes import A, EXERCISES, FIGURES, P, S, STORY  # noqa: E402
 
 ASSETS = ROOT / "assets"
 # Dots per body height. The Watch gets fewer, larger dots, because it is small.
@@ -131,8 +131,8 @@ def picture(job):
     figure = figure.removeprefix("female-")
     if figure == "stand":
         return name, device, dict(dots=original(frame, dots, sex), behind=[], front=[], uses=FIGURES["classic"]["muscles"])
-    if figure in FIGURES:
-        scene = FIGURES[figure]
+    if figure in FIGURES or figure in STORY:
+        scene = FIGURES.get(figure) or STORY[figure]
         seen = look(Body(scene["pose"], sex), camera(*scene["views"][frame]), 1 / dots)
         return name, device, dict(dots=outlined(seen), behind=[], front=[], uses=scene["muscles"])
     build, angle, uses = EXERCISES[figure]
@@ -378,12 +378,28 @@ def sheet(all_pictures, theme, device, names, file, across, pixels):
 
 def shown(name, device):
     """The female body is only on the iPhone, because the Watch shows no muscle map that follows the profile."""
-    return device == "iphone" or not name.startswith("female-")
+    return device == "iphone" or not (name.startswith("female-") or plain(name) in STORY)
+
+
+def plain(name):
+    """The figure or exercise, without the body or the side."""
+    return name.rpartition("-")[0].removeprefix("female-")
+
+
+def figure_data(p):
+    """One figure in its own frame, for the app to draw."""
+    dots = DEVICES["iphone"]["dots"]
+    left, _, right, top = box = bounds([p], dots)
+    found = {}
+    for (c, r), muscle in sorted(p["dots"].items(), key=lambda d: (-d[0][1], d[0][0])):
+        found.setdefault(muscle or "body", []).extend([round((c + 0.5) / dots - left, 4), round(top - (r + 0.5) / dots, 4)])
+    return dict(width=round(right - left, 4), height=round(top - box[1], 4), spacing=round(1 / dots, 6), dots=found)
 
 
 def main():
     wanted = sys.argv[1:]
     groups = [[f"{f}-front", f"{f}-back"] for f in ["stand", *FIGURES]] + [[f"{e}-start", f"{e}-stop"] for e in EXERCISES]
+    groups += [[f"{f}-front", f"{f}-back"] for f in STORY]
     groups += [[f"female-{n}" for n in g] for g in groups]
     if wanted:
         groups = [g for g in groups if g[0].rpartition("-")[0].removeprefix("female-") in wanted]
@@ -395,6 +411,9 @@ def main():
                 sheet(made, "dark", device, [n for n in names if shown(n, device)], ROOT / "results" / f"dot-art-{device}.png", min(4, len(names)), 420)
             print("Look at results/dot-art-iphone.png and results/dot-art-watch.png")
             return
+        # The app draws the story figures itself, so they get no picture files.
+        stories = {n: figure_data(made[n, "iphone"]) for n in names if plain(n) in STORY}
+        groups = [g for g in groups if plain(g[0]) not in STORY]
         jobs = [(g, [made[n, d] for n in g], d) for g in groups for d in DEVICES if shown(g[0], d)]
         data = {d: {} for d in DEVICES}
         for device, found in pool.map(export, jobs):
@@ -411,6 +430,10 @@ def main():
              for n in data["iphone"] if n.rpartition("-")[0].removeprefix("female-") in FIGURES}
     (ROOT / "Packages/FlexCore/Sources/FlexCore/Resources/Poses.json").write_text(
         json.dumps(poses, separators=(",", ":")) + "\n", newline="\n")
+    (ROOT / "Packages/FlexCore/Sources/FlexCore/Resources/StoryPoses.json").write_text(
+        json.dumps(stories, separators=(",", ":")) + "\n", newline="\n")
+    told, names = [n for n in names if n in stories], [n for n in names if n not in stories]
+    sheet(made, "dark", "iphone", told, ASSETS / "previews" / "stories.png", 4, 340)
     figures = [n for n in names if n.rpartition("-")[0].removeprefix("female-") in ["stand", *FIGURES]]
     moves = [n for n in names if n not in figures]
     for theme in ("dark", "light"):

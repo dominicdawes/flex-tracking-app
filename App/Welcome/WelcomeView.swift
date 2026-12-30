@@ -75,12 +75,16 @@ struct WelcomeView: View {
                     .padding(.bottom, 12)
             }
             // Choosing the function inside `action:` crashes the compiler in Xcode 26.6.
-            Button(step == .health ? "Use Apple Health" : "Continue") {
-                if step == .health { useHealth() } else { save() }
+            Button(step == .health ? "Use Apple Health" : step == .location ? "Use my location" : "Continue") {
+                switch step {
+                case .health: useHealth()
+                case .location: useLocation()
+                default: save()
+                }
             }
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(!answers.isReady(step) || isAsking)
-            Button(step == .health ? "Not now" : "Skip", action: advance)
+            Button(step.isPermission ? "Not now" : "Skip", action: advance)
                 .font(.flexHeadline)
                 .buttonStyle(TextButtonStyle(color: Theme.text, maxWidth: .infinity))
         }
@@ -105,10 +109,20 @@ struct WelcomeView: View {
             defer { isAsking = false }
             do {
                 try await model.useHealth()
-                finish()
+                advance()
             } catch {
                 self.error = error.localizedDescription
             }
+        }
+    }
+
+    /// Whatever the answer is, the welcome goes on.
+    private func useLocation() {
+        isAsking = true
+        Task {
+            await model.finder.allow()
+            isAsking = false
+            advance()
         }
     }
 

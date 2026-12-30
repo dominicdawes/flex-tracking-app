@@ -115,16 +115,15 @@ struct LookLayer: View {
         case .volume:
             Text("Lifted").font(.flexSubheadlineMedium)
             big("\(card.volume(in: unit).formatted())", unit.rawValue)
+        case .place:
+            stamp(card.place)
         case .lifts:
             rows(card.lifts.prefix(3).map { ($0.name, $0.text, $0.isRecord) })
         case .sets:
             big("\(card.sets)", card.sets == 1 ? "set" : "sets")
             dots
         case .muscles:
-            HStack(spacing: 20) {
-                ForEach(BodySide.allCases, id: \.self) { MuscleMapView(side: $0, muscles: card.muscles).frame(height: 170) }
-            }
-            .padding(.bottom, 12)
+            StoryFigures(pose: card.pose, muscles: card.muscles).padding(.bottom, 12)
             Text(card.muscles.filter { $0.role == .primary }.prefix(4).map(\.muscle.title).formatted(.list(type: .and))).font(.flexSubheadlineMedium).lineLimit(2)
         case .glance:
             HStack(alignment: .top, spacing: 24) {
@@ -148,6 +147,27 @@ struct LookLayer: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.4)
+    }
+
+    /// The classic location stamp, in FLEX's own type. Faint until the user adds the place.
+    private func stamp(_ place: StoryPlace?) -> some View {
+        let words = (place.map { $0.name ?? $0.coordinates } ?? "Your gym").split(separator: " ")
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("\(words.dropLast().joined(separator: " ")) \(Text(words.last ?? "").font(.custom("InstrumentSerif-Italic", size: 38, relativeTo: .largeTitle)))")
+                .font(.custom("InstrumentSerif-Regular", size: 38, relativeTo: .largeTitle))
+                .lineLimit(2)
+                .minimumScaleFactor(0.5)
+            if place == nil || place?.name != nil {
+                HStack(spacing: 8) {
+                    Circle().fill(Theme.accent).frame(width: 7, height: 7)
+                    Text(place?.coordinates ?? "00.00° N, 00.00° W").font(.flexSubheadlineMedium.monospacedDigit()).tracking(0.8).lineLimit(1)
+                }
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .overlay { Rectangle().strokeBorder(Theme.text, lineWidth: 1.5) }
+        .opacity(place == nil ? 0.45 : 1)
     }
 
     private var dots: some View {

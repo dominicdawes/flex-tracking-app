@@ -2,11 +2,11 @@ import Testing
 @testable import FlexCore
 
 @Test func welcomeStepsRunInOrder() {
-    #expect(WelcomeStep.allCases == [.name, .height, .weight, .bodyFat, .goals, .health])
+    #expect(WelcomeStep.allCases == [.name, .height, .weight, .bodyFat, .goals, .health, .location])
     #expect(WelcomeStep.name.previous == nil)
     #expect(WelcomeStep.name.next == .height)
     #expect(WelcomeStep.goals.previous == .bodyFat)
-    #expect(WelcomeStep.health.next == nil)
+    #expect(WelcomeStep.health.next == .location && WelcomeStep.location.next == nil)
     #expect(WelcomeStep.health.number == 6)
 }
 

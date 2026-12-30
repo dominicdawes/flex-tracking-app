@@ -68,7 +68,13 @@ final class WelcomeTests: XCTestCase {
         XCTAssertTrue(goal.waitForExistence(timeout: 15))
         if !goal.isSelected { tap(goal) }
         tap(app.buttons["Continue"])
-        tap(app.buttons["Not now"])
+        tap(app.buttons["Not now"]) // Apple Health
+        XCTAssertTrue(app.staticTexts["Use your location?"].waitForExistence(timeout: 10))
+        shoot("location")
+        tap(app.buttons["Use my location"])
+        // Apple asks only once on each simulator.
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"].firstMatch
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
 
         tap(app.buttons["Profile and settings"])
         for answer in ["Sam, female", weight, "About 23%", "Get stronger"] {
@@ -91,6 +97,8 @@ final class WelcomeTests: XCTestCase {
     func testSkipsEveryStep() {
         restart()
         for _ in 0..<5 { tap(app.buttons["Skip"], timeout: 60) }
+        tap(app.buttons["Not now"]) // Apple Health
+        XCTAssertTrue(app.staticTexts["Use your location?"].waitForExistence(timeout: 10))
         tap(app.buttons["Not now"])
         XCTAssertTrue(app.buttons["Dash"].waitForExistence(timeout: 10))
     }

@@ -63,6 +63,7 @@ class Body:
 
     def __init__(self, pose, sex="male"):
         self.skin, self.muscles, self.parts = [], [], []
+        self.gear = []  # a barbell and the like, drawn as dots of their own
         # Each number that differs is written as (male, female).
         self.sex, f = sex, lambda male, female: female if sex == "female" else male
         p = pose
@@ -164,6 +165,9 @@ class Body:
             setattr(self, name + "Ankle", ankle)
             setattr(self, name + "Toes", toes)
 
+        for shape in p.get("gear", lambda body: [])(self):
+            self.gear.append(("gear", shape))
+
     def between_abs(self, points, spacing):
         """Which of these points on the abs lie on the lines between them, about one dot wide: empty ones, and soft ones."""
         x, y = ((points - self.waist) @ self.middle)[:, :2].T
@@ -208,7 +212,7 @@ def camera(yaw=0, pitch=0):
 
 def look(body, view, spacing):
     """The dots the camera sees: {(column, row): ("muscle" or "muscle.part", depth)}. Row 0 is centered half a dot above y = 0."""
-    shapes = body.skin + body.muscles
+    shapes = body.skin + body.muscles + body.gear
     # A box around the figure on screen
     ends = np.array([s[1] for _, s in shapes]) @ view.T
     low, high = ends.min(0) - 0.14, ends.max(0) + 0.14
@@ -241,6 +245,10 @@ def look(body, view, spacing):
             found = [part] * len(mine)
         for i, name in zip(mine, found):
             names[i] = f"{muscle}.{name}" if name else muscle
+    if body.gear:
+        tools = np.min([distance(points, s) for _, s in body.gear], axis=0)
+        flesh = np.min([distance(points, s) for _, s in body.skin + body.muscles], axis=0)
+        names[tools < flesh] = "gear"
     dots = {}
     # Too few dots leave no room for lines, so the Watch has none.
     lines, soft = body.between_abs(points, spacing) if spacing <= 1 / 70 else np.zeros((2, len(seen)), bool)

@@ -44,7 +44,7 @@ struct PlanView: View {
                 if calendar.isRotation {
                     Text("Your workouts go in order. The next one waits until you do it.").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
                 } else {
-                    Button("Weeks ahead", systemImage: "calendar.day.timeline.left") { showsWeeks = true }
+                    Button("View weeks ahead", systemImage: "calendar.day.timeline.left") { showsWeeks = true }
                         .buttonStyle(TextButtonStyle())
                 }
             }
