@@ -35,6 +35,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Sprint times stay until the user clears them | They are not in the logs, so a stray tap on Close must not lose them |
 | Next for photos: a camera with Front, Back and Both, then a swipe sideways through ready-made looks | Dominic's direction, with mockups. The camera has no border, a small white shutter, and its controls on top of the picture. Swiping comes first. Swiping between looks is built, and the photo stays a card there. The camera is not built yet. |
 | Stickers are hidden until 1.5, not deleted. `ShareView.hasStickers` brings them back. | Dominic. Milestone 9F had already built them. |
+| On the Watch, the clock of a rest shrinks when the text below needs two lines. At 40 mm the name stays on one line. | Found on Dominic's Watch: with Reduce Motion, a long name wraps instead of sliding, and it touched the clock. The `rest-next` screen now shows this case. |
 | The 3D stickers come in glass, ore and dots. They are finished pictures, not 3D models in the app. | Dominic's three styles. Pictures cost no drawing time on the iPhone. |
 | The glass is nearly solid, pink and lilac, with flashes of grey, blue and amber | Dominic. Clear glass gets lost on a photo, and plain pink does not look iridescent. |
 | The ore is a dark carbon grey that shines, but stays rough | Dominic, after a dull steel and a smooth silver |

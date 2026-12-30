@@ -6,6 +6,8 @@ import SwiftUI
 struct SlidingTitle: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let text: String
+    /// How many lines it may take with Reduce Motion, where it cannot slide.
+    let stillLines: Int
     @State private var room: CGFloat = 0
     @State private var width: CGFloat = 0
     @State private var offset: CGFloat = 0
@@ -16,13 +18,13 @@ struct SlidingTitle: View {
     /// Points a second.
     private static let speed: CGFloat = 32
 
-    init(_ text: String) { self.text = text }
+    init(_ text: String, stillLines: Int = 2) { (self.text, self.stillLines) = (text, stillLines) }
 
     private var isTooLong: Bool { width > room + 1 && room > 0 }
 
     var body: some View {
         if reduceMotion {
-            Text(text).lineLimit(2).minimumScaleFactor(0.8)
+            Text(text).lineLimit(stillLines).minimumScaleFactor(0.8)
         } else {
             // The hidden text gives the size: its own, or all the room there is.
             Text(text).lineLimit(1).hidden()

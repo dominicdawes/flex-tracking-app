@@ -110,6 +110,12 @@ private struct WatchRoot: View {
         #endif
         case .rest, .rating, .scrolling, .controls, .exercises, .finish:
             if let first = live.workout.state.currentSetId { live.toggleDone(first) }
+        case .restNext:
+            live.focus(live.workout.exercises[1].id)
+            for _ in 0..<2 { // both halves of the superset, because only then comes a rest
+                if let set = live.workout.state.currentSetId { live.toggleDone(set) }
+            }
+            live.focus(live.workout.exercises[0].id)
         case .interval:
             if let block = live.session.blocks.first {
                 live.startRun(block)

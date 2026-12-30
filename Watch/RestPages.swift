@@ -311,28 +311,32 @@ private struct RestPage: View {
 
     var body: some View {
         GeometryReader { page in
-            let height = min(max(page.size.height - 66 - 24, 40), 92)
+            let isSmall = page.size.width < 180 // 40 mm, where a second line would leave no room for the clock
             VStack(spacing: 0) {
-                RestTitle(rest: rest).frame(height: 24)
-                ClockSpot(size: min(height / 1.2, page.size.width / 2.4), height: height)
-                Color.clear.frame(height: 66)
-            }
-            .frame(width: page.size.width, height: page.size.height)
-        }
-        .overlay(alignment: .bottom) {
-            VStack(spacing: 4) {
-                if let next { SlidingTitle(next).font(.flexFootnote).foregroundStyle(Theme.text) }
-                if scale == .hidden, let range = model.heart?.sets[rest.setId] {
-                    Text("Average \(range.average) bpm").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                RestTitle(rest: rest).frame(height: isSmall ? 21 : 24)
+                // The digits are 0.7 of their size, so at 40 mm they may nearly fill the room.
+                // The clock takes what the text leaves, so a name on two lines makes it smaller and never touches it.
+                GeometryReader { box in
+                    ClockSpot(size: min(box.size.height / (isSmall ? 0.8 : 1.2), box.size.width / 2.4), height: box.size.height)
                 }
-                HStack(spacing: 8) {
-                    if scale != .hidden {
-                        RateHint(scale: scale, rpe: live.workout.log(rest.setId)?.rpe, isShort: true, onOpen: onRate).frame(maxWidth: .infinity)
+                .frame(maxHeight: 92)
+                Spacer(minLength: 6)
+                VStack(spacing: 4) {
+                    if let next { SlidingTitle(next, stillLines: isSmall ? 1 : 2).multilineTextAlignment(.center).font(.flexFootnote).foregroundStyle(Theme.text) }
+                    if scale == .hidden, let range = model.heart?.sets[rest.setId] {
+                        Text("Average \(range.average) bpm").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
                     }
-                    MainButton(title: "Next", spoken: "Next set", isShown: isShown, fill: Theme.surfaceRaised, ink: Theme.text) { live.skipRest() }
+                    HStack(spacing: 8) {
+                        if scale != .hidden {
+                            RateHint(scale: scale, rpe: live.workout.log(rest.setId)?.rpe, isShort: true, onOpen: onRate).frame(maxWidth: .infinity)
+                        }
+                        MainButton(title: "Next", spoken: "Next set", isShown: isShown, fill: Theme.surfaceRaised, ink: Theme.text) { live.skipRest() }
+                    }
                 }
+                .layoutPriority(1)
             }
             .padding(.horizontal, 8)
+            .frame(width: page.size.width, height: page.size.height)
         }
     }
 

@@ -55,9 +55,10 @@ struct EffortPanel: View {
                 .accessibilityHidden(true) // the bars say it
                 Text(rpe.map(Effort.sentence) ?? "Tap a bar or turn the dial")
                     .font(.flexFootnote).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.top, isSmall ? 5 : 8)
                 Spacer(minLength: 4)
                 EffortBars(scale: scale, rpe: rpe) { set($0) }
-                    .frame(height: page.size.height * 0.34)
+                    .frame(height: page.size.height * 0.31)
                     .padding(.bottom, 4)
             }
             .padding(.horizontal, 8)

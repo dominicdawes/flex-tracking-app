@@ -12,6 +12,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Dash can greet you with "Liftmaxxing", "Pilatesmaxxing", "Hybridmaxxing" or "Recoverymaxxing". What you train for decides which greetings come up more often, and your sex a little.
 - A location look for stories: the name of your gym and rough coordinates. It is only on a story where you pick it. The welcome asks for your location, and you can say no.
 - The muscle look for stories is brighter, 20% larger and turned a little to the side. Its pose fits the workout: a statue for lifting, a runner for sprints, a barbell clean for CrossFit, a sandbag lunge for hybrid training, and poses for Pilates and for stretching or yoga.
+- On the Watch, the text of the rest and effort screens keeps its distance from the large numbers, also when a long name takes two lines
 - "Weeks ahead" now says "View weeks ahead"
 - New goals to train for: hybrid training, Pilates, and mobility and recovery
 - In the welcome, the page moves up with the keyboard, so the whole field stays above Continue
