@@ -214,32 +214,6 @@ struct WatchSheet<Content: View>: View {
     }
 }
 
-/// A countdown as large as the screen allows. `room` keeps space for the lines
-/// below it, which must not redraw every second. The size comes from the
-/// height, because the digits of SteadyNumber cannot shrink on their own.
-struct BigClock: View {
-    let title: String
-    let text: String
-    let titleColor: Color
-    var color = Theme.text
-    let room: CGFloat
-
-    var body: some View {
-        GeometryReader { page in
-            let titleHeight: CGFloat = 24
-            let height = min(max(page.size.height - room - titleHeight, 40), 92)
-            VStack(spacing: 0) {
-                Text(title).font(.flexHeadline).foregroundStyle(titleColor).lineLimit(1).minimumScaleFactor(0.7).frame(height: titleHeight)
-                SteadyNumber(text: text, font: .custom("InstrumentSerif-Regular", fixedSize: min(height / 1.2, page.size.width / 2.4)), color: color)
-                    .fixedSize()
-                    .frame(height: height)
-                Color.clear.frame(height: room)
-            }
-            .frame(width: page.size.width, height: page.size.height)
-        }
-    }
-}
-
 /// A set's effort, changed with the Crown.
 struct EffortChip: View {
     let scale: EffortScale

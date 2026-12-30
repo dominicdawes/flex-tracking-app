@@ -57,6 +57,22 @@ final class ShareTests: XCTestCase {
         shoot("7-share-sheet")
     }
 
+    /// The story starts on the finish screen, and the workout is saved before it opens.
+    func testPostsAStoryFromTheFinishScreen() {
+        open("finish")
+        XCTAssertTrue(app.buttons["Save workout"].waitForExistence(timeout: 60), app.debugDescription)
+        shoot("18-finish-buttons")
+        tap(app.buttons["Post to story"])
+        XCTAssertTrue(app.descendants(matching: .any)["Picture"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        shoot("19-story")
+        tap(app.navigationBars["Share"].buttons["Close"])
+        XCTAssertTrue(app.buttons["Logs"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Continue workout"].exists, "The workout must be saved and closed")
+        tap(app.buttons["Logs"])
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push and pull' AND label CONTAINS ' 2 sets'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
+    }
+
     /// A photo goes behind the look, and the picture is saved (S13).
     func testPicksAPhotoAndSaves() {
         open("share")

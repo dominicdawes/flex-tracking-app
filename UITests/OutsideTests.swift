@@ -33,7 +33,7 @@ final class OutsideTests: XCTestCase {
         app.activate()
         XCTAssertTrue(app.buttons["Warm-up 1 is done"].waitForExistence(timeout: 20), "FLEX must have the set")
         XCTAssertFalse(app.buttons["Skip rest"].exists, "The rest was skipped")
-        tap(app.buttons["Finish"])
+        app.finishWorkout()
         tap(app.buttons["Save workout"])
         XCTAssertTrue(app.buttons["Logs"].waitForExistence(timeout: 20))
         XCUIDevice.shared.press(.home)

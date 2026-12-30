@@ -70,6 +70,18 @@ extension Effort {
 }
 
 extension View {
+    /// Asks whether to throw away a workout that ends in its first minute.
+    func shortQuestion(_ live: LiveModel?) -> some View {
+        alert("Discard this workout?", isPresented: Binding(get: { live?.shortQuestion != nil }, set: { if !$0 { live?.shortQuestion = nil } })) {
+            Button("Discard", role: .destructive) { live?.discard() }
+            // Without a set there is nothing to save.
+            if live?.workout.progress.done ?? 0 > 0 { Button("Finish and save") { live?.showsFinish = true } }
+            Button("Keep training", role: .cancel) {}
+        } message: {
+            Text(live?.shortQuestion ?? "")
+        }
+    }
+
     /// Asks whether the user is still training, after 15 quiet minutes.
     func quietQuestion(_ live: LiveModel?, onEnd: @escaping () -> Void = {}) -> some View {
         alert("Still training?", isPresented: Binding(get: { live?.asksIfDone == true }, set: { _ in })) {

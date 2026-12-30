@@ -37,6 +37,7 @@ final class WatchSyncTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["Rest time"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         app.swipeRight()
         tap(app.buttons["Finish"])
+        if app.buttons["Finish and save"].waitForExistence(timeout: 3) { app.buttons["Finish and save"].tap() }
         tap(app.buttons["Save workout"])
         XCTAssertTrue(workout.waitForExistence(timeout: 30), app.debugDescription)
         shoot(name)

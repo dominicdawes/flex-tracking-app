@@ -120,6 +120,8 @@ struct LiveClock: View {
     let start: Date
     var isPrecise = false
     var size: CGFloat
+    /// Shrinks the digits in place. Outside this view, it would give VoiceOver the frame of the whole page.
+    var scale: CGFloat = 1
     /// For VoiceOver, before the time.
     let spoken: String
     let color: (Date) -> Color
@@ -131,6 +133,7 @@ struct LiveClock: View {
             SteadyNumber(text: shown, font: .custom("InstrumentSerif-Regular", fixedSize: size), color: color(context.date))
                 .fixedSize()
                 .frame(height: size * 0.92)
+                .scaleEffect(scale)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spoken)
                 .accessibilityValue(shown)
@@ -173,7 +176,6 @@ private extension LiveModel {
 /// comes next fills the lower half.
 struct HandoverPage: View {
     @AppStorage("effortScale") private var scale = EffortScale.rpe
-    @Environment(WatchModel.self) private var model
     @Environment(\.isLuminanceReduced) private var isDimmed
     let live: LiveModel
     let rest: RestTimer
@@ -187,12 +189,8 @@ struct HandoverPage: View {
                 let isSmall = page.size.height < 175
                 VStack(spacing: isSmall ? 4 : 8) {
                     VStack(spacing: 0) {
-                        Text(rest.isPaused ? "Rest, paused" : "Rest").font(.flexSubheadlineMedium).foregroundStyle(Theme.infoText)
-                        LiveClock(start: rest.start, size: isSmall ? 40 : 50, spoken: "Rest time") { date in
-                            rest.remaining(at: date).map { $0 <= 3 } ?? false ? Theme.warningText : Theme.text
-                        } text: { date, _ in
-                            rest.remaining(at: date).map(countdown) ?? clockText(Int(rest.elapsed(at: date) + 0.05))
-                        }
+                        RestTitle(rest: rest, font: .flexSubheadlineMedium)
+                        ClockSpot(size: isSmall ? 36 : 50)
                         if scale != .hidden {
                             RateHint(scale: scale, rpe: live.workout.log(rest.setId)?.rpe, onOpen: onRate)
                         }
@@ -219,8 +217,6 @@ struct HandoverPage: View {
                     .accessibilityLabel("Next: \(next.name), \(live.workout.goalText(of: next)). End the rest.")
                 }
             }
-            .crownSteps(isOn: isShown && !model.isLocked && scale != .hidden, isFast: false) { _ in onRate() }
-            .background { ClockFill(start: rest.start, color: Theme.infoText) { rest.remaining(at: $0).map { $0 / Double(max(rest.seconds ?? 1, 1)) } ?? 0 } }
         }
     }
 
@@ -570,62 +566,48 @@ private struct HoldPage: View {
 
 /// The rest between two rounds of the same thing, with the result just made.
 struct RecoverPage: View {
-    @Environment(WatchModel.self) private var model
     @AppStorage("effortScale") private var scale = EffortScale.rpe
     let live: LiveModel
     let rest: RestTimer
     let exercise: SessionExercise
     let isShown: Bool
     let onRate: () -> Void
-    @State private var corrects = false
+    let onCorrect: () -> Void
 
     var body: some View {
         let rounds = live.rounds(of: exercise)
-        if live.asksForResult(rest.setId) || corrects {
-            ResultPage(
-                live: live, setId: rest.setId, title: "Recover", isShown: isShown, start: rest.start,
-                clock: { rest.remaining(at: $0).map(countdown) ?? clockText(Int(rest.elapsed(at: $0) + 0.05)) },
-                part: { rest.remaining(at: $0).map { $0 / Double(max(rest.seconds ?? 1, 1)) } ?? 0 }
-            ) { corrects = false }
-        } else {
-            GeometryReader { page in
-                VStack(spacing: 0) {
-                    Text(rest.isPaused ? "Recover, paused" : "Recover").font(.flexHeadline).foregroundStyle(Theme.infoText)
-                    Spacer(minLength: 0)
-                    LiveClock(start: rest.start, size: min(page.size.height * 0.36, 76), spoken: "Rest time") { date in
-                        rest.remaining(at: date).map { $0 <= 3 } ?? false ? Theme.warningText : Theme.text
-                    } text: { date, _ in
-                        rest.remaining(at: date).map(countdown) ?? clockText(Int(rest.elapsed(at: date) + 0.05))
-                    }
-                    HStack(spacing: 10) {
-                        Button { corrects = true } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: "checkmark").accessibilityHidden(true)
-                                Text(result)
-                            }
-                            .font(.flexSubheadlineMedium).foregroundStyle(Theme.accentText).lineLimit(1).minimumScaleFactor(0.6)
-                            .frame(minHeight: 28).contentShape(.rect)
+        GeometryReader { page in
+            VStack(spacing: 0) {
+                RestTitle(rest: rest, word: "Recover")
+                Spacer(minLength: 0)
+                ClockSpot(size: min(page.size.height * 0.36, 76))
+                HStack(spacing: 10) {
+                    Button(action: onCorrect) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark").accessibilityHidden(true)
+                            Text(result)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Corrects the result")
-                        if scale != .hidden {
-                            RateHint(scale: scale, rpe: live.workout.log(rest.setId)?.rpe, isShort: true, onOpen: onRate)
-                        }
+                        .font(.flexSubheadlineMedium).foregroundStyle(Theme.accentText).lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(minHeight: 28).contentShape(.rect)
                     }
-                    Spacer(minLength: 0)
-                    RoundBars(done: rounds.done, total: rounds.total)
-                    HStack(spacing: 6) {
-                        PauseButton(live: live)
-                        MainButton(title: "Go now", spoken: "End the rest and start", isShown: isShown, fill: Theme.surfaceRaised, ink: Theme.text) {
-                            live.startEffort()
-                        }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Corrects the result")
+                    if scale != .hidden {
+                        RateHint(scale: scale, rpe: live.workout.log(rest.setId)?.rpe, isShort: true, onOpen: onRate)
                     }
-                    .padding(.top, 6)
                 }
-                .padding(.horizontal, 8)
-                .frame(width: page.size.width, height: page.size.height)
+                Spacer(minLength: 0)
+                RoundBars(done: rounds.done, total: rounds.total)
+                HStack(spacing: 6) {
+                    PauseButton(live: live)
+                    MainButton(title: "Go now", spoken: "End the rest and start", isShown: isShown, fill: Theme.surfaceRaised, ink: Theme.text) {
+                        live.startEffort()
+                    }
+                }
+                .padding(.top, 6)
             }
-            .background { ClockFill(start: rest.start, color: Theme.infoText) { rest.remaining(at: $0).map { $0 / Double(max(rest.seconds ?? 1, 1)) } ?? 0 } }
+            .padding(.horizontal, 8)
+            .frame(width: page.size.width, height: page.size.height)
         }
     }
 

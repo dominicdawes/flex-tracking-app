@@ -3,7 +3,10 @@ import SwiftUI
 
 /// What was done, how hard it felt, then Save.
 struct FinishView: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .headline) private var barHeight = 52.0
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
     @AppStorage("effortScale") private var scale = EffortScale.rpe
     let live: LiveModel
@@ -67,9 +70,7 @@ struct FinishView: View {
             .collapsingHeader(progress.done == 0 ? "Empty" : "Done", start: live.session.name, below: titleBottom)
             .scrollDismissesKeyboard(.interactively)
             .screenBackground {
-                Button("Save workout") { live.finish(rpe: rpe, notes: notes.trimmingCharacters(in: .whitespacesAndNewlines)) }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(progress.done == 0)
+                buttons(hasSets: progress.done > 0)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
@@ -83,6 +84,43 @@ struct FinishView: View {
         // An alert on the screen below cannot show while this one is open.
         .errorAlert(Binding(get: { live.error }, set: { live.error = $0 }))
     }
+
+    /// The story gets two thirds and the bright color, and Save the rest. Both save.
+    @ViewBuilder
+    private func buttons(hasSets: Bool) -> some View {
+        if !hasSets {
+            Button("Save workout", action: save).buttonStyle(PrimaryButtonStyle()).disabled(true)
+        } else if typeSize.isAccessibilitySize {
+            VStack(spacing: 8) {
+                postButton
+                Button("Save workout", action: save).buttonStyle(SecondaryButtonStyle())
+            }
+        } else {
+            GeometryReader { bar in
+                let third = (bar.size.width - 12) / 3
+                HStack(spacing: 12) {
+                    Button("Save", action: save).buttonStyle(SecondaryButtonStyle()).accessibilityLabel("Save workout").frame(width: third)
+                    postButton
+                }
+            }
+            .frame(height: barHeight)
+        }
+    }
+
+    private var postButton: some View {
+        Button { app.finishForStory(live, rpe: rpe, notes: trimmedNotes) } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "plus.circle").font(.system(size: 22, weight: .semibold)).accessibilityHidden(true)
+                Text("Post to story")
+            }
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .accessibilityHint("Saves the workout, then opens the picture")
+    }
+
+    private var trimmedNotes: String { notes.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func save() { live.finish(rpe: rpe, notes: trimmedNotes) }
 
     @ViewBuilder
     private func facts(_ done: Int) -> some View {

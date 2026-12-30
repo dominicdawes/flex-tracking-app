@@ -28,6 +28,7 @@ struct WatchLiveView: View {
         }
         .errorAlert($live.error)
         .quietQuestion(live)
+        .shortQuestion(live)
         .environment(\.turnPage, TurnPage(page: $page))
         .onChange(of: live.workout.state.rest?.setId) { if live.workout.state.rest != nil { page = .main } }
         .onChange(of: live.workout.state.effort?.setId) { if live.workout.state.effort != nil { page = .main } }
@@ -66,42 +67,9 @@ private struct MainPage: View {
         } else {
             VStack(spacing: 12) {
                 Text("Every set is done").font(.flexTitle).foregroundStyle(Theme.text).multilineTextAlignment(.center)
-                MainButton(title: "Finish", isShown: isShown) { live.showsFinish = true }
+                MainButton(title: "Finish", isShown: isShown) { live.askToFinish() }
             }
             .padding(.horizontal, 8)
-        }
-    }
-}
-
-/// The rest, and below it the effort of the set just done.
-private struct RestPages: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("effortScale") private var scale = EffortScale.rpe
-    let live: LiveModel
-    let rest: RestTimer
-    let isShown: Bool
-    @State private var rates = LaunchOptions.current.watchScreen == .rating
-
-    var body: some View {
-        ZStack {
-            if rates, scale != .hidden {
-                RatePage(live: live, rest: rest, scale: scale, isShown: isShown) { rates = false }
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-            } else {
-                clock.transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
-            }
-        }
-        .animation(.snappy(duration: 0.3), value: rates)
-    }
-
-    @ViewBuilder
-    private var clock: some View {
-        if live.changesActivity(after: rest.setId) {
-            HandoverPage(live: live, rest: rest, isShown: isShown) { rates = true }
-        } else if live.face(ofSet: rest.setId) == .effort, let exercise = live.workout.exercise(ofSet: rest.setId) {
-            RecoverPage(live: live, rest: rest, exercise: exercise, isShown: isShown) { rates = true }
-        } else {
-            RestPage(live: live, rest: rest, isShown: isShown) { rates = true }
         }
     }
 }
@@ -224,59 +192,6 @@ private struct NumberCell: View {
     }
 }
 
-/// The countdown fills the screen and drains.
-private struct RestPage: View {
-    @Environment(WatchModel.self) private var model
-    @AppStorage("effortScale") private var scale = EffortScale.rpe
-    let live: LiveModel
-    let rest: RestTimer
-    let isShown: Bool
-    let onRate: () -> Void
-
-    var body: some View {
-        ZStack {
-            TimelineView(.periodic(from: rest.start, by: 1)) { context in
-                let left = rest.remaining(at: context.date)
-                let seconds = wholeSeconds(left: left, elapsed: rest.elapsed(at: context.date))
-                let isEnding = left.map { $0 <= 3 } ?? false
-                let color = isEnding ? Theme.warningText : Theme.infoText
-                ZStack {
-                    DrainingFill(part: left.map { $0 / Double(max(rest.seconds ?? 1, 1)) } ?? 0, color: color)
-                    BigClock(title: rest.isPaused ? "Rest, paused" : "Rest", text: clockText(seconds), titleColor: color, room: 66)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(rest.isPaused ? "Rest time, paused" : "Rest time")
-                    .accessibilityValue(clockText(seconds))
-                }
-            }
-            VStack(spacing: 4) {
-                Spacer(minLength: 0)
-                if let next { SlidingTitle(next).font(.flexFootnote).foregroundStyle(Theme.text) }
-                if scale == .hidden, let range = model.heart?.sets[rest.setId] {
-                    Text("Average \(range.average) bpm").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
-                }
-                HStack(spacing: 8) {
-                    if scale != .hidden {
-                        RateHint(scale: scale, rpe: live.workout.log(rest.setId)?.rpe, isShort: true, onOpen: onRate).frame(maxWidth: .infinity)
-                    }
-                    MainButton(title: "Next", spoken: "Next set", isShown: isShown, fill: Theme.surfaceRaised, ink: Theme.text) { live.skipRest() }
-                }
-            }
-            .padding(.horizontal, 8)
-        }
-        .contentShape(.rect)
-        .crownSteps(isOn: isShown && !model.isLocked && scale != .hidden, isFast: false) { _ in onRate() }
-    }
-
-    /// "Next: 185 lb × 8" or "Next: Seated Cable Rows"
-    private var next: String? {
-        guard let id = live.workout.state.currentSetId, let exercise = live.workout.exercise(ofSet: id) else { return nil }
-        guard exercise.id == live.workout.exercise(ofSet: rest.setId)?.id,
-              let item = LiveSet.all(of: exercise, in: live).first(where: { $0.id == id })
-        else { return "Next: \(exercise.name)" }
-        return "Next: \([item.weight, item.amount].compactMap(\.self).joined(separator: " × "))"
-    }
-}
-
 /// A little slack, so the clock does not repeat or miss a number.
 private func wholeSeconds(left: TimeInterval?, elapsed: TimeInterval) -> Int {
     left.map { Int(($0 - 0.05).rounded(.up)) } ?? Int(elapsed + 0.05)
@@ -362,10 +277,35 @@ private struct ControlsPage: View {
     let live: LiveModel
     let onClose: () -> Void
 
+    /// The color says what a button does before the word is read. Symbols and words say it too.
+    private enum Look {
+        /// Ends the workout well, or goes on.
+        case go
+        /// Stands still.
+        case hold
+        /// The rest and the clock.
+        case time
+        /// Throws something away.
+        case stop
+        case plain
+
+        var fill: Color {
+            switch self {
+            case .go: Theme.accent
+            case .hold: Theme.warningText
+            case .time: Theme.infoText
+            case .stop: Theme.error
+            case .plain: Theme.surfaceSelected
+            }
+        }
+
+        var ink: Color { self == .stop || self == .plain ? Theme.text : Theme.onAccent }
+    }
+
     private struct Control: Identifiable {
         let id: String
         let symbol: String
-        var color = Theme.text
+        var look = Look.plain
         let action: () -> Void
     }
 
@@ -382,9 +322,9 @@ private struct ControlsPage: View {
                     ForEach(controls) { control in
                         Button(action: control.action) {
                             VStack(spacing: 2) {
-                                Image(systemName: control.symbol).font(.system(size: 20)).foregroundStyle(control.color)
+                                Image(systemName: control.symbol).font(.system(size: 20, weight: .semibold)).foregroundStyle(control.look.ink)
                                     .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(Theme.surfaceRaised, in: .capsule)
+                                    .background(control.look.fill, in: .capsule)
                                 Text(control.id).font(.flexFootnote).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
                             }
                             .contentShape(.rect)
@@ -399,22 +339,22 @@ private struct ControlsPage: View {
     }
 
     private var controls: [Control] {
-        var all = [Control(id: live.isPaused ? "Resume" : "Pause", symbol: live.isPaused ? "play.fill" : "pause.fill") {
+        var all = [Control(id: live.isPaused ? "Resume" : "Pause", symbol: live.isPaused ? "play.fill" : "pause.fill", look: .hold) {
             live.togglePause()
             if !live.isPaused { onClose() }
-        }]
+        }, Control(id: "Finish", symbol: "checkmark", look: .go) { live.askToFinish() }]
         if live.workout.state.run != nil {
-            all.append(Control(id: "Skip", symbol: "forward.end.fill") {
+            all.append(Control(id: "Skip", symbol: "forward.end.fill", look: .time) {
                 live.finishPhase(isDone: false)
                 onClose()
             })
         } else if live.workout.state.effort != nil {
-            all.append(Control(id: "Stop, no log", symbol: "xmark") {
+            all.append(Control(id: "Stop, no log", symbol: "xmark", look: .stop) {
                 live.cancelEffort()
                 onClose()
             })
         } else if live.workout.state.rest != nil {
-            all.append(Control(id: "Skip rest", symbol: "forward.end.fill") {
+            all.append(Control(id: "Skip rest", symbol: "forward.end.fill", look: .time) {
                 live.skipRest()
                 onClose()
             })
@@ -423,19 +363,18 @@ private struct ControlsPage: View {
             model.isLocked.toggle()
             onClose()
         })
-        all.append(Control(id: "Finish", symbol: "checkmark", color: Theme.accentText) { live.showsFinish = true })
         if live.workout.state.run != nil {
-            all.append(Control(id: "Done early", symbol: "checkmark.circle") {
+            all.append(Control(id: "Done early", symbol: "checkmark.circle", look: .go) {
                 live.finishPhase(isDone: true)
                 onClose()
             })
-            all.append(Control(id: "Stop block", symbol: "stop.fill") {
+            all.append(Control(id: "Stop block", symbol: "stop.fill", look: .stop) {
                 live.stopRun()
                 onClose()
             })
         } else if live.workout.state.rest?.seconds != nil {
-            all.append(Control(id: "−15 s", symbol: "gobackward.15") { live.addRest(-15) })
-            all.append(Control(id: "+15 s", symbol: "goforward.15") { live.addRest(15) })
+            all.append(Control(id: "−15 s", symbol: "gobackward.15", look: .time) { live.addRest(-15) })
+            all.append(Control(id: "+15 s", symbol: "goforward.15", look: .time) { live.addRest(15) })
         }
         if live.workout.state.run == nil, live.workout.state.effort == nil { all += roundControls }
         return all
@@ -458,7 +397,7 @@ private struct ControlsPage: View {
             all.append(Control(id: "Drop \(word)", symbol: "minus") { live.dropSet(of: exercise.id) })
         }
         if !isLifting {
-            all.append(Control(id: autoStarts ? "Auto start on" : "Auto start off", symbol: "repeat", color: autoStarts ? Theme.accentText : Theme.text) {
+            all.append(Control(id: autoStarts ? "Auto start on" : "Auto start off", symbol: "repeat", look: autoStarts ? .go : .plain) {
                 autoStarts.toggle()
             })
         }

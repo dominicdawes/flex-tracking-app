@@ -41,7 +41,8 @@ struct NextStepIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        await WatchModel.ready()?.live?.mainAction()
+        // Not during "3, 2, 1", where a second press would finish the first set.
+        if let model = await WatchModel.ready(), model.startCount == nil { model.live?.mainAction() }
         return .result(actionButtonIntent: NextStepIntent())
     }
 }

@@ -243,7 +243,7 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Stop now"])
         tap(app.buttons["Minimize workout"])
         tap(app.buttons["Continue workout"])
-        tap(app.buttons["Finish"])
+        app.finishWorkout()
         tap(app.buttons["Discard workout"])
         tap(app.buttons["Discard for good"])
         XCTAssertTrue(app.buttons["Dash"].waitForExistence(timeout: 10))

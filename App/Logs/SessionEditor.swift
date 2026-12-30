@@ -252,22 +252,22 @@ struct PastWorkoutPicker: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let onPick: (SessionEdit) -> Void
+    /// The ones done last, newest first. Nil until they are loaded.
+    @State private var recent: [Workout]?
 
     var body: some View {
         NavigationStack {
             List {
-                Section { Button("Empty workout", systemImage: "plus") { pick(nil) }.foregroundStyle(Theme.accentText) }.listRowBackground(Theme.surface)
-                Section {
-                    ForEach(model.workouts) { workout in
-                        Button { pick(workout) } label: {
-                            WorkoutLabel(workout: workout).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                } footer: {
-                    Text("FLEX fills in the sets from your plan and last time. Change what was different.")
+                Section { Button("Log workout manually", systemImage: "plus") { pick(nil) }.foregroundStyle(Theme.accentText) } footer: {
+                    Text("Starts empty. You add each exercise and set.")
                 }
                 .listRowBackground(Theme.surface)
+                // Both at once, so no row moves under a finger.
+                if let recent {
+                    let others = model.workouts.filter { workout in !recent.contains { $0.id == workout.id } }
+                    if !recent.isEmpty { section("Recents", recent, isLast: others.isEmpty) }
+                    if !others.isEmpty { section(recent.isEmpty ? "Your workouts" : "Other workouts", others, isLast: true) }
+                }
             }
             .flexList()
             .navigationTitle("Which workout?")
@@ -275,6 +275,26 @@ struct PastWorkoutPicker: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         .flexStyle()
+        .task {
+            let ids = await model.startList().recent
+            recent = ids.compactMap { id in model.workouts.first { $0.id == id } }
+        }
+    }
+
+    private func section(_ title: String, _ workouts: [Workout], isLast: Bool) -> some View {
+        Section {
+            ForEach(workouts) { workout in
+                Button { pick(workout) } label: {
+                    WorkoutLabel(workout: workout).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        } header: {
+            Text(title).font(.flexHeadline).foregroundStyle(Theme.text).textCase(nil)
+        } footer: {
+            if isLast { Text("FLEX fills in the sets from your plan and last time. Change what was different.") }
+        }
+        .listRowBackground(Theme.surface)
     }
 
     private func pick(_ workout: Workout?) {

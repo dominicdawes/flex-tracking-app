@@ -61,6 +61,12 @@ private struct WatchRoot: View {
         Group {
             if LaunchOptions.current.watchScreen == .complications {
                 GlancePreview(week: model.plan.week, today: model.plan.today)
+            } else if let live = model.live, let count = model.startCount {
+                // The tap that closes the first hint of watchOS must not cancel the workout.
+                StartCountPage(count: count, name: live.session.name) {
+                    if !model.isFirstStart, scenePhase == .active { live.discard() }
+                }
+                    .transition(.opacity)
             } else if let live = model.live {
                 WatchLiveView(live: live).id(live.session.id).allowsHitTesting(!model.ignoresTouches)
             } else {
@@ -96,13 +102,13 @@ private struct WatchRoot: View {
         default: "Push and pull"
         }
         guard let id = model.plan.workouts.values.first(where: { $0.name == name })?.id else { return }
-        await model.start(id)
+        await model.start(id, countsIn: options.watchScreen == .starting)
         guard let live = model.live else { return }
         switch options.watchScreen {
         #if DEBUG
         case .quiet: live.pretendQuiet(for: Quiet.askAfter)
         #endif
-        case .rest, .rating, .controls, .exercises, .finish:
+        case .rest, .rating, .scrolling, .controls, .exercises, .finish:
             if let first = live.workout.state.currentSetId { live.toggleDone(first) }
         case .interval:
             if let block = live.session.blocks.first {

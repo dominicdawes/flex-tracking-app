@@ -91,7 +91,7 @@ final class SmokeTests: XCTestCase {
         shoot("9-reopened")
 
         // 11. Finish.
-        tap(app.buttons["Finish"])
+        app.finishWorkout()
         let sets = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Sets' AND value == '2'")).firstMatch
         XCTAssertTrue(sets.waitForExistence(timeout: 10), "The summary must show two sets")
         shoot("10-finished")

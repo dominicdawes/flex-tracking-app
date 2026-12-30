@@ -520,6 +520,22 @@ final class AppModel: LiveHost {
 
     func didFinish(_ session: Session) { finished = session }
 
+    struct Story: Identifiable {
+        let id: UUID
+        let card: ShareCard
+    }
+
+    /// The workout to post, once it is saved and its own screen is gone.
+    var story: Story?
+    private var postsStory = false
+
+    /// Saves first, so that a story nobody posts never costs a workout.
+    func finishForStory(_ live: LiveModel, rpe: Double?, notes: String) {
+        postsStory = true
+        live.finish(rpe: rpe, notes: notes)
+        postsStory = false // also when it could not be saved
+    }
+
     /// Shown once the workout's screen is gone.
     var notice: String?
 
@@ -581,6 +597,9 @@ final class AppModel: LiveHost {
     func closeLive() {
         let done = finished
         finished = nil
+        if postsStory, let done {
+            Task { story = Story(id: done.id, card: await shareCard(done)) }
+        }
         pulseEnd?.cancel()
         pulse = nil
         lockScreen.show(nil, of: nil)

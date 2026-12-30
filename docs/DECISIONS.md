@@ -22,6 +22,14 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The Watch ignores touches and the Crown while watchOS covers FLEX, half a second after, and 2 seconds after a workout starts (4 the first time) | Dominic: the tap that closed the hint for the buttons also moved the workout on. The hint belongs to watchOS. Apple has no setting for how long it stays. |
 | FLEX tells watchOS what the Action button does only once, not at every workout | That is the likely reason for the hint. Not proven yet: it needs the real Ultra 2. A press still does the next step, because "start today's workout" does that while one runs. |
 | The mockups are not in this repo | They show Dominic's own photos, and the repo is public |
+| A workout on the Watch opens with "Ready", 3, 2, 1. The workout itself runs from the tap, so its time includes those 4 seconds. | Dominic, as in Apple's Workout app. If the workout waited for the count, a wrist that drops at once could keep it from starting. |
+| The iPhone has no count | Dominic showed it on the Watch. Sprints on both already count in. |
+| Under 15 seconds without a set, Finish drops the workout. Up to a minute, or with a set, it asks. | Dominic: not kept under 15 seconds, a question from 30 seconds to a minute. We closed the gap between 15 and 30 with the question, and a logged set is never dropped without one. |
+| The rest and the effort are one scroll on the Watch, moved by one number from 0 to 1 | Dominic: the effort scale flashed onto the screen after a burst of taps on the wrist. Two pages swapped places, and each click of the Crown gave a tap. |
+| The Crown rates only after the scroll stood still for a moment. Turning back before anything is rated scrolls back. | The end of the same turn must not rate the set |
+| Colors on the Watch buttons: lime ends or goes on, amber pauses, blue is about the rest, red throws away. The rest are grey. | Dominic asked for color coding in our theme. Symbols and words still say the same. |
+| The finish screen has two buttons: Post to story takes two thirds in lime, Save takes a third in grey. Both save the workout. | Dominic wants to encourage posting. Saving comes first, so closing the story never costs a workout. At the largest text sizes they stack. |
+| "Recents" holds only workouts that were done. The rest are under "Other workouts", or "Your workouts" when none was done yet. | Dominic asked for the heading "Recents". Under it, a workout nobody has done would be wrong. |
 
 ## Milestone 9G: the Watch follows the activity (December 29, 2026)
 

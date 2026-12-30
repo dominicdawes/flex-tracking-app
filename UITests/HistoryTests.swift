@@ -42,7 +42,7 @@ final class HistoryTests: XCTestCase {
         tap(app.buttons["Skip rest"])
         tap(app.buttons["Mark set 1 done"])
         tap(app.buttons["Skip rest"])
-        tap(app.buttons["Finish"])
+        app.finishWorkout()
         tap(app.buttons["Save workout"])
         XCTAssertTrue(app.buttons["Logs"].waitForExistence(timeout: 15))
         tap(app.buttons["Logs"])

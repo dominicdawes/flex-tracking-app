@@ -9,6 +9,12 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Share a workout by swiping: volume, top lifts, sets, muscles, at a glance or just the name, on your photo. Placing stickers by hand is gone for now, and comes back in 1.5.
 - On the Watch, the tap that closes a hint of watchOS no longer finishes a set or skips a rest. FLEX asks for the Action button hint only once.
 - "Still training?" After 15 minutes without a tap, FLEX asks on the iPhone or the Watch: keep training, end the workout, or don't ask again. Without an answer, it ends the workout at your last set after 30 minutes, so a forgotten workout no longer logs a whole night.
+- On the Watch, a workout starts with "Ready", 3, 2, 1. Started the wrong one? Cancel leaves nothing behind.
+- On the Watch, the rest and the effort scale are one page that scrolls. The clock shrinks to the top and keeps running while the rest blurs into the effort scale. The dial no longer rattles on the way.
+- On the Watch, the workout buttons have colors: lime to finish, amber to pause, blue for the rest, red to stop
+- Finish within 15 seconds, before any set, and FLEX does not keep the workout. Within the first minute, it asks whether to discard it.
+- **Post to story** on the finish screen. It saves the workout first, then opens the picture. Save is still there beside it.
+- Logging a past workout is clearer: "Log workout manually" at the top, then your recent workouts
 
 ## 0.16.0 (Milestone 9G, unreleased)
 

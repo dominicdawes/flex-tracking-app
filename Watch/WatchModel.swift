@@ -2,6 +2,7 @@ import FlexCore
 import FlexStore
 import Foundation
 import Observation
+import WatchKit
 import WidgetKit
 
 /// What the Watch shows. It holds its own plan and database, so a whole workout
@@ -22,6 +23,11 @@ final class WatchModel: LiveHost {
     var isLocked = false
     var error: String?
     private(set) var isStarting = false
+    /// "Ready", 3, 2, 1 in front of a workout that was just started. Nil after that.
+    private(set) var startCount: StartCount?
+    /// The first time, watchOS lays its hint over the count.
+    private(set) var isFirstStart = false
+    private var counting: Task<Void, Never>?
     private let store: FlexStore
     private let sensor: any WorkoutSensor
     private let files = HeartFiles.shared
@@ -104,7 +110,7 @@ final class WatchModel: LiveHost {
 
     // MARK: The running workout
 
-    func start(_ workoutId: UUID) async {
+    func start(_ workoutId: UUID, countsIn: Bool = true) async {
         guard live == nil, !isStarting else { return }
         isStarting = true
         defer { isStarting = false }
@@ -113,7 +119,10 @@ final class WatchModel: LiveHost {
             let started = try await Task.detached {
                 try store.startSession(workoutId: workoutId, at: .now, owner: .watch).map { try LiveModel.load($0, from: store) }
             }.value
-            if let started { open(started) }
+            if let started {
+                open(started)
+                if countsIn { countIn() }
+            }
         } catch {
             self.error = error.localizedDescription
         }
@@ -129,7 +138,8 @@ final class WatchModel: LiveHost {
         let session = workout.session
         let isDemo = LaunchOptions.current.usesDemoData
         // Demo data has no hint, and tests tap at once. The one for this waits longer, for slow simulators.
-        let wait = setsActionButton() ? TouchGuard.afterFirstStart : isDemo ? 8 : TouchGuard.afterStart
+        isFirstStart = setsActionButton()
+        let wait = isFirstStart ? TouchGuard.afterFirstStart : isDemo ? 8 : TouchGuard.afterStart
         let isGuarded = !isDemo || LaunchOptions.current.watchScreen == .covered
         if isGuarded { touches.hold(for: wait, from: .now) }
         Task { [weak self, files] in
@@ -144,6 +154,23 @@ final class WatchModel: LiveHost {
             if isGuarded { self?.touches.hold(for: wait, from: .now) }
             // The user may have paused while the sensor started.
             if let live = self?.live, live.session.id == session.id { sensor.setPaused(live.workout.isPaused) }
+        }
+    }
+
+    /// The workout runs already. Only its screen waits, so a wrist that drops now loses nothing.
+    private func countIn() {
+        let count = StartCount(at: .now)
+        startCount = count
+        counting?.cancel()
+        // Held still for the screenshot.
+        if LaunchOptions.current.watchScreen == .starting { return }
+        counting = Task { [weak self] in
+            for tap in count.taps(after: .now) {
+                try? await Task.sleep(for: .seconds(max(0, tap.timeIntervalSinceNow)))
+                guard !Task.isCancelled else { return }
+                WKInterfaceDevice.current().play(tap < count.end ? .click : .start)
+            }
+            self?.startCount = nil
         }
     }
 
@@ -213,6 +240,8 @@ final class WatchModel: LiveHost {
 
     func closeLive() {
         let closed = live?.session.id, log = heart
+        counting?.cancel()
+        startCount = nil
         live = nil
         pulse = nil
         heart = nil

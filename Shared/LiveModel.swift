@@ -48,6 +48,8 @@ final class LiveModel {
         // "Keep training" on the finish screen also answers the question.
         didSet { if oldValue, !showsFinish, endsAt != nil, !isClosed { answer(.keep) } }
     }
+    /// "You started 40 seconds ago." Asks whether to throw away a workout that was probably a mistake.
+    var shortQuestion: String?
     /// Nobody has touched the workout for a while, and FLEX asks about it.
     private(set) var asksIfDone = false
     /// Set when the user ends a quiet workout: its last set, not now.
@@ -518,7 +520,7 @@ final class LiveModel {
                 startEffort()
             }
         } else {
-            showsFinish = true
+            askToFinish()
         }
     }
 
@@ -828,6 +830,17 @@ final class LiveModel {
 
     func togglePause() {
         change(savesSession: true) { if $0.isPaused { $0.resume(at: .now) } else { $0.pause(at: .now) } }
+    }
+
+    /// The Finish button. A workout that has only just started is probably a mistake.
+    func askToFinish() {
+        guard !isClosed else { return }
+        let now = Date.now
+        switch workout.short(at: now) {
+        case .drop: discard()
+        case .ask: shortQuestion = workout.shortText(at: now)
+        case nil: showsFinish = true
+        }
     }
 
     func finish(rpe: Double?, notes: String) {

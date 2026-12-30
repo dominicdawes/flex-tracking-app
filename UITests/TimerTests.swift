@@ -109,6 +109,30 @@ final class TimerTests: XCTestCase {
         XCTAssertGreaterThan(seconds(), before, "The next set starts its own rest")
     }
 
+    /// A workout that ends right after it started was a mistake.
+    func testAWorkoutStartedByMistakeGoesAway() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "start"]
+        app.launch()
+        let start = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Push and pull'")).firstMatch
+        tap(start)
+        tap(app.buttons["Finish"])
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "Nothing was logged, so it closes without a question")
+        XCTAssertFalse(app.buttons["Continue workout"].exists)
+
+        // With a set, FLEX never throws anything away by itself.
+        tap(start)
+        tap(app.buttons["Mark warm-up 1 done"])
+        tap(app.buttons["Finish"])
+        XCTAssertTrue(app.alerts["Discard this workout?"].waitForExistence(timeout: 5), app.debugDescription)
+        shoot("timer-short-question")
+        tap(app.buttons["Keep training"])
+        XCTAssertTrue(app.buttons["Warm-up 1 is done"].waitForExistence(timeout: 5))
+        tap(app.buttons["Finish"])
+        tap(app.alerts.buttons["Discard"])
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Continue workout"].exists)
+    }
+
     // MARK: Helpers
 
     private struct Clock {

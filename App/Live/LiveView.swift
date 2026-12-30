@@ -62,6 +62,7 @@ struct LiveView: View {
         }
         .errorAlert($live.error)
         .quietQuestion(live)
+        .shortQuestion(live)
     }
 
     // MARK: Sets
@@ -168,7 +169,7 @@ struct LiveView: View {
             )
         }
         ToolbarItem(placement: .confirmationAction) {
-            Button("Finish") { live.showsFinish = true }
+            Button("Finish") { live.askToFinish() }
         }
         ToolbarItemGroup(placement: .keyboard) {
             Spacer()

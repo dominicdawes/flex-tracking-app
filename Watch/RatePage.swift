@@ -31,61 +31,38 @@ struct RateHint: View {
     }
 }
 
-/// The second screen of a rest: how hard the last set was. Tap or slide over the
-/// bars, or turn the Crown. The rest runs on at the top.
-struct RatePage: View {
-    @Environment(WatchModel.self) private var model
+/// The lower page of a rest: how hard the last set was. Tap or slide over the
+/// bars, or turn the Crown. The clock of the rest is above it.
+struct EffortPanel: View {
     let live: LiveModel
     let rest: RestTimer
     let scale: EffortScale
-    let isShown: Bool
-    let onClose: () -> Void
-    @State private var opened = Date.now
+    /// Room for the clock.
+    let top: CGFloat
 
     var body: some View {
         let rpe = live.workout.log(rest.setId)?.rpe, color = rpe.map(Effort.color) ?? Theme.textSecondary
         GeometryReader { page in
             let isSmall = page.size.height < 175
             VStack(spacing: 0) {
-                Button(action: onClose) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "chevron.up").font(.system(size: 13, weight: .bold)).accessibilityHidden(true)
-                        LiveClock(start: rest.start, size: 24, spoken: "Rest time") { date in
-                            rest.remaining(at: date).map { $0 <= 3 } ?? false ? Theme.warningText : Theme.infoText
-                        } text: { date, _ in
-                            rest.remaining(at: date).map(countdown) ?? clockText(Int(rest.elapsed(at: date) + 0.05))
-                        }
-                    }
-                    .foregroundStyle(Theme.infoText)
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .handGestureShortcut(.primaryAction, isEnabled: isShown)
-                .accessibilityLabel("Back to the rest")
+                Color.clear.frame(height: top)
                 Spacer(minLength: 0)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(rpe.map(scale.short) ?? "–").font(.custom("InstrumentSerif-Regular", fixedSize: isSmall ? 46 : 60)).foregroundStyle(color)
+                    Text(rpe.map(scale.short) ?? "–").font(.custom("InstrumentSerif-Regular", fixedSize: isSmall ? 42 : 56)).foregroundStyle(color)
                     Text(scale == .rir ? "RIR" : "RPE").font(.flexSubheadlineMedium).foregroundStyle(Theme.textSecondary)
                 }
-                .frame(height: isSmall ? 40 : 54)
+                .frame(height: isSmall ? 36 : 50)
                 .accessibilityHidden(true) // the bars say it
                 Text(rpe.map(Effort.sentence) ?? "Tap a bar or turn the dial")
                     .font(.flexFootnote).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 4)
                 EffortBars(scale: scale, rpe: rpe) { set($0) }
-                    .frame(height: page.size.height * 0.36)
+                    .frame(height: page.size.height * 0.34)
                     .padding(.bottom, 4)
             }
             .padding(.horizontal, 8)
             .frame(width: page.size.width, height: page.size.height)
-            .contentShape(.rect)
         }
-        .crownSteps(isOn: isShown && !model.isLocked, isFast: false, swipes: false) { steps in
-            // The turn that opened this screen must not also rate the set.
-            if opened.timeIntervalSinceNow < -0.6 { live.turn(.effort, of: rest.setId, by: steps) }
-        }
-        .swipeSteps(isOn: isShown, isFast: false) { if $0 < 0 { onClose() } }
     }
 
     private func set(_ choice: Double) {

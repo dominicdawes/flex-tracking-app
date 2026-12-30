@@ -84,6 +84,8 @@ public enum WatchScreen: String, CaseIterable, Sendable {
     case today, before, lifting, rest, rating, interval, controls, exercises, finish, complications, quiet
     /// A workout that has just started, with touches off as under a hint of watchOS.
     case covered
+    /// "Ready", 3, 2, 1, held still, and the rest halfway down to the effort.
+    case starting, scrolling
     /// Squats to hill sprints, then the bike and a stretch.
     case handover, ready, count, sprint, recover, bike, hard, result, easy, stretch, holding
 }

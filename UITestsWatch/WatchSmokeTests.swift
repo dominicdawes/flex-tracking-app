@@ -53,7 +53,7 @@ final class WatchSmokeTests: XCTestCase {
         XCTAssertEqual(value(hint), "Not rated")
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
         let effort = app.descendants(matching: .any)["Effort"].firstMatch
-        XCTAssertTrue(effort.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["Back to the rest"].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertEqual(value(effort), "Not rated")
         Thread.sleep(forTimeInterval: 1)
         turn(1, until: effort, isNot: "Not rated")
@@ -63,7 +63,7 @@ final class WatchSmokeTests: XCTestCase {
         wait("The last bar is RPE 10") { self.value(effort).hasPrefix("RPE 10") }
         shoot("05-rate")
         app.buttons["Back to the rest"].tap()
-        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Back to the rest"].waitForNonExistence(timeout: 5))
         XCTAssertEqual(value(hint), "RPE 10")
         shoot("05-rest")
 
@@ -109,6 +109,7 @@ final class WatchSmokeTests: XCTestCase {
         app.swipeRight()
         app.swipeRight()
         tap(app.buttons["Finish"])
+        if app.buttons["Finish and save"].waitForExistence(timeout: 3) { app.buttons["Finish and save"].tap() }
         let sets = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Sets' AND value == '2'")).firstMatch
         XCTAssertTrue(sets.waitForExistence(timeout: 15), app.debugDescription)
         shoot("10-finished")
@@ -300,6 +301,63 @@ final class WatchSmokeTests: XCTestCase {
         // Done twice: one set, one rest.
         app.buttons["Mark set 1 done"].doubleTap()
         XCTAssertTrue(rest.waitForExistence(timeout: 10), "The second tap must not skip the rest")
+    }
+
+    /// "Ready", 3, 2, 1 comes first, and Cancel leaves nothing behind.
+    func testAWorkoutCountsInAndCanBeCanceled() {
+        launch("NEW", "today")
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Push and pull'")).firstMatch
+        find(row, timeout: 60)
+        row.tap()
+        tap(app.buttons["Start Push and pull"])
+        let cancel = app.buttons["Cancel the workout"], done = app.buttons["Mark warm-up 1 done"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(done.exists)
+        shoot("30-count")
+        cancel.tap()
+        find(row, timeout: 15)
+        XCTAssertFalse(cancel.exists)
+        row.tap()
+        tap(app.buttons["Start Push and pull"])
+        XCTAssertTrue(done.waitForExistence(timeout: 20), app.debugDescription)
+        // Finish right after the start: nothing is asked, and nothing is kept.
+        app.swipeRight()
+        shoot("31-controls")
+        tap(app.buttons["Finish"])
+        let discard = app.buttons["Discard"]
+        if discard.waitForExistence(timeout: 3) { discard.tap() } // a slow simulator took over 15 seconds
+        find(row, timeout: 15)
+    }
+
+    /// The rest and the effort are one page. A finger that scrolls presses nothing.
+    func testTheRestScrollsToTheEffort() {
+        launch("YES", "rest")
+        let rest = app.descendants(matching: .any)["Rest time"].firstMatch, effort = app.descendants(matching: .any)["Effort"].firstMatch
+        let back = app.buttons["Back to the rest"] // XCTest also sees hidden parts, so this tells the two pages apart
+        XCTAssertTrue(rest.waitForExistence(timeout: 60), app.debugDescription)
+        let next = app.buttons["Next set"], digits = rest.staticTexts.firstMatch, top = digits.frame
+        let button = next.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        button.press(forDuration: 0.05, thenDragTo: button.withOffset(CGVector(dx: 0, dy: -100)))
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "The swipe must open the effort, and not press Next\n\(app.debugDescription)")
+        XCTAssertTrue(rest.exists, "The clock stays")
+        wait("The clock must shrink and move up") { digits.frame.midY < top.midY - 5 && digits.frame.height < top.height }
+        XCTAssertEqual(value(effort), "Not rated")
+        shoot("32-effort")
+        // Turning back before anything is rated scrolls back.
+        Thread.sleep(forTimeInterval: 1)
+        XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5), app.debugDescription)
+        // One long turn opens the effort, and rates nothing on its way.
+        XCUIDevice.shared.rotateDigitalCrown(delta: 1)
+        XCTAssertTrue(back.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(value(effort), "Not rated")
+        Thread.sleep(forTimeInterval: 1)
+        turn(1, until: effort, isNot: "Not rated")
+        // A swipe down goes back too.
+        let clock = rest.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        clock.press(forDuration: 0.05, thenDragTo: clock.withOffset(CGVector(dx: 0, dy: 100)))
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5), app.debugDescription)
+        XCTAssertNotEqual(value(app.buttons["Rate effort"]), "Not rated")
     }
 
     // MARK: Helpers
