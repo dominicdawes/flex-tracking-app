@@ -36,6 +36,8 @@ struct WelcomeView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
+        // As the keyboard lifts the buttons, SwiftUI moves the field to this edge: above the buttons and their fade.
+        .safeAreaPadding(.bottom, 40)
         .safeAreaInset(edge: .top, spacing: 0) { header }
         .screenBackground { buttons }
         .errorAlert($error)

@@ -14,6 +14,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Sex is optional, has two answers, and sits on the name page: "Tell me about yourself". Without an answer the map shows the male body, as before. | Dominic. It only picks the body on the muscle maps and which body fat ranges come first. It never leaves the iPhone, except in a backup the user makes. |
 | The poses and the exercise pictures come in both bodies too, named `female-…`. The Watch has only the male ones. | Dominic. The Watch does not know the profile. |
 | Database version 13 adds `profile.sex`. The backup format stays 11. | An older FLEX skips a field it does not know |
+| In the welcome, the scroll view's bottom edge sits 40 points above the buttons (`safeAreaPadding`) | Dominic: the keyboard left the name half hidden behind Continue. SwiftUI moves the typed field to that edge by itself; scrolling there in code was overridden. |
 | "Workout complete" is only a sign, and goes when the user adds a set | Dominic: it signals, and must not end anything |
 | Dash greets by the time of day: morning from 5, afternoon from 12, evening from 17, night from 21. Two or three words, 8 phrases for each. | Dominic asked for a whimsical title. The small title stays "Dashboard". |
 | The greeting changes after 10 minutes away, or when today's workout gets done. Never while someone looks at it. | A title that changes by itself draws the eye away from the numbers |

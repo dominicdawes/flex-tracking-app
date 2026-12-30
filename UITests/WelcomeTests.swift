@@ -19,6 +19,8 @@ final class WelcomeTests: XCTestCase {
             name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
         }
         XCTAssertFalse(app.buttons["Continue"].isEnabled, "An empty name must not be saved")
+        staysAboveTheButtons(name)
+        shoot("typing-name")
         name.typeText("Sam\n") // Done closes the keyboard, which would move Continue during the tap
         // An earlier run may have picked it, and a second tap takes it back.
         let female = app.buttons["Female"]
@@ -55,7 +57,11 @@ final class WelcomeTests: XCTestCase {
 
         // The women's pictures come first, because of the answer above.
         tap(app.buttons["21 to 25 percent"])
-        XCTAssertEqual(app.textFields["Body fat percentage"].value as? String, "23")
+        let percent = app.textFields["Body fat percentage"]
+        XCTAssertEqual(percent.value as? String, "23")
+        tap(percent)
+        staysAboveTheButtons(percent)
+        shoot("typing-body-fat")
         tap(app.buttons["Continue"])
         // FLEX keeps earlier answers, so a second run on the same simulator finds this one picked.
         let goal = app.buttons["Get stronger"]
@@ -93,6 +99,27 @@ final class WelcomeTests: XCTestCase {
         restart()
         tap(app.buttons["Set up later"], timeout: 60)
         XCTAssertTrue(app.buttons["Dash"].waitForExistence(timeout: 10))
+    }
+
+    /// The keyboard lifts Continue. The whole field, 16 points around its text, must end up above it with a gap.
+    private func staysAboveTheButtons(_ field: XCUIElement) {
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15), "The keyboard must open")
+        let button = app.buttons["Continue"]
+        var gap: CGFloat = 0
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.5) // the page moves with the keyboard
+            gap = button.frame.minY - field.frame.maxY - 16
+            if gap >= 16, button.frame.maxY < app.keyboards.firstMatch.frame.minY { break }
+        }
+        XCTAssertGreaterThanOrEqual(gap, 16, "The field must stay clear of Continue")
+        XCTAssertLessThan(button.frame.maxY, app.keyboards.firstMatch.frame.minY, "Continue must rise with the keyboard")
+        XCTAssertGreaterThan(field.frame.minY, 130, "The field must not go under the top bar")
+    }
+
+    private func shoot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        (attachment.name, attachment.lifetime) = (name, .keepAlways)
+        add(attachment)
     }
 
     private func restart() {

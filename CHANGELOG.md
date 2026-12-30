@@ -9,6 +9,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - The muscle maps are drawn with 25% more dots on iPhone, and the abs have lines between them
 - A female body for the muscle maps, the poses and the exercise pictures. The welcome asks for your name and sex on one page, and Settings changes it at any time. It stays on your iPhone, and can stay empty.
 - "Workout complete", with a checkered flag, once every planned set is done. You can still add sets and exercises.
+- In the welcome, the page moves up with the keyboard, so the whole field stays above Continue
 
 ## 0.17.0 (Milestone 9H, unreleased)
 
