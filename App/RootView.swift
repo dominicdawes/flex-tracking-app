@@ -43,7 +43,7 @@ struct RootView: View {
         }
         .quietQuestion(model.showsLive ? nil : model.running) { model.showsLive = true }
         .errorAlert(Binding(get: { model.live == nil ? model.notice : nil }, set: { model.notice = $0 }), title: "Workout ended")
-        .sheet(item: Binding(get: { model.live == nil ? model.story : nil }, set: { model.story = $0 })) { ShareView(card: $0.card, startsWithCamera: true) }
+        .fullScreenCover(item: Binding(get: { model.live == nil ? model.story : nil }, set: { model.story = $0 })) { StoryFlow(card: $0.card, closesWithCamera: false) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.enterForeground() }
             if phase == .background { model.enterBackground() }
@@ -54,7 +54,7 @@ struct RootView: View {
             selection = .workouts
             model.planToOpen = link
         }
-        .task(priority: .utility) { await Task.detached { _ = DotFigure.all }.value } // ready before a page needs it
+        .task(priority: .utility) { await Task.detached { DotFigure.prepare() }.value } // ready before a page needs it
         .task { await followClock() }
     }
 

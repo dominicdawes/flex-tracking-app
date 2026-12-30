@@ -81,6 +81,7 @@ final class ShareTests: XCTestCase {
         // The camera is first. Closing it still leaves the numbers to share.
         let shutter = app.buttons["Take the picture"], picture = app.descendants(matching: .any)["Picture"].firstMatch
         XCTAssertTrue(shutter.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertFalse(app.navigationBars["Share"].exists, "Nothing may show before the camera")
         tap(app.buttons["Close"].firstMatch)
         XCTAssertTrue(picture.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(value(picture).hasPrefix("No photo"), value(picture))
@@ -96,6 +97,19 @@ final class ShareTests: XCTestCase {
         shoot("19-logs-post")
         tap(app.buttons["Post to story"])
         XCTAssertTrue(shutter.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertFalse(app.navigationBars["Share"].exists, "Nothing may show before the camera")
+        // Changed your mind? Closing the camera goes back to the workout, not to an empty story.
+        tap(app.buttons["Close"].firstMatch)
+        XCTAssertTrue(shutter.waitForNonExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.navigationBars["Share"].exists)
+        XCTAssertTrue(app.buttons["Post to story"].isHittable, app.debugDescription)
+        // A picture leads to the looks, with the picture already in place.
+        tap(app.buttons["Post to story"])
+        XCTAssertTrue(shutter.waitForExistence(timeout: 20), app.debugDescription)
+        tap(shutter)
+        XCTAssertTrue(picture.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(value(picture).hasPrefix("With your photo"), value(picture))
+        shoot("19-logs-story")
     }
 
     /// Front, Back and Both, the swap and the timer, with drawn pictures (C12).
@@ -170,6 +184,11 @@ final class ShareTests: XCTestCase {
         let hasPhoto = expectation(for: NSPredicate(format: "value BEGINSWITH 'With your photo'"), evaluatedWith: picture)
         wait(for: [hasPhoto], timeout: 30)
         shoot("16-share-photo")
+        for _ in 0..<6 where !app.staticTexts["Muscles"].exists {
+            picture.swipeLeft()
+            Thread.sleep(forTimeInterval: 0.7)
+        }
+        shoot("16b-share-muscles")
         tap(app.buttons["Save to Photos"])
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: 5) { allow.tap() }

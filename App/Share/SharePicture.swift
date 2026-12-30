@@ -1,5 +1,6 @@
 import AVFoundation
 import Photos
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -16,6 +17,16 @@ enum SharePicture {
             case .noPicture: "FLEX could not make the picture."
             }
         }
+    }
+
+    static let unreadable = "FLEX could not open that photo."
+
+    /// A smaller copy, because a photo can have 48 million dots and a story shows two million.
+    @MainActor
+    static func load(_ item: PhotosPickerItem) async -> UIImage? {
+        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return nil }
+        let fill = max(ShareCanvas.size.width * scale / max(image.size.width, 1), ShareCanvas.size.height * scale / max(image.size.height, 1))
+        return await image.byPreparingThumbnail(ofSize: CGSize(width: image.size.width * fill, height: image.size.height * fill)) ?? image
     }
 
     private static var folder: URL { FileManager.default.temporaryDirectory.appending(path: "Share", directoryHint: .isDirectory) }

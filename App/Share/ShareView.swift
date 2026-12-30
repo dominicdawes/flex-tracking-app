@@ -11,10 +11,7 @@ struct ShareView: View {
     @Environment(AppModel.self) private var model
     /// With the place, once FLEX knows it.
     @State private var card: ShareCard
-    /// From the finish screen: the picture comes first.
-    var startsWithCamera = false
     @State private var shot: CameraShot?
-    @State private var hasStarted = false
     @State private var photo: UIImage?
     @State private var look: ShareLook?
     @State private var board: ShareBoard
@@ -25,11 +22,20 @@ struct ShareView: View {
     @State private var error: String?
     @State private var isBusy = false
 
-    init(card: ShareCard, startsWithCamera: Bool = false) {
+    /// What the camera of "Post to story" brings along.
+    struct Start {
+        var shot: CameraShot?
+        var photo: UIImage?
+        var error: String?
+    }
+
+    init(card: ShareCard, start: Start = Start()) {
         var card = card
         card.offersPlace = card.isFresh(at: .now) || LaunchOptions.current.detail == .sharePlace
         _card = State(initialValue: card)
-        self.startsWithCamera = startsWithCamera
+        _shot = State(initialValue: start.shot)
+        _photo = State(initialValue: start.photo)
+        _error = State(initialValue: start.error)
         _look = State(initialValue: card.looks.first)
         _board = State(initialValue: ShareBoard(card.overlays))
     }
@@ -75,9 +81,6 @@ struct ShareView: View {
         .task {
             if LaunchOptions.current.detail == .sharePlace { look = .place }
             if LaunchOptions.current.detail == .shareMuscles { look = .muscles }
-            guard !hasStarted, startsWithCamera || LaunchOptions.current.detail == .storyCamera else { return }
-            hasStarted = true
-            if StoryCameras.isAvailable, StoryCameras.mayAsk { openCamera() }
         }
         .sheet(item: $shared, onDismiss: SharePicture.clean) { ShareSheet(items: [$0.file]) }
         .errorAlert($error, title: "That did not work")
@@ -143,10 +146,8 @@ struct ShareView: View {
 
     private func load(_ item: PhotosPickerItem) {
         Task {
-            guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
-                return error = "FLEX could not open that photo."
-            }
-            use(image)
+            guard let image = await SharePicture.load(item) else { return error = SharePicture.unreadable }
+            (shot, photo, done) = (nil, image, nil)
         }
     }
 
@@ -154,18 +155,6 @@ struct ShareView: View {
         shot = taken
         Task {
             photo = await taken.picture()
-            done = nil
-        }
-    }
-
-    /// A smaller copy, because a photo can have 48 million dots and a story shows two million.
-    private func use(_ image: UIImage) {
-        Task {
-            let target = CGSize(width: ShareCanvas.size.width * SharePicture.scale, height: ShareCanvas.size.height * SharePicture.scale)
-            let fill = max(target.width / max(image.size.width, 1), target.height / max(image.size.height, 1))
-            let size = CGSize(width: image.size.width * fill, height: image.size.height * fill)
-            shot = nil
-            photo = await image.byPreparingThumbnail(ofSize: size) ?? image
             done = nil
         }
     }

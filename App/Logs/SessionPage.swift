@@ -12,12 +12,13 @@ struct SessionPage: View {
     @State private var titleBottom: CGFloat = 0
     @State private var edit: SessionEdit?
     @State private var shared: Shared?
+    @State private var story: Shared?
     @State private var asksToDelete = false
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
     let id: UUID
 
-    private struct Shared: Identifiable { let id = UUID(), card: ShareCard, startsWithCamera: Bool }
+    private struct Shared: Identifiable { let id = UUID(), card: ShareCard }
 
     private struct Reload: Equatable { let version: Int, id: UUID }
 
@@ -30,7 +31,7 @@ struct SessionPage: View {
                         muscles: page.muscles, titleBottom: $titleBottom
                     )
                     if !page.session.allSets.isEmpty {
-                        StoryButton { share(page.session, startsWithCamera: true) }.accessibilityHint("Opens the camera")
+                        StoryButton { post(page.session) }.accessibilityHint("Opens the camera")
                     }
                     FactRow(facts: facts(page.session, page.heart?.whole))
                     if let gym = page.session.gymName { Text("At \(gym)").foregroundStyle(Theme.textSecondary) }
@@ -70,20 +71,30 @@ struct SessionPage: View {
             Text("Your totals and records change with it. You cannot undo this. A copy in Apple Health stays there.")
         }
         .sheet(item: $edit) { SessionEditor(edit: $0) }
-        .sheet(item: $shared) { ShareView(card: $0.card, startsWithCamera: $0.startsWithCamera) }
+        .sheet(item: $shared) { ShareView(card: $0.card) }
+        .fullScreenCover(item: $story) { StoryFlow(card: $0.card, closesWithCamera: true) }
         .errorAlert($error)
         .task(id: Reload(version: model.historyVersion, id: id)) {
             page = await model.sessionDetails(id)
             isMissing = page == nil
             if let detail = LaunchOptions.current.detail, [.editSession, .share, .sharePlace, .shareMuscles, .storyCamera].contains(detail), !hasOpenedEditor, let page {
                 hasOpenedEditor = true
-                if detail != .editSession { share(page.session) } else { edit = SessionEdit(page.session) }
+                switch detail {
+                case .editSession: edit = SessionEdit(page.session)
+                case .storyCamera: post(page.session)
+                default: share(page.session)
+                }
             }
         }
     }
 
-    private func share(_ session: Session, startsWithCamera: Bool = false) {
-        Task { shared = Shared(card: await model.shareCard(session), startsWithCamera: startsWithCamera) }
+    private func share(_ session: Session) {
+        Task { shared = Shared(card: await model.shareCard(session)) }
+    }
+
+    /// Straight to the camera. Closing it comes back here.
+    private func post(_ session: Session) {
+        Task { story = Shared(card: await model.shareCard(session)) }
     }
 
     private func delete() {

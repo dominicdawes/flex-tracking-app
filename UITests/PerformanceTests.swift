@@ -221,6 +221,10 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Take a photo"])
         tap(app.buttons["Take the picture"])
         tap(app.navigationBars["Share"].buttons["Close"])
+        // "Post to story" opens the camera without the Share screen.
+        tap(app.buttons["Post to story"])
+        tap(app.buttons["Take the picture"])
+        tap(app.navigationBars["Share"].buttons["Close"])
         app.swipeUp(velocity: .fast)
         app.swipeDown(velocity: .fast)
         tap(app.navigationBars.buttons.firstMatch)
