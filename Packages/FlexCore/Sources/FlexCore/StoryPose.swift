@@ -1,6 +1,6 @@
 import Foundation
 
-/// The figure on the muscle look of a story (C12). Always seen from three quarters.
+/// The figure on the muscle look of a story (C12). Always seen a little from the side.
 public enum StoryPose: String, CaseIterable, Sendable {
     /// The classical statue, for ordinary lifting.
     case statue

@@ -25,6 +25,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The muscle look picks its pose by plain rules, in `StoryPose`: first what the user called the workout, then how its blocks run, then the names of the exercises that were done | Dominic: conditional logic, not AI. An unclear workout gets the statue. |
 | One Olympic lift in three makes it a clean, and one cardio exercise in three makes it hybrid. Fewer change nothing. | A warm-up on the treadmill is still a lifting day |
 | Story figures are 204 points per body height, up from 170, with near-white dots on a dark backing. A lunge is drawn at the same scale, so it is lower than the statue. Pilates puts its two sides above each other. | Dominic: 20% larger, and easy to see on a photo |
+| Figures turn 15 degrees. The runner and the lunge turn 30, the warrior 45, and Pilates 15 from its side. | Dominic: the first 35 to 50 degrees were too much. At 15, one leg of a stride hides the other, and two warriors do not fit next to each other. |
 | The other screens keep their poses | Dominic asked for the overlay only |
 | The welcome ends with a question about the location | Dominic. It gives iOS's permission only. Finding the gym stays off until it is turned on under My gyms. |
 | Three new goals: hybrid training, Pilates, mobility and recovery. The backup format goes to 12. | The weights need an answer to go by. An older FLEX cannot read the new goals, and now says so. |

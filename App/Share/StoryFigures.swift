@@ -11,16 +11,19 @@ struct StoryFigures: View {
     var body: some View {
         let sides = BodySide.allCases.compactMap { DotFigure.story(pose, $0, sex) }
         // A figure on all fours is wide and low, so its two sides go above each other.
-        let layout = pose == .pilates ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 8))
+        let layout = pose == .pilates ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 0))
         layout {
             ForEach(sides.indices, id: \.self) { StoryFigure(figure: sides[$0], muscles: muscles) }
         }
+        .padding(.horizontal, -StoryFigure.edge) // so the dots line up with the words
     }
 }
 
 private struct StoryFigure: View {
     /// Points for one body height, so a lunge is drawn no larger than the statue.
     static let bodyHeight = 204.0
+    /// The empty edge inside each figure's frame.
+    static let edge = 6.0
 
     let figure: DotFigure
     let muscles: [MuscleUse]

@@ -213,7 +213,7 @@ For S54, in Milestone 6. Seven upright capsules in one row, each with a small we
 
 For S58. Four figures, each from the front and back, in the muscle map's dots and colors. The files and how to make more are in [assets/README.md](../assets/README.md). The app draws the poses from `Poses.json` in FlexCore, to light up the user’s own muscles (`PoseView`), and shows the exercises as pictures (`ExercisePictures`).
 
-The muscle look on a story has six figures of its own (`StoryFigures`), always from three quarters. They lie on any photo, so the body is `text` instead of grey, each dot has a black backing at 60%, and auxiliary muscles use `muscle-secondary` with smaller dots.
+The muscle look on a story has six figures of its own (`StoryFigures`), turned 15 degrees, or as far as a pose needs to be clear. They lie on any photo, so the body is `text` instead of grey, each dot has a black backing at 60%, and auxiliary muscles use `muscle-secondary` with smaller dots.
 
 | Figure | Use |
 | --- | --- |

@@ -14,8 +14,7 @@ final class RoutineTests: XCTestCase {
     func testBuildsPlanetFitnessPPL6() throws {
         launch(demo: true)
         tap(app.buttons["Create routine"])
-        type("Planet Fitness PPL6", into: app.textFields["Routine name"])
-        tap(app.buttons["Continue"])
+        type("Planet Fitness PPL6\n", into: app.textFields["Routine name"])
         for day in ["Monday", "Tuesday", "Wednesday"] { tap(app.buttons[day]) }
         shoot("1-days")
         tap(app.buttons["Continue"])
@@ -80,8 +79,7 @@ final class RoutineTests: XCTestCase {
         // Left behind by a run that failed halfway.
         let old = app.buttons["Discard it and start over"]
         if old.waitForExistence(timeout: 2) { tap(old) }
-        type("Night shift split", into: app.textFields["Routine name"])
-        tap(app.buttons["Continue"])
+        type("Night shift split\n", into: app.textFields["Routine name"])
         tap(app.buttons["Friday"])
         tap(app.buttons["Continue"])
         XCTAssertTrue(title("Friday").waitForExistence(timeout: 10))
@@ -134,7 +132,8 @@ final class RoutineTests: XCTestCase {
 
     private func type(_ text: String, into field: XCUIElement) {
         tap(field)
-        // On a busy simulator the keyboard comes seconds late, and would move a button during the next tap.
+        // The simulator hides its keyboard while a test types, and brings it back during the next tap, which
+        // moves the button away. So a name ends with Return, which does the same as Continue.
         _ = app.keyboards.firstMatch.waitForExistence(timeout: 15)
         field.typeText(text)
     }

@@ -129,7 +129,9 @@ FIGURES = {
 
 
 # ------------------------------------------------------------- story figures
-# For the muscle look of a story: always seen from three quarters, never dead on.
+# For the muscle look of a story: turned 15 degrees, never dead on. A stride needs 30
+# to show both legs, and the warrior 45, so that two pairs of arms fit on a story. The one on all
+# fours is turned 15 from its side, where its outline is clear.
 
 def rod(a, b, radius):
     return ("cone", vec(*a), vec(*b), (radius, radius))
@@ -149,7 +151,7 @@ def barbell(body):
 
 def dumbbell(grip, along):
     along = unit(vec(*along))
-    return [rod(grip - along * 0.05, grip + along * 0.05, 0.009)] + [plate(grip + along * s * d, along, 0.034, 0.013) for s in (1, -1) for d in (0.040, 0.058)]
+    return [rod(grip - along * 0.036, grip + along * 0.036, 0.008)] + [plate(grip + along * s * 0.036, along, 0.023, 0.012) for s in (1, -1)]
 
 
 def sandbag(body):
@@ -158,8 +160,8 @@ def sandbag(body):
 
 
 STORY = {
-    "statue": dict(FIGURES["classic"], views={"front": (-34, 2), "back": (146, 2)}),
-    "sprint": dict(FIGURES["run"], views={"front": (42, 4), "back": (138, 4)}),
+    "statue": dict(FIGURES["classic"], views={"front": (-15, 2), "back": (165, 2)}),
+    "sprint": dict(FIGURES["run"], views={"front": (30, 4), "back": (150, 4)}),
     # The catch of a clean: bar on the shoulders, elbows high, hips just below standing.
     "clean": dict(
         pose=dict(
@@ -170,7 +172,7 @@ STORY = {
             rightFoot=dict(at=(-0.120, 0.050, 0.000), knee=(-0.55, 0, 1), toes=(-0.45, -0.10, 1)),
             gear=barbell,
         ),
-        views={"front": (34, 4), "back": (146, 4)}, muscles=FIGURES["classic"]["muscles"],
+        views={"front": (15, 4), "back": (165, 4)}, muscles=FIGURES["classic"]["muscles"],
     ),
     # A walking lunge with a sandbag: strength and endurance at once.
     "hybrid": dict(
@@ -182,7 +184,7 @@ STORY = {
             rightFoot=dict(at=(-0.062, 0.085, -0.265), knee=(-0.05, -0.6, 1), toes=(-0.02, -0.80, 0.60)),
             gear=sandbag,
         ),
-        views={"front": (40, 4), "back": (140, 4)}, muscles=FIGURES["classic"]["muscles"],
+        views={"front": (30, 4), "back": (150, 4)}, muscles=FIGURES["classic"]["muscles"],
     ),
     # On one hand and one knee: the other leg long behind, and a dumbbell held out in front.
     "pilates": dict(
@@ -194,7 +196,7 @@ STORY = {
             rightFoot=dict(at=(-0.056, 0.034, -0.205), knee=(0, -1, 1), toes=(0, -0.10, -1)),
             gear=lambda body: dumbbell(body.rightGrip, (0.15, 1, 0)),
         ),
-        views={"front": (52, 7), "back": (128, 9)}, muscles=FIGURES["classic"]["muscles"],
+        views={"front": (75, 5), "back": (105, 7)}, muscles=FIGURES["classic"]["muscles"],
     ),
     # The second warrior: a deep bent leg, a long straight one, and arms like one line.
     "stretch": dict(
@@ -205,7 +207,7 @@ STORY = {
             leftFoot=dict(at=(0.285, 0.050, 0.020), knee=(1, 0.6, 0.25), toes=(1, -0.10, 0.15)),
             rightFoot=dict(at=(-0.385, 0.050, -0.010), knee=(-0.2, 0.2, 1), toes=(-0.45, -0.10, 1)),
         ),
-        views={"front": (-50, 3), "back": (130, 3)}, muscles=FIGURES["classic"]["muscles"],
+        views={"front": (-45, 3), "back": (135, 3)}, muscles=FIGURES["classic"]["muscles"],
     ),
 }
 
