@@ -17,7 +17,7 @@ struct SessionPage: View {
     @Environment(\.dismiss) private var dismiss
     let id: UUID
 
-    private struct Shared: Identifiable { let id = UUID(), card: ShareCard }
+    private struct Shared: Identifiable { let id = UUID(), card: ShareCard, startsWithCamera: Bool }
 
     private struct Reload: Equatable { let version: Int, id: UUID }
 
@@ -29,6 +29,9 @@ struct SessionPage: View {
                         pose: page.session.pose, label: "Finished \(page.session.localDay.text(.long))", title: page.session.name,
                         muscles: page.muscles, titleBottom: $titleBottom
                     )
+                    if !page.session.allSets.isEmpty {
+                        StoryButton { share(page.session, startsWithCamera: true) }.accessibilityHint("Opens the camera")
+                    }
                     FactRow(facts: facts(page.session, page.heart?.whole))
                     if let gym = page.session.gymName { Text("At \(gym)").foregroundStyle(Theme.textSecondary) }
                     DetailNotes(notes: page.session.notes)
@@ -67,7 +70,7 @@ struct SessionPage: View {
             Text("Your totals and records change with it. You cannot undo this. A copy in Apple Health stays there.")
         }
         .sheet(item: $edit) { SessionEditor(edit: $0) }
-        .sheet(item: $shared) { ShareView(card: $0.card) }
+        .sheet(item: $shared) { ShareView(card: $0.card, startsWithCamera: $0.startsWithCamera) }
         .errorAlert($error)
         .task(id: Reload(version: model.historyVersion, id: id)) {
             page = await model.sessionDetails(id)
@@ -79,8 +82,8 @@ struct SessionPage: View {
         }
     }
 
-    private func share(_ session: Session) {
-        Task { shared = Shared(card: await model.shareCard(session)) }
+    private func share(_ session: Session, startsWithCamera: Bool = false) {
+        Task { shared = Shared(card: await model.shareCard(session), startsWithCamera: startsWithCamera) }
     }
 
     private func delete() {

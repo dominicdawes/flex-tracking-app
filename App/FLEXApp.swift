@@ -59,6 +59,7 @@ struct FLEXApp: App {
                         }
                     }
                     .environment(model)
+                    .environment(\.bodySex, LaunchOptions.current.detail == .musclesFemale ? .female : model.profile.sex ?? .male)
                 case .failed(let message):
                     ContentUnavailableView(
                         "Your data could not be opened", systemImage: "xmark.octagon.fill",

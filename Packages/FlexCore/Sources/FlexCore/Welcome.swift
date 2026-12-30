@@ -23,7 +23,7 @@ public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
     /// The question, whose second part is shown in italics.
     public var question: (lead: String, accent: String) {
         switch self {
-        case .name: ("What is your", "name?")
+        case .name: ("Tell me about", "yourself")
         case .height: ("How tall", "are you?")
         case .weight: ("What do you", "weigh?")
         case .bodyFat: ("Your body", "fat level")
@@ -34,7 +34,7 @@ public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
 
     public var hint: String {
         switch self {
-        case .name: "It stays on this iPhone, like everything else in FLEX."
+        case .name: "Your sex picks the body on your muscle maps. All of it stays on this iPhone."
         case .height: "Used only for your own body stats."
         case .weight: "The start of your body weight chart. Drag the ruler to set it."
         case .bodyFat: "Pick the closest picture or type a number. It is a rough estimate, not medical advice."
@@ -46,7 +46,7 @@ public enum WelcomeStep: String, CaseIterable, Codable, Sendable {
     /// The row title in Profile.
     public var title: String {
         switch self {
-        case .name: "Name"
+        case .name: "About you"
         case .height: "Height"
         case .weight: "Body weight"
         case .bodyFat: "Body fat"
@@ -112,6 +112,9 @@ public enum BodyFatScale: String, CaseIterable, Sendable {
     case men, women
 
     public var title: String { rawValue.capitalized }
+
+    /// The ranges to show first.
+    public init(_ sex: Sex?) { self = sex == .female ? .women : .men }
 
     public var ranges: [BodyFatRange] {
         let shift = self == .men ? 0 : 8

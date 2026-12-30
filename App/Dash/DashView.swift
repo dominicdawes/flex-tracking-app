@@ -222,7 +222,7 @@ struct DashView: View {
         hasOpenedDetail = true
         switch detail {
         case .streak: path = [.streak]
-        case .muscles: path = [.muscles]
+        case .muscles, .musclesFemale: path = [.muscles]
         case .trainingLoad: path = [.load]
         case .bodyWeight, .weightGoal: path = [.weight]
         case .lifts: path = [.lifts]

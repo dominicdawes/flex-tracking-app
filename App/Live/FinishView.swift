@@ -108,13 +108,7 @@ struct FinishView: View {
     }
 
     private var postButton: some View {
-        Button { app.finishForStory(live, rpe: rpe, notes: trimmedNotes) } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "plus.circle").font(.system(size: 22, weight: .semibold)).accessibilityHidden(true)
-                Text("Post to story")
-            }
-        }
-        .buttonStyle(PrimaryButtonStyle())
+        StoryButton { app.finishForStory(live, rpe: rpe, notes: trimmedNotes) }
         .accessibilityHint("Saves the workout, then opens the picture")
     }
 

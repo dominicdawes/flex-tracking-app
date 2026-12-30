@@ -4,6 +4,7 @@ import SwiftUI
 /// The body at the start and the end of a movement, beside faint equipment (S58).
 struct ExercisePictures: View {
     let art: ExerciseArt
+    @Environment(\.bodySex) private var sex
 
     var body: some View {
         let layout = art.isWide ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
@@ -16,7 +17,7 @@ struct ExercisePictures: View {
 
     private func picture(_ end: String, _ title: String) -> some View {
         VStack(spacing: 8) {
-            Image("\(art.rawValue)-\(end)")
+            Image("\(sex.artPrefix)\(art.rawValue)-\(end)")
                 .resizable()
                 .scaledToFit()
                 .frame(maxHeight: 260)

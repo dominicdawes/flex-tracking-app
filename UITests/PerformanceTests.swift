@@ -82,7 +82,7 @@ final class PerformanceTests: XCTestCase {
 
         // Profile uses the same controls as the welcome screens.
         tap(app.buttons["Profile and settings"])
-        for answer in ["Name", "Height", "Body weight", "Body fat", "Goals"] {
+        for answer in ["About you", "Height", "Body weight", "Body fat", "Goals"] {
             tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", answer)).firstMatch)
             let page = app.navigationBars[answer]
             XCTAssertTrue(page.buttons["Save"].waitForExistence(timeout: 10))

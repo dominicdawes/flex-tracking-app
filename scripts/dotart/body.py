@@ -61,8 +61,10 @@ def outward(side):
 class Body:
     """The posed shapes: `skin` for the outline and `muscles` with their names."""
 
-    def __init__(self, pose):
+    def __init__(self, pose, sex="male"):
         self.skin, self.muscles, self.parts = [], [], []
+        # Each number that differs is written as (male, female).
+        self.sex, f = sex, lambda male, female: female if sex == "female" else male
         p = pose
         pelvis = vec(*p["pelvis"])
         hips = turn(*p.get("hips", (0, 0, 0)))
@@ -74,53 +76,60 @@ class Body:
         neck = chest + ribs @ vec(0, 0.128, -0.006)
         head = neck + look @ vec(0, 0.104, 0.012)
         self.chest, self.ribs, self.head, self.look = chest, ribs, head, look
+        self.waist, self.middle = waist, middle
+        if sex == "female":  # hair to the shoulders
+            self.oval(None, head + look @ vec(0, 0.002, -0.010), look, (0.049, 0.060, 0.048))
+            self.cone(None, head + look @ vec(0, 0.000, -0.022), head + look @ vec(0, -0.074, -0.034), 0.040, 0.028)
+            for s in (1, -1):
+                self.cone(None, head + look @ vec(s * 0.032, 0.000, -0.006), head + look @ vec(s * 0.046, -0.082, -0.006), 0.021, 0.017)
 
         self.oval(None, head, look, (0.041, 0.057, 0.048))
-        self.cone(None, neck - ribs @ vec(0, 0.02, 0), head - look @ vec(0, 0.03, 0.01), 0.029, 0.026)
-        self.oval(None, chest, ribs, (0.096, 0.125, 0.058))
-        self.oval(None, chest + ribs @ vec(0, 0.075, -0.004), ribs, (0.110, 0.045, 0.042))
-        self.oval(None, waist, middle, (0.074, 0.100, 0.049))
-        self.oval(None, pelvis, hips, (0.088, 0.066, 0.056))
+        self.cone(None, neck - ribs @ vec(0, 0.02, 0), head - look @ vec(0, 0.03, 0.01), f(0.029, 0.023), f(0.026, 0.021))
+        self.oval(None, chest, ribs, (f(0.096, 0.069), 0.125, f(0.058, 0.047)))
+        self.oval(None, chest + ribs @ vec(0, 0.075, -0.004), ribs, (f(0.110, 0.083), 0.045, f(0.042, 0.036)))
+        self.oval(None, waist, middle, (f(0.074, 0.058), 0.100, f(0.049, 0.042)))
+        self.oval(None, pelvis, hips, (f(0.088, 0.076), 0.066, f(0.056, 0.049)))
 
         for s, name in ((1, "left"), (-1, "right")):
             on = lambda origin, axes, x, y, z: origin + axes @ vec(s * x, y, z)
             # Torso
-            self.oval("chest", on(chest, ribs, 0.043, 0.054, 0.034), ribs @ turn(0, 0, s * 10), (0.047, 0.036, 0.032),
+            self.oval("chest", on(chest, ribs, f(0.043, 0.037), f(0.054, 0.046), f(0.034, 0.031)), ribs @ turn(0, 0, s * 10), (f(0.047, 0.037), 0.036, 0.032),
                       by("y", "lowerChest", 0.2, "upperChest"))
-            self.oval("lats", on(chest, ribs, 0.058, -0.016, -0.038), ribs @ turn(0, 0, s * 14), (0.034, 0.076, 0.028))
-            self.oval("middleBack", on(chest, ribs, 0.024, 0.014, -0.044), ribs, (0.027, 0.045, 0.022))
-            self.oval("traps", on(chest, ribs, 0.024, 0.088, -0.034), ribs @ turn(0, 0, s * -20), (0.042, 0.042, 0.022),
+            self.oval("lats", on(chest, ribs, f(0.058, 0.041), -0.016, f(-0.038, -0.029)), ribs @ turn(0, 0, s * f(14, 8)), (f(0.034, 0.024), f(0.076, 0.064), f(0.028, 0.023)))
+            self.oval("middleBack", on(chest, ribs, f(0.024, 0.019), 0.014, f(-0.044, -0.037)), ribs, (f(0.027, 0.023), 0.045, 0.022))
+            self.oval("traps", on(chest, ribs, f(0.024, 0.020), 0.088, f(-0.034, -0.029)), ribs @ turn(0, 0, s * -20), (f(0.042, 0.035), 0.042, 0.022),
                       by("y", "lowerTraps", 0.1, "upperTraps"))
-            self.oval("rotatorCuff", on(chest, ribs, 0.074, 0.056, -0.036), ribs, (0.022, 0.022, 0.018))
-            self.oval("serratus", on(chest, ribs, 0.078, -0.022, 0.012), ribs @ turn(0, 0, s * 20), (0.012, 0.030, 0.026))
-            self.cone("traps", on(neck, ribs, 0.022, 0.030, -0.010), on(chest, ribs, 0.082, 0.108, -0.010), 0.013, 0.013, "upperTraps")
+            self.oval("rotatorCuff", on(chest, ribs, f(0.074, 0.056), 0.056, f(-0.036, -0.030)), ribs, (f(0.022, 0.019), 0.022, 0.018))
+            self.oval("serratus", on(chest, ribs, f(0.078, 0.056), -0.022, 0.012), ribs @ turn(0, 0, s * 20), (0.012, 0.030, 0.026))
+            self.cone("traps", on(neck, ribs, 0.022, 0.030, -0.010), on(chest, ribs, f(0.082, 0.066), 0.108, -0.010), f(0.013, 0.011), f(0.013, 0.011), "upperTraps")
             self.cone("neck", on(neck, ribs, 0.012, 0.000, 0.010), on(neck, look, 0.018, 0.050, 0.004), 0.013, 0.012)
-            self.oval("abdominals", on(waist, middle, 0.018, 0.024, 0.036), middle, (0.022, 0.082, 0.018),
+            self.oval("abdominals", on(waist, middle, f(0.018, 0.016), 0.024, f(0.036, 0.031)), middle, (f(0.022, 0.029), 0.082, 0.018),
                       by("y", "lowerAbs", -0.05, "upperAbs"))
-            self.oval("abdominals", on(waist, middle, 0.070, 0.002, 0.000), middle, (0.010, 0.046, 0.034), "obliques")
-            self.oval("lowerBack", on(waist, middle, 0.018, -0.002, -0.034), middle, (0.023, 0.054, 0.020))
-            self.oval("glutes", on(pelvis, hips, 0.044, -0.018, -0.036), hips, (0.043, 0.046, 0.036),
+            self.oval("abdominals", on(waist, middle, f(0.070, 0.055), 0.002, f(0.000, 0.010)), middle, (f(0.010, 0.015), 0.046, 0.034), "obliques")
+            self.oval("lowerBack", on(waist, middle, f(0.018, 0.016), -0.002, f(-0.034, -0.029)), middle, (0.023, 0.054, 0.020))
+            self.oval("glutes", on(pelvis, hips, f(0.044, 0.037), -0.018, f(-0.036, -0.030)), hips, (f(0.043, 0.036), f(0.046, 0.041), f(0.036, 0.030)),
                       by("y", "lowerGlutes", 0.25, "upperGlutes"))
-            self.oval("hipFlexors", on(pelvis, hips, 0.050, 0.004, 0.036), hips @ turn(0, 0, s * -35), (0.017, 0.038, 0.022))
-            self.oval("abductors", on(pelvis, hips, 0.078, 0.000, 0.004), hips, (0.018, 0.042, 0.028))
+            self.oval("hipFlexors", on(pelvis, hips, f(0.050, 0.042), 0.004, f(0.036, 0.031)), hips @ turn(0, 0, s * -35), (f(0.017, 0.015), 0.038, f(0.022, 0.020)))
+            self.oval("abductors", on(pelvis, hips, f(0.078, 0.066), 0.000, 0.004), hips, (f(0.018, 0.015), 0.042, f(0.028, 0.025)))
 
             # Arm
-            shoulder = on(chest, ribs, 0.112, 0.092, -0.004)
+            shoulder = on(chest, ribs, f(0.112, 0.088), f(0.092, 0.090), -0.004)
             arm = p[name + "Hand"]
             goal = vec(*arm["at"])
             if arm.get("of") == "ribs":
                 goal = chest + ribs @ goal
             elbow, wrist, back = bend(shoulder, goal, UPPER_ARM, FOREARM, vec(*arm["elbow"]))
             upper = frame(elbow - shoulder, -back)
-            self.cone(None, shoulder, elbow, 0.027, 0.021)
-            self.oval("shoulders", shoulder + upper[:, 1] * 0.022 + ribs[:, 0] * s * 0.008, upper, (0.033, 0.046, 0.036),
+            thin = f(1, 0.80)
+            self.cone(None, shoulder, elbow, 0.027 * thin, 0.021 * thin)
+            self.oval("shoulders", shoulder + upper[:, 1] * 0.022 + ribs[:, 0] * s * 0.008, upper, (0.033 * thin, f(0.046, 0.040), 0.036 * thin),
                       by("z", "rearDelts", -0.3, "sideDelts", 0.3, "frontDelts"))
-            self.oval("biceps", shoulder + upper @ vec(0, 0.098, 0.011), upper, (0.021, 0.050, 0.020))
-            self.oval("triceps", shoulder + upper @ vec(0, 0.090, -0.012), upper, (0.023, 0.055, 0.020),
+            self.oval("biceps", shoulder + upper @ vec(0, 0.098, 0.011), upper, (0.021 * thin, 0.050, 0.020 * thin))
+            self.oval("triceps", shoulder + upper @ vec(0, 0.090, -0.012), upper, (0.023 * thin, 0.055, 0.020 * thin),
                       by(outward(-s), "tricepsLongHead", 0, "tricepsOuterHead"))
             lower = frame(wrist - elbow, -back)
-            self.cone(None, elbow, wrist, 0.021, 0.013)
-            self.oval("forearms", elbow + lower[:, 1] * 0.054, lower, (0.023, 0.058, 0.023),
+            self.cone(None, elbow, wrist, 0.021 * thin, 0.013 * thin)
+            self.oval("forearms", elbow + lower[:, 1] * 0.054, lower, (0.023 * thin, 0.058, 0.023 * thin),
                       by("z", "wristExtensors", 0, "wristFlexors"))
             if arm.get("fist"):
                 self.oval(None, wrist + lower[:, 1] * 0.020, lower, (0.019, 0.023, 0.019))
@@ -133,27 +142,35 @@ class Body:
             setattr(self, name + "Grip", grip)
 
             # Leg
-            hip = on(pelvis, hips, 0.054, -0.012, 0)
+            hip = on(pelvis, hips, f(0.054, 0.046), -0.012, 0)
             leg = p[name + "Foot"]
             knee, ankle, front = bend(hip, vec(*leg["at"]), THIGH, SHIN, vec(*leg.get("knee", (0, 0, 1))))
             thigh = frame(knee - hip, front)
             # `frame` puts the outside of the left leg at -x, because the leg points down.
             out = -s
-            self.cone(None, hip, knee, 0.048, 0.031)
-            self.oval("quadriceps", hip + thigh @ vec(out * 0.008, 0.112, 0.020), thigh, (0.040, 0.094, 0.030),
+            self.cone(None, hip, knee, f(0.048, 0.041), f(0.031, 0.024))
+            self.oval("quadriceps", hip + thigh @ vec(out * 0.008, 0.112, f(0.020, 0.017)), thigh, (f(0.040, 0.033), 0.094, f(0.030, 0.025)),
                       by(outward(out), "innerQuads", -0.33, "middleQuads", 0.33, "outerQuads"))
-            self.oval("hamstrings", hip + thigh @ vec(0, 0.126, -0.020), thigh, (0.036, 0.084, 0.029),
+            self.oval("hamstrings", hip + thigh @ vec(0, 0.126, f(-0.020, -0.016)), thigh, (f(0.036, 0.030), 0.084, f(0.029, 0.024)),
                       by(outward(out), "innerHamstrings", 0, "outerHamstrings"))
-            self.oval("adductors", hip + thigh @ vec(out * -0.030, 0.070, 0.002), thigh, (0.018, 0.064, 0.026))
+            self.oval("adductors", hip + thigh @ vec(out * f(-0.030, -0.025), 0.070, 0.002), thigh, (f(0.018, 0.015), 0.064, f(0.026, 0.022)))
             shin = frame(ankle - knee, front)
-            self.cone(None, knee, ankle, 0.030, 0.017)
-            self.oval("calves", knee + shin @ vec(0, 0.072, -0.012), shin, (0.029, 0.066, 0.026),
+            self.cone(None, knee, ankle, f(0.030, 0.023), f(0.017, 0.014))
+            self.oval("calves", knee + shin @ vec(0, 0.072, -0.012), shin, (f(0.029, 0.022), 0.066, f(0.026, 0.021)),
                       by("y", "upperCalves", 0.25, "lowerCalves"))
             self.oval("tibialis", knee + shin @ vec(out * 0.009, 0.088, 0.014), shin, (0.012, 0.074, 0.013))
             toes = unit(vec(*leg.get("toes", (s * 0.18, -0.12, 1))))
             self.cone(None, ankle - toes * 0.016 + unit(ankle - knee) * 0.018, ankle + toes * 0.076 + unit(ankle - knee) * 0.022, 0.019, 0.013)
             setattr(self, name + "Ankle", ankle)
             setattr(self, name + "Toes", toes)
+
+    def between_abs(self, points, spacing):
+        """Which of these points on the abs lie on the lines between them, about one dot wide: empty ones, and soft ones."""
+        x, y = ((points - self.waist) @ self.middle)[:, :2].T
+        near = lambda value, line: abs(value - line) < spacing * 0.55
+        if self.sex == "female":  # the midline down to the navel, and one line on each side that curves with the waist
+            return near(x, 0) & (y > -0.010), near(abs(x), 0.036 + 3.2 * (y - 0.026) ** 2) & (y > -0.018) & (y < 0.092)
+        return near(x, 0) | (near(y, 0.058) | near(y, 0.020) | near(y, -0.018)) & (abs(x) < 0.041), np.zeros(len(x), bool)
 
     def oval(self, muscle, center, axes, radii, part=None):
         self.add(muscle, ("oval", center, axes, vec(*radii)), part)
@@ -225,8 +242,15 @@ def look(body, view, spacing):
         for i, name in zip(mine, found):
             names[i] = f"{muscle}.{name}" if name else muscle
     dots = {}
+    # Too few dots leave no room for lines, so the Watch has none.
+    lines, soft = body.between_abs(points, spacing) if spacing <= 1 / 70 else np.zeros((2, len(seen)), bool)
     for i, index in enumerate(seen):
         muscle = names[i]
+        if muscle and muscle.startswith("abdominals"):
+            if lines[i]:
+                continue
+            if soft[i]:
+                muscle = None  # a tiny dot
         dots[tuple(int(v) for v in grid[index])] = (muscle, high[2] - depth[index])
     return dots
 

@@ -19,6 +19,7 @@ The pictures have clear backgrounds.
 | `run`, `jump` | `-front`, `-back` | A runner in mid-stride, and a jump with both arms up |
 | `classic` | `-front`, `-back` | The Greek and Roman statue pose: weight on one leg, one hand at the shoulder, the other palm out |
 | Eleven exercises | `-start`, `-stop` | Cable, Smith machine and leg press exercises. Both pictures have the same frame, so the app can switch between them. |
+| `female-` before any of these | The same | The female body. Only on iPhone. |
 
 ## Which one to use
 

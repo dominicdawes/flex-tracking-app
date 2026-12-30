@@ -6,6 +6,15 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 
 | Decision or surprise | Reason |
 | --- | --- |
+| **Build 2 crashed on Dominic's iPhone as the camera opened.** The preview was turned upright on the camera's queue, which laid out our `PreviewView` there, and Swift stops code of the main thread that runs elsewhere. Now everything on the screen changes on the main thread, and the view overrides no layout. | A simulator has no camera, so no test could see it. The crash report named the line. Camera code counts as proven only on a real iPhone. |
+| Every workout in Logs has **Post to story** too | Dominic: after the crash there was no way back to the post |
+| The iPhone's bodies have 105 dots from head to foot, not 84, and small ones 70 and 45, not 56 and 36. The poses and exercise pictures too. The Watch keeps 56. | Dominic asked for 25% more, on the iPhone only |
+| The lines on the abs are dots left out. Male: the middle column and three rows. Female: the middle column down to the navel, and a faint curve of tiny dots on each side. Not on the smallest map or the Watch. | Dominic: lines of empty space, and a softer midsection for her, after photos of "pilates abs" that are not in this repo. At 56 dots there is no room for them. |
+| The female body is slim and athletic: hips narrower than the male body's, slim lats, long legs that taper, and a small soft curve at the hip. In 2D (`BodyMap.swift`) and 3D (`body.py`). | Dominic: the first one was "bottom heavy and stocky, like a power lifter", and the next still had a big "lat spread". Their reference photos are not in this repo. |
+| Sex is optional, has two answers, and sits on the name page: "Tell me about yourself". Without an answer the map shows the male body, as before. | Dominic. It only picks the body on the muscle maps and which body fat ranges come first. It never leaves the iPhone, except in a backup the user makes. |
+| The poses and the exercise pictures come in both bodies too, named `female-…`. The Watch has only the male ones. | Dominic. The Watch does not know the profile. |
+| Database version 13 adds `profile.sex`. The backup format stays 11. | An older FLEX skips a field it does not know |
+| "Workout complete" is only a sign, and goes when the user adds a set | Dominic: it signals, and must not end anything |
 | Dash greets by the time of day: morning from 5, afternoon from 12, evening from 17, night from 21. Two or three words, 8 phrases for each. | Dominic asked for a whimsical title. The small title stays "Dashboard". |
 | The greeting changes after 10 minutes away, or when today's workout gets done. Never while someone looks at it. | A title that changes by itself draws the eye away from the numbers |
 | The interval and sprint timers log nothing, and closing them stops the clock | Dominic: not a workout, at least for now. A hidden clock could beep during something else. |

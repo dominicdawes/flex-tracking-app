@@ -8,6 +8,7 @@ struct LiveView: View {
     @AppStorage("liveShowsList") private var keepsList = false
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
     @AppStorage(AlertSetting.flash) private var flashes = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var undo: UndoMessage?
     @State private var writesNote = false
     @State private var showsMusic = LaunchOptions.current.detail == .liveMusic
@@ -73,6 +74,7 @@ struct LiveView: View {
         let starts = Set(live.session.blocks.compactMap { block in shown.first { shown in block.exercises.contains { $0.id == shown.id } }?.id })
         return ScrollViewReader { scroll in
             List {
+                if live.workout.isComplete { CompleteSign() }
                 ForEach(shown) { exercise in
                     ExerciseSection(live: live, exercise: exercise, showsStart: starts.contains(exercise.id), undo: $undo) { opened in
                         if case .remove(let exercise) = opened { removing = exercise } else { page = opened }
@@ -95,6 +97,10 @@ struct LiveView: View {
             .listSectionSpacing(16)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: live.workout.isComplete)
+            .onChange(of: live.workout.isComplete) { _, isComplete in
+                if isComplete { AccessibilityNotification.Announcement("Workout complete").post() }
+            }
             .onChange(of: live.focusId) { _, id in
                 if showsList, let id { withAnimation { scroll.scrollTo(id, anchor: .top) } }
             }
@@ -175,6 +181,25 @@ struct LiveView: View {
             Spacer()
             Button("Close keyboard", systemImage: "keyboard.chevron.compact.down") { closeKeyboard() }
         }
+    }
+}
+
+/// Only a sign: every planned set is done. Add set, Add exercise and Finish stay as they were.
+private struct CompleteSign: View {
+    var body: some View {
+        Section {
+            HStack(spacing: 10) {
+                Image(systemName: "flag.checkered").accessibilityHidden(true)
+                Text("Workout complete")
+            }
+            .font(.flexTitle)
+            .foregroundStyle(Theme.accentText)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets())
     }
 }
 

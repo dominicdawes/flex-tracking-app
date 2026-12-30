@@ -19,7 +19,11 @@ final class WelcomeTests: XCTestCase {
             name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
         }
         XCTAssertFalse(app.buttons["Continue"].isEnabled, "An empty name must not be saved")
-        name.typeText("Sam")
+        name.typeText("Sam\n") // Done closes the keyboard, which would move Continue during the tap
+        // An earlier run may have picked it, and a second tap takes it back.
+        let female = app.buttons["Female"]
+        if !female.isSelected { tap(female) }
+        XCTAssertTrue(female.isSelected && !app.buttons["Male"].isSelected)
         tap(app.buttons["Continue"])
         XCTAssertTrue(app.staticTexts["How tall are you?"].waitForExistence(timeout: 10))
         tap(app.buttons["Continue"])
@@ -49,8 +53,9 @@ final class WelcomeTests: XCTestCase {
         let weight = (ruler.value as? String)?.split(separator: " ").first.map(String.init) ?? "?"
         tap(app.buttons["Continue"])
 
-        tap(app.buttons["18 to 22 percent"])
-        XCTAssertEqual(app.textFields["Body fat percentage"].value as? String, "20")
+        // The women's pictures come first, because of the answer above.
+        tap(app.buttons["21 to 25 percent"])
+        XCTAssertEqual(app.textFields["Body fat percentage"].value as? String, "23")
         tap(app.buttons["Continue"])
         // FLEX keeps earlier answers, so a second run on the same simulator finds this one picked.
         let goal = app.buttons["Get stronger"]
@@ -60,10 +65,17 @@ final class WelcomeTests: XCTestCase {
         tap(app.buttons["Not now"])
 
         tap(app.buttons["Profile and settings"])
-        for answer in ["Sam", weight, "About 20%", "Get stronger"] {
+        for answer in ["Sam, female", weight, "About 23%", "Get stronger"] {
             let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", answer, answer)).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10), "Profile must show \(answer)")
         }
+
+        tap(app.buttons["Settings"])
+        let sex = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sex'")).firstMatch
+        tap(sex)
+        tap(app.buttons["Male"])
+        tap(app.buttons["You"])
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Sam, male' OR value CONTAINS 'Sam, male'")).firstMatch.waitForExistence(timeout: 10), "Settings must change it")
 
         app.terminate()
         app.launch()

@@ -4,6 +4,7 @@ import SwiftUI
 /// What the user is typing, before it is saved. Used by the welcome and by Profile.
 struct Answers: Equatable {
     var name: String
+    var sex: Sex?
     var height: Height
     var weight: Weight
     /// Text, so a half-typed number is not lost. The picture is picked from it.
@@ -15,6 +16,7 @@ struct Answers: Equatable {
     init(_ model: AppModel) {
         let unit = UserDefaults.standard.string(forKey: "weightUnit").flatMap(WeightUnit.init) ?? .local
         name = model.profile.name
+        sex = model.profile.sex
         height = model.profile.height ?? .start(unit == .lb ? .inches : .centimeters)
         weight = model.bodyWeight?.weight ?? WeightRuler(unit: unit).start
         bodyFat = model.bodyFat.map { BodyFat.text($0.percent) } ?? ""
@@ -55,7 +57,7 @@ struct Answers: Equatable {
     func summary(of step: WelcomeStep) -> String {
         guard known.contains(step) else { return "Not set" }
         return switch step {
-        case .name: name
+        case .name: sex.map { "\(name), \($0.rawValue)" } ?? name
         case .height: height.text
         case .weight: "\(weight.text) \(weight.unit.rawValue)"
         case .bodyFat: "About \(bodyFat)%"
@@ -68,7 +70,7 @@ struct Answers: Equatable {
     func save(_ step: WelcomeStep, to model: AppModel) throws {
         var profile = model.profile
         switch step {
-        case .name: profile.name = trimmedName
+        case .name: (profile.name, profile.sex) = (trimmedName, sex)
         case .height: profile.height = height
         case .weight: return try model.save(weight)
         case .bodyFat:

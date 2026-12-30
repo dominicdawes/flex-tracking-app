@@ -6,9 +6,10 @@ import SwiftUI
 struct TinyBodyMap: View {
     let muscles: [MuscleUse]
     var height: CGFloat = 44
+    @Environment(\.bodySex) private var sex
 
     var body: some View {
-        TinyBodies(muscles: muscles, density: height < 80 ? .lowest : .low)
+        TinyBodies(muscles: muscles, sex: sex, density: height < 80 ? .lowest : .low)
             .frame(width: height * TinyBodies.width, height: height)
             .accessibilityElement()
             .accessibilityLabel(spoken)
@@ -26,6 +27,7 @@ private struct TinyBodies: View {
     private static let gap = 0.06
 
     let muscles: [MuscleUse]
+    let sex: Sex
     let density: BodyMap.Density
 
     var body: some View {
@@ -34,7 +36,7 @@ private struct TinyBodies: View {
             var lit: [MuscleRole: Path] = [:], unused = Path(), outline = Path()
             for (index, side) in BodySide.allCases.enumerated() {
                 let left = Double(index) * (BodyMap.width + Self.gap)
-                for dot in BodyMap.dots(for: side, density) {
+                for dot in BodyMap.dots(for: side, sex, density) {
                     // Dots touch almost, because the smallest ones would vanish at this size.
                     let use = dot.muscle.flatMap { uses[$0] }, role = use?.covers(dot.part) == true ? use?.role : nil
                     let share = switch role {

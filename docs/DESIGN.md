@@ -155,6 +155,8 @@ The screen itself stays grey-black instead of filling with color, so lime still 
 
 The body is drawn from dots in FLEX's own shapes. It has no face, so each view is labeled **Front** or **Back** underneath, in small `text-secondary` type. A written list always goes with the picture.
 
+There are two bodies, male and female, picked by the sex in Profile, also in the poses and exercise pictures. The lines on the abs are dots left out: a midline and three rows on the male body, a midline down to the navel on the female one, with a faint curve of tiny dots on each side.
+
 **Exercise map: which muscles it uses.** Brighter and bigger means more.
 
 | Level | Token | Dark | Light | Dot size |
@@ -165,7 +167,7 @@ The body is drawn from dots in FLEX's own shapes. It has no face, so each view i
 | Not used | `muscle-unused` | `#8C8992` | `#A9A6AE` | Tiny |
 | The body around the muscles | `muscle-body` | `#6E6B73` | `#A9A6AE` | Tiniest |
 
-**Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. It uses the same dots, but fewer and larger: 36 to a body in rows, and 56, as on the Watch, where it is 112 points tall. It drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
+**Tiny map** (S1, S28). Front and back side by side on workout cards and exercise rows, about 44 points tall. It uses the same dots, but fewer and larger: 45 to a body in rows, and 70 where it is 112 points tall. The large map has 105, and the Watch 56. It drops the Front and Back labels. VoiceOver reads the top muscles. On a workout, the level comes from each muscle's share of the volume.
 
 **Parts** (S59). 21 muscles, and ten of them divide into parts. When an exercise names parts, only their dots light up, and the rest of that muscle stays `muscle-unused`. In the editor, each picked muscle that has parts shows them as chips below the muscle list. `surface-selected` and a check mark mean picked, and none picked means the whole muscle. [muscles-dark.png](../assets/previews/muscles-dark.png) names them all. The tiny map shows them too.
 

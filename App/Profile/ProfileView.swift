@@ -10,6 +10,7 @@ struct ProfileView: View {
     @State private var path = NavigationPath()
     @State private var tab = [DetailScreen.settings, .health, .yourData].contains(LaunchOptions.current.detail) ? Tab.settings : .you
     @State private var titleHeight: CGFloat = 0
+    @State private var error: String?
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
     @AppStorage("weekStart") private var weekStart = WeekStart.local
@@ -62,6 +63,7 @@ struct ProfileView: View {
             }
             .progressPages()
             .onAppear(perform: openDetail)
+            .errorAlert($error)
             .navigationTitle("Profile")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
@@ -130,6 +132,10 @@ struct ProfileView: View {
             Picker("Theme", selection: $appearance) {
                 ForEach(Appearance.allCases, id: \.self) { Text($0.title) }
             }
+            Picker("Sex", selection: sex) {
+                Text("Not set").tag(Sex?.none)
+                ForEach(Sex.allCases, id: \.self) { Text($0.title).tag(Sex?.some($0)) }
+            }
             Picker("Weight unit", selection: $unit) {
                 Text("Pounds (lb)").tag(WeightUnit.lb)
                 Text("Kilograms (kg)").tag(WeightUnit.kg)
@@ -138,7 +144,7 @@ struct ProfileView: View {
                 ForEach(WeekStart.allCases, id: \.self) { Text($0.title) }
             }
         } footer: {
-            Text("System follows your iPhone. Weights you already typed keep their unit.").foregroundStyle(Theme.textSecondary)
+            Text("System follows your iPhone. Sex picks the body on your muscle maps. Weights you already typed keep their unit.").foregroundStyle(Theme.textSecondary)
         }
         .listRowBackground(Theme.surface)
         LiveSettings()
@@ -146,6 +152,14 @@ struct ProfileView: View {
             LabeledContent("Version", value: version)
         }
         .listRowBackground(Theme.surface)
+    }
+
+    private var sex: Binding<Sex?> {
+        Binding(get: { model.profile.sex }, set: { picked in
+            var profile = model.profile
+            profile.sex = picked
+            do { try model.save(profile) } catch { self.error = error.localizedDescription }
+        })
     }
 
     /// Opens the screen named in the launch arguments, for screenshots.

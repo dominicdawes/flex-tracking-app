@@ -16,6 +16,7 @@ enum Schema {
         migrator.registerMigration("v10") { db in try db.execute(sql: v10) }
         migrator.registerMigration("v11") { db in try db.execute(sql: v11) }
         migrator.registerMigration("v12") { db in try db.execute(sql: v12) }
+        migrator.registerMigration("v13") { db in try db.execute(sql: v13) }
         return migrator
     }
 
@@ -477,4 +478,7 @@ enum Schema {
         ALTER TABLE block ADD COLUMN break_seconds INTEGER;
         ALTER TABLE session_block ADD COLUMN break_seconds INTEGER;
         """
+
+    /// The body on the muscle maps.
+    private static let v13 = "ALTER TABLE profile ADD COLUMN sex TEXT;"
 }

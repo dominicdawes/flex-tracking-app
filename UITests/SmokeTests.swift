@@ -100,6 +100,26 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(app.buttons["Continue workout"].exists)
     }
 
+    /// The sign comes with the last set, goes when there is more to do, and stops nobody.
+    func testTheLastSetSaysWorkoutComplete() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "live-complete"]
+        app.launch()
+        let sign = app.staticTexts["Workout complete"].firstMatch
+        XCTAssertTrue(sign.waitForExistence(timeout: 60), app.debugDescription)
+        shoot("complete")
+        let addSet = app.buttons["Add set"].firstMatch
+        for _ in 0..<4 where !(addSet.exists && addSet.isHittable) { app.swipeUp() } // below eight sets on a small iPhone
+        tap(addSet)
+        let addExercise = app.buttons["Add exercise"].firstMatch
+        for _ in 0..<4 where !addExercise.exists { app.swipeUp() }
+        XCTAssertTrue(addExercise.exists)
+        app.swipeDown()
+        app.swipeDown() // the sign's place is at the top
+        XCTAssertTrue(app.staticTexts["Burpees"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(sign.waitForNonExistence(timeout: 10), "One more set means the workout goes on")
+        XCTAssertTrue(app.buttons["Finish"].exists)
+    }
+
     /// The ring logs a station when the user taps Done, and none when they skip it.
     func testAnIntervalBlockRuns() throws {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "interval"]

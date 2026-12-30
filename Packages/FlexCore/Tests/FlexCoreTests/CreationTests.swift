@@ -153,11 +153,12 @@ func everyBlockTypeIsOfferedOnce(type: WorkoutType) {
     #expect(uses == [MuscleUse(.quadriceps, .primary), MuscleUse(.glutes, .secondary), MuscleUse(.biceps, .auxiliary)])
 }
 
-@Test func tinyMapShowsEveryMuscle() {
+@Test(arguments: Sex.allCases)
+func tinyMapShowsEveryMuscle(sex: Sex) {
     for density in BodyMap.Density.allCases {
-        let dots = BodySide.allCases.map { BodyMap.dots(for: $0, density) }
+        let dots = BodySide.allCases.map { BodyMap.dots(for: $0, sex, density) }
         #expect(Set(dots.joined().compactMap(\.muscle)) == Set(Muscle.allCases), "\(density)")
-        #expect(dots.allSatisfy { $0.count < BodyMap.front.count / 2 + 50 }, "Fewer dots than the large map")
+        #expect(dots.allSatisfy { $0.count < BodyMap.dots(for: .front, sex).count / 2 + 50 }, "Fewer dots than the large map")
     }
 }
 

@@ -19,7 +19,7 @@ enum DemoPicture {
             let shade = 40 + index / width / 8 // blue, green, red, from the bottom row up
             (dots[index * 3], dots[index * 3 + 1], dots[index * 3 + 2]) = (UInt8(shade), UInt8(shade), UInt8(shade + warmth))
         }
-        if let figure = DotFigure.figure(pose, side) {
+        if let figure = DotFigure.figure(pose, side, .male) {
             let scale = Double(height) * size / figure.height
             let left = (Double(width) - figure.width * scale) / 2, top = (Double(height) - figure.height * scale) / 2
             for dot in figure.dots {

@@ -26,7 +26,7 @@ from scenes import A, EXERCISES, FIGURES, P, S  # noqa: E402
 ASSETS = ROOT / "assets"
 # Dots per body height. The Watch gets fewer, larger dots, because it is small.
 DEVICES = {
-    "iphone": dict(dots=84, points=280, scales=(2, 3), themes=("dark", "light"), catalog="MuscleMaps"),
+    "iphone": dict(dots=105, points=280, scales=(2, 3), themes=("dark", "light"), catalog="MuscleMaps"),
     "watch": dict(dots=56, points=136, scales=(2,), themes=("dark",), catalog="MuscleMapsWatch"),
 }
 # Dot radius as a share of the spacing, as in MuscleMapView.swift
@@ -50,7 +50,7 @@ def colors():
 
 # ----------------------------------------------------------------- pictures
 
-def original(side, dots):
+def original(side, dots, sex="male"):
     """The map FLEX already uses, read from the app's own source so the two cannot drift apart."""
     source = (ROOT / "Packages/FlexCore/Sources/FlexCore/BodyMap.swift").read_text(encoding="utf-8")
 
@@ -88,13 +88,28 @@ def original(side, dots):
         return f"{muscle}.{part}"
 
     width = float(re.search(r"let width = ([\d.]+)", source)[1])
-    outline, muscles = ovals("outline"), ovals(side + "Muscles")
+    if sex == "female":
+        outline, muscles = ovals("femaleOutline"), ovals(f"female{side.capitalize()}Muscles")
+    else:
+        outline, muscles = ovals("outline"), ovals(side + "Muscles")
+    # The lines on the abs, as in the app. Too few dots leave no room for them, and the Watch keeps its map.
+    has_lines = side == "front" and dots >= 70
+    rows = {int(float(n) * dots) for n in re.search(r"let abLines = \[(.*?)\]", source)[1].split(",")} if sex == "male" else ()
+    navel = float(re.search(r"let femaleNavel = ([\d.]+)", source)[1]) if sex == "female" else 1
+    side_line = {k: float(v) for k, v in re.findall(r"(\w+): ([\d.]+)", re.search(r"let femaleSide = \((.*?)\)", source)[1])}
+    middle = 0 if dots >= 70 else 0.5  # whether a column runs down the middle
     half, step = int(width / 2 * dots + 1e-9), 1 / dots
     found = {}
     for row in range(dots):
-        for column in range(-half, half):
-            x, y = abs(column + 0.5) * step, (row + 0.5) * step
+        for column in range(-half, half + (middle == 0)):
+            x, y = abs(column + middle) * step, (row + 0.5) * step
             muscle = next((name(m, x, y) for m in muscles if inside(m, x, y)), None)
+            if has_lines and muscle and muscle.startswith("abdominals"):
+                if (column == 0 and y < navel) or (row in rows and not muscle.endswith("obliques")):
+                    continue
+                line = side_line["x"] + side_line["bend"] * (y - side_line["y"]) ** 2
+                if sex == "female" and side_line["top"] < y < side_line["bottom"] and abs(column) == round(line * dots):
+                    muscle = None  # a tiny dot, for a soft line
             if muscle or any(inside(o, x, y) for o in outline):
                 found[column, dots - 1 - row] = muscle
     return found
@@ -112,15 +127,17 @@ def picture(job):
     name, device = job
     dots = DEVICES[device]["dots"]
     figure, _, frame = name.rpartition("-")
+    sex = "female" if figure.startswith("female-") else "male"
+    figure = figure.removeprefix("female-")
     if figure == "stand":
-        return name, device, dict(dots=original(frame, dots), behind=[], front=[], uses=FIGURES["classic"]["muscles"])
+        return name, device, dict(dots=original(frame, dots, sex), behind=[], front=[], uses=FIGURES["classic"]["muscles"])
     if figure in FIGURES:
         scene = FIGURES[figure]
-        seen = look(Body(scene["pose"]), camera(*scene["views"][frame]), 1 / dots)
+        seen = look(Body(scene["pose"], sex), camera(*scene["views"][frame]), 1 / dots)
         return name, device, dict(dots=outlined(seen), behind=[], front=[], uses=scene["muscles"])
     build, angle, uses = EXERCISES[figure]
     pose, parts, cables, held = build({"start": 0.0, "stop": 1.0}[frame])
-    body, view = Body(pose), camera(*angle)
+    body, view = Body(pose, sex), camera(*angle)
     seen = look(body, view, 1 / dots)
 
     def hidden(line):
@@ -286,7 +303,7 @@ def export(job):
 
 def chart(file, theme, pixels=1150):
     """Every muscle and part by name, for telling them apart."""
-    palette, dots = colors()[theme], 84
+    palette, dots = colors()[theme], DEVICES["iphone"]["dots"]
     spec = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     grey = re.search(r'text-secondary:\s*\["(#\w+)", "(#\w+)"', spec)[1 if theme == "dark" else 2]
     white = re.search(r'\n  text:\s*\["(#\w+)", "(#\w+)"', spec)[1 if theme == "dark" else 2]
@@ -359,20 +376,26 @@ def sheet(all_pictures, theme, device, names, file, across, pixels):
     page.save(file, optimize=True)
 
 
+def shown(name, device):
+    """The female body is only on the iPhone, because the Watch shows no muscle map that follows the profile."""
+    return device == "iphone" or not name.startswith("female-")
+
+
 def main():
     wanted = sys.argv[1:]
     groups = [[f"{f}-front", f"{f}-back"] for f in ["stand", *FIGURES]] + [[f"{e}-start", f"{e}-stop"] for e in EXERCISES]
+    groups += [[f"female-{n}" for n in g] for g in groups]
     if wanted:
-        groups = [g for g in groups if g[0].rpartition("-")[0] in wanted]
+        groups = [g for g in groups if g[0].rpartition("-")[0].removeprefix("female-") in wanted]
     names = [n for g in groups for n in g]
     with ProcessPoolExecutor(6) as pool:
-        made = {(n, d): p for n, d, p in pool.map(picture, [(n, d) for n in names for d in DEVICES])}
+        made = {(n, d): p for n, d, p in pool.map(picture, [(n, d) for n in names for d in DEVICES if shown(n, d)])}
         if wanted:
             for device in DEVICES:
-                sheet(made, "dark", device, names, ROOT / "results" / f"dot-art-{device}.png", min(4, len(names)), 420)
+                sheet(made, "dark", device, [n for n in names if shown(n, device)], ROOT / "results" / f"dot-art-{device}.png", min(4, len(names)), 420)
             print("Look at results/dot-art-iphone.png and results/dot-art-watch.png")
             return
-        jobs = [(g, [made[n, d] for n in g], d) for g in groups for d in DEVICES]
+        jobs = [(g, [made[n, d] for n in g], d) for g in groups for d in DEVICES if shown(g[0], d)]
         data = {d: {} for d in DEVICES}
         for device, found in pool.map(export, jobs):
             data[device].update(found)
@@ -385,16 +408,16 @@ def main():
             json.dumps(data[device], separators=(",", ":")) + "\n", newline="\n")
     # The app draws these itself, to light up the user's own muscles. It has the standing map in code.
     poses = {n: {k: v for k, v in data["iphone"][n].items() if k in ("width", "height", "spacing", "dots")}
-             for n in data["iphone"] if n.rpartition("-")[0] in FIGURES}
+             for n in data["iphone"] if n.rpartition("-")[0].removeprefix("female-") in FIGURES}
     (ROOT / "Packages/FlexCore/Sources/FlexCore/Resources/Poses.json").write_text(
         json.dumps(poses, separators=(",", ":")) + "\n", newline="\n")
-    figures = [n for n in names if n.rpartition("-")[0] in ["stand", *FIGURES]]
+    figures = [n for n in names if n.rpartition("-")[0].removeprefix("female-") in ["stand", *FIGURES]]
     moves = [n for n in names if n not in figures]
     for theme in ("dark", "light"):
         chart(ASSETS / "previews" / f"muscles-{theme}.png", theme)
         sheet(made, theme, "iphone", figures, ASSETS / "previews" / f"figures-{theme}.png", 4, 420)
         sheet(made, theme, "iphone", moves, ASSETS / "previews" / f"exercises-{theme}.png", 4, 340)
-    sheet(made, "dark", "watch", names, ASSETS / "previews" / "watch.png", 6, 272)
+    sheet(made, "dark", "watch", [n for n in names if shown(n, "watch")], ASSETS / "previews" / "watch.png", 6, 272)
     print(f"{len(names)} pictures for each device")
 
 

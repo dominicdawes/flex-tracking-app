@@ -36,7 +36,7 @@ public struct LaunchOptions: Equatable, Sendable {
         if let detail, [.session, .editSession, .share, .storyCamera, .logsMonth, .searchNotes].contains(detail) { return .logs }
         if detail == .musicApps { return .music }
         if detail == .quickIntervals || detail == .quickSprints { return .start }
-        if let detail, [.streak, .muscles, .trainingLoad, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
+        if let detail, [.streak, .muscles, .musclesFemale, .trainingLoad, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
         if detail != nil { return .workouts }
         return screen.flatMap(AppTab.init(rawValue:)) ?? .dash
     }
@@ -127,6 +127,7 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case livePlates = "live-plates"
     case liveMinimized = "live-minimized"
     case liveRest = "live-rest"
+    case liveComplete = "live-complete"
     /// The page of a finished workout, and of a planned one.
     case session
     case workoutPage = "workout-page"
@@ -164,6 +165,8 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case health, outside
     /// The pages behind Dash's cards.
     case streak, muscles, lifts
+    /// The muscle page with the female body.
+    case musclesFemale = "muscles-female"
     case trainingLoad = "training-load"
     case bodyWeight = "body-weight"
     case weightGoal = "weight-goal"

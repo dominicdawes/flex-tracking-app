@@ -2,9 +2,17 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
+## 0.18.0 (Milestone 9H, unreleased)
+
+- The camera no longer closes FLEX as it opens
+- **Post to story** on every finished workout in Logs, in case you missed it after the workout
+- The muscle maps are drawn with 25% more dots on iPhone, and the abs have lines between them
+- A female body for the muscle maps, the poses and the exercise pictures. The welcome asks for your name and sex on one page, and Settings changes it at any time. It stays on your iPhone, and can stay empty.
+- "Workout complete", with a checkered flag, once every planned set is done. You can still add sets and exercises.
+
 ## 0.17.0 (Milestone 9H, unreleased)
 
-- Dash greets you by the time of day, with a new phrase now and then. The small title on scrolling still says "Dashboard".
+- Dash greets you by the time of day, with a new phrase now and then, such as "Late night session?". The small title on scrolling still says "Dashboard".
 - An interval timer and a sprint timer on the Start tab, for when you only need a clock. Nothing is logged.
 - Share a workout by swiping: volume, top lifts, sets, muscles, at a glance or just the name, on your photo. Placing stickers by hand is gone for now, and comes back in 1.5.
 - On the Watch, the tap that closes a hint of watchOS no longer finishes a set or skips a rest. FLEX asks for the Action button hint only once.

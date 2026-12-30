@@ -26,12 +26,14 @@ final class DeviceCamera: StoryCamera {
         guard let rig = CameraRig(sides: sides, usesAllLenses: usesAllLenses) else { throw CameraFailure.noCamera }
         let views = Dictionary(uniqueKeysWithValues: sides.map { ($0, PreviewView()) })
         for view in views.values {
-            view.layer.setSessionWithNoConnection(rig.session)
-            view.layer.videoGravity = .resizeAspectFill
+            view.screen.setSessionWithNoConnection(rig.session)
+            view.screen.videoGravity = .resizeAspectFill
         }
         self.rig = rig
         do {
-            try await rig.start(showing: Screens(layers: views.mapValues(\.layer)))
+            try await rig.prepare()
+            for (side, view) in views { try rig.show(side, on: view.screen) }
+            try await rig.run()
         } catch {
             await stop()
             throw error
@@ -71,7 +73,7 @@ final class DeviceCamera: StoryCamera {
     /// each picture, but only once the preview is on the screen.
     private func followAngle(of side: CameraSide, in view: PreviewView, of rig: CameraRig) {
         guard let device = rig.devices[side] else { return }
-        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: view.layer)
+        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: view.screen)
         view.coordinator = coordinator
         view.onWindow = { [weak coordinator, weak rig] in
             if let coordinator { rig?.turn(side, to: coordinator.videoRotationAngleForHorizonLevelPreview) }
@@ -85,33 +87,35 @@ final class DeviceCamera: StoryCamera {
     }
 }
 
-/// Shows one camera.
+/// Shows one camera. It must not override `layoutSubviews` or `layer`: Apple's camera can ask for
+/// those on a thread of its own, and Swift then stops FLEX. That was the crash of build 2.
 private final class PreviewView: UIView {
     override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
-    override var layer: AVCaptureVideoPreviewLayer { super.layer as! AVCaptureVideoPreviewLayer } // set right above
+    var screen: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer } // set right above
     var coordinator: AVCaptureDevice.RotationCoordinator?
     var onWindow: (() -> Void)?
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        if window != nil { onWindow?() }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        // A moment later, when Apple's answer knows about the window. Later answers are followed too.
+        if window != nil { Task { [weak self] in if self?.window != nil { self?.onWindow?() } } }
     }
-}
-
-/// Handed to the camera's queue, which only connects them. The screen does the rest.
-private struct Screens: @unchecked Sendable {
-    let layers: [CameraSide: AVCaptureVideoPreviewLayer]
 }
 
 /// One session with one or two cameras. Starting takes a moment, so all of it happens
 /// on a queue of its own, which also keeps two threads away from the same session.
+/// Only what is on the screen stays on the main thread: changing it lays out the page.
 private final class CameraRig: @unchecked Sendable {
     let session: AVCaptureSession
     let devices: [CameraSide: AVCaptureDevice]
     private let sides: Set<CameraSide>
     private let queue = DispatchQueue(label: "FLEX camera")
     private var outputs: [CameraSide: AVCapturePhotoOutput] = [:]
-    private var links: [CameraSide: [AVCaptureConnection]] = [:]
+    /// Only for the camera's queue.
+    private var pictures: [CameraSide: AVCaptureConnection] = [:]
+    private var ports: [CameraSide: AVCaptureInput.Port] = [:]
+    /// Only for the main thread.
+    @MainActor private var previews: [CameraSide: AVCaptureConnection] = [:]
     private var catchers: [Int64: PhotoCatcher] = [:]
 
     init?(sides: Set<CameraSide>, usesAllLenses: Bool) {
@@ -141,15 +145,13 @@ private final class CameraRig: @unchecked Sendable {
         return AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInUltraWideCamera, .builtInTrueDepthCamera], mediaType: .video, position: position).devices.first
     }
 
-    func start(showing screens: Screens) async throws {
-        try await run { [self] in
+    /// First the cameras, then `show` for each screen, then `run`.
+    func prepare() async throws {
+        try await onQueue { [self] in
             session.beginConfiguration()
             do {
                 if sides.count == 1, session.canSetSessionPreset(.photo) { session.sessionPreset = .photo }
-                for side in sides {
-                    guard let layer = screens.layers[side] else { throw CameraFailure.noCamera }
-                    try add(side, showing: layer)
-                }
+                for side in sides { try add(side) }
                 session.commitConfiguration()
             } catch {
                 session.commitConfiguration()
@@ -164,6 +166,23 @@ private final class CameraRig: @unchecked Sendable {
                 }
                 guard both.hardwareCost <= 1 else { throw CameraFailure.busy }
             }
+        }
+    }
+
+    /// Between `prepare` and `run`, while the queue has nothing to do.
+    @MainActor
+    func show(_ side: CameraSide, on layer: AVCaptureVideoPreviewLayer) throws {
+        guard let port = ports[side] else { throw CameraFailure.noCamera }
+        let link = AVCaptureConnection(inputPort: port, videoPreviewLayer: layer)
+        guard session.canAddConnection(link) else { throw CameraFailure.noCamera }
+        session.addConnection(link)
+        Self.mirror(link, side)
+        Self.turn(link, to: 90)
+        previews[side] = link
+    }
+
+    func run() async throws {
+        try await onQueue { [self] in
             // A device with a wider lens would start at 0.5.
             for side in sides { zoomNow(side, to: 1, isSmooth: false) }
             session.startRunning()
@@ -171,7 +190,7 @@ private final class CameraRig: @unchecked Sendable {
         }
     }
 
-    private func add(_ side: CameraSide, showing layer: AVCaptureVideoPreviewLayer) throws {
+    private func add(_ side: CameraSide) throws {
         guard let device = devices[side] else { throw CameraFailure.noCamera }
         let input = try AVCaptureDeviceInput(device: device), output = AVCapturePhotoOutput()
         guard session.canAddInput(input) else { throw CameraFailure.noCamera }
@@ -182,18 +201,24 @@ private final class CameraRig: @unchecked Sendable {
         session.addOutputWithNoConnections(output)
         if sides.count > 1 { try Self.fit(device, within: 1920) }
         let picture = AVCaptureConnection(inputPorts: [port], output: output)
-        let preview = AVCaptureConnection(inputPort: port, videoPreviewLayer: layer)
-        for link in [picture, preview] {
-            guard session.canAddConnection(link) else { throw CameraFailure.noCamera }
-            session.addConnection(link)
-            guard link.isVideoMirroringSupported else { continue }
-            // A selfie looks as it did on the screen, like a mirror.
-            link.automaticallyAdjustsVideoMirroring = false
-            link.isVideoMirrored = side == .front
-        }
+        guard session.canAddConnection(picture) else { throw CameraFailure.noCamera }
+        session.addConnection(picture)
+        Self.mirror(picture, side)
+        Self.turn(picture, to: 90) // upright for most cameras, until Apple's answer comes
         outputs[side] = output
-        links[side] = [picture, preview]
-        turnNow(side, to: 90) // upright for most cameras, until Apple's answer comes
+        pictures[side] = picture
+        ports[side] = port
+    }
+
+    /// A selfie looks as it did on the screen, like a mirror.
+    private static func mirror(_ link: AVCaptureConnection, _ side: CameraSide) {
+        guard link.isVideoMirroringSupported else { return }
+        link.automaticallyAdjustsVideoMirroring = false
+        link.isVideoMirrored = side == .front
+    }
+
+    private static func turn(_ link: AVCaptureConnection, to angle: CGFloat) {
+        if link.isVideoRotationAngleSupported(angle), link.videoRotationAngle != angle { link.videoRotationAngle = angle }
     }
 
     /// The largest format for two cameras at once, in the shape of a photo when there is one.
@@ -240,10 +265,10 @@ private final class CameraRig: @unchecked Sendable {
         device.unlockForConfiguration()
     }
 
-    func turn(_ side: CameraSide, to angle: CGFloat) { queue.async { [weak self] in self?.turnNow(side, to: angle) } }
-
-    private func turnNow(_ side: CameraSide, to angle: CGFloat) {
-        for link in links[side] ?? [] where link.isVideoRotationAngleSupported(angle) && link.videoRotationAngle != angle { link.videoRotationAngle = angle }
+    @MainActor
+    func turn(_ side: CameraSide, to angle: CGFloat) {
+        if let link = previews[side] { Self.turn(link, to: angle) }
+        queue.async { [weak self] in if let link = self?.pictures[side] { Self.turn(link, to: angle) } }
     }
 
     func take(_ side: CameraSide, usesFlash: Bool) async throws -> UIImage {
@@ -280,7 +305,7 @@ private final class CameraRig: @unchecked Sendable {
         }
     }
 
-    private func run(_ work: @escaping @Sendable () throws -> Void) async throws {
+    private func onQueue(_ work: @escaping @Sendable () throws -> Void) async throws {
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, any Error>) in
             queue.async { done.resume(with: Result(catching: work)) }
         }

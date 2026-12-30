@@ -6,6 +6,7 @@ import SwiftUI
 struct ShareView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.bodySex) private var sex
     @AppStorage("weightUnit") private var unit = WeightUnit.lb
     let card: ShareCard
     /// From the finish screen: the picture comes first.
@@ -153,7 +154,7 @@ struct ShareView: View {
                 }
             }
         }
-        let renderer = ImageRenderer(content: content)
+        let renderer = ImageRenderer(content: content.environment(\.bodySex, sex)) // it knows nothing of this screen
         renderer.scale = SharePicture.scale // 1080 × 1920
         renderer.isOpaque = true
         return renderer.uiImage
@@ -221,5 +222,20 @@ private struct RoundIcon: View {
             .frame(width: 52, height: 52)
             .background(Theme.surfaceRaised, in: .circle)
             .contentShape(.circle)
+    }
+}
+
+/// Opens the camera for a workout: on the finish screen, and later on its page in Logs.
+struct StoryButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "plus.circle").font(.system(size: 22, weight: .semibold)).accessibilityHidden(true)
+                Text("Post to story")
+            }
+        }
+        .buttonStyle(PrimaryButtonStyle())
     }
 }

@@ -123,7 +123,7 @@ private func run(_ block: SessionBlock) -> IntervalRun {
         let logs = live.logs(for: run.done(at: now)) { _ in SetEntry(reps: 10) }
         logs.forEach { live.apply($0) }
     }
-    #expect(run.isFinished && live.progress == (4, 4))
+    #expect(run.isFinished && live.progress == (4, 4) && live.isComplete)
     #expect(live.exercises[0].sets.map(\.seconds) == [300, 310] && live.exercises[1].sets.map(\.seconds) == [95, 102])
 }
 
@@ -370,7 +370,7 @@ private func finish(_ live: inout LiveWorkout, _ id: UUID, _ change: (inout SetE
     live.delete(first)
     #expect(live.order.count == 2 && live.state.currentSetId == copy)
     live.addSet(to: live.exercises[0].id)
-    #expect(live.progress == (0, 3))
+    #expect(live.progress == (0, 3) && !live.isComplete)
     live.order.forEach { live.delete($0) }
     #expect(live.state.currentSetId == nil)
     live.addSet(to: live.exercises[0].id)

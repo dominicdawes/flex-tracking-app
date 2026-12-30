@@ -114,6 +114,7 @@ extension Database {
             "weight_goal": try profile.weightGoal.map { try JSONColumn.text($0) },
             "weekly_goals": try profile.weeklyGoals.map { try JSONColumn.listText($0) },
             "equipment": try profile.equipment.map { try JSONColumn.listText($0) },
+            "sex": profile.sex?.rawValue,
         ])
     }
 
@@ -124,7 +125,8 @@ extension Database {
             name: row["name"], height: height, goals: try JSONColumn.list(row["goals"]),
             weightGoal: try (row["weight_goal"] as String?).map { try JSONColumn.value($0) },
             weeklyGoals: try (row["weekly_goals"] as String?).map { try JSONColumn.list($0) },
-            equipment: try (row["equipment"] as String?).map { try JSONColumn.list($0) }
+            equipment: try (row["equipment"] as String?).map { try JSONColumn.list($0) },
+            sex: (row["sex"] as String?).flatMap(Sex.init)
         )
     }
 

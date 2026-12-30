@@ -1,21 +1,27 @@
 import FlexCore
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Whose body the muscle maps show. Set at the top of the app from the profile.
+    @Entry var bodySex = Sex.male
+}
+
 /// FLEX's dot-art body. Bigger dots are primary muscles.
 struct MuscleMapView: View {
     let side: BodySide
     let muscles: [MuscleUse]
     var onTap: ((Muscle) -> Void)?
+    @Environment(\.bodySex) private var sex
 
     var body: some View {
         GeometryReader { geometry in
             let scale = geometry.size.height
-            DotBody(body: .standing, side: side, muscles: muscles)
+            DotBody(body: .standing(sex), side: side, muscles: muscles)
             .contentShape(.rect)
             .gesture(
                 SpatialTapGesture().onEnded { tap in
                     if let muscle = BodyMap.muscle(
-                        atX: tap.location.x / scale, y: tap.location.y / scale, on: side
+                        atX: tap.location.x / scale, y: tap.location.y / scale, on: side, sex
                     ) { onTap?(muscle) }
                 },
                 including: onTap == nil ? .none : .all
@@ -29,7 +35,7 @@ struct MuscleMapView: View {
     }
 
     private var spokenMuscles: String {
-        let shown = Set(BodyMap.dots(for: side).compactMap(\.muscle))
+        let shown = Set(BodyMap.dots(for: side, sex).compactMap(\.muscle))
         let parts = muscles.filter { shown.contains($0.muscle) }.map { "\($0.title), \($0.role.title)" }
         return parts.isEmpty ? "No muscles" : parts.joined(separator: ". ")
     }
@@ -37,9 +43,9 @@ struct MuscleMapView: View {
 
 /// Only the drawing. It has no closures, so SwiftUI skips it unless the
 /// muscles change. Dots of one kind share a path, which makes five fills
-/// instead of about 700.
+/// instead of about 1,000.
 private struct DotBody: View {
-    enum Figure: Equatable { case standing, pose(Pose) }
+    enum Figure: Equatable { case standing(Sex), pose(Pose, Sex) }
 
     let figure: Figure
     let side: BodySide
@@ -49,10 +55,10 @@ private struct DotBody: View {
         (self.figure, self.side, self.muscles) = (figure, side, muscles)
     }
 
-    private var shape: (height: Double, dots: [BodyDot]) {
+    private var shape: (height: Double, spacing: Double, dots: [BodyDot]) {
         switch figure {
-        case .standing: (1, BodyMap.dots(for: side))
-        case .pose(let pose): DotFigure.figure(pose, side).map { ($0.height, $0.dots) } ?? (1, [])
+        case .standing(let sex): (1, BodyMap.spacing, BodyMap.dots(for: side, sex))
+        case .pose(let pose, let sex): DotFigure.figure(pose, side, sex).map { ($0.height, $0.spacing, $0.dots) } ?? (1, BodyMap.spacing, [])
         }
     }
 
@@ -63,7 +69,7 @@ private struct DotBody: View {
             let uses = Dictionary(muscles.map { ($0.muscle, $0) }, uniquingKeysWith: { first, _ in first })
             var primary = Path(), secondary = Path(), auxiliary = Path(), unused = Path(), outline = Path()
             func add(_ dot: BodyDot, to path: inout Path, share: Double) {
-                let radius = BodyMap.spacing * share * scale
+                let radius = shape.spacing * share * scale
                 path.addEllipse(in: CGRect(
                     x: dot.x * scale - radius, y: dot.y * scale - radius, width: radius * 2, height: radius * 2
                 ))
@@ -97,10 +103,11 @@ struct PoseView: View {
     var muscles: [MuscleUse] = []
     /// For VoiceOver. Nil when the picture is only decoration.
     var label: String?
+    @Environment(\.bodySex) private var sex
 
     var body: some View {
-        let figure = DotFigure.figure(pose, side)
-        DotBody(body: .pose(pose), side: side, muscles: muscles)
+        let figure = DotFigure.figure(pose, side, sex)
+        DotBody(body: .pose(pose, sex), side: side, muscles: muscles)
             .aspectRatio(figure.map { $0.width / $0.height } ?? 1, contentMode: .fit)
             .accessibilityElement()
             .accessibilityLabel(label ?? "")

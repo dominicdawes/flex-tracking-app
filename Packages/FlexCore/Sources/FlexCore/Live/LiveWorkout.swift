@@ -186,6 +186,12 @@ public struct LiveWorkout: Equatable, Sendable {
         return (order.count(where: isDone), order.count)
     }
 
+    /// Every planned set is done. The user can still add more.
+    public var isComplete: Bool {
+        let progress = progress
+        return progress.planned > 0 && progress.done == progress.planned
+    }
+
     /// Weight × reps of every set but warm-ups.
     public func volume(in unit: WeightUnit) -> Double {
         let kilograms = session.workingSets.reduce(0) { $0 + $1.volume }

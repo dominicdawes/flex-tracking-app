@@ -14,41 +14,54 @@ public struct BodyDot: Hashable, Sendable {
     public var part: MusclePart?
 }
 
-/// FLEX's own dot-art body. Every shape is a tilted oval, drawn for FLEX and
-/// mirrored left to right.
+/// FLEX's own dot-art bodies, one for each sex. Every shape is a tilted oval,
+/// drawn for FLEX and mirrored left to right. `scripts/build-dot-art.py` reads this file.
 public enum BodyMap {
     public static let width = 0.52
-    /// The distance between dots.
-    public static let spacing = 1.0 / 84
+    /// The distance between dots. The Watch's pictures have fewer.
+    public static let spacing = 1.0 / 105
 
-    public static let front = dots(.front)
-    public static let back = dots(.back)
+    /// One body in every size, front and back. Made on first use.
+    private struct Figure {
+        let large: [[BodyDot]]
+        let small: [Density: [[BodyDot]]]
+
+        init(_ sex: Sex) {
+            large = BodySide.allCases.map { BodyMap.dots($0, sex, spacing: spacing) }
+            small = Dictionary(uniqueKeysWithValues: Density.allCases.map { density in
+                (density, BodySide.allCases.map { BodyMap.dots($0, sex, spacing: density.spacing) })
+            })
+        }
+    }
+
+    private static let male = Figure(.male)
+    private static let female = Figure(.female)
+
+    private static func figure(_ sex: Sex) -> Figure { sex == .male ? male : female }
 
     /// Fewer, larger dots, for a body too small for all of them.
     public enum Density: Double, CaseIterable, Sendable {
-        /// The Watch's pictures, and the small map beside a workout's muscles.
-        case low = 56
+        /// The small map beside a workout's muscles.
+        case low = 70
         /// Rows, where the body is about 44 points tall.
-        case lowest = 36
+        case lowest = 45
 
         public var spacing: Double { 1 / rawValue }
     }
 
-    private static let lowDots = Density.allCases.map { density in (density, BodySide.allCases.map { dots($0, spacing: density.spacing) }) }
-
-    public static func dots(for side: BodySide, _ density: Density) -> [BodyDot] {
-        lowDots.first { $0.0 == density }?.1[side == .front ? 0 : 1] ?? []
+    public static func dots(for side: BodySide, _ sex: Sex, _ density: Density) -> [BodyDot] {
+        figure(sex).small[density]?[side == .front ? 0 : 1] ?? []
     }
 
-    public static func dots(for side: BodySide) -> [BodyDot] {
-        side == .front ? front : back
+    public static func dots(for side: BodySide, _ sex: Sex) -> [BodyDot] {
+        figure(sex).large[side == .front ? 0 : 1]
     }
 
     /// The muscle nearest to a tap, within a small reach. Nil off the body.
-    public static func muscle(atX x: Double, y: Double, on side: BodySide) -> Muscle? {
-        let reach = spacing * 2.5
+    public static func muscle(atX x: Double, y: Double, on side: BodySide, _ sex: Sex) -> Muscle? {
+        let reach = 0.03
         var best: (distance: Double, muscle: Muscle)?
-        for dot in dots(for: side) {
+        for dot in dots(for: side, sex) {
             guard let muscle = dot.muscle else { continue }
             let distance = hypot(dot.x - x, dot.y - y)
             if distance <= reach, distance < best?.distance ?? .infinity { best = (distance, muscle) }
@@ -158,21 +171,101 @@ public enum BodyMap {
         Region(.calves, Oval(x: 0.067, y: 0.795, radiusX: 0.028, radiusY: 0.066), .along(0.25, .upperCalves, .lowerCalves)),
     ]
 
-    private static func dots(_ side: BodySide, spacing: Double = spacing) -> [BodyDot] {
-        let muscles = side == .front ? frontMuscles : backMuscles
+    /// The lines on the abs are dots left out: the midline, and these rows on the male body.
+    private static let abLines = [0.297, 0.335, 0.373]
+    /// The female body is softer: the midline ends at the navel, and a line of tiny dots on
+    /// each side curves with the waist. It is nearest the middle at `y`.
+    private static let femaleNavel = 0.379
+    private static let femaleSide = (x: 0.037, y: 0.350, bend: 4.4, top: 0.286, bottom: 0.386)
+
+    // The female body: slim and athletic, with narrower shoulders, slim lats, a small waist, a soft curve
+    // at the hips, long slim legs, and hair to the shoulders.
+
+    private static let femaleOutline: [Oval] = [
+        Oval(x: 0, y: 0.064, radiusX: 0.043, radiusY: 0.056),
+        Oval(x: 0.040, y: 0.096, radiusX: 0.019, radiusY: 0.057, tilt: 6),
+        Oval(x: 0, y: 0.138, radiusX: 0.021, radiusY: 0.040),
+        Oval(x: 0.034, y: 0.220, radiusX: 0.054, radiusY: 0.060),
+        Oval(x: 0.022, y: 0.335, radiusX: 0.044, radiusY: 0.110),
+        Oval(x: 0.026, y: 0.412, radiusX: 0.050, radiusY: 0.050),
+        Oval(x: 0.036, y: 0.482, radiusX: 0.056, radiusY: 0.072),
+        Oval(x: 0.111, y: 0.275, radiusX: 0.021, radiusY: 0.086, tilt: 11),
+        Oval(x: 0.145, y: 0.408, radiusX: 0.018, radiusY: 0.080, tilt: 14),
+        Oval(x: 0.171, y: 0.508, radiusX: 0.014, radiusY: 0.033, tilt: 10),
+        Oval(x: 0.049, y: 0.590, radiusX: 0.040, radiusY: 0.135, tilt: -4),
+        Oval(x: 0.046, y: 0.720, radiusX: 0.024, radiusY: 0.045),
+        Oval(x: 0.047, y: 0.804, radiusX: 0.026, radiusY: 0.088),
+        Oval(x: 0.047, y: 0.900, radiusX: 0.014, radiusY: 0.045),
+        Oval(x: 0.053, y: 0.948, radiusX: 0.024, radiusY: 0.018),
+    ]
+
+    private static let femaleFrontMuscles: [Region] = [
+        Region(.neck, Oval(x: 0.010, y: 0.142, radiusX: 0.012, radiusY: 0.021)),
+        Region(.traps, Oval(x: 0.037, y: 0.168, radiusX: 0.028, radiusY: 0.011, tilt: -25), .all(.upperTraps)),
+        Region(.shoulders, Oval(x: 0.090, y: 0.207, radiusX: 0.024, radiusY: 0.035, tilt: 11), .across(0.1, .frontDelts, .sideDelts)),
+        Region(.chest, Oval(x: 0.040, y: 0.230, radiusX: 0.034, radiusY: 0.037), .along(-0.25, .upperChest, .lowerChest)),
+        Region(.biceps, Oval(x: 0.112, y: 0.288, radiusX: 0.016, radiusY: 0.046, tilt: 11)),
+        Region(.forearms, Oval(x: 0.143, y: 0.398, radiusX: 0.017, radiusY: 0.060, tilt: 14), .across(0, .wristFlexors, .wristExtensors)),
+        Region(.abdominals, Oval(x: 0.014, y: 0.354, radiusX: 0.034, radiusY: 0.084), .along(0.05, .upperAbs, .lowerAbs)),
+        Region(.abdominals, Oval(x: 0.047, y: 0.352, radiusX: 0.0155, radiusY: 0.060, tilt: 0), .all(.obliques)),
+        Region(.serratus, Oval(x: 0.056, y: 0.288, radiusX: 0.011, radiusY: 0.025, tilt: -10)),
+        Region(.hipFlexors, Oval(x: 0.042, y: 0.474, radiusX: 0.015, radiusY: 0.036, tilt: -35)),
+        Region(.abductors, Oval(x: 0.079, y: 0.502, radiusX: 0.012, radiusY: 0.044, tilt: 0)),
+        Region(.adductors, Oval(x: 0.019, y: 0.560, radiusX: 0.012, radiusY: 0.062, tilt: 6)),
+        Region(.quadriceps, Oval(x: 0.052, y: 0.598, radiusX: 0.030, radiusY: 0.099, tilt: -4), .thirds(.innerQuads, .middleQuads, .outerQuads)),
+        Region(.tibialis, Oval(x: 0.053, y: 0.803, radiusX: 0.010, radiusY: 0.070, tilt: -3)),
+        Region(.calves, Oval(x: 0.048, y: 0.800, radiusX: 0.020, radiusY: 0.062), .along(0.25, .upperCalves, .lowerCalves)),
+    ]
+
+    private static let femaleBackMuscles: [Region] = [
+        Region(.neck, Oval(x: 0.009, y: 0.134, radiusX: 0.012, radiusY: 0.018)),
+        Region(.traps, Oval(x: 0.019, y: 0.195, radiusX: 0.039, radiusY: 0.040), .along(-0.1, .upperTraps, .lowerTraps)),
+        Region(.shoulders, Oval(x: 0.090, y: 0.207, radiusX: 0.024, radiusY: 0.035, tilt: 11), .across(0.1, .rearDelts, .sideDelts)),
+        Region(.rotatorCuff, Oval(x: 0.056, y: 0.226, radiusX: 0.015, radiusY: 0.017, tilt: 15)),
+        Region(.middleBack, Oval(x: 0.016, y: 0.266, radiusX: 0.022, radiusY: 0.042)),
+        Region(.lats, Oval(x: 0.051, y: 0.290, radiusX: 0.020, radiusY: 0.058, tilt: -8)),
+        Region(.triceps, Oval(x: 0.112, y: 0.284, radiusX: 0.017, radiusY: 0.050, tilt: 11), .across(0, .tricepsLongHead, .tricepsOuterHead)),
+        Region(.forearms, Oval(x: 0.143, y: 0.398, radiusX: 0.017, radiusY: 0.060, tilt: 14), .across(0, .wristFlexors, .wristExtensors)),
+        Region(.lowerBack, Oval(x: 0.017, y: 0.374, radiusX: 0.026, radiusY: 0.044)),
+        Region(.abdominals, Oval(x: 0.052, y: 0.380, radiusX: 0.013, radiusY: 0.036, tilt: 6), .all(.obliques)),
+        Region(.abductors, Oval(x: 0.070, y: 0.452, radiusX: 0.013, radiusY: 0.026, tilt: 12)),
+        Region(.glutes, Oval(x: 0.040, y: 0.485, radiusX: 0.0355, radiusY: 0.041), .along(-0.25, .upperGlutes, .lowerGlutes)),
+        Region(.adductors, Oval(x: 0.017, y: 0.570, radiusX: 0.010, radiusY: 0.038, tilt: 5)),
+        Region(.hamstrings, Oval(x: 0.050, y: 0.618, radiusX: 0.031, radiusY: 0.086, tilt: -4), .across(0, .innerHamstrings, .outerHamstrings)),
+        Region(.calves, Oval(x: 0.048, y: 0.790, radiusX: 0.022, radiusY: 0.066), .along(0.25, .upperCalves, .lowerCalves)),
+    ]
+
+    private static func dots(_ side: BodySide, _ sex: Sex, spacing: Double) -> [BodyDot] {
+        let (outline, muscles) = switch (sex, side) {
+        case (.male, .front): (outline, frontMuscles)
+        case (.male, .back): (outline, backMuscles)
+        case (.female, .front): (femaleOutline, femaleFrontMuscles)
+        case (.female, .back): (femaleOutline, femaleBackMuscles)
+        }
+        // Too few dots leave no room for lines between them.
+        let hasAbLines = side == .front && spacing <= 1.0 / 70
+        let abRows = sex == .male ? Set(abLines.map { Int($0 / spacing) }) : []
         let halfColumns = Int(width / 2 / spacing)
         let rows = Int(1 / spacing)
         var dots: [BodyDot] = []
         for row in 0..<rows {
             let y = (Double(row) + 0.5) * spacing
-            for column in -halfColumns..<halfColumns {
-                let offset = (Double(column) + 0.5) * spacing
+            for column in -halfColumns...halfColumns { // one column is the midline
+                let offset = Double(column) * spacing
                 let fromMidline = abs(offset)
                 var dot = BodyDot(x: width / 2 + offset, y: y)
                 for region in muscles {
                     guard let place = region.oval.place(fromMidline, y) else { continue }
                     (dot.muscle, dot.part) = (region.muscle, region.split.part(at: place))
                     break
+                }
+                if hasAbLines, dot.muscle == .abdominals {
+                    if column == 0, sex == .male || y < femaleNavel { continue }
+                    if dot.part != .obliques, abRows.contains(row) { continue }
+                    if sex == .female, y > femaleSide.top, y < femaleSide.bottom {
+                        let line = femaleSide.x + femaleSide.bend * (y - femaleSide.y) * (y - femaleSide.y)
+                        if abs(column) == Int((line / spacing).rounded()) { (dot.muscle, dot.part) = (nil, nil) }
+                    }
                 }
                 guard dot.muscle != nil || outline.contains(where: { $0.contains(fromMidline, y) }) else { continue }
                 dots.append(dot)

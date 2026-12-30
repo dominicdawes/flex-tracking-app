@@ -310,7 +310,8 @@ final class WatchSmokeTests: XCTestCase {
         find(row, timeout: 60)
         row.tap()
         tap(app.buttons["Start Push and pull"])
-        let cancel = app.buttons["Cancel the workout"], done = app.buttons["Mark warm-up 1 done"]
+        // First: watchOS 26 lists the parts of a toolbar button under its name too.
+        let cancel = app.buttons["Cancel the workout"].firstMatch, done = app.buttons["Mark warm-up 1 done"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertFalse(done.exists)
         shoot("30-count")

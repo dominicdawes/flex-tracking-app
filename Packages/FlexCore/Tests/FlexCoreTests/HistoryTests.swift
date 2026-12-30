@@ -80,7 +80,8 @@ private let today = LocalDay(number: 20_815)
 
 @Test(arguments: Pose.allCases, BodySide.allCases)
 func everyPoseHasDotsForItsMuscles(pose: Pose, side: BodySide) throws {
-    let figure = try #require(DotFigure.figure(pose, side))
+    let figure = try #require(DotFigure.figure(pose, side, .male)), female = try #require(DotFigure.figure(pose, side, .female))
+    #expect(female.dots.count > 500 && female.dots != figure.dots && Set(female.dots.compactMap(\.muscle)).contains(side == .front ? .quadriceps : .glutes))
     #expect(figure.dots.count > 500)
     #expect(figure.dots.allSatisfy { (0...figure.width).contains($0.x) && (0...figure.height).contains($0.y) })
     let muscles = Set(figure.dots.compactMap(\.muscle))

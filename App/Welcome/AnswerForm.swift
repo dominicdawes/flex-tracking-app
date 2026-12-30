@@ -13,10 +13,12 @@ struct AnswerForm: View {
                 Text(step.hint).foregroundStyle(Theme.textSecondary)
             }
             switch step {
-            case .name: NameField(name: $answers.name)
+            case .name:
+                NameField(name: $answers.name)
+                SexPicker(sex: $answers.sex)
             case .height: HeightPicker(height: $answers.height)
             case .weight: WeightPicker(weight: $answers.weight)
-            case .bodyFat: BodyFatPicker(text: $answers.bodyFat)
+            case .bodyFat: BodyFatPicker(text: $answers.bodyFat, sex: answers.sex)
             case .goals: GoalPicker(goals: $answers.goals)
             case .health: HealthReasons()
             }
@@ -38,6 +40,22 @@ private struct NameField: View {
             .padding(16)
             .frame(minHeight: 56)
             .background(Theme.surfaceRaised, in: .rect(cornerRadius: 16))
+    }
+}
+
+/// Two pills. A second tap takes the answer back, because it can stay empty.
+private struct SexPicker: View {
+    @Binding var sex: Sex?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Sex").font(.flexHeadline).foregroundStyle(Theme.text)
+            HStack(spacing: 12) {
+                ForEach(Sex.allCases, id: \.self) { choice in
+                    ChoicePill(title: choice.title, isPicked: sex == choice, fills: true) { sex = sex == choice ? nil : choice }
+                }
+            }
+        }
     }
 }
 
@@ -87,23 +105,31 @@ private struct GoalPicker: View {
         VStack(spacing: 24) {
             DumbbellView().frame(maxWidth: .infinity, maxHeight: 220)
             FlowLayout(spacing: 12, isCentered: true) {
-                ForEach(Goal.allCases, id: \.self) { pill($0) }
+                ForEach(Goal.allCases, id: \.self) { goal in
+                    ChoicePill(title: goal.title, isPicked: goals.contains(goal)) { goals.formSymmetricDifference([goal]) }
+                }
             }
         }
     }
+}
 
-    private func pill(_ goal: Goal) -> some View {
-        let isPicked = goals.contains(goal)
-        return Button { goals.formSymmetricDifference([goal]) } label: {
+private struct ChoicePill: View {
+    let title: String
+    let isPicked: Bool
+    var fills = false
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
             HStack(spacing: 8) {
                 // Color is never the only signal.
                 if isPicked { Image(systemName: "checkmark").font(.flexSubheadlineMedium).accessibilityHidden(true) }
-                Text(goal.title).font(.flexHeadline).multilineTextAlignment(.leading)
+                Text(title).font(.flexHeadline).multilineTextAlignment(.leading)
             }
             .foregroundStyle(isPicked ? Theme.background : Theme.text)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
-            .frame(minHeight: 48)
+            .frame(maxWidth: fills ? .infinity : nil, minHeight: 48)
             .background(isPicked ? Theme.text : Theme.surfaceRaised, in: .rect(cornerRadius: 24))
             .contentShape(.rect)
         }

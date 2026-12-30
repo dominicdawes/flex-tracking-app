@@ -40,7 +40,7 @@ public struct Greeting: Equatable, Sendable {
             Greeting("One more", "rep"), Greeting("Golden hour", "gains"), Greeting("Shake off", "today"), Greeting("Evening", "stretch?"),
         ]
         case .night: [
-            Greeting("Good", "night"), Greeting("Night owl", "lift?"), Greeting("Stretch, then", "sleep"), Greeting("Rest up,", "champ"),
+            Greeting("Late night", "session?"), Greeting("Night owl", "lift?"), Greeting("Stretch, then", "sleep"), Greeting("Rest up,", "champ"),
             Greeting("Recovery", "mode"), Greeting("Moonlight", "mobility?"), Greeting("Muscles grow", "now"), Greeting("Sleep is", "training"),
         ]
         }

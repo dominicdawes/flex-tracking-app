@@ -4,8 +4,13 @@ import SwiftUI
 /// Rough pictures, or a typed number (S19).
 struct BodyFatPicker: View {
     @Binding var text: String
-    @State private var scale = BodyFatScale.men
+    @State private var scale: BodyFatScale
     @ScaledMetric private var pictureWidth = 100.0
+
+    init(text: Binding<String>, sex: Sex?) {
+        _text = text
+        _scale = State(initialValue: BodyFatScale(sex))
+    }
 
     var body: some View {
         let picked = BodyFat.percent(typed: text).flatMap(scale.range)

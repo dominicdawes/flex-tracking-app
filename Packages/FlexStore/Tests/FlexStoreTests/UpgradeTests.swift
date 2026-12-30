@@ -407,3 +407,21 @@ func upgradedDatabaseMatchesANewOne(from file: String) throws {
     try store.save(hill)
     #expect(try store.workouts().first { $0.id == hill.id } == hill)
 }
+
+@Test func version12DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v12.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 145 && upgraded.profile.name == "Sam" && upgraded.profile.sex == nil)
+    #expect(upgraded.workouts.first { $0.name == "Hill day" }?.blocks[0].exercises[0].targets[0].watts == 400)
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v12-export.json"))
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
+    let phone = try FlexStore.inMemory()
+    try phone.restore(Archive(data: file))
+    #expect(try phone.exportArchive() == upgraded)
+    // The new answer saves, and a backup carries it.
+    var profile = upgraded.profile
+    profile.sex = .female
+    try store.save(profile)
+    try phone.restore(Archive(data: store.exportArchive().encoded()))
+    #expect(try phone.profile().sex == .female)
+}

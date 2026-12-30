@@ -27,7 +27,7 @@ struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                if step == .name { PoseView(pose: .classic, muscles: .statue).frame(height: 220) }
+                if step == .name { PoseView(pose: .classic, muscles: .statue).frame(height: 220).environment(\.bodySex, answers.sex ?? .male) }
                 AnswerForm(step: step, answers: $answers)
             }
                 .padding(16)

@@ -4,6 +4,13 @@ public enum Goal: String, Codable, CaseIterable, Sendable {
     case buildMuscle, getStronger, loseFat, conditioning, sport, stayHealthy
 }
 
+/// Picks the body on the muscle maps, and which body fat pictures come first.
+public enum Sex: String, Codable, CaseIterable, Sendable {
+    case female, male
+
+    public var title: String { rawValue.capitalized }
+}
+
 public enum HeightUnit: String, Codable, Sendable {
     case inches, centimeters
 }
@@ -38,8 +45,11 @@ public struct Profile: Codable, Hashable, Sendable {
     public var weeklyGoals: [WeeklyGoal]?
     /// What the user can train with (S17). Nil means everything.
     public var equipment: [EquipmentKind]?
+    /// Nil when the user did not say.
+    public var sex: Sex?
 
-    public init(name: String = "", height: Height? = nil, goals: [Goal] = [], weightGoal: BodyWeightGoal? = nil, weeklyGoals: [WeeklyGoal]? = nil, equipment: [EquipmentKind]? = nil) {
+    public init(name: String = "", height: Height? = nil, goals: [Goal] = [], weightGoal: BodyWeightGoal? = nil, weeklyGoals: [WeeklyGoal]? = nil, equipment: [EquipmentKind]? = nil, sex: Sex? = nil) {
+        self.sex = sex
         self.equipment = equipment
         self.name = name
         self.height = height

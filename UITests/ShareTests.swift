@@ -76,6 +76,11 @@ final class ShareTests: XCTestCase {
         tap(app.buttons["Logs"])
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Push and pull' AND label CONTAINS ' 2 sets'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
+        // Missed it? The workout's own page opens the camera again.
+        tap(row)
+        shoot("19-logs-post")
+        tap(app.buttons["Post to story"])
+        XCTAssertTrue(shutter.waitForExistence(timeout: 20), app.debugDescription)
     }
 
     /// Front, Back and Both, the swap and the timer, with drawn pictures (C12).
