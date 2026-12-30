@@ -53,6 +53,26 @@ private func temporaryPath() -> String {
     #expect(try store.exercises(search: "grant", includeArchived: true) == [grant])
 }
 
+/// "Air Bike" was a crunch, and the machine was only found as "Fan Bike".
+@Test func theCrunchCalledAirBikeGetsItsRightName() throws {
+    let path = temporaryPath()
+    var crunch = try #require(try FlexStore(path: path).exercises(search: "Bicycle Crunch").first)
+    let id = crunch.id
+    /// Puts back a database from before the change.
+    func reopen(named name: String) throws -> FlexStore {
+        let old = try FlexStore(path: path)
+        crunch.name = name
+        try old.save(crunch)
+        try old.writer.write { try $0.execute(sql: "PRAGMA user_version = 1") }
+        return try FlexStore(path: path)
+    }
+    let store = try reopen(named: "Air Bike")
+    #expect(try store.exercise(id)?.name == "Bicycle Crunch")
+    #expect(try store.exercise(id)?.muscles == crunch.muscles)
+    #expect(try store.exercises(search: "air bike").map(\.name) == ["Fan Bike"])
+    #expect(try reopen(named: "My bike crunch").exercise(id)?.name == "My bike crunch")
+}
+
 @Test func editedStartersSurviveReopening() throws {
     let path = temporaryPath()
     var edited = try #require(try FlexStore(path: path).exercises().first)

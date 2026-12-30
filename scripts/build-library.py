@@ -74,6 +74,8 @@ EXTRA = [
     ("Cable Lunge", "bodybuilding", "push", "machine", ["quadriceps", "glutes"], ["hamstrings"]),
     ("Torso Rotation Machine", "bodybuilding", "pull", "machine", ["abdominals"], ["lowerBack"]),
 ]
+# Names in the source that mislead. FlexStore.renamedStarters fixes them on devices that have the old name.
+RENAMED = {"Air Bike": "Bicycle Crunch"}  # an air bike is a machine, which the library calls Fan Bike
 PART_OF_EXTRA = {"Torso Rotation Machine": ["obliques"]}
 
 
@@ -104,6 +106,8 @@ for item in source:
         "alternates": [],
     })
 library += extras()
+for item in library:
+    item["name"] = RENAMED.get(item["name"], item["name"])
 library.sort(key=lambda e: e["name"].lower())
 assert len({e["id"] for e in library}) == len(library)
 out = pathlib.Path(__file__).parent.parent / "Packages/FlexStore/Sources/FlexStore/Resources/exercises.json"

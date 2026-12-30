@@ -21,6 +21,17 @@ import Testing
     #expect(!exercise.matches("press row"))
 }
 
+@Test func aBikeIsFoundByItsOtherNames() {
+    let bike = Exercise(name: "Fan Bike"), crunch = Exercise(name: "Bicycle Crunch")
+    for search in ["air bike", "Assault bike", "echo", "fan"] {
+        #expect(bike.matches(search))
+        #expect(!crunch.matches(search))
+    }
+    #expect(crunch.matches("bicycle") && !bike.matches("crunch"))
+    let matcher = ExerciseMatcher([bike, crunch])
+    #expect(matcher.match("Air Bike")?.id == bike.id && matcher.match("Bicycle Crunch")?.id == crunch.id)
+}
+
 @Test func musclesCycleThroughRoles() {
     var exercise = Exercise(name: "Grant Rows")
     exercise.cycle(.lats)

@@ -140,9 +140,13 @@ extension String {
 }
 
 extension Exercise {
-    /// Whether the name holds every word of `search`, ignoring case and accents.
+    /// What gyms call a machine that the library lists under one name.
+    private static let otherNames = ["Fan Bike": "Air Bike, Assault Bike, Echo Bike"]
+
+    /// Whether the name, or another name for the same machine, holds every word
+    /// of `search`, ignoring case and accents.
     public func matches(_ search: String) -> Bool {
-        name.holdsEveryWord(of: search)
+        name.holdsEveryWord(of: search) || Self.otherNames[name]?.holdsEveryWord(of: search) == true
     }
 
     public func muscles(_ role: MuscleRole) -> [Muscle] {

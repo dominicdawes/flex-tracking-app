@@ -2,6 +2,14 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Air bike and bicycle crunch (December 29, 2026)
+
+| Decision | Reason |
+| --- | --- |
+| The crunch called "Air Bike" is now "Bicycle Crunch". The machine stays "Fan Bike", and searches and imports also find it as air, assault or echo bike. | Dominic: the air or fan bike is equipment, the bicycle crunch is an exercise |
+| FLEX renames the crunch on devices that already have it, but only if it is still called "Air Bike" | Starter exercises are otherwise never touched, so that the user's own names survive. Finished workouts keep the name they were saved with. |
+| Hybrid training is designed for the Watch first, in [HYBRID.md](HYBRID.md). Proposed, not built. | Dominic: the Watch must show the change of activity, and work without the phone |
+
 ## Release scope: 1.0 to v2 (December 29, 2026)
 
 Dominic's decision. The scope is under "Releases" in [PRD.md](PRD.md#releases).

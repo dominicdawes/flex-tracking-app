@@ -94,5 +94,6 @@ public struct ExerciseMatcher: Sendable {
         "chest dip": "Dips - Chest Version", "hanging leg raise": "Hanging Leg Raise", "crunch": "Crunches", "crunch (machine)": "Ab Crunch Machine", "cable crunch": "Cable Crunch",
         "russian twist": "Russian Twist", "treadmill": "Running, Treadmill", "running (treadmill)": "Running, Treadmill", "running": "Running, Outdoor", "rowing (machine)": "Rowing, Stationary",
         "rowing machine": "Rowing, Stationary", "elliptical trainer": "Elliptical Trainer", "cycling (indoor)": "Bicycling, Stationary",
+        "air bike": "Fan Bike", "assault bike": "Fan Bike", "echo bike": "Fan Bike",
     ]
 }

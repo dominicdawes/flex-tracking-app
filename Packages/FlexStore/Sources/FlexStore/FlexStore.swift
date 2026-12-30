@@ -42,8 +42,12 @@ public final class FlexStore: Sendable {
         return try Data(contentsOf: url)
     }
 
+    /// Starter exercises whose first name was misleading: the old name, then the new one.
+    static let renamedStarters = [(old: "Air Bike", new: "Bicycle Crunch")]
+
     /// Adds starter exercises that are missing. Never touches one that exists,
-    /// so the user's edits survive app updates. A fingerprint of the file kept
+    /// so the user's edits survive app updates. The one exception is a misleading
+    /// name that the user has not changed. A fingerprint of the file kept
     /// in the database skips all of this when nothing changed since last time.
     private func addStarterLibrary() throws {
         let file = try Self.starterFile()
@@ -55,6 +59,10 @@ public final class FlexStore: Sendable {
             let existing = try Set(UUID.fetchAll(db, sql: "SELECT id FROM exercise"))
             for exercise in starters where !existing.contains(exercise.id) {
                 try db.write(exercise)
+            }
+            for name in Self.renamedStarters {
+                guard let id = starters.first(where: { $0.name == name.new })?.id else { continue }
+                try db.execute(sql: "UPDATE exercise SET name = ? WHERE id = ? AND name = ?", arguments: [name.new, id, name.old])
             }
             try db.execute(sql: "PRAGMA user_version = \(fingerprint)")
         }

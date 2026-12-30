@@ -17,12 +17,23 @@ private enum Fixture {
     }
 }
 
-/// Leaves out starter exercises that FLEX added after the file was made. Any
-/// other difference still fails, also a change to an exercise the file has.
+/// Leaves out starter exercises that FLEX added after the file was made, and
+/// undoes the renames that FLEX makes itself. Any other difference still fails,
+/// also another change to an exercise the file has.
 private func withoutNewStarters(_ archive: Archive, since file: Data) throws -> Archive {
-    let old = Set(try Archive(data: file).exercises.map(\.id)), starters = Set(try FlexStore.starterLibrary().map(\.id))
+    let before = try Archive(data: file).exercises, library = try FlexStore.starterLibrary()
+    let old = Set(before.map(\.id)), starters = Set(library.map(\.id))
     var copy = archive
     copy.exercises.removeAll { !old.contains($0.id) && starters.contains($0.id) }
+    for name in FlexStore.renamedStarters {
+        let id = library.first { $0.name == name.new }?.id
+        guard before.contains(where: { $0.id == id && $0.name == name.old }),
+              let index = copy.exercises.firstIndex(where: { $0.id == id && $0.name == name.new }) else { continue }
+        // Exports list exercises by name, so it also goes back to its old place.
+        var renamed = copy.exercises.remove(at: index)
+        renamed.name = name.old
+        copy.exercises.insert(renamed, at: before.firstIndex { $0.id == id } ?? index)
+    }
     return copy
 }
 

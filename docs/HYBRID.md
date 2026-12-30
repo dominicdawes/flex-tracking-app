@@ -1,6 +1,8 @@
 # Hybrid training: lifts, sprints and machine goals in one workout
 
-**Proposed December 29, 2026. Not built, and not approved yet.** The five new workout types (hybrid, sport-specific, mobility, pilates, recovery) are built.
+**Proposed December 29, 2026. Not built, and not approved yet.** The five new workout types (hybrid, sport-specific, mobility, pilates, recovery) are built, and the crunch that was called "Air Bike" is now "Bicycle Crunch".
+
+**The Watch leads.** Nobody holds a phone during a sprint. Every step below works on the wrist alone, and the iPhone shows the same workout for those who want it.
 
 ## The idea
 
@@ -15,7 +17,6 @@
 | A set counts reps, time or distance | 15 calories on a bike cannot be planned or logged |
 | The easy part of an interval is a rest | "40 seconds easy at 120 watts" cannot be planned |
 | Every new exercise starts at 3 × 8 reps, or the block's work time | The user changes a fan bike from reps every time |
-| "Air Bike" in the library is a bicycle crunch. The air bike is called "Fan Bike". | A search for "air bike" or "assault bike" finds the wrong thing |
 
 ## A set gets two parts
 
@@ -33,18 +34,58 @@ Time, calories and average watts are logged as real numbers, so FLEX can show th
 
 **FLEX cannot read the bike or rower.** The user types the calories or watts from the machine's screen, in the rest after the effort. Reading a machine over Bluetooth is possible for some of them, but needs real hardware to test, so it is a 1.2 idea.
 
-## The live screens
+## On the Watch
 
-| The set | Screen | Main button |
+![Eight Watch screens: heavy squat, activity change, ready, sprint, recover, bike intervals, bike result, mobility](images/hybrid-watch.png)
+
+A drawing, not the running app.
+
+| Moment | What the wrist shows | What it feels like |
 | --- | --- | --- |
-| Reps | The set list, as now | Check mark |
-| One timed effort | **Sprint:** a 3-second count-in, then a large clock counting down | Start, then it ends by itself |
-| Distance or calories | **Sprint:** the same count-in, then a clock counting **up**, with the goal and last time's result under it | Start, then Done |
-| Hard and easy intervals | **Ring:** the ring that exists, in lime for hard and blue for easy, with the watts for that part in large numbers | Runs by itself |
+| Last squat set | The lifting screen: weight, reps, effort, Done | One tap, as now |
+| **Activity change** | The rest keeps counting in the top half. The lower half fills with the next activity: icon, name, goal. | A pattern of its own, used for nothing else |
+| **Ready** | The whole screen turns lime: round, goal, best, Start | None. It waits for the user. |
+| Count-in | 3, 2, 1 | A tap each second, a long one for go |
+| **Sprint** | One huge clock, a lime edge, Pause and Done | Taps in the last three seconds if it is timed |
+| **Recover** | Blue that drains, the result just made, rounds left, falling heart rate | Taps in the last three seconds, then Ready again |
+| Hard and easy | The same draining screen, lime for Hard and blue for Easy, with the watts to hold | A long tap at each change |
+| Mobility | A calm ring without lime, the side, what comes next | A tap to change sides |
+| Back to lifting | The activity change again, with the barbell icon | The same pattern |
 
-- After each effort the rest starts, with one field: "Calories?" or "Average watts?". It holds the goal, so a match is one tap. Skipping it keeps the time.
-- The user can always go back to the set list. Nothing starts a clock by itself.
-- The Watch shows the same three screens. Starting and finishing a sprint from the wrist matters most there.
+### Rules
+
+- **Activity decides the look:** dark with number cells is lifting, full color with one clock is effort, a ring is mobility. The color is never the only sign: the word, the icon and the layout change too.
+- **The change shows only when the activity changes.** Squats to bench keeps the normal rest.
+- **A sprint never starts by itself**, because the user may still be walking to the hill. "Start each round when the rest ends" is a switch, off by default. Hard and easy intervals run by themselves after Start.
+- **The time is saved the moment the effort ends.** Everything typed afterwards is a correction, so nothing is lost if the user walks off.
+
+### Without the phone
+
+| The user wants to | On the wrist |
+| --- | --- |
+| Start or finish a round | The big button, double tap (finger and thumb), or the Action button on an Ultra |
+| Pause | The round button beside it, or Action and side button together on an Ultra |
+| Change the distance, time, calories or watts | The Crown on Ready, for this round or all that are left |
+| Correct a result, rate the effort | The Crown on Recover |
+| Skip the rest, or a round | "Go now", or Skip on the left page |
+| Do one round more or fewer, redo the last one | The left page |
+| Do the bike before the hill, or go back to squats | The right page, as now |
+| Block sleeves, sweat and rain | Lock on the left page: touch does nothing, the Action button still works |
+
+Double tap needs a Series 9, an Ultra 2 or newer. The Action button needs an Ultra, and the user must choose FLEX for it once in the Watch's Settings. Both are extras: every step also has a button on the screen. Apple allows [one double-tap action per screen](https://developer.apple.com/documentation/watchos-apps/enabling-double-tap) and [one next action for the Action button](https://developer.apple.com/documentation/appintents/actionbuttonarticle), which fits, because each screen here has one main button.
+
+### Must hold up
+
+- **Wrist down:** Apple's workout session, which FLEX already uses, keeps the clock and the taps going. The dimmed screen shows the clock without tenths and without the full lime.
+- **Force-quit or empty battery:** the start time is saved when the sprint starts, so opening FLEX again returns to the running clock.
+- **40 mm:** the clock and the main button stay full size. The best time goes first when there is no room.
+- Reduce Motion stops the draining and rolling. VoiceOver says the activity change aloud.
+
+FLEX times a distance sprint, but does not measure it: the user presses Done at the line. GPS is too coarse for 60 m, and would need the location permission.
+
+## On the iPhone
+
+The same moments in the same colors: the set list for reps, a sprint screen for one effort, and the ring that exists for hard and easy parts, now with watts. After an effort, one field asks for calories or watts and holds the goal, so a match is one tap.
 
 ## The builder
 
@@ -67,10 +108,13 @@ The choice comes from the exercise. The workout type only decides which choice c
 
 | Part | Contents | Risk |
 | --- | --- | --- |
-| 1. Data | Calories and watts on planned and finished sets. Database version 12, tested from a real version 11 file. Backups, plan files, CSV and sync carry them. "Air Bike" becomes "Air Bike Crunch", and searches for "air bike" and "assault bike" find the Fan Bike. | Highest, because it changes saved data |
-| 2. Builder | The question, the card, last time's targets | Low |
-| 3. iPhone screens | Sprint screen, watts and easy part on the ring, one-tap logging | Medium: a set must survive a force-quit halfway |
-| 4. Watch screens | The same on the wrist | Medium |
+| 1. Watch, with today's data | Activity change, Ready, count-in, Sprint, Recover for sets by time or distance. Pause, redo, more or fewer rounds. Mobility ring. | Medium: a sprint must survive a force-quit halfway |
+| 2. Data | Calories and watts on planned and finished sets. Database version 12, tested from a real version 11 file. Backups, plan files, CSV and sync carry them. | Highest, because it changes saved data |
+| 3. Watch, watts and calories | Hard and easy with watts, the bike result, double tap, the Action button | Medium: the Action button needs the real Ultra |
+| 4. Builder | The question, the card, last time's targets | Low |
+| 5. iPhone screens | Sprint screen, watts on the ring, one-tap logging | Low |
+
+Part 1 comes first because squats to hill sprints needs no new kind of number, so it can be tried in a real workout before any saved data changes.
 
 Old free-text goals stay as they are. FLEX does not guess numbers from them.
 
