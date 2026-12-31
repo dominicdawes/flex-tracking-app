@@ -161,7 +161,7 @@ public enum SetFace: String, Codable, Sendable {
 
 /// What an exercise is, judged by its name. Only for icons and words, never for data.
 public enum ActivityWords {
-    private static func words(_ name: String) -> Set<String> {
+    static func words(_ name: String) -> Set<String> {
         Set(name.lowercased().split { !$0.isLetter }.map(String.init))
     }
 

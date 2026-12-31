@@ -76,8 +76,15 @@ enum Instagram {
 /// Apple's share sheet: AirDrop, Files, Mail and other apps.
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
+    /// The user sent it somewhere, and did not just close the sheet.
+    var onSent: () -> Void = {}
 
-    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: items, applicationActivities: nil) }
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        sheet.completionWithItemsHandler = { [onSent] _, isSent, _, _ in if isSent { onSent() } }
+        return sheet
+    }
+
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 

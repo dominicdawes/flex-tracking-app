@@ -119,3 +119,32 @@ extension Session {
     #expect(done.allSets.map(\.completedAt) == [start + 1_200, start + 2_400] && done.end == start + 2_400)
     #expect(edit.isNew && edit.hasChanges && done.revision == 1)
 }
+
+/// Dominic's calendar said "3 days trained" in a month without any (0.18).
+@Test func daysTrainedCountOnlyWhatIsOnScreen() {
+    let december = MonthGrid(containing: LocalDay(number: 20_818), start: .sunday) // December 31, 2026
+    let days: Set<LocalDay> = [20_816, 20_817, 20_818].reduce(into: []) { $0.insert(LocalDay(number: $1)) }
+    #expect(december.trained(days) == 3)
+    let january = december.moved(by: 1, start: .sunday)
+    #expect(january.days.contains(LocalDay(number: 20_818)) && january.trained(days) == 0, "December 31 shows on January's page, but is not in January")
+    #expect(december.moved(by: -1, start: .sunday).trained(days) == 0)
+    let year = ActivityGrid(today: LocalDay(number: 20_818), start: .sunday)
+    #expect(year.trained(days) == 3 && year.trained([year.first - 1, year.first]) == 1)
+}
+
+@Test(arguments: [WeekStart.sunday, .monday])
+func gridBlocksFollowEachOther(start: WeekStart) {
+    let today = LocalDay(number: 20_818) // Thursday, December 31, 2026
+    let new = ActivityGrid(today: today, start: start, weeks: ActivityGrid.block)
+    #expect(new.last == today && new.dayCount == 12 * 7 + (start == .sunday ? 5 : 4))
+    let old = ActivityGrid(today: today, start: start, weeks: ActivityGrid.block, blocksBack: 1)
+    #expect(old.last == new.first - 1 && old.dayCount == 91 && old.first.weekday == start.weekday)
+    // Every day belongs to one block, so the counts add up.
+    let days = Set((0..<182).map { today - $0 * 2 })
+    let blocks = ActivityGrid.blocks(back: days.min(), today: today, start: start)
+    let counts = (0..<blocks).map { ActivityGrid(today: today, start: start, weeks: ActivityGrid.block, blocksBack: $0).trained(days) }
+    #expect(counts.reduce(0, +) == days.count && counts.allSatisfy { $0 > 0 })
+    #expect(ActivityGrid.blocks(back: nil, today: today, start: start) == 4)
+    #expect(ActivityGrid.blocks(back: new.first - 91 * 4, today: today, start: start) == 5)
+    #expect(ActivityGrid.blocks(back: new.first - 91 * 4 - 1, today: today, start: start) == 6)
+}

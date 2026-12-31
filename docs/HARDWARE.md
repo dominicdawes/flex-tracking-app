@@ -33,6 +33,10 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] The streak widget changes at midnight, and after a workout. *Blocks 6*
 - [ ] Scroll Dash, and drag a finger over a chart: nothing stutters. *Blocks 6*
 - [ ] Connect Apple Health. A finished workout shows up there once. *Blocks 5*
+- [ ] In 0.19, iOS asks once for the new Health permissions, when a workout starts or Apple Health opens in Settings. Say yes on the iPhone and the Watch. The next workout has active energy and its effort in the Health app, and a run or a row has its distance once. *0.19*
+- [ ] Type a body weight and a body fat. Both are in the Health app, and a correction on the same day replaces them. *0.19*
+- [ ] Finish the workout that completes a week. The streak page appears, the iPhone vibrates, and **Post to story** opens after it. *0.19*
+- [ ] START, then **Progress picture**, opens the camera. *0.19*
 - [ ] Refuse Apple Health in Settings. FLEX still works. *Blocks 5*
 - [ ] The grid widget on the Home Screen changes after a workout. *Blocks 5*
 - [ ] With Apple Health on, run a circuit with the phone locked: the card follows every station. *Blocks 5*
@@ -108,6 +112,8 @@ Only the real Ultra 2 can show these. Use a workout with squats, then hill sprin
 - [ ] Watch interval timer: it taps at each change with the wrist up, and with the wrist down
 - [ ] Watch sprint timer: "Go" is felt with the wrist down, and the time is right
 - [ ] The color of a rest rises without steps on a real Watch, and the battery lasts as before
+- [ ] Share a story to Instagram from the share sheet. It shows on its day in the month, and closing the sheet without sending keeps nothing.
+- [ ] The update from build 6 keeps every workout
 - [ ] The red muscle and **Learn more** on Dash, once a real week is far above the usual one
 - [x] The week and the streak arrive on a real Watch (Dominic's photo of build 6, December 31, 2026)
 

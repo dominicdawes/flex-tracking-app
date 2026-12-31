@@ -99,6 +99,8 @@ struct MonthView: View {
     let grid: MonthGrid
     let calendar: PlanCalendar
     let selected: LocalDay?
+    /// Pictures the user shared of a day's workout. Only Logs has them (C16).
+    var stories: [LocalDay: UIImage] = [:]
     let onPick: (LocalDay) -> Void
 
     var body: some View {
@@ -119,23 +121,33 @@ struct MonthView: View {
     }
 
     private func cell(_ day: PlanCalendar.Day) -> some View {
-        let isToday = day.day == calendar.today
+        let isToday = day.day == calendar.today, story = stories[day.day]
+        let fill = isToday && story == nil // a picture takes the place of today's color, and then its outline is thicker
         return Button { onPick(day.day) } label: {
             VStack(spacing: 3) {
-                Text(day.day.number(style: .day)).font(.flexSubheadline).foregroundStyle(isToday ? Theme.onAccent : Theme.text)
+                Text(day.day.number(style: .day)).font(.flexSubheadline).foregroundStyle(story != nil ? .white : fill ? Theme.onAccent : Theme.text)
                 Image(systemName: day.isTarget ? "flag.fill" : day.items.first?.symbol ?? "circle")
                     .font(.system(size: 11))
-                    .foregroundStyle(isToday ? Theme.onAccent : day.marks.first?.color ?? Theme.border)
+                    .foregroundStyle(story != nil ? .white : fill ? Theme.onAccent : day.marks.first?.color ?? Theme.border)
                     .opacity(day.items.isEmpty && !day.isTarget ? 0 : 1)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(isToday ? Theme.accent : day.day == selected ? Theme.surfaceSelected : .clear, in: .rect(cornerRadius: 12))
+            .shadow(color: .black.opacity(story == nil ? 0 : 0.8), radius: 2)
+            .background {
+                if let story {
+                    Image(uiImage: story).resizable().scaledToFill().overlay(.black.opacity(0.35))
+                } else {
+                    fill ? Theme.accent : day.day == selected ? Theme.surfaceSelected : .clear
+                }
+            }
+            .clipShape(.rect(cornerRadius: 12))
             .overlay { DayOutline(marks: day.marks, shape: .rect(cornerRadius: 12)) }
+            .overlay { if isToday, story != nil { RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.accent, lineWidth: 4) } }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(Weekday.name(day.day.weekday)) \(day.day.number(style: .day))")
-        .accessibilityValue(day.text)
+        .accessibilityValue(story == nil ? day.text : "\(day.text), with your story")
         .accessibilityAddTraits(day.day == selected ? .isSelected : [])
     }
 }
@@ -162,13 +174,16 @@ struct CalendarKey: View {
 struct PageButtons: View {
     let title: String
     let unit: String
+    /// Nothing before this page, or nothing after it.
+    var isFirst = false
+    var isLast = false
     let onMove: (Int) -> Void
 
     var body: some View {
         HStack {
-            button("chevron.left", "Previous \(unit)", -1)
+            button("chevron.left", "Previous \(unit)", -1).disabled(isFirst).opacity(isFirst ? 0.3 : 1)
             Text(title).font(.flexHeadline).foregroundStyle(Theme.text).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
-            button("chevron.right", "Next \(unit)", 1)
+            button("chevron.right", "Next \(unit)", 1).disabled(isLast).opacity(isLast ? 0.3 : 1)
         }
     }
 

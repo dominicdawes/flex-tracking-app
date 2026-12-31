@@ -29,7 +29,7 @@ struct StreakPage: View {
                         if mood == .danger { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warningText).accessibilityHidden(true) }
                         Text(streak.title(on: today)).font(.flexTitle).foregroundStyle(Theme.text)
                     }
-                    week
+                    StreakWeek(streak: streak, today: today)
                     Text(progress).foregroundStyle(Theme.text)
                 }
                 .card()
@@ -52,30 +52,6 @@ struct StreakPage: View {
 
     private var progress: String {
         streak.isMet ? "\(streak.days.count) of \(streak.planned) sessions. \(streak.detail(on: today))." : "\(streak.days.count) of \(streak.planned) sessions done. \(streak.detail(on: today))."
-    }
-
-    private var week: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<7, id: \.self) { step in
-                let day = streak.weekStart + step, isDone = streak.days.contains(day)
-                VStack(spacing: 6) {
-                    Text(Weekday.letter(day.weekday)).font(.flexCaption).foregroundStyle(Theme.textSecondary)
-                    Circle()
-                        .fill(isDone ? Theme.accent : Theme.surfaceRaised)
-                        .overlay {
-                            if isDone { Image(systemName: "checkmark").font(.flexFootnote).foregroundStyle(Theme.onAccent) }
-                            if day == today { Circle().strokeBorder(Theme.accentText, lineWidth: 2) }
-                        }
-                        .frame(maxWidth: 40)
-                        .aspectRatio(1, contentMode: .fit)
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Weekday.name(day.weekday))
-                .accessibilityValue(isDone ? "Trained" : day > today ? "To come" : day == today ? "Today" : "No workout")
-            }
-        }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var freezes: some View {
@@ -117,5 +93,35 @@ struct StreakPage: View {
                 .onChange(of: sessions) { model.setWeeklySessions(sessions) }
                 .onAppear { sessions = model.weeklySessions }
         }
+    }
+}
+
+/// This week, one circle a day.
+struct StreakWeek: View {
+    let streak: Streak
+    let today: LocalDay
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<7, id: \.self) { step in
+                let day = streak.weekStart + step, isDone = streak.days.contains(day)
+                VStack(spacing: 6) {
+                    Text(Weekday.letter(day.weekday)).font(.flexCaption).foregroundStyle(Theme.textSecondary)
+                    Circle()
+                        .fill(isDone ? Theme.accent : Theme.surfaceRaised)
+                        .overlay {
+                            if isDone { Image(systemName: "checkmark").font(.flexFootnote).foregroundStyle(Theme.onAccent) }
+                            if day == today { Circle().strokeBorder(Theme.accentText, lineWidth: 2) }
+                        }
+                        .frame(maxWidth: 40)
+                        .aspectRatio(1, contentMode: .fit)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Weekday.name(day.weekday))
+                .accessibilityValue(isDone ? "Trained" : day > today ? "To come" : day == today ? "Today" : "No workout")
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }

@@ -18,7 +18,7 @@ struct HealthView: View {
                 Toggle("Use Apple Health", isOn: Binding(get: { model.usesHealth }, set: { $0 ? turnOn() : model.stopUsingHealth() }))
                     .disabled(isAsking)
             } footer: {
-                Text("FLEX saves each finished workout once, and shows the heart rate from your watch, strap or AirPods. What it reads stays in Apple Health and is never copied.")
+                Text("FLEX saves each finished workout once, with its energy, distance and effort, and the body weight and body fat you type in. It shows the heart rate from your watch, strap or AirPods. What it reads stays in Apple Health and is never copied.")
                     .foregroundStyle(Theme.textSecondary)
             }
             .listRowBackground(Theme.surface)
@@ -32,6 +32,7 @@ struct HealthView: View {
         .errorAlert($error)
         .task(id: Reload(isOn: model.usesHealth, isActive: scenePhase == .active)) {
             guard model.usesHealth, scenePhase == .active else { return }
+            try? await model.health.askPermission() // iOS only asks about what is new since the last time
             let loaded = await model.health.summary()
             if !Task.isCancelled, summary != loaded { summary = loaded }
         }
@@ -54,7 +55,9 @@ struct HealthView: View {
                 let weight = weighing.weight(in: unit)
                 LabeledContent("Body weight, \(weighing.date.formatted(.dateTime.month().day()))", value: "\(weight.text) \(weight.unit.rawValue)")
             }
+            if let fat = summary.bodyFat { LabeledContent("Body fat", value: "\(fat.formatted(.number.precision(.fractionLength(0...1))))%") }
             if let steps = summary.stepsToday { LabeledContent("Steps today", value: steps.formatted()) }
+            if let calories = summary.caloriesToday { LabeledContent("Active energy today", value: "\(calories.formatted()) cal") }
         }
         .listRowBackground(Theme.surface)
         if !summary.workouts.isEmpty {
@@ -90,9 +93,9 @@ struct HealthView: View {
 struct HealthReasons: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            ReasonRow("checkmark.circle", "Saves your workouts", "Each finished workout goes to Apple Health once.")
+            ReasonRow("checkmark.circle", "Saves your workouts", "Each finished workout goes to Apple Health once, with its energy, distance and effort. So do the body weight and body fat you type in.")
             ReasonRow("heart", "Shows your heart rate", "For each set, from a watch, a strap or AirPods that measure it.")
-            ReasonRow("figure.run", "Reads weight, steps and workouts", "Only to show them. FLEX never copies or sends them.")
+            ReasonRow("figure.run", "Reads your body and activity", "Weight, body fat, steps, active energy and workouts. Only to show them. FLEX never copies or sends them.")
         }
         .card()
     }

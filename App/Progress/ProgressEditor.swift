@@ -8,6 +8,8 @@ struct ProgressEditor: View {
     @Environment(\.dismiss) private var dismiss
     private let old: ProgressEntry?
     private let onSave: () async -> Void
+    private let opensFirst: Bool
+    @State private var hasOpened = false
     @State private var kind: ProgressEntry.Kind
     @State private var date: Date
     @State private var note: String
@@ -20,8 +22,10 @@ struct ProgressEditor: View {
     @State private var isBusy = false
     @State private var error: String?
 
-    init(kind: ProgressEntry.Kind, entry: ProgressEntry? = nil, onSave: @escaping () async -> Void) {
+    /// `opensCamera` goes straight to the camera, where there is one.
+    init(kind: ProgressEntry.Kind, entry: ProgressEntry? = nil, opensCamera: Bool = false, onSave: @escaping () async -> Void) {
         old = entry
+        opensFirst = opensCamera
         self.onSave = onSave
         _kind = State(initialValue: kind)
         _date = State(initialValue: entry?.date ?? .now)
@@ -99,6 +103,11 @@ struct ProgressEditor: View {
         }
         .flexStyle()
         .task { if preview == nil, let data = old?.thumbnail { preview = await ProgressPhoto.image(data) } }
+        .task {
+            guard opensFirst, !hasOpened, !LaunchOptions.current.usesDemoData, UIImagePickerController.isSourceTypeAvailable(.camera) else { return }
+            hasOpened = true
+            openCamera()
+        }
         .onChange(of: picked) { _, item in if let item { load(item) } }
         .fullScreenCover(isPresented: $showsCamera) {
             CameraPicker { image in

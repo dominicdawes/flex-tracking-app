@@ -51,6 +51,33 @@ final class WorkoutBuilderTests: XCTestCase {
         wait(for: [expectation(for: NSPredicate(format: "label == %@", all), evaluatedWith: count)], timeout: 5)
     }
 
+    /// The demo has three bookmarks.
+    func testBookmarksFilterTheLibrary() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "library"]
+        app.launch()
+        let filter = app.buttons["Bookmarks"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 60), app.debugDescription)
+        filter.tap()
+        XCTAssertTrue(filter.isSelected)
+        XCTAssertTrue(app.staticTexts["3 exercises"].waitForExistence(timeout: 5), app.debugDescription)
+        types("3-library-bookmarks")
+        app.buttons["Bookmark Barbell Squat"].tap() // off, so it leaves the list
+        XCTAssertTrue(app.staticTexts["2 exercises"].waitForExistence(timeout: 5), app.debugDescription)
+        filter.tap()
+        app.searchFields.firstMatch.tap()
+        app.searchFields.firstMatch.typeText("barbell squat")
+        let squat = app.buttons["Bookmark Barbell Squat"]
+        XCTAssertTrue(squat.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(squat.isSelected)
+        squat.tap()
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: squat)], timeout: 5)
+        // The bookmark did not open the exercise, and its page shows the same one.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barbell Squat,'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add to workout"].waitForExistence(timeout: 10), app.debugDescription)
+        let onPage = app.navigationBars.buttons["Bookmark Barbell Squat"]
+        XCTAssertTrue(onPage.waitForExistence(timeout: 5) && onPage.isSelected, app.debugDescription)
+    }
+
     /// The motion, tempo and cues, between the movement and the alternates.
     func testAnExerciseHasADescription() {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "library"]

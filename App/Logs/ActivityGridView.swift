@@ -1,63 +1,91 @@
 import FlexCore
 import SwiftUI
 
-/// The last year of training, one square a day (S15). Tap a trained day to open it.
+/// Training days, one square a day (S15). It turns in blocks of 13 weeks, never
+/// halfway, so that a count can match what is on screen. Tap a trained day to open it.
 struct ActivityGridView: View {
-    let grid: ActivityGrid
+    let today: LocalDay
+    let start: WeekStart
     let trained: Set<LocalDay>
+    let blocks: Int
+    /// 0 is the newest block.
+    @Binding var block: Int
     let onOpen: (LocalDay) -> Void
-    @ScaledMetric private var scaled: CGFloat = 26
+    @State private var width: CGFloat = 304
 
-    /// One square with its gap.
-    private var pitch: CGFloat { min(scaled, 38) }
+    /// One square with its gap. The weeks fill the width.
+    private var pitch: CGFloat { width / CGFloat(ActivityGrid.block) }
+
+    private var shown: ActivityGrid { ActivityGrid(today: today, start: start, weeks: ActivityGrid.block, blocksBack: block) }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(0..<7, id: \.self) { row in
                     // Every other day, as on GitHub. All seven would touch.
-                    Text(row % 2 == 0 ? Weekday.letter((grid.first + row).weekday) : "").frame(height: pitch)
+                    Text(row % 2 == 0 ? Weekday.letter((today.weekStart(firstWeekday: start.weekday) + row).weekday) : "").frame(height: pitch)
                 }
             }
             ScrollView(.horizontal) {
-                VStack(alignment: .leading, spacing: 4) {
-                    months
-                    squares
+                LazyHStack(spacing: 0) {
+                    ForEach((0..<blocks).reversed(), id: \.self) { back in
+                        ActivityBlock(grid: ActivityGrid(today: today, start: start, weeks: ActivityGrid.block, blocksBack: back), trained: trained, pitch: pitch, onOpen: onOpen)
+                            .containerRelativeFrame(.horizontal)
+                    }
                 }
+                .scrollTargetLayout()
             }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: Binding(get: { block }, set: { if let back = $0 { block = back } }))
             .defaultScrollAnchor(.trailing)
             .scrollIndicators(.hidden)
+            .frame(height: pitch * 7 + 22)
+            // One element for the block on screen. The ones beside it exist too, and must not be read.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Activity grid")
+            .accessibilityValue("\(shown.trained(trained)) of \(shown.dayCount) days trained, \(shown.dates). Every workout is in the list below.")
+            .accessibilityAdjustableAction { block = min(blocks - 1, max(0, block + ($0 == .increment ? -1 : 1))) }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if $0 > 0 { width = $0 } }
         }
         .font(.flexCaption)
         .foregroundStyle(Theme.textSecondary)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
+}
 
-    private var months: some View {
-        ZStack(alignment: .topLeading) {
-            Color.clear.frame(width: pitch * CGFloat(grid.weeks), height: 18)
-            ForEach(grid.months, id: \.week) { month in
-                Text(month.day.text(.month)).fixedSize().offset(x: CGFloat(month.week) * pitch)
+private struct ActivityBlock: View {
+    let grid: ActivityGrid
+    let trained: Set<LocalDay>
+    let pitch: CGFloat
+    let onOpen: (LocalDay) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ZStack(alignment: .topLeading) {
+                Color.clear.frame(height: 18)
+                if grid.months.first.map({ $0.week > 1 }) ?? true { Text(grid.first.text(.month)).fixedSize() }
+                ForEach(grid.months, id: \.week) { month in
+                    // One that starts in the last week stays inside.
+                    Text(month.day.text(.month)).fixedSize().offset(x: min(CGFloat(month.week), CGFloat(grid.weeks) - 1.2) * pitch)
+                }
             }
+            GridSquares(grid: grid, trained: trained)
+                .frame(width: pitch * CGFloat(grid.weeks) - 4, height: pitch * 7 - 4)
+                .frame(width: pitch * CGFloat(grid.weeks), height: pitch * 7, alignment: .topLeading)
+                .contentShape(.rect)
+                .gesture(SpatialTapGesture().onEnded { tap in
+                    guard let day = grid.day(atX: tap.location.x, y: tap.location.y, pitch: pitch), trained.contains(day) else { return }
+                    onOpen(day)
+                })
         }
-        .accessibilityHidden(true)
     }
+}
 
-    private var squares: some View {
-        GridSquares(grid: grid, trained: trained)
-            .frame(width: pitch * CGFloat(grid.weeks) - 4, height: pitch * 7 - 4)
-            .frame(width: pitch * CGFloat(grid.weeks), height: pitch * 7, alignment: .topLeading)
-            .contentShape(.rect)
-            .gesture(SpatialTapGesture().onEnded { tap in
-                guard let day = grid.day(atX: tap.location.x, y: tap.location.y, pitch: pitch), trained.contains(day) else { return }
-                onOpen(day)
-            })
-            .accessibilityElement()
-            .accessibilityLabel("Activity grid")
-            .accessibilityValue("\(count) \(count == 1 ? "day" : "days") trained in the last 12 months. Every workout is in the list below.")
+extension ActivityGrid {
+    /// "Oct 4 – Dec 31, 2026"
+    var dates: String {
+        (first.utcDate..<last.utcDate).formatted(Date.IntervalFormatStyle(timeZone: .gmt).month(.abbreviated).day().year())
     }
-
-    private var count: Int { trained.filter { $0 >= grid.first }.count }
 }
 
 extension LocalDay {

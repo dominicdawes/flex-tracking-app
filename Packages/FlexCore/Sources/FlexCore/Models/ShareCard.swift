@@ -53,6 +53,8 @@ public struct ShareCard: Equatable, Sendable {
     public var lifts: [Lift]
     public var muscles: [MuscleUse]
     public var pose: StoryPose
+    /// The finished workout. Nil for a routine.
+    public var sessionId: UUID?
     public var gymId: UUID?
     public var gymName: String?
     public var end: Date?
@@ -64,6 +66,7 @@ public struct ShareCard: Equatable, Sendable {
     /// `before` holds the best estimated max of each exercise up to this workout.
     /// The first time ever is not a record.
     public init(_ session: Session, before: [UUID: Double] = [:], settings: TrainingSettings = .init()) {
+        sessionId = session.id
         name = session.name
         day = session.localDay
         (gymId, gymName, end) = (session.gymId, session.gymName, session.end)

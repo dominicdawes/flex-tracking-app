@@ -16,7 +16,7 @@ final class TabBarTests: XCTestCase {
         shoot("1-floating")
         checkLastRow(shot: "2-end")
 
-        tap(app.buttons["Start"])
+        app.openStartPage()
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Push and pull'")).firstMatch)
         tap(app.buttons["Minimize workout"])
         let banner = app.buttons["Back to Push and pull"]

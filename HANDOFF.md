@@ -201,6 +201,7 @@ connector/       MCP connector (release 1.1)
 | `session`, `session_block`, `session_exercise` | copied plan, start, end, pauses, owner device, session RPE, notes, revision |
 | `set_log` | order, set type, load, unit, load parts (bar, plates, base, per hand, band), reps, seconds, meters, RPE, rest, completed time, note |
 | `body_weight` | date, value, unit, source (entered by the user only) |
+| `story` | the picture a user shared of a session, small and large, and when |
 
 A database rule allows only one active schedule. Order fields use spaced integers so a drag changes one row.
 

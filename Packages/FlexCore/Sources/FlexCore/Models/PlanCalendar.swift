@@ -208,7 +208,8 @@ public struct MonthGrid: Hashable, Sendable {
     /// The first day of the month.
     public let first: LocalDay
     public let days: [LocalDay]
-    private let length: Int
+    /// How many days the month has.
+    public let length: Int
 
     public init(containing day: LocalDay, start: WeekStart) {
         first = ProgressPeriod.month.start(of: day, firstWeekday: start.weekday)
@@ -219,6 +220,9 @@ public struct MonthGrid: Hashable, Sendable {
     }
 
     public func contains(_ day: LocalDay) -> Bool { day >= first && day < first + length }
+
+    /// How many days of this month had a workout.
+    public func trained(_ days: Set<LocalDay>) -> Int { days.count(where: contains) }
 
     /// The same page one or more months away.
     public func moved(by months: Int, start: WeekStart) -> MonthGrid {

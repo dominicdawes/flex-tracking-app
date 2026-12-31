@@ -589,6 +589,8 @@ public final class FlexStore: Sendable {
             if withPictures {
                 let progress = try db.progressEntries().map { ProgressRecord(entry: $0, picture: try db.progressPicture($0.id)) }
                 archive.progress = progress.isEmpty ? nil : progress
+                let stories = try db.stories()
+                archive.stories = stories.isEmpty ? nil : stories
             }
             return archive
         }
@@ -637,6 +639,7 @@ public final class FlexStore: Sendable {
             try archive.bodyWeights.forEach(db.write)
             try archive.bodyFats.forEach(db.write)
             try archive.progress?.forEach(db.write)
+            try archive.stories?.forEach(db.write)
             try db.write(archive.profile)
         }
         try addStarterLibrary()

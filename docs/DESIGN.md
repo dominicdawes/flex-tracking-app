@@ -147,11 +147,15 @@ The screen itself stays grey-black instead of filling with color, so lime still 
 
 - **Trained day:** filled `accent` circle or square, with the date in `on-accent`. In the light-mode grid, use `accent-text`.
 - **Today:** `accent-text` ring.
+- **Day with a shared story (C16):** the picture fills the day under a 35% black veil, with the date and icon in white. The outline stays. Today gets a thicker `accent` outline.
 - **Planned day:** dashed ring in `text-secondary`. A moved session leaves no mark on its old day.
 - **First column:** Monday or Sunday, as the user chose.
 - **Rest or empty day:** `surface-raised`.
 - **Week complete:** check mark in an `accent` circle at the end of the row.
 - **Streak page (S46):** a large flame in FLEX's own drawing, the number of weeks in `flexNumber`, and this week's seven days below. Done days are `accent` circles with a check. Freezes use `info-text` and a snowflake, never lime.
+- **Streak celebration (S62):** the same flame fills in 0.9 seconds and bounces once, the number rolls up by one, and a ring and about a hundred dots in `accent`, `info-text`, `warning-text` and `text` fly for three seconds. Then nothing moves. With Reduce Motion it all stands still from the start.
+- **Body weight line (S40):** a gradient of `text` below the line, from 28% to nothing. It ends at the lowest point or the goal's range.
+- **START menu (S63):** a vertical list over the page, which shows through at 5%. Labels on the left, 56-point circles above START, the next workout in `accent` nearest to the thumb. START becomes a close button in the same place.
 - **Streak in danger:** `warning`, with a graphic. Never only a color change.
 
 ## Muscle map

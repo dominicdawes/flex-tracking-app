@@ -33,10 +33,10 @@ public struct LaunchOptions: Equatable, Sendable {
 
     /// The tab to open first. An unknown name falls back to Dash.
     public var initialTab: AppTab {
-        if let detail, [.session, .editSession, .share, .sharePlace, .shareMuscles, .storyCamera, .logsMonth, .searchNotes].contains(detail) { return .logs }
+        if let detail, [.session, .story, .editSession, .share, .sharePlace, .shareMuscles, .storyCamera, .logsMonth, .searchNotes].contains(detail) { return .logs }
         if detail == .musicApps { return .music }
         if detail == .quickIntervals || detail == .quickSprints { return .start }
-        if let detail, [.greeting, .streak, .muscles, .musclesFemale, .trainingLoad, .loadWarning, .loadAdvice, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
+        if let detail, [.startMenu, .streakWin, .greeting, .streak, .muscles, .musclesFemale, .trainingLoad, .loadWarning, .loadAdvice, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
         if detail != nil { return .workouts }
         return screen.flatMap(AppTab.init(rawValue:)) ?? .dash
     }
@@ -144,6 +144,8 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case workoutPage = "workout-page"
     case editSession = "edit-session"
     case logsMonth = "logs-month"
+    /// The shared picture of a workout, large.
+    case story
     /// Words in the notes of past workouts.
     case searchNotes = "search-notes"
     /// Every week of the active routine.
@@ -176,6 +178,10 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case health, outside
     /// The pages behind Dash's cards.
     case streak, muscles, lifts
+    /// One more week of the streak, right after the workout that won it.
+    case streakWin = "streak-win"
+    /// What START offers.
+    case startMenu = "start-menu"
     /// The muscle page with the female body.
     case musclesFemale = "muscles-female"
     case trainingLoad = "training-load"

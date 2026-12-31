@@ -100,6 +100,7 @@ public struct PlanFile: Codable, Equatable, Sendable {
             exercises[index].name = Self.line(exercises[index].name)
             exercises[index].notes = exercises[index].notes.map(Self.paragraph)
             (exercises[index].equipmentId, exercises[index].archivedAt, exercises[index].alternates) = (nil, nil, [])
+            exercises[index].bookmarkedAt = nil
             exercises[index].bar?.weight = nil
             exercises[index].progression = exercises[index].progression?.sane
             var seen: Set<Muscle> = []

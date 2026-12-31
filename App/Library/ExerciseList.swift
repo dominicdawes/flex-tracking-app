@@ -11,6 +11,7 @@ struct ExerciseList<Row: View>: View {
     @State private var equipment: EquipmentKind?
     @State private var category: ExerciseCategory?
     @State private var showsArchived = false
+    @State private var onlyBookmarked = false
     /// Kept, so redrawing the list does not search the library again.
     @State private var found: [Exercise] = []
     @ViewBuilder let row: (Exercise) -> Row
@@ -19,7 +20,11 @@ struct ExerciseList<Row: View>: View {
         List {
             Section {
                 ForEach(found) { exercise in
-                    row(exercise)
+                    HStack(spacing: 4) {
+                        BookmarkButton(exercise: exercise)
+                        row(exercise)
+                    }
+                    .padding(.leading, -12) // the icon lines up with the edge, and keeps its large tap area
                 }
                 .listRowBackground(Theme.surface)
             } header: {
@@ -37,10 +42,14 @@ struct ExerciseList<Row: View>: View {
         .flexList()
         .overlay {
             if found.isEmpty {
-                ContentUnavailableView(
-                    "No exercises found", systemImage: "magnifyingglass",
-                    description: Text("Change the search or filters, or create your own exercise.")
-                )
+                if onlyBookmarked, !model.exercises.contains(where: { $0.bookmarkedAt != nil }) {
+                    ContentUnavailableView("No bookmarks yet", systemImage: "bookmark", description: Text("Tap the bookmark beside an exercise to find it here."))
+                } else {
+                    ContentUnavailableView(
+                        "No exercises found", systemImage: "magnifyingglass",
+                        description: Text("Change the search or filters, or create your own exercise.")
+                    )
+                }
             }
         }
         .scrollDismissesKeyboard(.immediately)
@@ -56,16 +65,17 @@ struct ExerciseList<Row: View>: View {
     }
 
     private struct Query: Equatable {
-        let search: String, group: MuscleGroup?, muscle: Muscle?, equipment: EquipmentKind?, category: ExerciseCategory?, showsArchived: Bool
+        let search: String, group: MuscleGroup?, muscle: Muscle?, equipment: EquipmentKind?, category: ExerciseCategory?, showsArchived: Bool, onlyBookmarked: Bool
     }
 
     private var query: Query {
-        Query(search: search, group: group, muscle: muscle, equipment: equipment, category: category, showsArchived: showsArchived)
+        Query(search: search, group: group, muscle: muscle, equipment: equipment, category: category, showsArchived: showsArchived, onlyBookmarked: onlyBookmarked)
     }
 
     private var results: [Exercise] {
         model.exercises.filter { exercise in
             (exercise.archivedAt != nil) == showsArchived
+                && (!onlyBookmarked || exercise.bookmarkedAt != nil)
                 && (group.map(exercise.isMainly) ?? true)
                 && (muscle == nil || exercise.muscles.contains { $0.muscle == muscle })
                 && (equipment == nil || exercise.defaultEquipment == equipment)
@@ -77,6 +87,8 @@ struct ExerciseList<Row: View>: View {
     private var filters: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                Button { onlyBookmarked.toggle() } label: { FilterChip(title: "Bookmarks", isOn: onlyBookmarked, symbol: "bookmark") }
+                    .accessibilityAddTraits(onlyBookmarked ? .isSelected : [])
                 FilterMenu(name: "Muscle", selection: $muscle, title: \.title)
                 FilterMenu(name: "Equipment", selection: $equipment, title: \.title)
                 FilterMenu(name: "Category", selection: $category, title: \.title)
@@ -111,10 +123,11 @@ private struct FilterMenu<Value: CaseIterable & Hashable>: View where Value.AllC
 private struct FilterChip: View {
     let title: String
     let isOn: Bool
+    var symbol: String?
 
     var body: some View {
         HStack(spacing: 4) {
-            if isOn { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
+            if isOn { Image(systemName: "checkmark").font(.caption.weight(.bold)) } else if let symbol { Image(systemName: symbol).font(.caption) }
             Text(title)
         }
         .font(.flexSubheadline)
@@ -127,6 +140,7 @@ private struct FilterChip: View {
 
 /// An exercise's name, with its main muscles and equipment.
 struct ExerciseLabel: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let exercise: Exercise
 
     var body: some View {
@@ -136,8 +150,8 @@ struct ExerciseLabel: View {
                 Text(detail).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
             }
             Spacer(minLength: 0)
-            // The text already names the main muscles.
-            TinyBodyMap(muscles: exercise.muscles).accessibilityHidden(true)
+            // The text already names the main muscles, and very large text needs the room.
+            if !textSize.isAccessibilitySize { TinyBodyMap(muscles: exercise.muscles).accessibilityHidden(true) }
         }
         .padding(.vertical, 4)
     }

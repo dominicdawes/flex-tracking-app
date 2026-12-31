@@ -198,8 +198,20 @@ final class ShareTests: XCTestCase {
         tap(app.buttons["Save to Photos"])
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: 5) { allow.tap() }
-        XCTAssertTrue(app.staticTexts["Saved to Photos"].waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Saved to Photos and your calendar"].waitForExistence(timeout: 20), app.debugDescription)
         shoot("17-share-saved")
+        // The workout's page has it now, in place of the demo's picture, and so has the month.
+        tap(app.navigationBars["Share"].buttons["Close"])
+        let story = app.buttons["Your story"]
+        for _ in 0..<4 where !story.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(story.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Shared \(Date.now.formatted(date: .abbreviated, time: .omitted))"].exists, app.debugDescription)
+        app.swipeDown(velocity: .fast)
+        app.navigationBars.buttons.firstMatch.tap()
+        tap(app.buttons["Show month"])
+        XCTAssertTrue(app.buttons["Previous month"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        shoot("18-month-with-photo")
     }
 
     /// A made-up Strong file, because a test cannot pick one from Files (S8).

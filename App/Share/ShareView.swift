@@ -43,7 +43,7 @@ struct ShareView: View {
     /// Stickers to drag, size and turn (S13). They are built, and come back in 1.5.
     private static let hasStickers = false
 
-    private struct SharedFile: Identifiable { let id = UUID(), file: URL }
+    private struct SharedFile: Identifiable { let id = UUID(), file: URL, image: UIImage }
 
     var body: some View {
         NavigationStack {
@@ -82,7 +82,11 @@ struct ShareView: View {
             if LaunchOptions.current.detail == .sharePlace { look = .place }
             if LaunchOptions.current.detail == .shareMuscles { look = .muscles }
         }
-        .sheet(item: $shared, onDismiss: SharePicture.clean) { ShareSheet(items: [$0.file]) }
+        .sheet(item: $shared, onDismiss: SharePicture.clean) { shared in
+            ShareSheet(items: [shared.file]) {
+                Task { if await keep(shared.image) { done = "It is on your calendar in Logs too" } }
+            }
+        }
         .errorAlert($error, title: "That did not work")
     }
 
@@ -167,7 +171,7 @@ struct ShareView: View {
 
     // MARK: Pictures out
 
-    private func picture() -> UIImage? {
+    private func picture(_ look: ShareLook?) -> UIImage? {
         let content = Group {
             if Self.hasStickers {
                 ShareCanvas(photo: photo, card: card, board: board, unit: unit)
@@ -187,7 +191,7 @@ struct ShareView: View {
     /// The new picture has none of the photo's own data, such as its place.
     private func send(_ action: @escaping (UIImage) async throws -> String?) {
         guard !isBusy else { return }
-        guard let image = picture() else { return error = "FLEX could not make the picture." }
+        guard let image = picture(look) else { return error = "FLEX could not make the picture." }
         isBusy = true
         done = nil
         Task {
@@ -196,9 +200,20 @@ struct ShareView: View {
         }
     }
 
+    /// Keeps a copy for the month in Logs (C16). It never has the location on it, because
+    /// that stays out of FLEX's data and exports.
+    private func keep(_ image: UIImage) async -> Bool {
+        guard let session = card.sessionId else { return false }
+        guard let copy = look == .place ? picture(photo == nil ? .name : nil) : image else { return false }
+        do { return try await model.keepStory(copy, of: session) } catch {
+            self.error = "FLEX could not keep a copy for your calendar."
+            return false
+        }
+    }
+
     private func share() {
         send { image in
-            shared = SharedFile(file: try await SharePicture.file(image))
+            shared = SharedFile(file: try await SharePicture.file(image), image: image)
             return nil
         }
     }
@@ -206,7 +221,7 @@ struct ShareView: View {
     private func save() {
         send { image in
             try await SharePicture.saveToPhotos(image)
-            return "Saved to Photos"
+            return await keep(image) ? "Saved to Photos and your calendar" : "Saved to Photos"
         }
     }
 
@@ -214,6 +229,7 @@ struct ShareView: View {
         send { image in
             guard let link = await Instagram.prepare(image) else { throw SharePicture.Failure.noPicture }
             open(link, "Instagram")
+            _ = await keep(image)
             return nil
         }
     }
@@ -224,6 +240,7 @@ struct ShareView: View {
             try await SharePicture.saveToPhotos(image)
             UIPasteboard.general.string = card.caption(in: unit)
             if let link = URL(string: "strava://") { open(link, "Strava") }
+            _ = await keep(image)
             return "Saved to Photos, and the caption is copied"
         }
     }

@@ -105,6 +105,12 @@ extension FlexStore {
             }
             try store.save(past)
         }
+        try fillWithDemoStories()
+        for name in ["Barbell Bench Press - Medium Grip", "Barbell Squat", "Seated Cable Rows"] {
+            guard let id = names[name], var exercise = try store.exercise(id) else { continue }
+            exercise.bookmarkedAt = date
+            try store.save(exercise)
+        }
     }
 
     /// Squats, hill sprints, bike intervals and a stretch in one workout, done once before.

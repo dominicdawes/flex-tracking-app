@@ -115,3 +115,16 @@ private func finish(_ live: inout LiveWorkout, at date: Date) throws {
     #expect(weighing.weight(in: .kg) == Weight(hundredths: 8_120, unit: .kg))
     #expect(weighing.weight(in: .lb) == Weight(hundredths: 17_910, unit: .lb))
 }
+
+@Test func distancesGoToTheRightPlaceInAppleHealth() {
+    func exercise(_ name: String, _ meters: [Double?]) -> SessionExercise {
+        SessionExercise(exerciseId: nil, name: name, sets: meters.map { SetLog(meters: $0, completedAt: .now) })
+    }
+    var session = Session(name: "Hybrid", start: .now)
+    session.blocks = [SessionBlock(type: .straight, exercises: [
+        exercise("Hill Sprints", [60, 60, nil]), exercise("Farmer's Walk", [40]), exercise("Fan Bike", [1_000]), exercise("Rowing, Stationary", [500, 500]),
+        exercise("Freestyle Swim", [200]), exercise("Sled Push", [25]), exercise("Barbell Squat", [nil]),
+    ])]
+    #expect(session.healthDistances == [.walkingRunning: 160, .cycling: 1_000, .rowing: 1_000, .swimming: 200])
+    #expect(HealthDistance(exercise: "SkiErg") == nil && HealthDistance(exercise: "Row") == .rowing)
+}

@@ -201,6 +201,7 @@ struct LiveSettings: View {
     @AppStorage(AlertSetting.warning) private var warning = true
     @AppStorage(AlertSetting.flash) private var flash = false
     @AppStorage(RestAlarm.setting) private var alarm = false
+    @AppStorage(StreakWin.setting) private var celebrates = true
     @State private var isRefused = false
 
     var body: some View {
@@ -209,10 +210,11 @@ struct LiveSettings: View {
                 ForEach(EffortScale.allCases, id: \.self) { Text($0.title) }
             }
             Toggle("Show exercise buttons", isOn: $showsButtons)
+            Toggle("Celebrate my streak", isOn: $celebrates)
         } header: {
             Text("Live workout").foregroundStyle(Theme.textSecondary)
         } footer: {
-            Text("Exercise buttons are note, history, order and remove. When this is off, they are in a menu.")
+            Text("Exercise buttons are note, history, order and remove. When this is off, they are in a menu.\n\nThe celebration comes after the workout that finishes your week.")
                 .foregroundStyle(Theme.textSecondary)
         }
         .listRowBackground(Theme.surface)

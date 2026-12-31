@@ -37,17 +37,23 @@ public struct HealthSummary: Equatable, Sendable {
     }
 
     public var weighing: Weighing?
+    /// 18.5 for 18.5%
+    public var bodyFat: Double?
     public var stepsToday: Int?
+    /// Active calories, from every app and the Watch.
+    public var caloriesToday: Int?
     /// Newest first.
     public var workouts: [OtherWorkout]
 
-    public init(weighing: Weighing? = nil, stepsToday: Int? = nil, workouts: [OtherWorkout] = []) {
+    public init(weighing: Weighing? = nil, bodyFat: Double? = nil, stepsToday: Int? = nil, caloriesToday: Int? = nil, workouts: [OtherWorkout] = []) {
+        self.bodyFat = bodyFat
+        self.caloriesToday = caloriesToday
         self.weighing = weighing
         self.stepsToday = stepsToday
         self.workouts = workouts
     }
 
-    public var isEmpty: Bool { weighing == nil && stepsToday == nil && workouts.isEmpty }
+    public var isEmpty: Bool { weighing == nil && bodyFat == nil && stepsToday == nil && caloriesToday == nil && workouts.isEmpty }
 }
 
 extension HeartLog {

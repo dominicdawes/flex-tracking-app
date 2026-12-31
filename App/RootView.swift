@@ -6,6 +6,10 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var selection = LaunchOptions.current.initialTab
     @State private var barHeight: CGFloat = 0
+    @State private var showsMenu = LaunchOptions.current.detail == .startMenu
+    @State private var takesPicture = false
+    @State private var tool: QuickTimer.Tool?
+    @State private var error: String?
 
     var body: some View {
         @Bindable var model = model
@@ -27,15 +31,21 @@ struct RootView: View {
                 }
             }
             .environment(\.tabBarHeight, barHeight)
+            .accessibilityHidden(showsMenu)
             VStack(spacing: 8) {
                 if let live = model.running { LiveBanner(live: live) }
-                FlexTabBar(selection: $selection)
+                FlexTabBar(selection: $selection) { showsMenu = true }
             }
+            .accessibilityHidden(showsMenu)
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 4)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
+            if showsMenu {
+                StartMenu(onPick: pick) { showsMenu = false }.transition(.opacity)
+            }
         }
+        .animation(.easeOut(duration: 0.18), value: showsMenu)
         .background(ScreenBackground())
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .fullScreenCover(isPresented: $model.showsLive, onDismiss: { model.forgetLive() }) {
@@ -44,6 +54,10 @@ struct RootView: View {
         .quietQuestion(model.showsLive ? nil : model.running) { model.showsLive = true }
         .errorAlert(Binding(get: { model.live == nil ? model.notice : nil }, set: { model.notice = $0 }), title: "Workout ended")
         .fullScreenCover(item: Binding(get: { model.live == nil ? model.story : nil }, set: { model.story = $0 })) { StoryFlow(card: $0.card, closesWithCamera: false) }
+        .fullScreenCover(item: Binding(get: { model.live == nil ? model.win : nil }, set: { model.win = $0 }), onDismiss: { model.didCloseWin() }) { StreakWinPage(win: $0) }
+        .fullScreenCover(item: $tool) { QuickTimerView(timer: model.quick, tool: $0) }
+        .sheet(isPresented: $takesPicture) { ProgressEditor(kind: .physique, opensCamera: true) {} }
+        .errorAlert($error)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.enterForeground() }
             if phase == .background { model.enterBackground() }
@@ -58,6 +72,23 @@ struct RootView: View {
         .task { await followClock() }
     }
 
+    private func pick(_ choice: StartMenu.Choice) {
+        showsMenu = false
+        switch choice {
+        case .resume: model.showsLive = true
+        case .next(let id):
+            Task {
+                do { try await model.start(id, at: model.finder.here) } catch { self.error = error.localizedDescription }
+            }
+        case .choose: selection = .start
+        case .create:
+            selection = .workouts
+            model.wantsNewWorkout = true
+        case .picture: takesPicture = true
+        case .tool(let picked): tool = picked
+        }
+    }
+
     /// The phone's clock was changed while FLEX is open. Ends with this view.
     private func followClock() async {
         let changes = NotificationCenter.default.notifications(named: .NSSystemClockDidChange).map { _ in }
@@ -66,6 +97,7 @@ struct RootView: View {
 
     /// Opens the live screen named in the launch arguments, for screenshots.
     private func openLiveDetail() async {
+        if LaunchOptions.current.detail == .streakWin { return await model.showDemoWin() }
         guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveRest, .liveMinimized, .liveMusic, .interval, .finish, .liveQuiet, .liveForgotten, .liveComplete].contains(detail),
               model.live == nil
         else { return }
@@ -97,6 +129,7 @@ struct RootView: View {
 private struct FlexTabBar: View {
     @Environment(\.colorScheme) private var colorScheme
     @Binding var selection: AppTab
+    let onStart: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
@@ -115,10 +148,11 @@ private struct FlexTabBar: View {
     }
 
     private func button(_ tab: AppTab, @ViewBuilder label: () -> some View) -> some View {
-        Button { selection = tab } label: { label() }
+        Button { if tab == .start { onStart() } else { selection = tab } } label: { label() }
             .buttonStyle(.plain)
             .accessibilityLabel(tab.title)
             .accessibilityAddTraits(selection == tab ? .isSelected : [])
+            .accessibilityHint(tab == .start ? "Shows what you can start" : "")
             .accessibilityShowsLargeContentViewer { Label(tab.title, systemImage: tab.symbol) }
     }
 

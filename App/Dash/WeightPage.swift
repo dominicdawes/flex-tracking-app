@@ -24,7 +24,7 @@ struct WeightPage: View {
                     ChartReading(value: "\(point.value.formatted(.number.precision(.fractionLength(0...1)))) \(unit.rawValue)", detail: point.day.text(.short))
                     TimeChart(
                         points: points, goal: goal.map { unit.value(ofKilograms: $0.target.kilograms) },
-                        range: goal?.range.map { unit.value(ofKilograms: $0.kilograms) }, selected: $selected
+                        range: goal?.range.map { unit.value(ofKilograms: $0.kilograms) }, isFilled: true, selected: $selected
                     )
                     .accessibilityLabel("Body weight")
                     .card()

@@ -42,6 +42,8 @@ final class AppModel: LiveHost {
     private var isStarting = false
     /// Changes when a workout is finished, so Logs knows to load again.
     private(set) var historyVersion = 0 { didSet { planChanged() } }
+    /// Goes up when a shared picture is kept or removed, so the calendar shows it.
+    var storyVersion = 0
     private(set) var profile: Profile
     /// The newest entries, or nil when the user has none.
     private(set) var bodyWeight: BodyWeight?
@@ -173,6 +175,15 @@ final class AppModel: LiveHost {
         changed.insert(exercise, at: place)
         exercises = changed
         refreshMuscles()
+    }
+
+    /// Neither its name nor its muscles change, so nothing is sorted or drawn again.
+    func setBookmark(_ id: UUID, _ isOn: Bool) throws {
+        guard var changed = exercisesById[id], let place = exercises.firstIndex(where: { $0.id == id }) else { return }
+        changed.bookmarkedAt = isOn ? .now : nil
+        try store.save(changed)
+        exercisesById[id] = changed
+        exercises[place] = changed
     }
 
     func save(_ workout: Workout) throws {
@@ -528,6 +539,11 @@ final class AppModel: LiveHost {
     /// The workout to post, once it is saved and its own screen is gone.
     var story: Story?
     private var postsStory = false
+    /// One more week, shown before the story.
+    var win: StreakWin?
+    private var storyAfterWin: Story?
+    /// START asked for a new workout. The Workouts tab opens the builder.
+    var wantsNewWorkout = false
 
     /// Saves first, so that a story nobody posts never costs a workout.
     func finishForStory(_ live: LiveModel, rpe: Double?, notes: String) {
@@ -597,9 +613,7 @@ final class AppModel: LiveHost {
     func closeLive() {
         let done = finished
         finished = nil
-        if postsStory, let done {
-            Task { story = Story(id: done.id, card: await shareCard(done)) }
-        }
+        if let done { Task { [postsStory] in await show(done, postsStory: postsStory) } }
         pulseEnd?.cancel()
         pulse = nil
         lockScreen.show(nil, of: nil)
@@ -615,6 +629,40 @@ final class AppModel: LiveHost {
             live = nil
         }
         historyChanged()
+    }
+
+    /// First the streak, if this session won the week, then the story.
+    private func show(_ done: Session, postsStory: Bool) async {
+        let next = postsStory ? Story(id: done.id, card: await shareCard(done)) : nil
+        let won = await streakWin(by: done.localDay)
+        // Someone who forgot their workout gets the message about that instead.
+        guard let won, notice == nil else { return story = next }
+        storyAfterWin = next
+        win = won
+    }
+
+    /// Demo data only wins when a test asks for it, so that no other test meets the page.
+    private func streakWin(by day: LocalDay) async -> StreakWin? {
+        guard StreakWin.isOn else { return nil }
+        let isDemo = LaunchOptions.current.usesDemoData
+        if isDemo, !UserDefaults.standard.bool(forKey: "FLEXStreakWin") { return nil }
+        let streak = await streak(), today = LocalDay(.now, in: .current)
+        if isDemo { return Self.demoWin(streak, today) }
+        return streak.isWon(by: day) ? StreakWin(streak: streak, today: today) : nil
+    }
+
+    func showDemoWin() async { win = Self.demoWin(await streak(), LocalDay(.now, in: .current)) }
+
+    /// The sessions that are missing go on this week's days, today first.
+    private static func demoWin(_ streak: Streak, _ today: LocalDay) -> StreakWin {
+        let days = (0...6).map { streak.weekStart + (today - streak.weekStart + 7 - $0) % 7 }
+        let free = days.filter { !streak.days.contains($0) || $0 == today }
+        return StreakWin(streak: streak.adding((0..<streak.needed).map { free[$0 % free.count] }), today: today)
+    }
+
+    func didCloseWin() {
+        story = storyAfterWin
+        storyAfterWin = nil
     }
 
     /// A workout from the Watch was saved.
@@ -718,6 +766,8 @@ final class AppModel: LiveHost {
     func useHealth() async throws {
         try await health.askPermission()
         setHealth(true)
+        if let bodyWeight { await health.save(bodyWeight) }
+        if let bodyFat { await health.save(bodyFat) }
         if let live = running { measure(live.session) }
     }
 
@@ -912,6 +962,7 @@ final class AppModel: LiveHost {
         let entry = BodyWeight(id: id ?? UUID(), date: .now, weight: weight)
         try store.save(entry)
         bodyWeight = entry
+        if usesHealth { Task { [health] in await health.save(entry) } }
     }
 
     func saveBodyFat(_ percent: Double) throws {
@@ -919,6 +970,7 @@ final class AppModel: LiveHost {
         let entry = BodyFat(id: id ?? UUID(), date: .now, percent: percent)
         try store.save(entry)
         bodyFat = entry
+        if usesHealth { Task { [health] in await health.save(entry) } }
     }
 
     nonisolated private static func byName(_ a: Exercise, _ b: Exercise) -> Bool {

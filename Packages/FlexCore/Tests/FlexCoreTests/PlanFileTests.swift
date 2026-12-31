@@ -3,7 +3,7 @@ import Testing
 @testable import FlexCore
 
 private let bench = Exercise(name: "Bench Press", defaultEquipment: .barbell, createdBy: .flex, muscles: [MuscleUse(.chest, .primary)], bar: ExerciseBar(.barbell, weight: Weight(hundredths: 4_400, unit: .lb)))
-private let own = Exercise(name: "Grant Rows", defaultEquipment: .machine, muscles: [MuscleUse(.lats, .primary)], equipmentId: UUID())
+private let own = Exercise(name: "Grant Rows", defaultEquipment: .machine, muscles: [MuscleUse(.lats, .primary)], equipmentId: UUID(), bookmarkedAt: .now)
 
 private func plan() -> (Routine, [Workout]) {
     let target = SetTarget(reps: 8, load: Weight(hundredths: 18_500, unit: .lb))
@@ -21,7 +21,7 @@ private func plan() -> (Routine, [Workout]) {
     #expect(file.workouts.map(\.name) == ["Push"] && Set(file.exercises.map(\.name)) == ["Bench Press", "Grant Rows"])
     // Random ids can hold any digits, so look for the weights without them.
     let facts = text.replacing(/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}/, with: "")
-    #expect(!facts.contains("18500") && !facts.contains("4400") && !text.contains("gymId") && !text.contains("equipmentId"), "No weights, gyms or machines")
+    #expect(!facts.contains("18500") && !facts.contains("4400") && !text.contains("gymId") && !text.contains("equipmentId") && !text.contains("bookmarkedAt"), "No weights, gyms, machines or bookmarks")
     #expect(!file.routines[0].isActive && file.workouts[0].blocks[0].exercises[0].targets.map(\.reps) == [8, 8])
 }
 

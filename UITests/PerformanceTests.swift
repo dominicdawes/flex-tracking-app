@@ -16,7 +16,7 @@ final class PerformanceTests: XCTestCase {
         }
         let perf = URL(filePath: folder)
         let hangs = perf.appending(path: "hangs.txt")
-        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts", "-FLEXOverload", "YES"]
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts", "-FLEXOverload", "YES", "-FLEXStreakWin", "YES"]
         app.launchEnvironment["FLEX_HANG_LOG"] = hangs.path(percentEncoded: false)
         app.launch()
         XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60))
@@ -74,14 +74,22 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Learn more"])
         app.swipeUp(velocity: .fast)
         tap(app.navigationBars["Training load"].buttons.firstMatch)
-        for tab in ["Logs", "Music", "Start"] { tap(app.buttons[tab]) }
+        for tab in ["Logs", "Music"] { tap(app.buttons[tab]) }
         useHistory()
-        tap(app.buttons["Start"])
+        app.openStartPage()
         for tool in ["Interval timer", "Sprint timer"] {
             tap(app.buttons[tool])
             tap(app.buttons["Close"])
         }
         useALiveWorkout()
+        // One that is saved, so that the streak page comes.
+        app.openStartPage()
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Leg day'")).firstMatch)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark ' AND label ENDSWITH ' done'")).firstMatch)
+        app.finishWorkout()
+        tap(app.buttons["Save workout"])
+        Thread.sleep(forTimeInterval: 2) // the dots fly
+        tap(app.buttons["Continue"])
         tap(app.buttons["Workouts"])
 
         // Profile uses the same controls as the welcome screens.
@@ -135,6 +143,8 @@ final class PerformanceTests: XCTestCase {
         for _ in 0..<3 { app.swipeUp(velocity: .fast) }
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
         for _ in 0..<2 { tap(app.buttons["Back group"]) } // on, and off again
+        for _ in 0..<2 { tap(app.buttons["Bookmarks"]) }
+        tap(app.buttons["Bookmark 3/4 Sit-Up"]) // on in one round, off in the next
         tap(app.searchFields.firstMatch)
         app.searchFields.firstMatch.typeText("cable row")
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seated Cable Rows'")).firstMatch)
@@ -205,6 +215,8 @@ final class PerformanceTests: XCTestCase {
     private func useHistory() {
         tap(app.buttons["Logs"])
         XCTAssertTrue(app.descendants(matching: .any)["Activity grid"].firstMatch.waitForExistence(timeout: 15))
+        tap(app.buttons["Previous 3 months"])
+        tap(app.buttons["Next 3 months"])
         tap(app.buttons["Show month"])
         for _ in 0..<3 { tap(app.buttons["Previous month"]) }
         tap(app.buttons["Show activity grid"])
@@ -221,6 +233,10 @@ final class PerformanceTests: XCTestCase {
         for _ in 0..<4 { app.swipeUp(velocity: .fast) }
         for _ in 0..<5 { app.swipeDown(velocity: .fast) }
         open("Push and pull")
+        for _ in 0..<4 where !app.buttons["Your story"].isHittable { app.swipeUp(velocity: .slow) }
+        tap(app.buttons["Your story"])
+        tap(app.buttons["Close"])
+        for _ in 0..<3 { app.swipeDown(velocity: .fast) }
         // The camera must stop, and leave nothing behind, when it closes.
         tap(app.buttons["Share workout"])
         tap(app.buttons["Take a photo"])

@@ -22,21 +22,41 @@ final class HistoryTests: XCTestCase {
             let day = calendar.date(byAdding: .day, value: -6, to: .now)!
             // Six days ago is in this week only on the week's last day.
             let weeksBack = row(.now) == 6 ? 0 : 1
-            let pitch = grid.frame.height / 7
+            let pitch = grid.frame.width / 13 // weeks, below a line with the months
             let place = CGVector(
-                dx: grid.frame.width - pitch * (CGFloat(weeksBack) + 0.5) - 2, dy: pitch * (CGFloat(row(day)) + 0.5) - 2
+                dx: grid.frame.width - pitch * (CGFloat(weeksBack) + 0.5) - 2, dy: 22 + pitch * (CGFloat(row(day)) + 0.5) - 2
             )
             grid.coordinate(withNormalizedOffset: .zero).withOffset(place).tap()
             XCTAssertTrue(app.staticTexts["Push and pull"].waitForExistence(timeout: 10), app.debugDescription)
+            // The rows are only made once they come near.
+            for _ in 0..<4 where !app.staticTexts["Seated Cable Rows"].exists { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(app.staticTexts["Seated Cable Rows"].waitForExistence(timeout: 10), app.debugDescription)
             shoot("2-day-\(start)")
         }
     }
 
+    /// The grid turns three months at a time, and its count turns with it.
+    func testTheGridTurnsInBlocks() {
+        open([])
+        let grid = app.descendants(matching: .any)["Activity grid"].firstMatch
+        XCTAssertTrue(grid.waitForExistence(timeout: 60), app.debugDescription)
+        let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'days trained'")).firstMatch
+        let newest = count.label
+        XCTAssertFalse(app.buttons["Next 3 months"].isEnabled)
+        shoot("12-newest-block")
+        tap(app.buttons["Previous 3 months"])
+        wait(for: [expectation(for: NSPredicate(format: "label ENDSWITH ' of 91 days trained'"), evaluatedWith: count)], timeout: 10)
+        shoot("13-older-block")
+        grid.swipeLeft()
+        wait(for: [expectation(for: NSPredicate(format: "label == %@", newest), evaluatedWith: count)], timeout: 10)
+        grid.swipeRight()
+        wait(for: [expectation(for: NSPredicate(format: "label ENDSWITH ' of 91 days trained'"), evaluatedWith: count)], timeout: 10)
+    }
+
     /// The whole way round: finish a workout, then find it in Logs.
     func testAFinishedWorkoutOpensOnItsPage() {
         open([])
-        tap(app.buttons["Start"])
+        app.openStartPage()
         tap(starting("Start Push and pull"))
         tap(app.buttons["Mark warm-up 1 done"])
         tap(app.buttons["Skip rest"])
@@ -67,6 +87,38 @@ final class HistoryTests: XCTestCase {
         tap(app.buttons["Cancel"])
         tap(app.buttons["Start workout"])
         XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 15), app.debugDescription)
+    }
+
+    /// Shared pictures fill their days, and go when the user removes them (C16).
+    func testTheMonthShowsSharedPictures() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "logs-month"]
+        app.launch()
+        let days = app.buttons.matching(NSPredicate(format: "value ENDSWITH 'with your story'"))
+        XCTAssertTrue(app.buttons["Previous month"].waitForExistence(timeout: 60), app.debugDescription)
+        // The demo's newest workout is six days old, which can be last month.
+        if !days.firstMatch.waitForExistence(timeout: 5) { app.buttons["Previous month"].tap() }
+        XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("9-month-stories")
+        // A month without a workout says so, whatever other months had.
+        for _ in 0..<2 { app.buttons["Next month"].tap() }
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '0 of ' AND label ENDSWITH 'days trained'")).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("9b-empty-month")
+        for _ in 0..<2 { app.buttons["Previous month"].tap() }
+        XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 10))
+        let count = days.count
+        days.element(boundBy: count - 1).tap()
+        tap(app.buttons["Your story"])
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 10), app.debugDescription)
+        shoot("10-story")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Remove from FLEX"].waitForExistence(timeout: 10))
+        shoot("11-story-card")
+        tap(app.buttons["Remove from FLEX"])
+        tap(app.buttons["Remove picture"])
+        XCTAssertTrue(app.buttons["Your story"].waitForNonExistence(timeout: 10), app.debugDescription)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Previous month"].waitForExistence(timeout: 10))
+        wait(for: [expectation(for: NSPredicate(format: "count == %d", count - 1), evaluatedWith: days)], timeout: 10)
     }
 
     /// A word from a note finds its workout (M13).

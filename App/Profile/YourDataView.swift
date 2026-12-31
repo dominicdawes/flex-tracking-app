@@ -31,7 +31,7 @@ struct YourDataView: View {
             } header: {
                 Text("Export").foregroundStyle(Theme.textSecondary)
             } footer: {
-                Text("Everything is one JSON file that FLEX can restore. It includes your progress pictures, so think about who you send it to. Spreadsheets are CSV files for Numbers, Excel or Google Sheets. Heart rates are Health data, so they stay out of every file.")
+                Text("Everything is one JSON file that FLEX can restore. It includes your progress pictures and shared stories, so think about who you send it to. Spreadsheets are CSV files for Numbers, Excel or Google Sheets. Heart rates are Health data, so they stay out of every file.")
                     .foregroundStyle(Theme.textSecondary)
             }
             .listRowBackground(Theme.surface)
@@ -44,7 +44,7 @@ struct YourDataView: View {
             Section {
                 Button("Erase all data", systemImage: "trash", role: .destructive) { asksToErase = true }.foregroundStyle(Theme.errorText)
             } footer: {
-                Text(model.running == nil ? "Deletes your workouts, plans, body data, progress pictures and settings from this iPhone. Your Watch clears its copy the next time they connect. Workouts in Apple Health stay there."
+                Text(model.running == nil ? "Deletes your workouts, plans, body data, pictures and settings from this iPhone. Your Watch clears its copy the next time they connect. Workouts in Apple Health stay there."
                     : "Finish your workout first, then you can restore or erase.").foregroundStyle(Theme.textSecondary)
             }
             .listRowBackground(Theme.surface)

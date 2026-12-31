@@ -103,6 +103,11 @@ struct WorkoutsView: View {
         .fullScreenCover(item: $routineDraft) { RoutineFlow(draft: $0) }
         .fullScreenCover(item: $programDraft) { ProgramBuilder(draft: $0) }
         .errorAlert($error)
+        .onChange(of: model.wantsNewWorkout, initial: true) { _, wants in
+            guard wants else { return }
+            model.wantsNewWorkout = false
+            if model.workoutDraft == nil { newWorkout() } else { asksAboutWorkout = true }
+        }
         .fileImporter(isPresented: $picksPlan, allowedContentTypes: [.flexPlan, .json]) { result in
             switch result {
             case .success(let file): model.planToOpen = file

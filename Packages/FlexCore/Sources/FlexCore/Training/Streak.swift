@@ -93,6 +93,10 @@ public struct Streak: Codable, Equatable, Sendable {
     }
 
     public var isMet: Bool { days.count >= planned }
+    /// Whether a session on this day was the one that finished the week. More of them add nothing.
+    public func isWon(by day: LocalDay) -> Bool { days.count == planned && days.contains(day) }
+    /// This week brings one more freeze once it is over.
+    public var earnsAFreeze: Bool { isMet && weeks % Self.weeksForAFreeze == 0 && freezes < Self.mostFreezes }
     /// This week counts as soon as it is met.
     public var weeks: Int { finished + (isMet ? 1 : 0) }
     public var needed: Int { max(0, planned - days.count) }

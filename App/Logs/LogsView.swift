@@ -13,7 +13,10 @@ struct LogsView: View {
     @State private var hasOpenedDetail = false
     @State private var showsMonth = LaunchOptions.current.detail == .logsMonth
     @State private var month = LocalDay(.now, in: .current)
+    /// The block of the activity grid on screen. 0 is the newest.
+    @State private var block = 0
     @State private var calendar: PlanCalendar?
+    @State private var stories: [LocalDay: UIImage] = [:]
     @State private var showsWeeks = false
     @State private var picksPast = false
     @State private var picked: SessionEdit?
@@ -22,7 +25,7 @@ struct LogsView: View {
     enum Route: Hashable { case session(UUID), day(LocalDay), notes }
 
     private struct Reload: Equatable { let version: Int, isActive: Bool }
-    private struct MonthReload: Equatable { let shows: Bool, version: Int, month: LocalDay, plan: Int }
+    private struct MonthReload: Equatable { let shows: Bool, version: Int, month: LocalDay, plan: Int, stories: Int }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -63,10 +66,13 @@ struct LogsView: View {
         }) { PastWorkoutPicker { picked = $0 } }
         .sheet(isPresented: $showsWeeks) { WeeksAheadView(start: weekStart) }
         .sheet(item: $past) { SessionEditor(edit: $0) }
-        .task(id: MonthReload(shows: showsMonth, version: model.historyVersion, month: month, plan: model.planVersion)) {
-            guard showsMonth else { return }
-            let loaded = await model.calendar(from: month - 45, through: month + 45)
-            if !Task.isCancelled { calendar = loaded }
+        .task(id: MonthReload(shows: showsMonth, version: model.historyVersion, month: month, plan: model.planVersion, stories: model.storyVersion)) {
+            guard showsMonth else { return stories = [:] }
+            let days = MonthGrid(containing: month, start: weekStart).days
+            async let loaded = model.calendar(from: month - 45, through: month + 45)
+            async let tiles = model.storyTiles(from: days.first ?? month, through: days.last ?? month)
+            let (plan, pictures) = await (loaded, tiles)
+            if !Task.isCancelled { (calendar, stories) = (plan, pictures) }
         }
         .task(id: Reload(version: model.historyVersion, isActive: scenePhase == .active)) {
             let loaded = await model.history(count: history?.sessions.count ?? 0)
@@ -78,9 +84,16 @@ struct LogsView: View {
 
     @ViewBuilder
     private func filled(_ history: AppModel.History) -> some View {
+        // Always of the days on screen, not of all time.
+        let grid = MonthGrid(containing: month, start: weekStart)
+        let weeks = ActivityGrid(today: history.today, start: weekStart, weeks: ActivityGrid.block, blocksBack: block)
+        let trained = showsMonth ? grid.trained(history.days) : weeks.trained(history.days)
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("\(history.days.count) \(history.days.count == 1 ? "day" : "days") trained").font(.flexTitle).foregroundStyle(Theme.text)
+                Text("\(trained) of \(showsMonth ? grid.length : weeks.dayCount) days trained")
+                    .font(.flexTitle).foregroundStyle(Theme.text)
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: trained)
                 Spacer(minLength: 8)
                 Button { showsMonth.toggle() } label: {
                     Image(systemName: showsMonth ? "square.grid.3x3.fill" : "calendar").foregroundStyle(Theme.accentText).frame(width: 44, height: 44).contentShape(.rect)
@@ -90,10 +103,9 @@ struct LogsView: View {
             }
             if showsMonth {
                 if let calendar {
-                    let grid = MonthGrid(containing: month, start: weekStart)
                     VStack(spacing: 12) {
                         PageButtons(title: grid.first.number(style: .month), unit: "month", onMove: move)
-                        MonthView(grid: grid, calendar: calendar, selected: nil, onPick: open)
+                        MonthView(grid: grid, calendar: calendar, selected: nil, stories: stories, onPick: open)
                     }
                     .swipesPages(move)
                     CalendarKey()
@@ -101,7 +113,13 @@ struct LogsView: View {
                         .buttonStyle(TextButtonStyle())
                 }
             } else {
-                ActivityGridView(grid: ActivityGrid(today: history.today, start: weekStart), trained: history.days, onOpen: open)
+                let blocks = ActivityGrid.blocks(back: history.days.min(), today: history.today, start: weekStart)
+                VStack(spacing: 12) {
+                    PageButtons(title: weeks.dates, unit: "3 months", isFirst: block == blocks - 1, isLast: block == 0) { change in
+                        withAnimation(.snappy) { block = min(blocks - 1, max(0, block - change)) }
+                    }
+                    ActivityGridView(today: history.today, start: weekStart, trained: history.days, blocks: blocks, block: $block, onOpen: open)
+                }
             }
         }
         .card()
@@ -153,7 +171,7 @@ struct LogsView: View {
             hasOpenedDetail = true
             path = [.notes]
         }
-        guard !hasOpenedDetail, [.session, .editSession, .share, .sharePlace, .shareMuscles, .storyCamera].contains(LaunchOptions.current.detail) else { return }
+        guard !hasOpenedDetail, [.session, .story, .editSession, .share, .sharePlace, .shareMuscles, .storyCamera].contains(LaunchOptions.current.detail) else { return }
         hasOpenedDetail = true
         // The newest one when it is not the demo's history, for the sync check.
         let page = history?.sessions.first { !LaunchOptions.current.usesDemoData || $0.name == "Leg day" }

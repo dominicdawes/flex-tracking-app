@@ -21,6 +21,16 @@ private func full(_ count: Int, before week: Int = 0) -> [Int] { (1...count).fla
     #expect(streak([], today: 0).mood(on: sunday) == .none)
 }
 
+@Test func onlyOneSessionWinsTheWeek() {
+    let won = streak(full(3) + [0, 1], today: 1)
+    #expect(won.isWon(by: sunday + 1) && won.weeks == 4 && won.earnsAFreeze)
+    #expect(!streak(full(3) + [0], today: 0).isWon(by: sunday), "Not done yet")
+    #expect(!streak(full(3) + [0, 1, 2], today: 2).isWon(by: sunday + 2), "It was done before")
+    #expect(!won.isWon(by: sunday - 1), "A workout from last week does not win this one")
+    #expect(streak([0, 0], today: 0).isWon(by: sunday), "Two sessions on one day")
+    #expect(!streak(full(2) + [0, 1], today: 1).earnsAFreeze && !streak(full(11) + [0, 1], today: 1).earnsAFreeze, "Not in week 3, and not with two already")
+}
+
 @Test func fourWeeksEarnAFreezeAndAMissedWeekUsesIt() {
     #expect(streak(full(3), today: 0).freezes == 0)
     #expect(streak(full(4), today: 0).freezes == 1)

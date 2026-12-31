@@ -430,3 +430,17 @@ func upgradedDatabaseMatchesANewOne(from file: String) throws {
     try phone.restore(Archive(data: store.exportArchive().encoded()))
     #expect(try phone.profile().sex == .female)
 }
+
+@Test(arguments: [13, 14]) func databasesOfVersions13And14UpgradeWithNothingLost(version: Int) throws {
+    let store = try FlexStore(path: Fixture.database("v\(version).sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 145 && upgraded.profile.sex == .female && upgraded.progress?.count == 1)
+    #expect(upgraded.exercises.first { $0.name == "Grant Rows" }?.notes == (version == 14 ? "Down for 3 seconds" : nil))
+    #expect(upgraded.stories == nil && upgraded.exercises.allSatisfy { $0.bookmarkedAt == nil })
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v\(version)-export.json"))
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
+    let phone = try FlexStore.inMemory()
+    try phone.restore(Archive(data: file))
+    #expect(try phone.exportArchive() == upgraded)
+    #expect(try store.save(StoryRecord(id: upgraded.sessions[0].id, date: start, thumbnail: Data([1]), picture: Data([2]))))
+}

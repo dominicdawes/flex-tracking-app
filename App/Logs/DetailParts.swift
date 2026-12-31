@@ -9,6 +9,8 @@ struct DetailHeader: View {
     let title: String
     let muscles: [MuscleUse]
     @Binding var titleBottom: CGFloat
+    /// Room for the words beside the map. With large text it no longer fits, and they go below.
+    @ScaledMetric private var words = 140.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -38,13 +40,16 @@ struct DetailHeader: View {
 
     @ViewBuilder
     private var map: some View {
-        TinyBodyMap(muscles: muscles, height: 112).accessibilityHidden(true) // the words beside it say the same
+        HStack(spacing: 10) {
+            ForEach(BodySide.allCases, id: \.self) { MuscleMapView(side: $0, muscles: muscles).frame(width: 148 * BodyMap.width, height: 148) }
+        }
+        .accessibilityHidden(true) // the words beside it say the same
         VStack(alignment: .leading, spacing: 8) {
             ForEach(MuscleRole.allCases, id: \.self) { role in
                 MuscleText(title: role.title, muscles: muscles.filter { $0.role == role }.map(\.title))
             }
         }
-        .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 140, idealWidth: words, maxWidth: .infinity, alignment: .leading)
     }
 }
 

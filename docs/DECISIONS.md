@@ -16,7 +16,27 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Tap to focus stays until the picture changes a lot, then the camera follows by itself again | As in Apple's camera. It replaces "No tap to focus yet" below. |
 | The fill of a Watch timer is drawn 30 times a second, and once a second with the wrist down or Reduce Motion | Dominic: no step each second. Measured on a simulator: it moved in each of 24 pictures in 3.3 seconds. |
 | The week's capsules had no size steps in build 6 | SwiftUI's scroll transition only changes what is partly off the screen. Now their size follows the distance from the middle. |
+| FLEX keeps one shared picture for each workout, in the database (version 15). A new one replaces the old. | Dominic: the month should show what you posted, like Instagram's archive. In the database, a backup, a restore and an erase handle it by themselves. A photo and its small copy take about 0.3 MB. |
+| Saving to Photos counts as shared, and so does any app in the share sheet | iOS does not say whether a post went up. Most stories go through Photos, because one-tap Instagram waits for 1.2. |
+| The kept copy never shows the location look | The location must stay out of exports (Privacy in the PRD) |
+| The backup format is 13 now | An older FLEX would drop the shared pictures without a word. It says the file is too new instead. |
+| Pictures from before 0.19 are not in the month | Nothing was kept of them |
+| Real files of database versions 13 and 14 are in the upgrade tests | Version 13 is on Dominic's iPhone |
+| The mini map on a workout's page is the sculpted body, standing, 148 points tall instead of 112 | Dominic: the new body, in a neutral pose. The 44-point maps in lists keep the flat one, because the sculpted dots would be too small to see there. |
 | Each capsule shows the kind of workout, and a tick or a play sign below it | Dominic liked the icons for weights, sprints and active rest. The Watch looks the kind up by itself, so sync did not change. |
+| "Days trained" was the number of all time, over any month | Dominic saw "3 days trained" over an empty January. It now counts the days on screen, out of how many there are. Days still to come do not count in the grid, and a day at the edge of a month's page that belongs to another month does not either. |
+| The activity grid turns in blocks of 13 weeks, not by free scrolling | Dominic: the count must match what is on screen. Weeks instead of calendar months, so that every column is full and the newest block always ends today. It goes back to the first workout, and at least a year. |
+| VoiceOver sees the grid as one element that reads the block on screen. Swiping up or down turns it. | The blocks beside it exist too, and hiding them one by one did not work. A UI test found it. |
+| The light below a line is only on body weight | Asked for there. Other line charts can turn it on with `isFilled`. |
+| The streak page comes once a week, after the workout that finishes the week (S62). More workouts that week do not bring it back. | A FLEX streak counts weeks, so that is the moment it goes up |
+| It is on until the user turns it off, and offers that itself the first time | Dominic wants a switch in Settings for people who do not care for it |
+| A workout finished on the Watch does not bring the page on the iPhone yet | It would appear hours later, when FLEX opens. Dominic can ask for one on the Watch. |
+| START opens a menu instead of a tab. The Start page is one tap further, under "Choose another workout". | Dominic: next workout, progress picture and the timers in one place. The page is still needed for the gym and the other workouts. Dash's own link still opens it. |
+| The menu has no timers during a workout | One clock at a time, as on the Start page |
+| Apple Health gets active energy, distance (walking and running, cycling, rowing, swimming), effort, body weight and body fat (M8) | Dominic's list from another app. A distance comes from the logged sets, and only when the watch or phone did not measure it itself, so no meter counts twice. |
+| FLEX does not ask Apple Health for the waist | FLEX has no waist measurement, and Apple expects an app to ask only for what it uses |
+| Effort in Apple Health is the workout's own RPE, linked to the workout | Apple's effort score is also 1 to 10. A workout without an RPE gets none. |
+| Body weight is saved under the entry's own id, with its time as the version | A correction on the same day replaces the number there instead of adding one |
 
 ## Milestone 9H: greetings and quick timers (December 29, 2026)
 

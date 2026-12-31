@@ -13,6 +13,9 @@ struct SessionPage: View {
     @State private var edit: SessionEdit?
     @State private var shared: Shared?
     @State private var story: Shared?
+    /// The picture that was shared of this workout, and the same one while it is open.
+    @State private var kept: KeptStory?
+    @State private var opened: KeptStory?
     @State private var asksToDelete = false
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
@@ -34,6 +37,7 @@ struct SessionPage: View {
                         StoryButton { post(page.session) }.accessibilityHint("Opens the camera")
                     }
                     FactRow(facts: facts(page.session, page.heart?.whole))
+                    if let kept { StoryCard(session: id, story: kept) { opened = kept } }
                     if let gym = page.session.gymName { Text("At \(gym)").foregroundStyle(Theme.textSecondary) }
                     DetailNotes(notes: page.session.notes)
                     ForEach(page.session.blocks) { block in
@@ -73,7 +77,13 @@ struct SessionPage: View {
         .sheet(item: $edit) { SessionEditor(edit: $0) }
         .sheet(item: $shared) { ShareView(card: $0.card) }
         .fullScreenCover(item: $story) { StoryFlow(card: $0.card, closesWithCamera: true) }
+        .fullScreenCover(item: $opened) { StoryPage(story: $0) }
         .errorAlert($error)
+        .task(id: model.storyVersion) {
+            let isFirst = kept == nil
+            kept = await model.story(id)
+            if isFirst, LaunchOptions.current.detail == .story { opened = kept }
+        }
         .task(id: Reload(version: model.historyVersion, id: id)) {
             page = await model.sessionDetails(id)
             isMissing = page == nil

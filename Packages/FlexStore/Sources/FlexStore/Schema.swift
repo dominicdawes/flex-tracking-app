@@ -18,6 +18,7 @@ enum Schema {
         migrator.registerMigration("v12") { db in try db.execute(sql: v12) }
         migrator.registerMigration("v13") { db in try db.execute(sql: v13) }
         migrator.registerMigration("v14") { db in try db.execute(sql: v14) }
+        migrator.registerMigration("v15") { db in try db.execute(sql: v15) }
         return migrator
     }
 
@@ -485,4 +486,15 @@ enum Schema {
 
     /// How to do an exercise, in the user's words.
     private static let v14 = "ALTER TABLE exercise ADD COLUMN notes TEXT;"
+
+    /// Bookmarks, and the pictures the user shared of their workouts.
+    private static let v15 = """
+        ALTER TABLE exercise ADD COLUMN bookmarked_at INTEGER;
+        CREATE TABLE story (
+            id BLOB PRIMARY KEY NOT NULL REFERENCES session(id) ON DELETE CASCADE,
+            date INTEGER NOT NULL,
+            thumbnail BLOB NOT NULL,
+            picture BLOB NOT NULL
+        );
+        """
 }

@@ -49,4 +49,13 @@ extension FlexStore {
         try add(.sprint, weeks: 1, "Hand timed", nil, .init(distance: .yards40, time: 471))
         try add(.sprint, weeks: 5, "", nil, .init(distance: .yards40, time: 489))
     }
+
+    /// A picture on some of the newest workouts, for the month in Logs.
+    func fillWithDemoStories() throws {
+        let newest = try sessionSummaries(limit: 9)
+        for (index, look) in [(0, (Pose.classic, 35)), (1, (.run, 55)), (3, (.jump, 15)), (4, (.classic, 5)), (6, (.run, 70)), (8, (.jump, 40))] where index < newest.count {
+            let picture = DemoPicture.make(look.0, size: 0.8, warmth: look.1)
+            try save(StoryRecord(id: newest[index].id, date: newest[index].day.utcDate + 64_800, thumbnail: picture, picture: picture))
+        }
+    }
 }

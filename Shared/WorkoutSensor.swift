@@ -35,7 +35,7 @@ final class HealthSensor: NSObject, WorkoutSensor {
         wanted = workout.id
         guard HKHealthStore.isHealthDataAvailable() else { return }
         // Refusing is fine: FLEX then runs without a heart rate.
-        try? await health.requestAuthorization(toShare: [HKObjectType.workoutType()], read: [Self.beats])
+        try? await health.requestAuthorization(toShare: HealthTypes.workout, read: [Self.beats])
         // The user may have finished while the question was on the screen.
         guard wanted == workout.id, session == nil else { return }
         do {
@@ -101,17 +101,38 @@ final class HealthSensor: NSObject, WorkoutSensor {
                 }
                 if !pauses.isEmpty { try await builder.addWorkoutEvents(pauses) }
             }
+            await addDistances(of: workout, to: builder)
             try await builder.endCollection(at: workout.end ?? .now)
             // The same ids in every copy, so Apple Health never shows it twice.
             try await builder.addMetadata([
                 HKMetadataKeyExternalUUID: workout.id.uuidString, HKMetadataKeySyncIdentifier: workout.id.uuidString,
                 HKMetadataKeySyncVersion: workout.revision, HKMetadataKeyWorkoutBrandName: workout.name,
             ])
-            _ = try await builder.finishWorkout()
+            if let saved = try await builder.finishWorkout() { await saveEffort(workout.rpe, of: saved) }
         } catch {
             // Without permission to save there is nothing to undo. FLEX has the workout.
             builder.discardWorkout()
         }
+    }
+
+    /// Only what the watch or phone did not measure itself, so no meter counts twice.
+    /// A refusal must not cost the workout, so nothing here throws.
+    private func addDistances(of workout: Session, to builder: HKWorkoutBuilder) async {
+        guard let end = workout.end, end > workout.start else { return }
+        for (kind, meters) in workout.healthDistances {
+            let type = kind.healthType
+            guard health.authorizationStatus(for: type) == .sharingAuthorized, builder.statistics(for: type) == nil else { continue }
+            let sample = HKQuantitySample(type: type, quantity: HKQuantity(unit: .meter(), doubleValue: meters), start: workout.start, end: end)
+            try? await builder.addSamples([sample])
+        }
+    }
+
+    /// Apple's own effort rating, also from 1 to 10.
+    private func saveEffort(_ rpe: Double?, of workout: HKWorkout) async {
+        guard let rpe, health.authorizationStatus(for: HealthTypes.effort) == .sharingAuthorized else { return }
+        let score = HKQuantity(unit: .appleEffortScore(), doubleValue: min(10, max(1, rpe.rounded())))
+        let sample = HKQuantitySample(type: HealthTypes.effort, quantity: score, start: workout.startDate, end: workout.endDate)
+        _ = try? await health.relateWorkoutEffortSample(sample, with: workout, activity: nil)
     }
 
     func discard() {
@@ -146,6 +167,23 @@ extension HealthSensor: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
             date: beats.mostRecentQuantityDateInterval()?.end ?? .now, bpm: newest.doubleValue(for: .count().unitDivided(by: .minute()))
         )
         Task { @MainActor in self.onReading?(reading) }
+    }
+}
+
+/// What a finished workout may save in Apple Health.
+enum HealthTypes {
+    static let effort = HKQuantityType(.workoutEffortScore)
+    static let workout: Set<HKSampleType> = Set(HealthDistance.allCases.map(\.healthType)).union([HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned), effort])
+}
+
+extension HealthDistance {
+    var healthType: HKQuantityType {
+        switch self {
+        case .walkingRunning: HKQuantityType(.distanceWalkingRunning)
+        case .cycling: HKQuantityType(.distanceCycling)
+        case .rowing: HKQuantityType(.distanceRowing)
+        case .swimming: HKQuantityType(.distanceSwimming)
+        }
     }
 }
 

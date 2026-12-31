@@ -90,7 +90,10 @@ struct ExerciseDetail: View {
                 }
             }
             .navigationTitle("Exercise")
-            .toolbar { Button("Edit") { edits = true } }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) { BookmarkButton(exercise: exercise) }
+                ToolbarItem(placement: .primaryAction) { Button("Edit") { edits = true } }
+            }
             .sheet(isPresented: $edits) { ExerciseEditor(exercise: exercise) }
             .errorAlert($error)
             .onChange(of: exercise, initial: true) {

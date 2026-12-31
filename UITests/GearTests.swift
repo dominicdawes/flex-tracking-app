@@ -83,7 +83,7 @@ final class GearTests: XCTestCase {
         tap(app.navigationBars["Gym"].buttons.firstMatch)
         tap(app.navigationBars["My gyms"].buttons.firstMatch)
         tap(app.buttons["Done"].firstMatch)
-        tap(app.buttons["Start"].firstMatch)
+        app.openStartPage()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Gym' AND label CONTAINS 'Home Planet Fitness'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
         shoot("9-start-here")

@@ -11,6 +11,15 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Tap the picture in the story camera to focus there and set the light
 - An exercise has a description, for the motion, setup, tempo and cues. It shows on the exercise's page.
 - The exercise library starts with a row of body areas. Tap one to see only its exercises.
+- Bookmark an exercise in the library or on its page, and tap **Bookmarks** to see only those. It works when you pick an exercise for a workout too.
+- In Logs, the month shows the picture you shared of a workout, small on its day. The workout's page shows it too, and you can remove it there. Your backup file includes these pictures.
+- The small muscle map on the page of a workout has the new, sculpted body
+- START opens a menu: your next workout, another workout, a progress picture, and the interval and sprint timers. During a workout it takes you back to it.
+- When a workout finishes your week, FLEX celebrates your streak: the flame fills up and the count goes up by one. Turn it off under **Celebrate my streak** in Settings.
+- "3 of 31 days trained" in Logs counts the days on screen, with their dates. It used to show every day you ever trained, whichever month you looked at.
+- The activity grid in Logs turns three months at a time, by swiping or with the arrows. No square is cut off, and the count follows.
+- A soft light below the line of your body weight, on Dash and on its page
+- Apple Health also gets the energy, distance and effort of your workouts, and the body weight and body fat you type in. FLEX can show your body fat and active energy from there. iOS asks you once for the new permissions.
 
 ## 0.18.0 (Milestone 9H)
 
