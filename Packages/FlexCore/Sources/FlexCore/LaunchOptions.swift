@@ -36,7 +36,7 @@ public struct LaunchOptions: Equatable, Sendable {
         if let detail, [.session, .editSession, .share, .sharePlace, .shareMuscles, .storyCamera, .logsMonth, .searchNotes].contains(detail) { return .logs }
         if detail == .musicApps { return .music }
         if detail == .quickIntervals || detail == .quickSprints { return .start }
-        if let detail, [.greeting, .streak, .muscles, .musclesFemale, .trainingLoad, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
+        if let detail, [.greeting, .streak, .muscles, .musclesFemale, .trainingLoad, .loadWarning, .loadAdvice, .bodyWeight, .weightGoal, .lifts, .strengthBalance].contains(detail) { return .dash }
         if detail != nil { return .workouts }
         return screen.flatMap(AppTab.init(rawValue:)) ?? .dash
     }
@@ -92,6 +92,8 @@ public enum WatchScreen: String, CaseIterable, Sendable {
     case restNext = "rest-next"
     /// Squats to hill sprints, then the bike and a stretch.
     case handover, ready, count, sprint, recover, bike, hard, result, easy, stretch, holding
+    /// The timers that belong to no workout: their settings, and running.
+    case timers = "quick-intervals", timerWork = "quick-work", sprints = "quick-sprints", sprintRun = "quick-run"
 }
 
 extension DetailScreen {
@@ -177,6 +179,9 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     /// The muscle page with the female body.
     case musclesFemale = "muscles-female"
     case trainingLoad = "training-load"
+    /// Dash with too many sets for the chest, and the page that explains it.
+    case loadWarning = "load-warning"
+    case loadAdvice = "load-advice"
     case bodyWeight = "body-weight"
     case weightGoal = "weight-goal"
     case exerciseArt = "exercise-art"

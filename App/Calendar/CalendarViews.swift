@@ -22,19 +22,8 @@ extension PlanCalendar.Item {
     /// Finished work without a saved workout has no type.
     var symbol: String {
         switch kind {
-        case .activeRest: "figure.cooldown"
-        case .session, .workout:
-            switch type {
-            case .lifting, nil: "dumbbell.fill"
-            case .hybrid: "figure.mixed.cardio"
-            case .sportSpecific: "sportscourt.fill"
-            case .mobility: "figure.flexibility"
-            case .pilates: "figure.pilates"
-            case .recovery: "figure.mind.and.body"
-            case .hiit: "bolt.fill"
-            case .sprints: "figure.run"
-            case .circuit: "arrow.triangle.2.circlepath"
-            }
+        case .activeRest: WorkoutType.activeRestSymbol
+        case .session, .workout: (type ?? .lifting).symbol
         }
     }
 }

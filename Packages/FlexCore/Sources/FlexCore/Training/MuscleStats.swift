@@ -42,12 +42,15 @@ public struct MuscleStats: Equatable, Sendable {
     public var weeklySets: [Muscle: [Double]] = [:]
     /// What was left at the end of each of the past 84 days.
     public var dailyFatigue: [Muscle: [Double]] = [:]
+    /// Muscles with far more sets than in their usual week (C15), the furthest above it first.
+    public private(set) var overloads: [MuscleOverload] = []
     public let today: LocalDay
     private let settings: TrainingSettings
 
     public static func == (a: MuscleStats, b: MuscleStats) -> Bool {
         a.today == b.today && a.volume == b.volume && a.sets == b.sets && a.fatigue == b.fatigue && a.lastTrained == b.lastTrained
             && a.weeklyVolume == b.weeklyVolume && a.weeklySets == b.weeklySets
+            && a.overloads == b.overloads
     }
 
     public init(_ sets: [DatedSet], lastTrained: [Muscle: LocalDay], today: LocalDay, now: Date, settings: TrainingSettings = .init()) {
@@ -79,6 +82,18 @@ public struct MuscleStats: Equatable, Sendable {
                 return level
             }
         }
+        // Without four weeks of history there is no usual week.
+        if let first = past.map(\.day).min(), today - first + 1 >= settings.longWindow { overloads = findOverloads() }
+    }
+
+    /// Too much only counts while the muscle is still tired. So a day or two of rest ends the warning.
+    private func findOverloads() -> [MuscleOverload] {
+        sets.compactMap { muscle, now -> MuscleOverload? in
+            guard now >= settings.muscleOverloadSets, (fatigue[muscle] ?? 0) >= settings.mediumFatigue, let weeks = weeklySets[muscle] else { return nil }
+            let found = MuscleOverload(muscle: muscle, sets: now, usual: weeks.suffix(4).reduce(0, +) / 4)
+            return found.ratio > settings.muscleOverloadRatio ? found : nil
+        }
+        .sorted { ($0.ratio, $1.muscle.rawValue) > ($1.ratio, $0.muscle.rawValue) }
     }
 
     /// Nothing was ever logged.

@@ -20,7 +20,7 @@ struct DashView: View {
     /// Goes to the START tab.
     let onStart: () -> Void
 
-    enum Route: Hashable { case streak, muscles, load, weight, addWeight, lifts, balance, session(UUID) }
+    enum Route: Hashable { case streak, muscles, load, weight, addWeight, lifts, balance, advice, session(UUID) }
 
     private struct Reload: Equatable {
         let version: Int, isActive: Bool, weight: BodyWeight?, start: WeekStart, sessions: Int
@@ -82,6 +82,7 @@ struct DashView: View {
         case .streak: StreakPage(streak: data.streak, today: data.today, start: weekStart)
         case .muscles: MusclePage(stats: data.muscles)
         case .load: LoadPage(data: data)
+        case .advice: if let warning = data.warning { LoadAdvicePage(warning: warning, data: data) } else { LoadPage(data: data) }
         case .weight: WeightPage(weights: data.weights)
         case .addWeight: AnswerPage(step: .weight, model: model)
         case .lifts: LiftsPage(data: data)
@@ -93,7 +94,14 @@ struct DashView: View {
     @ViewBuilder
     private func cards(_ data: DashData) -> some View {
         next
-        NavigationLink(value: Route.muscles) { MuscleCard(stats: data.muscles) }.buttonStyle(.plain)
+        VStack(alignment: .leading, spacing: 12) {
+            NavigationLink(value: Route.muscles) { MuscleCard(stats: data.muscles) }.buttonStyle(.plain)
+            if let warning = data.warning {
+                Divider()
+                LoadWarningRow(warning: warning)
+            }
+        }
+        .card()
         let columns = textSize.isAccessibilitySize ? 1 : 2
         Grid(horizontalSpacing: 12, verticalSpacing: 12) {
             if columns == 1 {
@@ -177,7 +185,7 @@ struct DashView: View {
         NavigationLink(value: Route.load) {
             StatCard(title: "Training load", detail: data.load.state == .buildingBaseline ? "Needs four weeks of workouts" : "Past 7 days against 28") {
                 MiniBars(values: data.recentLoads.map(\.value), bright: 7)
-                Text(data.load.state.title).font(.flexTitle).foregroundStyle(Theme.text).padding(.top, 4)
+                Text(data.load.state.title).font(.flexTitle).foregroundStyle(data.load.state.color).padding(.top, 4)
             }
         }
     }
@@ -233,6 +241,7 @@ struct DashView: View {
         case .streak: path = [.streak]
         case .muscles, .musclesFemale: path = [.muscles]
         case .trainingLoad: path = [.load]
+        case .loadAdvice: path = [.advice]
         case .bodyWeight, .weightGoal: path = [.weight]
         case .lifts: path = [.lifts]
         case .strengthBalance: path = [.lifts, .balance]
@@ -244,6 +253,7 @@ struct DashView: View {
 /// The muscle map of the past 7 days, with the three muscles that did most.
 private struct MuscleCard: View {
     let stats: MuscleStats
+    private var tooMuch: [Muscle] { stats.overloads.map(\.muscle) }
 
     var body: some View {
         let top = stats.ranked(.volume).prefix(3)
@@ -259,17 +269,16 @@ private struct MuscleCard: View {
             }
             Text(top.isEmpty ? "No sets in the past 7 days." : "Sets in the past 7 days").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
         }
-        .card()
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Muscles")
-        .accessibilityValue(top.isEmpty ? "No sets in the past 7 days" : top.map { "\($0.title), \(stats.setText($0))" }.joined(separator: ". "))
+        .accessibilityValue(top.isEmpty ? "No sets in the past 7 days" : top.map { "\($0.title), \(stats.setText($0))\(tooMuch.contains($0) ? ", more than usual" : "")" }.joined(separator: ". "))
     }
 
     @ViewBuilder
     private func content(_ top: ArraySlice<Muscle>) -> some View {
         HStack(spacing: 12) {
-            ForEach(BodySide.allCases, id: \.self) { MuscleMapView(side: $0, muscles: stats.map(.volume)).frame(height: 190) }
+            ForEach(BodySide.allCases, id: \.self) { MuscleMapView(side: $0, muscles: stats.map(.volume), tooMuch: tooMuch).frame(height: 190) }
         }
         VStack(alignment: .leading, spacing: 10) {
             ForEach(top, id: \.self) { muscle in
@@ -280,6 +289,17 @@ private struct MuscleCard: View {
             }
         }
         .frame(minWidth: 100, maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension TrainingState {
+    /// Orange and red only when it is too much. The title says it in words.
+    var color: Color {
+        switch self {
+        case .overtrained: Theme.strainOver
+        case .overtrainingRisk: Theme.strainHigh
+        default: Theme.text
+        }
     }
 }
 

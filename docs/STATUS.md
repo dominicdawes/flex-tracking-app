@@ -6,7 +6,7 @@ Development is paused. Dominic decides what comes next.
 
 ## Branches
 
-Each branch contains the ones above it. **`milestone-9h` has everything.** Check GitHub Actions for its newest build result.
+Each branch contains the ones above it. **`milestone-9i` has everything.** Check GitHub Actions for its newest build result.
 
 | Branch | What it adds | Compiled by Xcode | Pull request |
 | --- | --- | --- | --- |
@@ -27,6 +27,7 @@ Each branch contains the ones above it. **`milestone-9h` has everything.** Check
 | `milestone-9f` | Several stickers on one story, each moved, resized and turned (S13) | Yes, on a Mac. GitHub has not run it yet. | None yet |
 | `milestone-9g` | Watch screens for sprints, machines and stretches, breaks between blocks, a touch scale for effort, timers that survive stray taps (M6, M12, M15) | Yes, on a Mac, and on Dominic's iPhone and Watch. GitHub was still running it on December 29, 2026. | None yet |
 | `milestone-9h` | A greeting on Dash, quick timers on the Start tab (C14), "Still training?" for forgotten workouts, a count before a Watch workout, a rest that scrolls to the effort scale (M6, M12), a camera with Front, Back and Both and looks to swipe (C12), a female body and denser dots on the muscle maps (S28), and sex in the welcome (S22). Since then: 3D muscle figures and parts of muscles (S59), story looks for metal, glass and location, and on the Watch the week, the streak, details before Start, effort faces and timers that fill the screen (S33, S46, M15) | Yes, on a Mac. This is 0.18.0 build 6. It is on Dominic's iPhone and Watch. The camera works on the iPhone since build 3. | None yet |
+| `milestone-9i` | A warning when a muscle gets too much training, with Learn more (C15), interval and sprint timers on the Watch, tap to focus in the camera, the muscle row as a library filter, a description for exercises, timers that fill the screen smoothly, and week capsules like the mock-up | Yes, on a Mac. This is 0.19.0 build 7. GitHub has not run it yet. | None yet |
 
 The fix is the commit "Fix the photo button's label for Xcode". Pull requests for 7C to 9C need it too.
 
@@ -36,11 +37,14 @@ Development leaves the MacBook that everything since `milestone-9d` was built on
 
 - **Build 6 is on Dominic's iPhone and Watch** since December 31, 2026. Nobody has reported on it yet. Its free signing **ends on January 5, 2027**, and only a Mac with Xcode can renew it, by installing again on both. After that FLEX does not open until it is installed again. Never delete the app from the iPhone, because the workouts are only there. Export them first (Profile).
 - **Tests of build 6,** on the Mac, December 30 and 31, 2026: 318 core, 89 database and 65 iPhone UI tests passed, and 12 Watch UI tests on both sizes. The speed test passed before effort went to 1 to 10: longest wait 0.22 seconds, 88.5 to 89.8 MB, no leaks in FLEX code.
-- **Not seen yet:** the week and the streak arriving on a real Watch, a rest with a limit before a new activity (the blue should rise above the lime), and the new animations with Reduce Motion.
+- **Tests of build 7 (0.19.0),** on the Mac, December 31, 2026: 327 core, 90 database and 68 iPhone UI tests passed, and 13 Watch UI tests on both sizes. The speed test passed: longest wait 0.21 seconds, no leaks in FLEX code.
+- **Memory went from 88 to 121 MB in that speed test** (up to 40 MB more is allowed). FLEX's own memory grew by only 1.7 MB. The rest is memory the system uses, probably for drawing. Earlier runs did the same (+27 and +19 MB), others did not (+1 MB). The new screens, each opened 14 times in a row, stayed level after the third time.
+- **Not seen yet:** a rest with a limit before a new activity (the blue should rise above the lime), and the new animations with Reduce Motion.
 - **GitHub:** build 5 failed one Watch test at 49 mm, where a tap right after launch was lost. It could not be repeated in 24 launches. The tests try that tap once more now, so ask Dominic whether the Watch ever ignores a first tap. The iPhone run was canceled before it had a result.
 - **Pages that slide in take no touches for about half a second,** so that a double tap cannot press the next button. A UI test must wait for it (`tapOnceStill`).
 - **Open question:** may FLEX look up place names through Apple, only when the location look is picked? That is a network call, so not without a yes.
-- **Later:** the training load card (C15), stickers in 1.5, the dash timer in v2, tap to focus in the camera, quick timers on the Watch.
+- **Open question:** should an exercise's description also show during a workout? It is left off, because Dominic had the workout's description taken off that screen.
+- **Later:** stickers in 1.5, the dash timer in v2.
 
 ## Next steps
 

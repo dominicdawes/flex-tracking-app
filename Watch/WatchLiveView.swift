@@ -304,7 +304,7 @@ private struct IntervalPage: View {
                 .id(id)
             } else {
                 PhasePage(
-                    live: live, title: title(phase), color: phase.kind.color, start: run.phaseStart, isPaused: run.isPaused, seconds: phase.seconds,
+                    togglePause: live.togglePause, title: title(phase), color: phase.kind.color, start: run.phaseStart, isPaused: run.isPaused, seconds: phase.seconds,
                     watts: watts(phase), note: note(phase), done: done, total: run.type == .amrap ? 1 : run.rounds,
                     button: button, isMain: isMain, isShown: isShown,
                     left: { run.remaining(at: $0) }, elapsed: { run.elapsed(at: $0) }

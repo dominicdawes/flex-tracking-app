@@ -1,7 +1,10 @@
 import FlexCore
 import SwiftUI
+#if os(watchOS)
+import WatchKit
+#endif
 
-/// Runs the two timers on the Start tab. Like a workout's clocks they hold dates,
+/// Runs the two timers on the Start tab, and the ones on the Watch. Like a workout's clocks they hold dates,
 /// so they are right after a locked phone or a force-quit. Nothing is logged.
 @MainActor
 @Observable
@@ -19,7 +22,7 @@ final class QuickTimer {
     private(set) var isDone = false
     var isMuted = false { didSet { if isMuted != oldValue { schedule() } } }
 
-    @ObservationIgnored private lazy var alerts: any WorkoutAlerts = LaunchOptions.current.usesDemoData ? SilentAlerts() : SystemAlerts()
+    @ObservationIgnored private lazy var alerts: any WorkoutAlerts = LaunchOptions.current.usesDemoData ? SilentAlerts() : QuickTimer.systemAlerts()
     @ObservationIgnored private var wake: Task<Void, Never>?
 
     private struct Saved: Codable { var run: IntervalRun?, sprints: QuickSprints }
@@ -35,14 +38,23 @@ final class QuickTimer {
         if running != nil { schedule() }
     }
 
+    private static func systemAlerts() -> any WorkoutAlerts {
+        #if os(watchOS)
+        // No workout session runs, so watchOS stops FLEX with the wrist down. Notifications tap then.
+        WatchAlerts { false }
+        #else
+        SystemAlerts()
+        #endif
+    }
+
     var running: Tool? { run != nil ? .intervals : sprints.clock != nil ? .sprints : nil }
 
     // MARK: Intervals
 
-    func start(_ timer: QuickIntervals) {
+    func start(_ timer: QuickIntervals, at now: Date = .now) {
         guard running == nil else { return }
         isDone = false
-        run = timer.run(at: .now)
+        run = timer.run(at: now)
         changed()
     }
 
@@ -59,9 +71,9 @@ final class QuickTimer {
 
     // MARK: Sprints
 
-    func startSprint() {
+    func startSprint(at now: Date = .now) {
         guard running == nil else { return }
-        sprints.start(at: .now)
+        sprints.start(at: now)
         changed()
     }
 
@@ -117,7 +129,9 @@ final class QuickTimer {
 
     private func schedule() {
         wake?.cancel()
+        #if os(iOS)
         UIApplication.shared.isIdleTimerDisabled = running != nil && run?.isPaused != true
+        #endif
         let waiting = run?.upcoming() ?? []
         alerts.schedule(waiting.map { TimerAlert(date: $0.date, title: $0.phase?.kind.title ?? "Done", body: Tool.intervals.title) }, isMuted: isMuted)
         guard let next = waiting.first?.date ?? sprints.clock?.upcoming(after: .now).first else { return }

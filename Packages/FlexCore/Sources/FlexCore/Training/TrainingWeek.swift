@@ -56,6 +56,8 @@ public struct TrainingWeek: Codable, Equatable, Sendable {
         public var state: State
         public var done: [DoneWorkout]
         public var plans: [WeekAhead.Plan]
+        /// Only for days that are still to come.
+        public var isActiveRest = false
         public var id: Int { day.number }
     }
 
@@ -65,7 +67,8 @@ public struct TrainingWeek: Codable, Equatable, Sendable {
         (0..<7).map { step in
             let day = streak.weekStart + step, done = done.filter { $0.day == day }, plans = day < today ? [] : ahead.plans(on: day)
             let state: Day.State = !done.isEmpty ? .done : plans.isEmpty ? .rest : day == today ? .today : .planned
-            return Day(day: day, state: state, done: done, plans: plans)
+            let rests = state == .rest && day >= today && ahead.days.first { $0.day == day }?.isActiveRest == true
+            return Day(day: day, state: state, done: done, plans: plans, isActiveRest: rests)
         }
     }
 }

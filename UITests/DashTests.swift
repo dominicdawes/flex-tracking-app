@@ -38,6 +38,29 @@ final class DashTests: XCTestCase {
         tap(app.navigationBars["Chest"].buttons["Done"])
     }
 
+    /// Too many sets for one muscle: a sentence on Dash, and a page that explains it (C15).
+    func testTooMuchTrainingExplainsItself() {
+        open(["-FLEXScreen", "dash"])
+        XCTAssertTrue(starting("Muscles").waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertFalse(app.buttons["Learn more"].exists, "A usual week warns about nothing")
+
+        open(["-FLEXScreen", "load-warning"])
+        XCTAssertTrue(app.staticTexts["Far more sets than usual for your chest. An easier day would help."].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue((starting("Muscles").value as? String ?? "").contains("more than usual"), app.debugDescription)
+        shoot("9-warning")
+        tap(app.buttons["Learn more"])
+        for title in ["What FLEX saw", "How FLEX worked it out", "What to do"] {
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10), title)
+        }
+        app.swipeUp()
+        shoot("10-advice")
+        tap(app.navigationBars["Training load"].buttons.firstMatch)
+        // The rest of the card still opens the muscle page.
+        tap(starting("Muscles"))
+        XCTAssertTrue(app.navigationBars["Muscles"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'More than usual'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+    }
+
     /// The chart follows the measure, and a new goal shows on the page.
     func testChartsAndGoals() {
         open(["-FLEXScreen", "exercise"])

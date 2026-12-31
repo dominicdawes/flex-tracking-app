@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p "${1:-build/results}/screenshots"
 SHOTS="$(cd "${1:-build/results}/screenshots" && pwd)"
-SCREENS="${SCREENS:-today week streak before starting lifting rest rest-next scrolling rating handover ready count sprint recover bike hard result easy stretch holding interval controls exercises finish quiet complications}"
+SCREENS="${SCREENS:-today week streak before starting lifting rest rest-next scrolling rating handover ready count sprint recover bike hard result easy stretch holding interval controls exercises finish quiet complications quick-intervals quick-work quick-sprints quick-run}"
 APP=com.dominicdawes.flex.watchkitapp
 [ -d FLEX.xcodeproj ] || xcodegen generate
 

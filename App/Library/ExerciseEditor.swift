@@ -64,6 +64,18 @@ struct ExerciseEditor: View {
                     }
                 }
                 .listRowBackground(Theme.surface)
+                Section {
+                    TextField(
+                        "Description", text: Binding(get: { draft.notes ?? "" }, set: { draft.notes = $0.isEmpty ? nil : $0 }),
+                        prompt: Text("Describe the motion, setup, tempo and cues, such as “lower for 3 seconds, pause, then drive up”").foregroundStyle(Theme.textSecondary),
+                        axis: .vertical
+                    )
+                    .lineLimit(3...10)
+                    .accessibilityLabel("Description")
+                } header: {
+                    Text("Description").foregroundStyle(Theme.textSecondary)
+                }
+                .listRowBackground(Theme.surface)
                 alternatesSection
             }
             .flexList()
@@ -257,6 +269,8 @@ struct ExerciseEditor: View {
 
     private func save() {
         draft.name = trimmedName
+        let notes = draft.notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        draft.notes = notes.isEmpty ? nil : notes
         draft.dropUnusedGear()
         do {
             try model.save(draft)

@@ -49,6 +49,17 @@ private func week(_ offsets: [Int], today: Int) -> TrainingWeek {
     #expect(days[4].plans.map(\.name) == ["Legs"] && days[0].plans.isEmpty)
 }
 
+@Test func activeRestIsNotAnEmptyDay() throws {
+    let workout = Workout(name: "Legs")
+    let routine = Routine(name: "Split", isActive: true, days: [RoutineDay(weekday: 2, workoutId: nil), RoutineDay(weekday: 4, workoutId: workout.id), RoutineDay(weekday: 5, workoutId: nil)])
+    let ahead = WeekAhead(from: sunday + 3, routine: routine, workouts: [workout])
+    let days = week([], today: 3).days(ahead: ahead, today: sunday + 3)
+    #expect(days.map(\.isActiveRest) == [false, false, false, false, true, false, false], "A day that is over was only a rest")
+    // The file of the watch face from an older version.
+    let old = try JSONDecoder().decode(WeekAhead.Day.self, from: Data(#"{"day":\#(String(decoding: try JSONEncoder().encode(sunday), as: UTF8.self)),"plans":[]}"#.utf8))
+    #expect(old.isActiveRest == nil && old.day == sunday)
+}
+
 @Test func everyEffortHasItsWords() {
     #expect(Effort.choices.map(Effort.step) == Array(0..<10) && Effort.groups.flatMap(\.self) == Array(0..<10))
     #expect(Set(Effort.choices.map(Effort.word)).count == 10 && Set(Effort.choices.map(Effort.repsLeft)).count == 10)

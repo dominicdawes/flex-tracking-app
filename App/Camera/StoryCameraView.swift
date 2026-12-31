@@ -16,6 +16,8 @@ struct StoryCameraView: View {
     @State private var drag: CGSize?
     /// Where the small picture is now, also during the drag. The controls are on the other side.
     @State private var isLeft = true
+    /// Where the user tapped to focus. It fades after a moment.
+    @State private var focus: FocusTap?
 
     var body: some View {
         ZStack {
@@ -67,14 +69,27 @@ struct StoryCameraView: View {
                                     }
                                 }
                             }
+                            .contentShape(.rect)
+                            .onTapGesture { point in
+                                guard !isSmall, model.focus(side, at: point) else { return }
+                                focus = FocusTap(point: point)
+                            }
                             .frame(width: isSmall ? Self.small.width : screen.size.width, height: isSmall ? Self.small.height : screen.size.height + top + screen.safeAreaInsets.bottom)
                             .offset(x: isSmall ? home.x + (drag?.width ?? 0) : 0, y: isSmall ? home.y + (drag?.height ?? 0) : 0)
                             .zIndex(isSmall ? 1 : 0)
                     }
                 }
+                if let focus { FocusMark().id(focus.id).position(focus.point).allowsHitTesting(false).zIndex(0.5) }
             }
             .ignoresSafeArea()
         }
+        .task(id: focus?.id) {
+            guard focus != nil else { return }
+            // Tests look only after a second or two.
+            try? await Task.sleep(for: .seconds(LaunchOptions.current.usesDemoData ? 4 : 1.2))
+            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.3)) { focus = nil } }
+        }
+        .onChange(of: model.setup?.main) { focus = nil }
         .opacity(model.isReady ? 1 : 0.4)
     }
 
@@ -264,6 +279,29 @@ private struct CameraIcon: View {
     }
 }
 
+private struct FocusTap: Equatable {
+    let id = UUID()
+    let point: CGPoint
+}
+
+/// A thin lime square that closes in on the tap.
+private struct FocusMark: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isClose = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 12)
+            .stroke(Theme.accent, lineWidth: 2)
+            .frame(width: 76, height: 76)
+            .shadow(color: .black.opacity(0.5), radius: 2)
+            .scaleEffect(isClose || reduceMotion ? 1 : 1.35)
+            .animation(.easeOut(duration: 0.2), value: isClose)
+            .onAppear { isClose = true }
+            .accessibilityElement()
+            .accessibilityLabel("Focused here")
+    }
+}
+
 /// The camera makes its own view. SwiftUI only gives it a place.
 private struct CameraPreview: UIViewRepresentable {
     let view: UIView
@@ -333,6 +371,13 @@ final class StoryCameraModel {
         guard isReady else { return }
         chosenZooms[side] = zoom
         camera.zoom(side, to: zoom)
+    }
+
+    /// Whether the camera took the point.
+    func focus(_ side: CameraSide, at point: CGPoint) -> Bool {
+        guard isReady, taking == nil else { return false }
+        camera.focus(side, at: point)
+        return true
     }
 
     /// Makes the cameras match the setup. Swapping two pictures starts nothing.

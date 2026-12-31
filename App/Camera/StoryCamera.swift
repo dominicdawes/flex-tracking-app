@@ -15,6 +15,8 @@ protocol StoryCamera: AnyObject {
     func start(_ sides: Set<CameraSide>) async throws -> CameraFeed
     func stop() async
     func zoom(_ side: CameraSide, to zoom: Double)
+    /// Focuses and sets the light on a point of that camera's preview.
+    func focus(_ side: CameraSide, at point: CGPoint)
     func take(_ sides: Set<CameraSide>, usesFlash: Bool) async throws -> [CameraSide: UIImage]
 }
 
@@ -117,6 +119,7 @@ final class DrawnCamera: StoryCamera {
 
     func stop() async {}
     func zoom(_ side: CameraSide, to zoom: Double) {}
+    func focus(_ side: CameraSide, at point: CGPoint) {}
 
     func take(_ sides: Set<CameraSide>, usesFlash: Bool) async throws -> [CameraSide: UIImage] {
         Dictionary(uniqueKeysWithValues: sides.map { ($0, Self.picture(of: $0)) })

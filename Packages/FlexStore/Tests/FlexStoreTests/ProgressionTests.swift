@@ -84,3 +84,16 @@ private let start = Date(milliseconds: 1_798_400_000_123)
     let names = Set(try FlexStore.starterIds().keys)
     for plan in SeasonPlan.all { #expect(plan.exerciseNames.subtracting(names).isEmpty, "\(plan.name): \(plan.exerciseNames.subtracting(names))") }
 }
+
+@Test func anExerciseKeepsItsDescription() throws {
+    let store = try FlexStore.inMemory()
+    var jacks = Exercise(name: "Jibber Jacks", notes: "Down for 3 seconds.\nThen jump.")
+    try store.save(jacks)
+    #expect(try store.exercise(jacks.id)?.notes == jacks.notes)
+    jacks.notes = nil
+    try store.save(jacks)
+    #expect(try store.exercise(jacks.id)?.notes == nil)
+    // Files from before 0.19 have no such field.
+    let old = try JSONDecoder().decode(Exercise.self, from: JSONEncoder().encode(jacks))
+    #expect(old == jacks)
+}

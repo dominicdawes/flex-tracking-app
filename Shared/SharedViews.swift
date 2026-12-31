@@ -114,3 +114,22 @@ extension View {
         }
     }
 }
+
+extension WorkoutType {
+    /// Stretching, or a yoga pose. The same on the iPhone and the Watch.
+    static let activeRestSymbol = "figure.yoga"
+
+    var symbol: String {
+        switch self {
+        case .lifting: "dumbbell.fill"
+        case .hybrid: "figure.mixed.cardio"
+        case .sportSpecific: "sportscourt.fill"
+        case .mobility: "figure.flexibility"
+        case .pilates: "figure.pilates"
+        case .recovery: "figure.mind.and.body"
+        case .hiit: "bolt.fill"
+        case .sprints: "figure.run"
+        case .circuit: "arrow.triangle.2.circlepath"
+        }
+    }
+}

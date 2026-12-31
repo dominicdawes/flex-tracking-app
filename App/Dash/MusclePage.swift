@@ -16,7 +16,7 @@ struct MusclePage: View {
                 }
                 .pickerStyle(.segmented)
                 Text(view.hint).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
-                MuscleMaps(muscles: stats.map(view)) { picked = $0 }.equatable()
+                MuscleMaps(muscles: stats.map(view), tooMuch: tooMuch) { picked = $0 }.equatable()
                 if stats.isEmpty {
                     Text("Finish a workout to light up your muscles.").foregroundStyle(Theme.textSecondary)
                 } else {
@@ -35,6 +35,9 @@ struct MusclePage: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $picked) { MuscleHistory(stats: stats, muscle: $0) }
     }
+
+    /// Too many sets this week. The other two views are about something else.
+    private var tooMuch: [Muscle] { view == .volume ? stats.overloads.map(\.muscle) : [] }
 
     private func row(_ muscle: Muscle) -> some View {
         ViewThatFits(in: .horizontal) {
@@ -68,6 +71,7 @@ struct MusclePage: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(muscle.title).foregroundStyle(Theme.text)
             if view == .volume { Text(stats.setText(muscle)).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
+            if tooMuch.contains(muscle) { Text("More than usual").font(.flexFootnote).foregroundStyle(Theme.strainOver) }
         }
     }
 
@@ -87,13 +91,14 @@ extension Muscle: @retroactive Identifiable {
 /// Only redrawn when another muscle lights up.
 private struct MuscleMaps: View, Equatable {
     let muscles: [MuscleUse]
+    let tooMuch: [Muscle]
     let onTap: (Muscle) -> Void
 
-    nonisolated static func == (a: MuscleMaps, b: MuscleMaps) -> Bool { a.muscles == b.muscles }
+    nonisolated static func == (a: MuscleMaps, b: MuscleMaps) -> Bool { a.muscles == b.muscles && a.tooMuch == b.tooMuch }
 
     var body: some View {
         HStack(spacing: 24) {
-            ForEach(BodySide.allCases, id: \.self) { MuscleMapView(side: $0, muscles: muscles, onTap: onTap) }
+            ForEach(BodySide.allCases, id: \.self) { MuscleMapView(side: $0, muscles: muscles, tooMuch: tooMuch, onTap: onTap) }
         }
         .frame(height: 320)
         .frame(maxWidth: .infinity)

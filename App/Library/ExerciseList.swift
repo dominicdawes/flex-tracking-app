@@ -6,6 +6,7 @@ import SwiftUI
 struct ExerciseList<Row: View>: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
+    @State private var group: MuscleGroup?
     @State private var muscle: Muscle?
     @State private var equipment: EquipmentKind?
     @State private var category: ExerciseCategory?
@@ -23,6 +24,7 @@ struct ExerciseList<Row: View>: View {
                 .listRowBackground(Theme.surface)
             } header: {
                 VStack(alignment: .leading, spacing: 12) {
+                    MuscleGroupFilter(picked: $group)
                     filters
                     Text("\(found.count) \(found.count == 1 ? "exercise" : "exercises")")
                         .font(.flexFootnote)
@@ -47,20 +49,24 @@ struct ExerciseList<Row: View>: View {
         )
         .autocorrectionDisabled()
         .onChange(of: query, initial: true) { found = results }
+        // An area and a muscle outside it would find nothing.
+        .onChange(of: group) { if let group, let muscle, !group.muscles.contains(muscle) { self.muscle = nil } }
+        .onChange(of: muscle) { if let group, let muscle, !group.muscles.contains(muscle) { self.group = nil } }
         .onChange(of: model.exercises) { found = results }
     }
 
     private struct Query: Equatable {
-        let search: String, muscle: Muscle?, equipment: EquipmentKind?, category: ExerciseCategory?, showsArchived: Bool
+        let search: String, group: MuscleGroup?, muscle: Muscle?, equipment: EquipmentKind?, category: ExerciseCategory?, showsArchived: Bool
     }
 
     private var query: Query {
-        Query(search: search, muscle: muscle, equipment: equipment, category: category, showsArchived: showsArchived)
+        Query(search: search, group: group, muscle: muscle, equipment: equipment, category: category, showsArchived: showsArchived)
     }
 
     private var results: [Exercise] {
         model.exercises.filter { exercise in
             (exercise.archivedAt != nil) == showsArchived
+                && (group.map(exercise.isMainly) ?? true)
                 && (muscle == nil || exercise.muscles.contains { $0.muscle == muscle })
                 && (equipment == nil || exercise.defaultEquipment == equipment)
                 && (category == nil || exercise.category == category)

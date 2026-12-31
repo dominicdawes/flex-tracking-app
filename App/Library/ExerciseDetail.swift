@@ -28,6 +28,7 @@ struct ExerciseDetail: View {
                             .largeTitle(bottom: $titleBottom)
                         ExerciseGear(exercise: exercise)
                     }
+                    DetailNotes(notes: exercise.notes ?? "", title: "Description")
                     ExerciseProgress(exerciseId: id)
                     ExerciseHistory(exerciseId: id)
                     if let art = ExerciseArt(exercise: exercise.name) { ExercisePictures(art: art).card() }

@@ -147,6 +147,12 @@ final class ShareTests: XCTestCase {
         XCTAssertTrue(app.buttons["camera-back"].isSelected)
         XCTAssertTrue(swap.waitForNonExistence(timeout: 5))
         shoot("22-camera-back")
+        // A tap on the picture focuses there, and the mark goes away by itself.
+        let mark = app.descendants(matching: .any)["Focused here"].firstMatch
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4)).tap()
+        XCTAssertTrue(mark.waitForExistence(timeout: 3), app.debugDescription)
+        shoot("22b-camera-focus")
+        XCTAssertTrue(mark.waitForNonExistence(timeout: 10))
         tap(app.buttons["Turn the camera around"])
         XCTAssertTrue(app.buttons["camera-front"].isSelected)
         app.buttons["camera-both"].tap()

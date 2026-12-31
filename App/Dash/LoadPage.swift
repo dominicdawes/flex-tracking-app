@@ -11,10 +11,11 @@ struct LoadPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(data.load.state.title).font(.flexReps).foregroundStyle(Theme.text)
+                    Text(data.load.state.title).font(.flexReps).foregroundStyle(data.load.state.color)
                     Text(data.load.state.hint).foregroundStyle(Theme.textSecondary)
                 }
                 .accessibilityElement(children: .combine)
+                if let warning = data.warning { LoadWarningRow(warning: warning).card() }
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Past 12 weeks").font(.flexTitle).foregroundStyle(Theme.text)
                     if points.allSatisfy({ $0.value == 0 }) {

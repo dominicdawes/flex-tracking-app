@@ -8,8 +8,10 @@ final class DeviceCamera: StoryCamera {
     let supportsBoth: Bool
     var onFailure: (() -> Void)?
     private var rig: CameraRig?
+    private var views: [CameraSide: PreviewView] = [:]
     private var angles: [NSKeyValueObservation] = []
     private var failures: Task<Void, Never>?
+    private var moves: [Task<Void, Never>] = []
 
     init() {
         sides = Set(CameraSide.allCases.filter { CameraRig.wide($0) != nil })
@@ -38,7 +40,16 @@ final class DeviceCamera: StoryCamera {
             await stop()
             throw error
         }
+        self.views = views
         for (side, view) in views { followAngle(of: side, in: view, of: rig) }
+        // Once the picture has changed a lot, the point the user tapped means nothing any more.
+        moves = rig.devices.map { side, device in
+            Task { [weak rig] in
+                for await _ in NotificationCenter.default.notifications(named: AVCaptureDevice.subjectAreaDidChangeNotification, object: device).map({ _ in }) {
+                    rig?.focus(side, at: nil)
+                }
+            }
+        }
         failures = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: AVCaptureSession.runtimeErrorNotification, object: rig.session).map({ _ in }) {
                 self?.onFailure?()
@@ -53,12 +64,22 @@ final class DeviceCamera: StoryCamera {
         angles = []
         failures?.cancel()
         failures = nil
+        moves.forEach { $0.cancel() }
+        moves = []
+        views = [:]
         let old = rig
         rig = nil
         await old?.stop()
     }
 
     func zoom(_ side: CameraSide, to zoom: Double) { rig?.zoom(side, to: zoom) }
+
+    func focus(_ side: CameraSide, at point: CGPoint) {
+        guard let screen = views[side]?.screen, screen.bounds.contains(point) else { return }
+        let place = screen.captureDevicePointConverted(fromLayerPoint: point)
+        guard place.x.isFinite, place.y.isFinite else { return }
+        rig?.focus(side, at: CGPoint(x: min(max(place.x, 0), 1), y: min(max(place.y, 0), 1)))
+    }
 
     func take(_ sides: Set<CameraSide>, usesFlash: Bool) async throws -> [CameraSide: UIImage] {
         guard let rig else { throw CameraFailure.busy }
@@ -184,7 +205,10 @@ private final class CameraRig: @unchecked Sendable {
     func run() async throws {
         try await onQueue { [self] in
             // A device with a wider lens would start at 0.5.
-            for side in sides { zoomNow(side, to: 1, isSmooth: false) }
+            for side in sides {
+                zoomNow(side, to: 1, isSmooth: false)
+                focusNow(side, at: nil) // the last tap is still set in the camera
+            }
             session.startRunning()
             guard session.isRunning else { throw CameraFailure.busy }
         }
@@ -262,6 +286,23 @@ private final class CameraRig: @unchecked Sendable {
         let factor = CGFloat(zoom) / max(device.displayVideoZoomFactorMultiplier, 0.01)
         let safe = min(max(factor, device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor) // outside this, FLEX would crash
         if isSmooth { device.ramp(toVideoZoomFactor: safe, withRate: 16) } else { device.videoZoomFactor = safe }
+        device.unlockForConfiguration()
+    }
+
+    /// Nil goes back to following the picture.
+    func focus(_ side: CameraSide, at point: CGPoint?) { queue.async { [weak self] in self?.focusNow(side, at: point) } }
+
+    /// Each setting is asked for first. A camera that lacks one, such as a front camera with fixed focus, would crash FLEX.
+    private func focusNow(_ side: CameraSide, at point: CGPoint?) {
+        guard let device = devices[side], (try? device.lockForConfiguration()) != nil else { return }
+        let place = point ?? CGPoint(x: 0.5, y: 0.5)
+        let focus: AVCaptureDevice.FocusMode = point == nil ? .continuousAutoFocus : .autoFocus
+        if device.isFocusPointOfInterestSupported { device.focusPointOfInterest = place }
+        if device.isFocusModeSupported(focus) { device.focusMode = focus }
+        let light: AVCaptureDevice.ExposureMode = point == nil ? .continuousAutoExposure : .autoExpose
+        if device.isExposurePointOfInterestSupported { device.exposurePointOfInterest = place }
+        if device.isExposureModeSupported(light) { device.exposureMode = light }
+        device.isSubjectAreaChangeMonitoringEnabled = point != nil
         device.unlockForConfiguration()
     }
 

@@ -78,13 +78,17 @@ private struct WatchRoot: View {
         .task { await prepare() }
         .task {
             // The Watch's clock follows the iPhone's, also when that one is changed.
-            for await _ in NotificationCenter.default.notifications(named: .NSSystemClockDidChange).map({ _ in }) { model.live?.catchUp() }
+            for await _ in NotificationCenter.default.notifications(named: .NSSystemClockDidChange).map({ _ in }) {
+                model.live?.catchUp()
+                model.quick.catchUp()
+            }
         }
         .onChange(of: scenePhase) {
             model.isCovered(scenePhase != .active)
             if scenePhase == .background { model.enterBackground() }
             guard scenePhase == .active else { return }
             model.live?.catchUp()
+            model.quick.catchUp()
             if model.plan.today != LocalDay(.now, in: .current) { Task { await model.refresh() } }
             Task { await WatchSync.shared?.sendWaiting() }
         }
@@ -96,7 +100,7 @@ private struct WatchRoot: View {
         guard options.usesDemoData, !isPrepared, model.live == nil else { return }
         isPrepared = true
         let name: String? = switch options.watchScreen {
-        case .today, .week, .streak, .before, .complications: nil
+        case .today, .week, .streak, .before, .complications, .timers, .timerWork, .sprints, .sprintRun: nil
         case .interval: "Engine circuit"
         case .handover, .ready, .count, .sprint, .recover, .bike, .hard, .result, .easy, .stretch, .holding: "Squats and sprints"
         default: "Push and pull"

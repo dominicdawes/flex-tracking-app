@@ -10,13 +10,18 @@ extension EnvironmentValues {
 struct MuscleMapView: View {
     let side: BodySide
     let muscles: [MuscleUse]
+    /// Muscles that got too many sets. They are red, and pulse slowly (C15).
+    var tooMuch: [Muscle] = []
     var onTap: ((Muscle) -> Void)?
     @Environment(\.bodySex) private var sex
 
     var body: some View {
         GeometryReader { geometry in
             let scale = geometry.size.height
-            DotBody(body: .standing(sex), side: side, muscles: muscles)
+            ZStack {
+                DotBody(body: .standing(sex), side: side, muscles: tooMuch.isEmpty ? muscles : muscles.filter { !tooMuch.contains($0.muscle) })
+                if !tooMuch.isEmpty { RedMuscles(side: side, muscles: tooMuch) }
+            }
             .contentShape(.rect)
             .gesture(
                 SpatialTapGesture().onEnded { tap in
@@ -34,8 +39,35 @@ struct MuscleMapView: View {
 
     private var spokenMuscles: String {
         let shown = Set(DotFigure.standing(side, sex)?.dots.compactMap(\.muscle) ?? [])
-        let parts = muscles.filter { shown.contains($0.muscle) }.map { "\($0.title), \($0.role.title)" }
+        let parts = tooMuch.filter(shown.contains).map { "\($0.title), too much" }
+            + muscles.filter { shown.contains($0.muscle) && !tooMuch.contains($0.muscle) }.map { "\($0.title), \($0.role.title)" }
         return parts.isEmpty ? "No muscles" : parts.joined(separator: ". ")
+    }
+}
+
+/// Lies on the body. Only its opacity moves, so the dots are drawn once.
+private struct RedMuscles: View {
+    let side: BodySide
+    let muscles: [Muscle]
+    @Environment(\.bodySex) private var sex
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isSoft = false
+
+    var body: some View {
+        Canvas { context, size in
+            guard let figure = DotFigure.standing(side, sex) else { return }
+            DotPaths(
+                figure, muscles: muscles.map { MuscleUse($0, .primary) }, scale: size.height / figure.height,
+                isOnDark: context.environment.colorScheme == .dark, isBold: true, onlyLit: true
+            )
+            .fill(context) { _ in Theme.strainOver }
+        }
+        .opacity(isSoft ? 0.5 : 1)
+        // Three and a half seconds for a whole breath. It never flashes.
+        .animation(reduceMotion ? nil : .easeInOut(duration: 1.75).repeatForever(autoreverses: true), value: isSoft)
+        .onAppear { isSoft = !reduceMotion }
+        .onChange(of: reduceMotion) { isSoft = !reduceMotion }
+        .allowsHitTesting(false)
     }
 }
 
@@ -88,11 +120,13 @@ struct DotPaths {
     private let isBold: Bool
 
     /// `frame` leaves out the dots outside it, for a close-up. `isBold` keeps the lit muscles strong on a light page, at small sizes.
-    init(_ figure: DotFigure, in frame: MapFrame? = nil, muscles: [MuscleUse], scale: Double, isOnDark: Bool, isBold: Bool = false) {
+    /// `onlyLit` leaves out the rest of the body.
+    init(_ figure: DotFigure, in frame: MapFrame? = nil, muscles: [MuscleUse], scale: Double, isOnDark: Bool, isBold: Bool = false, onlyLit: Bool = false) {
         (self.isOnDark, self.isBold) = (isOnDark, isBold)
         let uses = Dictionary(muscles.map { ($0.muscle, $0) }, uniquingKeysWith: { first, _ in first })
         for dot in figure.gear + figure.dots where frame?.contains(dot, margin: figure.spacing) != false {
             let use = dot.muscle.flatMap { uses[$0] }, role = use?.covers(dot.part) == true ? use?.role : nil
+            if onlyLit, role == nil { continue }
             let radius = DotShade(light: dot.light, isLit: role != nil, isOnDark: isOnDark || isBold && role != nil).radius * figure.spacing * scale
             let place = CGRect(x: dot.x * scale - radius, y: dot.y * scale - radius, width: radius * 2, height: radius * 2)
             paths[Kind(role: role, light: dot.light), default: Path()].addEllipse(in: place)

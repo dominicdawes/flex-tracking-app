@@ -30,6 +30,49 @@ final class WorkoutBuilderTests: XCTestCase {
         types("2-hybrid-blocks")
     }
 
+    /// The areas of the body filter the library, and make way for a muscle outside them.
+    func testTheLibraryFiltersByArea() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "library"]
+        app.launch()
+        let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' exercises'")).firstMatch, chest = app.buttons["Chest group"]
+        XCTAssertTrue(chest.waitForExistence(timeout: 60), app.debugDescription)
+        let all = count.label
+        chest.tap()
+        XCTAssertTrue(chest.isSelected)
+        wait(for: [expectation(for: NSPredicate(format: "label != %@", all), evaluatedWith: count)], timeout: 5)
+        XCTAssertLessThan(Int(count.label.split(separator: " ")[0]) ?? .max, Int(all.split(separator: " ")[0]) ?? 0)
+        types("3-library-chest")
+        app.buttons["Muscle filter"].tap()
+        XCTAssertTrue(app.buttons["Biceps"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Biceps"].tap()
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == false"), evaluatedWith: chest)], timeout: 5)
+        app.buttons["Muscle filter"].tap()
+        app.buttons["Any"].tap()
+        wait(for: [expectation(for: NSPredicate(format: "label == %@", all), evaluatedWith: count)], timeout: 5)
+    }
+
+    /// The motion, tempo and cues, between the movement and the alternates.
+    func testAnExerciseHasADescription() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "library"]
+        app.launch()
+        tap(app.buttons["New exercise"])
+        type("Jibber Jacks", into: app.textFields["Exercise name"])
+        app.swipeDown() // the keyboard goes
+        openGroup("Back group")
+        tap(reveal(app.buttons["Lats"]))
+        // A field with several lines is a text view on some versions of iOS.
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Description' AND elementType IN %@", [XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue])).firstMatch
+        for _ in 0..<5 where !(field.exists && field.isHittable) { app.swipeUp(velocity: .slow) }
+        types("4-description-empty")
+        type("Lower for 3 seconds, then jump.", into: field)
+        types("5-description")
+        tap(app.navigationBars["New exercise"].buttons["Save"])
+        type("jibber", into: app.searchFields.firstMatch)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Jibber Jacks'")).firstMatch)
+        XCTAssertTrue(app.staticTexts["Lower for 3 seconds, then jump."].waitForExistence(timeout: 10), app.debugDescription)
+        types("6-description-shown")
+    }
+
     private func types(_ name: String) {
         guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
         try? app.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "uitest-types-\(name).png"))
@@ -53,7 +96,7 @@ final class WorkoutBuilderTests: XCTestCase {
         XCTAssertEqual(app.buttons["Lats"].value as? String, "Primary")
         openGroup("Arms group")
         XCTAssertFalse(app.buttons["Lats"].exists, "Only one group is open")
-        XCTAssertEqual(app.buttons["Back group"].value as? String, "Primary")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Back group' AND value == 'Primary'")).firstMatch.exists)
         tap(reveal(app.buttons["Biceps"]))
         tap(app.buttons["Biceps"])
         XCTAssertEqual(app.buttons["Biceps"].value as? String, "Secondary")
@@ -146,7 +189,10 @@ final class WorkoutBuilderTests: XCTestCase {
 
     /// Swipes along the row of muscle groups to a card, and opens it.
     private func openGroup(_ name: String) {
-        let card = app.buttons[name], row = app.scrollViews.containing(.button, identifier: "Back group").firstMatch
+        // The library behind this sheet has the same cards, as a filter without a value.
+        let picks = NSPredicate(format: "label == %@ AND value != ''", name)
+        let card = app.buttons.matching(picks).firstMatch
+        let row = app.scrollViews.containing(NSPredicate(format: "label == 'Back group' AND value != ''")).firstMatch
         _ = reveal(row)
         for _ in 0..<4 where !card.isHittable { row.swipeLeft() }
         for _ in 0..<4 where !card.isHittable { row.swipeRight() }

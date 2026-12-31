@@ -30,10 +30,30 @@ struct MuscleGroupRow: View {
     }
 }
 
+/// The same cards above the exercise library. A tap shows only the exercises for that area.
+struct MuscleGroupFilter: View {
+    @Binding var picked: MuscleGroup?
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(MuscleGroup.allCases, id: \.self) { group in
+                    MuscleGroupCard(group: group, summary: nil, isOpen: group == picked, isFilter: true) { picked = picked == group ? nil : group }
+                }
+            }
+            .padding(.vertical, 2) // room for the outline
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+    }
+}
+
 private struct MuscleGroupCard: View {
     let group: MuscleGroup
     let summary: String?
     let isOpen: Bool
+    var isFilter = false
     let onTap: () -> Void
 
     var body: some View {
@@ -41,7 +61,7 @@ private struct MuscleGroupCard: View {
             VStack(spacing: 4) {
                 MuscleGroupMap(group: group).equatable().frame(width: 92, height: 62)
                 ZStack {
-                    names(" ").hidden() // room for the second line, so a pick never moves the muscles below
+                    if !isFilter { names(" ").hidden() } // room for the second line, so a pick never moves the muscles below
                     names(summary)
                 }
                 .fixedSize()
@@ -49,7 +69,7 @@ private struct MuscleGroupCard: View {
             }
             .foregroundStyle(Theme.text)
             .padding(6)
-            .frame(minWidth: 104, minHeight: 108, maxHeight: .infinity)
+            .frame(minWidth: 104, minHeight: isFilter ? 92 : 108, maxHeight: .infinity)
             .background(isOpen ? Theme.surfaceSelected : Theme.surfaceRaised, in: .rect(cornerRadius: 14))
             .overlay { if isOpen { RoundedRectangle(cornerRadius: 14).stroke(Theme.accentText, lineWidth: 1.5) } }
             .contentShape(.rect)
@@ -57,8 +77,8 @@ private struct MuscleGroupCard: View {
         .buttonStyle(.plain)
         // "Chest" alone is the muscle's own button below.
         .accessibilityLabel("\(group.title) group")
-        .accessibilityValue(summary ?? "None picked")
-        .accessibilityHint(isOpen ? "Hides its muscles" : "Shows its muscles")
+        .accessibilityValue(isFilter ? "" : summary ?? "None picked")
+        .accessibilityHint(isFilter ? (isOpen ? "Shows all exercises" : "Shows only its exercises") : isOpen ? "Hides its muscles" : "Shows its muscles")
         .accessibilityAddTraits(isOpen ? .isSelected : [])
     }
 

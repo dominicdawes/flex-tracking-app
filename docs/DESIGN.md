@@ -187,6 +187,8 @@ There are two bodies, male and female, picked by the sex in Profile, also in the
 | High strain | `strain-high` (orange) | `#FF9F43` | `#C25700` |
 | Overtrained | `strain-over` (red) | `#FF4D3D` | `#C81E1E` |
 
+**Too much training (C15):** only a muscle far above its usual week turns red, on Dash and the Volume map. It pulses slowly and never flashes. A sentence and **Learn more** are right below it.
+
 Orange and red mean strain or effort here, never an app error. Name the state in words beside the map, because some people cannot tell lime from orange.
 
 ## Plan calendar
@@ -257,9 +259,9 @@ For the App Store, in Milestone 8. Motion-blurred training photos with short, bo
 Black background, one thing at a time, and numbers readable at arm's length.
 
 - **Before:** the kind of workout, its name, three cards (time, sets, effort last time), the last time, and a large Start. Below it: the timeline as a thin bar and the exercises.
-- **This week:** one capsule a day, swiped sideways. Lime is done, a lime ring is today, a blue ring is planned, a moon is rest. Below it, as a second page: the streak in weeks, the seven days as dots, and the workouts still to go.
+- **This week:** one capsule a day, swiped sideways. Lime is done, a lime ring is today, a blue ring is planned, grey is rest. Each shows the kind of workout: a dumbbell, a runner, a yoga pose for active rest, a moon for rest, and below it a tick or a play sign. The one in the middle is largest, its neighbors have 78% of its size, and the next ones are slivers. Below it, as a second page: the streak in weeks, the seven days as dots, and the workouts still to go.
 - **Set recorded:** after Done, a tick and "Set 1 recorded" come from the right, stay for about a second and leave to the left. The next page then comes from the right. On the iPhone the same words take the place of the progress bar, and the card turns when the exercise changes. With Reduce Motion they only fade (`SetTurn`).
-- **Timed work and intervals:** the phase color rises in the same way, so the screen is the progress bar. Only a stretch has a ring, and a sprint over a distance has no end to fill up to. With Reduce Motion it rises in steps, once a second.
+- **Timed work and intervals:** the phase color rises in the same way, so the screen is the progress bar. Only a stretch has a ring, and a sprint over a distance has no end to fill up to. It rises without steps. With Reduce Motion, or the wrist down, it moves once a second.
 - **Intervals:** heart rate, a very large countdown in the phase color, the phase name, then set and round counts.
 - **Lifting:** exercise, weight and reps for the Digital Crown, and Done.
 - **Rest:** the info blue rises from the bottom, with round corners at its top, and fills the screen when the rest is over, with the countdown in large serif digits. The last three seconds turn amber. Below it: the next set, "Rate" with a down chevron, and **Next**. Between two activities there is room for "Turn dial to rate".

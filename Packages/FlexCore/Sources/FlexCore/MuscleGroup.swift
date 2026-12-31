@@ -56,6 +56,11 @@ public struct MapFrame: Equatable, Sendable {
 }
 
 extension Exercise {
+    /// Whether a main muscle is in the group. Otherwise every press would be under arms.
+    public func isMainly(_ group: MuscleGroup) -> Bool {
+        muscles.contains { $0.role == .primary && group.muscles.contains($0.muscle) }
+    }
+
     /// What a card says about its picks: "Primary", or "2 picked". Nil if there are none.
     public func summary(of group: MuscleGroup) -> String? {
         let roles = group.muscles.compactMap(role)

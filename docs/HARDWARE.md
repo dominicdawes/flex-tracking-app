@@ -102,6 +102,15 @@ Only the real Ultra 2 can show these. Use a workout with squats, then hill sprin
 - [ ] After a phone call, Low Power Mode or an empty battery, the rest shows the right time ([TIMERS.md](TIMERS.md))
 - [ ] A long title slides twice, then rests
 
+## Milestone 9I (0.19)
+
+- [ ] Story camera: a tap focuses on the tapped place, with the front and the back camera, also with both at once and at 0.5× and 2×
+- [ ] Watch interval timer: it taps at each change with the wrist up, and with the wrist down
+- [ ] Watch sprint timer: "Go" is felt with the wrist down, and the time is right
+- [ ] The color of a rest rises without steps on a real Watch, and the battery lasts as before
+- [ ] The red muscle and **Learn more** on Dash, once a real week is far above the usual one
+- [x] The week and the streak arrive on a real Watch (Dominic's photo of build 6, December 31, 2026)
+
 ## Later
 
 - [ ] VoiceOver through one whole workout, on both devices

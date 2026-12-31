@@ -23,6 +23,8 @@ struct TodayView: View {
                         section("Recent", model.plan.recent.map { Row(id: $0.id, label: nil, plan: WeekAhead.Plan($0)) })
                         if model.plan.week.isEmpty, model.plan.recent.isEmpty { section("Workouts", all) }
                     }
+                    heading("Timers")
+                    ForEach(QuickTimer.Tool.allCases) { timerRow($0) }
                     if WatchSync.shared != nil, model.plan.waiting > 0 {
                         Text("\(model.plan.waiting) \(model.plan.waiting == 1 ? "workout is" : "workouts are") saved here and will move to your iPhone.")
                             .font(.flexFootnote).foregroundStyle(Theme.textSecondary).padding(.top, 8)
@@ -34,6 +36,7 @@ struct TodayView: View {
             .navigationDestination(for: UUID.self) { id in
                 if let workout = model.plan.workouts[id] { BeforeView(workout: workout) }
             }
+            .navigationDestination(for: QuickTimer.Tool.self) { QuickTimerPage(timer: model.quick, tool: $0) }
             .navigationDestination(for: WeekLink.self) { link in
                 if let week = model.plan.training {
                     WeekPages(week: week, days: week.days(ahead: model.plan.week, today: model.plan.today), today: model.plan.today, showsStreak: link == .streak) { path.append($0) }
@@ -46,6 +49,14 @@ struct TodayView: View {
             case .week: path.append(WeekLink.week)
             case .streak: path.append(WeekLink.streak)
             case .before: if let id = model.plan.workouts.values.first(where: { $0.name == "Push and pull" })?.id { path.append(id) }
+            case .timers: path.append(QuickTimer.Tool.intervals)
+            case .timerWork:
+                model.quick.start(QuickIntervals.presets[0].timer, at: .now - 41) // in the second round
+                path.append(QuickTimer.Tool.intervals)
+            case .sprints: path.append(QuickTimer.Tool.sprints)
+            case .sprintRun:
+                model.quick.startSprint(at: .now - 7)
+                path.append(QuickTimer.Tool.sprints)
             default: break
             }
         }
@@ -124,9 +135,27 @@ struct TodayView: View {
     @ViewBuilder
     private func section(_ title: String, _ rows: [Row]) -> some View {
         if !rows.isEmpty {
-            Text(title).font(.flexSubheadline).foregroundStyle(Theme.textSecondary).accessibilityAddTraits(.isHeader).padding(.top, 8)
+            heading(title)
             ForEach(rows) { row($0, isMain: false) }
         }
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(title).font(.flexSubheadline).foregroundStyle(Theme.textSecondary).accessibilityAddTraits(.isHeader).padding(.top, 8)
+    }
+
+    private func timerRow(_ tool: QuickTimer.Tool) -> some View {
+        NavigationLink(value: tool) {
+            HStack(spacing: 8) {
+                Image(systemName: tool.symbol).foregroundStyle(Theme.accentText).accessibilityHidden(true)
+                Text(tool.title).font(.flexHeadline).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(minHeight: 24)
+            .watchCard()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tool.title)
+        .accessibilityHint("Only a timer. Nothing is logged.")
     }
 
     private func row(_ row: Row, isMain: Bool) -> some View {

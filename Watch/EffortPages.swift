@@ -57,12 +57,17 @@ struct WatchPillStyle: ButtonStyle {
 }
 
 /// Pauses the whole workout, beside the main button.
-private struct PauseButton: View {
-    let live: LiveModel
+struct PauseButton: View {
+    let isPaused: Bool
+    let toggle: () -> Void
+
+    init(live: LiveModel) { self.init(isPaused: live.isPaused) { live.togglePause() } }
+
+    init(isPaused: Bool, toggle: @escaping () -> Void) { (self.isPaused, self.toggle) = (isPaused, toggle) }
 
     var body: some View {
-        Button { live.togglePause() } label: {
-            Image(systemName: live.isPaused ? "play.fill" : "pause.fill")
+        Button(action: toggle) {
+            Image(systemName: isPaused ? "play.fill" : "pause.fill")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .frame(width: 44, height: 44)
@@ -70,7 +75,7 @@ private struct PauseButton: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(live.isPaused ? "Resume" : "Pause")
+        .accessibilityLabel(isPaused ? "Resume" : "Pause")
     }
 }
 
@@ -145,11 +150,12 @@ struct LiveClock: View {
 private struct ClockFill: View {
     let start: Date
     let color: Color
+    var isPaused = false
     /// From 0 to 1.
     let part: (Date) -> Double
 
     var body: some View {
-        TimelineView(.periodic(from: start, by: 1)) { RisingFill(part: part($0.date), color: color) }
+        SmoothTime(start: start, isPaused: isPaused) { RisingFill(part: part($0), color: color) }
     }
 }
 
@@ -157,7 +163,7 @@ private struct ClockFill: View {
 func countdown(_ left: TimeInterval) -> String { clockText(Int((left - 0.05).rounded(.up))) }
 
 /// "7.3", then "1:05". Whole seconds with the wrist down.
-private func stopwatch(_ elapsed: TimeInterval, isDimmed: Bool) -> String {
+func stopwatch(_ elapsed: TimeInterval, isDimmed: Bool) -> String {
     let tenths = Int(elapsed * 10 + 0.01)
     if tenths >= 600 { return clockText(tenths / 10) }
     return isDimmed ? "\(tenths / 10)" : "\(tenths / 10).\(tenths % 10)"
@@ -357,7 +363,7 @@ struct EffortPage: View {
             TimelineView(.explicit(effort.isPaused ? [.distantPast] : [.distantPast, effort.start])) { context in
                 // Also right when the screen wakes up between two dates.
                 if effort.untilStart(at: max(context.date, .now)) != nil {
-                    CountInPage(live: live, effort: effort, isCalm: face == .hold)
+                    CountInPage(effort: effort, isCalm: face == .hold) { if effort.isPaused { live.togglePause() } else { live.cancelEffort() } }
                 } else if face == .hold {
                     HoldPage(live: live, effort: effort, exercise: exercise, target: target)
                 } else if effort.seconds != nil {
@@ -372,7 +378,7 @@ struct EffortPage: View {
     private func timed(_ exercise: SessionExercise, _ target: SetTarget) -> some View {
         let rounds = live.rounds(of: exercise)
         return PhasePage(
-            live: live, title: ActivityWords.round(exercise.name, face: .effort) == "Sprint" ? "Sprint" : exercise.name, color: Theme.accentText,
+            togglePause: live.togglePause, title: ActivityWords.round(exercise.name, face: .effort) == "Sprint" ? "Sprint" : exercise.name, color: Theme.accentText,
             start: effort.start, isPaused: effort.isPaused, seconds: effort.seconds, watts: target.watts, note: nil, done: rounds.done, total: rounds.total,
             button: ("Stop", { live.finishEffort() }), isMain: false, isShown: isShown, left: { effort.remaining(at: $0) }, elapsed: { effort.elapsed(at: $0) }
         )
@@ -411,7 +417,7 @@ struct EffortPage: View {
 }
 
 /// A lime line around the screen while a sprint counts up.
-private struct Edge: View {
+struct Edge: View {
     var body: some View {
         ConcentricRectangle().stroke(Theme.accent, lineWidth: 10) // half of it is off the screen
            .ignoresSafeArea().accessibilityHidden(true)
@@ -419,11 +425,12 @@ private struct Edge: View {
 }
 
 /// 3, 2, 1.
-private struct CountInPage: View {
+struct CountInPage: View {
     @Environment(\.isLuminanceReduced) private var isDimmed
-    let live: LiveModel
     let effort: EffortTimer
     let isCalm: Bool
+    /// Cancels, or goes on after a pause.
+    let onButton: () -> Void
 
     var body: some View {
         let isDark = isCalm || isDimmed
@@ -437,7 +444,7 @@ private struct CountInPage: View {
                     "\(max(1, Int(((effort.untilStart(at: date) ?? 0) - 0.05).rounded(.up))))"
                 }
                 Spacer(minLength: 0)
-                Button(effort.isPaused ? "Resume" : "Cancel") { if effort.isPaused { live.togglePause() } else { live.cancelEffort() } }
+                Button(effort.isPaused ? "Resume" : "Cancel", action: onButton)
                     .buttonStyle(WatchPillStyle(fill: isDark ? Theme.surfaceSelected : Theme.onAccent.opacity(0.14), ink: isDark ? Theme.text : Theme.onAccent))
             }
             .foregroundStyle(isDark ? Theme.text : Theme.onAccent)
@@ -451,7 +458,7 @@ private struct CountInPage: View {
 /// A clock with the time that is left, and the watts to hold right under it. For
 /// timed efforts, and the hard and easy parts of an interval.
 struct PhasePage: View {
-    let live: LiveModel
+    let togglePause: () -> Void
     let title: String
     let color: Color
     let start: Date
@@ -489,7 +496,7 @@ struct PhasePage: View {
                 Spacer(minLength: gap)
                 RoundBars(done: done, total: total)
                 HStack(spacing: 6) {
-                    PauseButton(live: live)
+                    PauseButton(isPaused: isPaused, toggle: togglePause)
                     if let button {
                         MainButton(
                             title: button.title, isShown: isShown && isMain, fill: isMain ? Theme.accent : Theme.surfaceRaised,
@@ -504,7 +511,7 @@ struct PhasePage: View {
         }
         .background {
             // Without a set time there is nothing to reach, so the color is all there.
-            ClockFill(start: start, color: color) { date in left(date).map { 1 - $0 / Double(max(seconds ?? 1, 1)) } ?? 1 }
+            ClockFill(start: start, color: color, isPaused: isPaused || seconds == nil) { date in left(date).map { 1 - $0 / Double(max(seconds ?? 1, 1)) } ?? 1 }
         }
     }
 }

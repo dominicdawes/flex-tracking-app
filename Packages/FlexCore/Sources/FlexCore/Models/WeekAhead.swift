@@ -26,6 +26,8 @@ public struct WeekAhead: Codable, Equatable, Sendable {
     public struct Day: Codable, Equatable, Identifiable, Sendable {
         public var day: LocalDay
         public var plans: [Plan]
+        /// Stretching or a walk, with nothing to start. Nil in files from before 0.19.
+        public var isActiveRest: Bool?
         public var id: Int { day.number }
     }
 
@@ -53,7 +55,9 @@ public struct WeekAhead: Codable, Equatable, Sendable {
             } else {
                 ids = routine?.days.filter { $0.weekday == day.weekday }.compactMap(\.workoutId) ?? []
             }
-            return Day(day: day, plans: ids.compactMap { known[$0] }.map(Plan.init))
+            let plans = ids.compactMap { known[$0] }.map(Plan.init)
+            let rests = plans.isEmpty && routine?.isRotation == false && routine?.days.contains { $0.weekday == day.weekday && $0.workoutId == nil } == true
+            return Day(day: day, plans: plans, isActiveRest: rests ? true : nil)
         }
     }
 

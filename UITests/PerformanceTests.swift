@@ -16,7 +16,7 @@ final class PerformanceTests: XCTestCase {
         }
         let perf = URL(filePath: folder)
         let hangs = perf.appending(path: "hangs.txt")
-        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts", "-FLEXOverload", "YES"]
         app.launchEnvironment["FLEX_HANG_LOG"] = hangs.path(percentEncoded: false)
         app.launch()
         XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60))
@@ -70,6 +70,10 @@ final class PerformanceTests: XCTestCase {
             button.tap()
             tap(app.navigationBars[title].buttons.firstMatch)
         }
+        for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        tap(app.buttons["Learn more"])
+        app.swipeUp(velocity: .fast)
+        tap(app.navigationBars["Training load"].buttons.firstMatch)
         for tab in ["Logs", "Music", "Start"] { tap(app.buttons[tab]) }
         useHistory()
         tap(app.buttons["Start"])
@@ -130,6 +134,7 @@ final class PerformanceTests: XCTestCase {
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
         for _ in 0..<3 { app.swipeUp(velocity: .fast) }
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        for _ in 0..<2 { tap(app.buttons["Back group"]) } // on, and off again
         tap(app.searchFields.firstMatch)
         app.searchFields.firstMatch.typeText("cable row")
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seated Cable Rows'")).firstMatch)
@@ -219,6 +224,8 @@ final class PerformanceTests: XCTestCase {
         // The camera must stop, and leave nothing behind, when it closes.
         tap(app.buttons["Share workout"])
         tap(app.buttons["Take a photo"])
+        XCTAssertTrue(app.buttons["Take the picture"].waitForExistence(timeout: 15))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.45)).tap() // focuses there
         tap(app.buttons["Take the picture"])
         tap(app.navigationBars["Share"].buttons["Close"])
         // "Post to story" opens the camera without the Share screen.

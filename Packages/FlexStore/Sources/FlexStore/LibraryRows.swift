@@ -12,7 +12,7 @@ extension Database {
             "created_by": exercise.createdBy.rawValue, "archived_at": exercise.archivedAt?.milliseconds,
             "equipment_id": exercise.equipmentId, "bar": exercise.bar?.kind.rawValue,
             "bar_weight": exercise.bar?.weight?.hundredths, "bar_unit": exercise.bar?.weight?.unit.rawValue,
-            "progression": try exercise.progression.map { try JSONColumn.text($0) },
+            "progression": try exercise.progression.map { try JSONColumn.text($0) }, "notes": exercise.notes,
         ])
         try execute(sql: "DELETE FROM exercise_muscle WHERE exercise_id = ?", arguments: [exercise.id])
         for (index, use) in exercise.muscles.enumerated() {
@@ -57,7 +57,7 @@ extension Database {
                 defaultEquipment: try row.value("default_equipment"), createdBy: try row.value("created_by"),
                 archivedAt: row.date("archived_at"), muscles: muscles[id] ?? [], alternates: alternates[id] ?? [],
                 equipmentId: row["equipment_id"], bar: try row.optional("bar").map { ExerciseBar($0, weight: barWeight) },
-                progression: try (row["progression"] as String?).map { try JSONColumn.value($0) }
+                progression: try (row["progression"] as String?).map { try JSONColumn.value($0) }, notes: row["notes"]
             )
         }
     }

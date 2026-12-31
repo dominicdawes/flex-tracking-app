@@ -187,9 +187,9 @@ private struct RestScroll<Page: View>: View {
     private var takesCrown: Bool { isShown && !model.isLocked && scale != .hidden }
 
     private var fill: some View {
-        TimelineView(.periodic(from: rest.start, by: 1)) { context in
+        SmoothTime(start: rest.start) { date in
             RisingFill(
-                part: rest.passed(at: context.date), color: isEnding(rest, at: context.date) ? Theme.warningText : Theme.infoText,
+                part: rest.passed(at: date), color: isEnding(rest, at: date) ? Theme.warningText : Theme.infoText,
                 floor: live.changesActivity(after: rest.setId) ? 0.38 : 0 // what comes next covers the lower half
             )
         }

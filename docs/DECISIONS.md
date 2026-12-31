@@ -2,6 +2,22 @@
 
 Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is right.
 
+## Milestone 9I: training load, and timers on the Watch (December 31, 2026)
+
+| Decision or surprise | Reason |
+| --- | --- |
+| A muscle gets too much at 1.5 times its usual week, from 10 sets up, while it is still tired, and with four weeks of history (C15) | The same comparison as the overall load. "Very tired" alone is every good session, and a warning after each would be ignored. The numbers are in `TrainingSettings` and are starting values. |
+| When only the total is too much, no muscle turns red | FLEX does not know which one is to blame, so the card only says it in words |
+| Red goes from full to half strength and back in 3.5 seconds. It stands still with Reduce Motion. | Asked for in C15: a slow pulse, never a flash |
+| An area in the library finds main muscles only. The Muscle filter still finds helping muscles too. | Otherwise "Arms" would list every press and row |
+| The Watch timers use notifications with the wrist down, not a workout session | A session would show up in Apple Health and the rings, and these timers log nothing. A tap may come a little late, which only a real Watch can show. |
+| An exercise has a description, database version 14. The backup format stays 11. | Dominic: to describe the motion and tempo. Like `profile.sex`, an older FLEX skips a field it does not know. A shared plan file carries it, as it does a workout's description. |
+| Leaving a running Watch timer ends it | As on the iPhone: no clock runs on unseen |
+| Tap to focus stays until the picture changes a lot, then the camera follows by itself again | As in Apple's camera. It replaces "No tap to focus yet" below. |
+| The fill of a Watch timer is drawn 30 times a second, and once a second with the wrist down or Reduce Motion | Dominic: no step each second. Measured on a simulator: it moved in each of 24 pictures in 3.3 seconds. |
+| The week's capsules had no size steps in build 6 | SwiftUI's scroll transition only changes what is partly off the screen. Now their size follows the distance from the middle. |
+| Each capsule shows the kind of workout, and a tick or a play sign below it | Dominic liked the icons for weights, sprints and active rest. The Watch looks the kind up by itself, so sync did not change. |
+
 ## Milestone 9H: greetings and quick timers (December 29, 2026)
 
 | Decision or surprise | Reason |
@@ -83,7 +99,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The small picture can be dragged, and always ends flush with the left or right side. The controls, as one column, fade to the other side. | Dominic, as in FaceTime |
 | The story shows the small picture on the side and near the height the user chose, but never over the numbers | What you see is what you post, and the numbers stay readable |
 | Quick zooms are the lenses of the iPhone, plus 1 and 2. With two cameras at once there can be fewer. | Dominic asked for whatever the iPhone allows. Two cameras with every lens can be more than the iPhone can carry, and FLEX then uses the main lens. |
-| No tap to focus yet | The camera focuses by itself |
+| No tap to focus yet (added in 9I) | The camera focuses by itself |
 | "Recents" holds only workouts that were done. The rest are under "Other workouts", or "Your workouts" when none was done yet. | Dominic asked for the heading "Recents". Under it, a workout nobody has done would be wrong. |
 
 ## Milestone 9G: the Watch follows the activity (December 29, 2026)

@@ -38,6 +38,11 @@ public struct TrainingSettings: Equatable, Sendable {
     public var peakingShareOfHigh = 0.9
     public var risingRatio = 1.05
 
+    /// When one muscle gets too much: this week's sets against an average week of the past four.
+    public var muscleOverloadRatio = 1.5
+    /// Fewer sets than this are never too much, however few the user did before.
+    public var muscleOverloadSets = 10.0
+
     public init() {}
 
     func share(of role: MuscleRole) -> Double {

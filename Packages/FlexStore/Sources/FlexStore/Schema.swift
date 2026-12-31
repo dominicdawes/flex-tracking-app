@@ -17,6 +17,7 @@ enum Schema {
         migrator.registerMigration("v11") { db in try db.execute(sql: v11) }
         migrator.registerMigration("v12") { db in try db.execute(sql: v12) }
         migrator.registerMigration("v13") { db in try db.execute(sql: v13) }
+        migrator.registerMigration("v14") { db in try db.execute(sql: v14) }
         return migrator
     }
 
@@ -481,4 +482,7 @@ enum Schema {
 
     /// The body on the muscle maps.
     private static let v13 = "ALTER TABLE profile ADD COLUMN sex TEXT;"
+
+    /// How to do an exercise, in the user's words.
+    private static let v14 = "ALTER TABLE exercise ADD COLUMN notes TEXT;"
 }

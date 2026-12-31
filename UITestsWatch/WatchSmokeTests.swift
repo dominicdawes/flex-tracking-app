@@ -440,6 +440,52 @@ final class WatchSmokeTests: XCTestCase {
     }
 
     /// For a button on a page that slides in. That page takes no touches until it stands still.
+    /// The interval and sprint timers, which belong to no workout.
+    func testTheQuickTimers() {
+        launch("YES", "today")
+        let intervals = app.buttons["Interval timer"]
+        find(intervals, timeout: 60)
+        for _ in 0..<3 where intervals.frame.maxY > app.frame.maxY - 20 { app.swipeUp(velocity: .slow) }
+        shoot("30-timers")
+        tap(intervals)
+        // The Crown changes the picked number only.
+        let work = app.buttons["Work"], rounds = app.buttons["Rounds"]
+        XCTAssertTrue(work.waitForExistence(timeout: 10), app.debugDescription)
+        Thread.sleep(forTimeInterval: 1)
+        let before = value(work), others = value(rounds)
+        turn(1, until: work, isNot: before)
+        XCTAssertEqual(value(rounds), others)
+        tap(app.buttons["Tabata"])
+        XCTAssertEqual(value(work), "20 s")
+        shoot("31-timer-setup")
+        tap(app.buttons["Start the timer"])
+        let phase = { (name: String) in self.app.descendants(matching: .any)[name].firstMatch }
+        XCTAssertTrue(phase("Work").waitForExistence(timeout: 20), app.debugDescription)
+        tap(app.buttons["Pause"])
+        XCTAssertTrue(phase("Paused, Work").waitForExistence(timeout: 5), app.debugDescription)
+        let still = value(phase("Paused, Work"))
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertEqual(value(phase("Paused, Work")), still, "A pause stops the clock")
+        shoot("32-timer-paused")
+        tap(app.buttons["Resume"])
+        tapOnceStill(app.buttons["Skip"])
+        XCTAssertTrue(phase("Rest").waitForExistence(timeout: 5), app.debugDescription)
+        tap(app.buttons["Stop the timer"])
+        XCTAssertTrue(app.buttons["Start the timer"].waitForExistence(timeout: 5), app.debugDescription)
+
+        launch("YES", "quick-sprints")
+        tapOnceStill(app.buttons["Start a sprint"])
+        app.buttons["Cancel"].tap() // at once, because it counts only 3 seconds. No time for a sprint that never began
+        tapOnceStill(app.buttons["Start a sprint"])
+        XCTAssertTrue(app.buttons["Stop the sprint"].waitForExistence(timeout: 15), app.debugDescription)
+        tapOnceStill(app.buttons["Stop the sprint"])
+        XCTAssertTrue(app.buttons["Clear times"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Sprint 1"].exists, app.debugDescription)
+        shoot("33-sprint-done")
+        tap(app.buttons["Clear times"])
+        XCTAssertTrue(app.buttons["Clear times"].waitForNonExistence(timeout: 5))
+    }
+
     private func tapOnceStill(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 15), app.debugDescription)
         Thread.sleep(forTimeInterval: 1)

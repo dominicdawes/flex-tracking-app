@@ -177,9 +177,27 @@ struct PulseLabel: View {
     }
 }
 
-/// Rises from the bottom of the screen, and fills it when the time is up.
-struct RisingFill: View {
+/// Gives the time 30 times a second, for something that moves without steps. With Reduce Motion
+/// or the wrist down it is once a second, which also saves the battery.
+struct SmoothTime<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var isDimmed
+    let start: Date
+    var isPaused = false
+    @ViewBuilder let content: (Date) -> Content
+
+    var body: some View {
+        if reduceMotion || isDimmed {
+            TimelineView(.periodic(from: start, by: 1)) { content($0.date) }
+        } else {
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: isPaused)) { content($0.date) }
+        }
+    }
+}
+
+/// Rises from the bottom of the screen, and fills it when the time is up.
+/// Draw it inside `SmoothTime`, so that it rises without steps.
+struct RisingFill: View {
     /// How much of the time has passed. 1 is full.
     let part: Double
     let color: Color
@@ -193,8 +211,6 @@ struct RisingFill: View {
                 .fill(color.opacity(0.28))
                 .frame(height: height)
                 .frame(maxHeight: .infinity, alignment: .bottom)
-                // Shorter than a second, so that it stands still between two steps and saves the battery.
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: part)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)

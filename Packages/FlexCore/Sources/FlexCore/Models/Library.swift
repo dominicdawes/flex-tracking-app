@@ -109,14 +109,17 @@ public struct Exercise: Codable, Hashable, Identifiable, Sendable {
     public var bar: ExerciseBar?
     /// Wins over the routine's rule (S39).
     public var progression: ProgressionRule?
+    /// How to do it, in the user's own words: the motion, tempo and cues. Nil in files from before 0.19.
+    public var notes: String?
 
     public init(
         id: UUID = UUID(), name: String, category: ExerciseCategory = .bodybuilding,
         pattern: MovementPattern? = nil, defaultEquipment: EquipmentKind = .other,
         createdBy: Creator = .user, archivedAt: Date? = nil,
         muscles: [MuscleUse] = [], alternates: [UUID] = [], equipmentId: UUID? = nil, bar: ExerciseBar? = nil,
-        progression: ProgressionRule? = nil
+        progression: ProgressionRule? = nil, notes: String? = nil
     ) {
+        self.notes = notes
         self.progression = progression
         self.id = id
         self.name = name

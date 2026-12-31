@@ -24,6 +24,8 @@ final class WatchModel: LiveHost {
     /// Stops stray turns of the Digital Crown. Done still works.
     var isLocked = false
     var error: String?
+    /// The timers that belong to no workout.
+    let quick = QuickTimer()
     private(set) var isStarting = false
     /// "Ready", 3, 2, 1 in front of a workout that was just started. Nil after that.
     private(set) var startCount: StartCount?
@@ -149,6 +151,7 @@ final class WatchModel: LiveHost {
     }
 
     private func open(_ workout: LiveWorkout) {
+        quick.stop() // one clock at a time
         isLocked = false
         pulse = nil
         heart = HeartLog(sessionId: workout.session.id)
@@ -198,6 +201,7 @@ final class WatchModel: LiveHost {
     /// it, watchOS stops FLEX, and notifications take over.
     func enterBackground() {
         if !sensor.isRunning { live?.enterBackground() }
+        quick.enterBackground()
     }
 
     /// Another screen of watchOS is in front, or the wrist is down.

@@ -16,8 +16,27 @@ struct DashData: Equatable, Sendable {
     let lifts: [LiftBest]
     let weights: [BodyWeight]
 
+    /// Nil when nothing is too much.
+    var warning: LoadWarning? { LoadWarning(muscles: muscles.overloads, load: load) }
+
     /// The past 28 days, oldest first.
     var recentLoads: [ProgressPoint] { (0..<28).reversed().map { ProgressPoint(day: today - $0, value: loads[today - $0] ?? 0) } }
+}
+
+private extension DashData {
+    /// Only with demo data. The speed test asks for it with `-FLEXOverload YES`, so that it sees the red muscle too.
+    nonisolated static var showsTooMuch: Bool {
+        let options = LaunchOptions.current
+        return options.usesDemoData && ([.loadWarning, .loadAdvice].contains(options.detail) || UserDefaults.standard.bool(forKey: "FLEXOverload"))
+    }
+
+    /// For screenshots: three days with far too much for the chest.
+    nonisolated static func tooManySets(_ today: LocalDay) -> [DatedSet] {
+        (0..<18).map { index in
+            let set = WorkingSet(completedAt: .now - Double(index % 3) * 86_400 - 3600, kilograms: 80, reps: 8, rpe: 9, muscles: [MuscleUse(.chest, .primary), MuscleUse(.triceps, .secondary)])
+            return DatedSet(day: today - index % 3, set: set)
+        }
+    }
 }
 
 extension AppModel {
@@ -60,10 +79,12 @@ extension AppModel {
         let store = store, goals = profile.weeklyGoals ?? [], planned = weeklySessions, start = weekStart
         return await Task.detached {
             let today = LocalDay(.now, in: .current), loads = (try? store.dailyLoads()) ?? [:]
+            var sets = (try? store.datedSets(from: today - MuscleStats.weeks * 7)) ?? []
+            if DashData.showsTooMuch { sets += DashData.tooManySets(today) }
             return DashData(
                 today: today, streak: Self.streak(store, goals, planned, start), last: (try? store.sessionSummaries(limit: 1))?.first,
                 muscles: MuscleStats(
-                    (try? store.datedSets(from: today - MuscleStats.weeks * 7)) ?? [], lastTrained: (try? store.lastTrained()) ?? [:], today: today, now: .now
+                    sets, lastTrained: (try? store.lastTrained()) ?? [:], today: today, now: .now
                 ),
                 loads: loads, load: TrainingLoad(loads: loads, today: today), workouts: ((try? store.trainedDays()) ?? [:]).values.reduce(0, +),
                 kilograms: (try? store.totalKilograms()) ?? 0, lifts: (try? store.bestLifts()) ?? [], weights: (try? store.bodyWeights()) ?? []
