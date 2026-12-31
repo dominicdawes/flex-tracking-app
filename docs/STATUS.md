@@ -26,9 +26,21 @@ Each branch contains the ones above it. **`milestone-9h` has everything.** Check
 | `milestone-9e` | Progress pictures and sprint times (C7) | Yes, on a Mac. GitHub has not run it yet. | None yet |
 | `milestone-9f` | Several stickers on one story, each moved, resized and turned (S13) | Yes, on a Mac. GitHub has not run it yet. | None yet |
 | `milestone-9g` | Watch screens for sprints, machines and stretches, breaks between blocks, a touch scale for effort, timers that survive stray taps (M6, M12, M15) | Yes, on a Mac, and on Dominic's iPhone and Watch. GitHub was still running it on December 29, 2026. | None yet |
-| `milestone-9h` | A greeting on Dash, quick timers on the Start tab (C14), "Still training?" for forgotten workouts, a count before a Watch workout, a rest that scrolls to the effort scale (M6, M12), a camera with Front, Back and Both and looks to swipe (C12), a female body and denser dots on the muscle maps (S28), and sex in the welcome (S22) | Yes, on a Mac. On Dominic's iPhone, build 2 crashed as the camera opened. Build 3 has the fix, still to be seen on the iPhone. | None yet |
+| `milestone-9h` | A greeting on Dash, quick timers on the Start tab (C14), "Still training?" for forgotten workouts, a count before a Watch workout, a rest that scrolls to the effort scale (M6, M12), a camera with Front, Back and Both and looks to swipe (C12), a female body and denser dots on the muscle maps (S28), and sex in the welcome (S22). Since then: 3D muscle figures and parts of muscles (S59), story looks for metal, glass and location, and on the Watch the week, the streak, details before Start, effort faces and timers that fill the screen (S33, S46, M15) | Yes, on a Mac. This is 0.18.0 build 6. Dominic's iPhone has build 5, and the Watch had build 2 when it was last seen. The camera works on the iPhone since build 3. | None yet |
 
 The fix is the commit "Fix the photo button's label for Xcode". Pull requests for 7C to 9C need it too.
+
+## Handover on December 31, 2026
+
+Development leaves the MacBook that everything since `milestone-9d` was built on. All branches are pushed. The next Mac starts here.
+
+- **Build 6 was never on a device.** Install it on the iPhone and the Watch together. Both need a Mac with Xcode, and the free signing of the installed app **ends on January 5, 2027**. After that FLEX does not open until it is installed again. Never delete the app from the iPhone, because the workouts are only there. Export them first (Profile).
+- **Tests of build 6,** on the Mac, December 30 and 31, 2026: 318 core, 89 database and 65 iPhone UI tests passed, and 12 Watch UI tests on both sizes. The speed test passed before effort went to 1 to 10: longest wait 0.22 seconds, 88.5 to 89.8 MB, no leaks in FLEX code.
+- **Not seen yet:** the week and the streak arriving on a real Watch, a rest with a limit before a new activity (the blue should rise above the lime), and the new animations with Reduce Motion.
+- **GitHub:** build 5 failed one Watch test at 49 mm, where a tap right after launch was lost. It could not be repeated in 24 launches. The tests try that tap once more now, so ask Dominic whether the Watch ever ignores a first tap. The iPhone run was canceled before it had a result.
+- **Pages that slide in take no touches for about half a second,** so that a double tap cannot press the next button. A UI test must wait for it (`tapOnceStill`).
+- **Open question:** may FLEX look up place names through Apple, only when the location look is picked? That is a network call, so not without a yes.
+- **Later:** the training load card (C15), stickers in 1.5, the dash timer in v2, tap to focus in the camera, quick timers on the Watch.
 
 ## Next steps
 
@@ -82,5 +94,6 @@ Commit `0defb41` on `milestone-9d`, December 28, 2026. It compiled, and the smok
 
 ## Not in the repository
 
-- The design reference images. They are in `flex-references.zip`, which Dominic copies by hand to `docs/references/`.
+- The design reference images, which belong in `docs/references/`. They are in the folder "FLEX assets (from the Mac, 2026-12-31)" in Dominic's Google Drive, as `references-01` to `08`.
+- In the same folder: the pictures Dominic sent, mockups and screenshots, the working scripts, and the stages of the 3D bodies. The finished bodies are in `scripts/dotart/bodies/`.
 - The type checker used on Windows. A Mac does not need it.
