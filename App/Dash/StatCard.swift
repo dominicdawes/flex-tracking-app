@@ -54,7 +54,7 @@ struct Sparkline: View {
                 if index == 0 { line.move(to: point) } else { line.addLine(to: point) }
                 if index == values.count - 1 { dots.addEllipse(in: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)) }
             }
-            context.drawLight(below: points, depth: size.height * 0.6)
+            context.drawLight(below: points, depth: size.height * 0.6, bottom: size.height)
             context.stroke(line, with: .color(Theme.textSecondary), lineWidth: 2)
             context.fill(dots, with: .color(Theme.accentText))
         }
@@ -64,16 +64,17 @@ struct Sparkline: View {
 }
 
 private extension GraphicsContext {
-    /// A soft light that hangs from a line and follows its shape. It is gone `depth` below the line.
-    func drawLight(below points: [CGPoint], depth: Double) {
+    /// A soft light that hangs from a line and follows its shape. It is gone `depth` below the line, and at `bottom`.
+    func drawLight(below points: [CGPoint], depth: Double, bottom: Double) {
         guard points.count > 1 else { return }
-        let layers = 16
+        let layers = 16, color = Theme.text.opacity(0.18 / Double(layers))
+        let light = Shading.linearGradient(Gradient(colors: [color, color, color.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: bottom))
         for layer in 1...layers {
             let drop = depth * pow(Double(layer) / Double(layers), 1.5)
             var area = Path()
             area.addLines(points + points.reversed().map { CGPoint(x: $0.x, y: $0.y + drop) })
             area.closeSubpath()
-            fill(area, with: .color(Theme.text.opacity(0.18 / Double(layers))))
+            fill(area, with: light)
         }
     }
 }
@@ -152,7 +153,7 @@ struct TimeChart: View {
                 GeometryReader { frame in
                     if let plot = chart.plotFrame.map({ frame[$0] }) {
                         Canvas { context, size in
-                            context.drawLight(below: points.compactMap { chart.position(for: (x: $0.day.chartDate, y: $0.value)) }, depth: size.height * 0.28)
+                            context.drawLight(below: points.compactMap { chart.position(for: (x: $0.day.chartDate, y: $0.value)) }, depth: size.height * 0.28, bottom: size.height)
                         }
                         .frame(width: plot.width, height: plot.height)
                         .offset(x: plot.minX, y: plot.minY)
