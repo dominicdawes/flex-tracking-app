@@ -32,6 +32,7 @@ colors:            # [dark, light]
   on-error:         ["#FFFFFF", "#FFFFFF"]
   error-text:       ["#FF7A7A", "#B91C1C"]
   info-text:        ["#8AB4FF", "#1F5FBF"]
+  effort:           ["#5BC8F5", "#4FD6B0", "#9BDB5C", "#E8D53F", "#FFB83D", "#FF9640", "#FF6250", "#E8489A"] # Watch faces, RPE 6 to 10
 spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 }
 typography:
   display: { family: Instrument Serif, size: 42 }
@@ -254,11 +255,16 @@ For the App Store, in Milestone 8. Motion-blurred training photos with short, bo
 
 Black background, one thing at a time, and numbers readable at arm's length.
 
-- **Before:** workout name, total time, the timeline as a thin bar, and a large Start.
+- **Before:** the kind of workout, its name, three cards (time, sets, effort last time), the last time, and a large Start. Below it: the timeline as a thin bar and the exercises.
+- **This week:** one capsule a day, swiped sideways. Lime is done, a lime ring is today, a blue ring is planned, a moon is rest. Below it, as a second page: the streak in weeks, the seven days as dots, and the workouts still to go.
+- **Set recorded:** after Done, a tick and "Set 1 recorded" come from the right, stay for about a second and leave to the left. The next page then comes from the right. On the iPhone the same words take the place of the progress bar, and the card turns when the exercise changes. With Reduce Motion they only fade (`SetTurn`).
 - **Intervals:** heart rate, a very large countdown in the phase color, the phase name, then set and round counts.
 - **Lifting:** exercise, weight and reps for the Digital Crown, and Done.
 - **Rest:** the info blue fills the screen and drains from the top, with the countdown in large serif digits. The last three seconds turn amber. Below it: the next set, "Rate" with a down chevron, and **Next**. Between two activities there is room for "Turn dial to rate".
-- **Rate:** a second screen below the rest, opened by the Crown, a swipe up or a tap. The effort in large digits, what it means in words, and eight slanted bars to touch, in the effort colors. The rest clock stays at the top and leads back.
+- **Rate:** a second screen below the rest, opened by the Crown, a swipe up or a tap. A face that shows how the set felt, the number with one word, the reps that were left, and the scale: one flat row of eight steps in five groups, with a dot for each, round corners at both ends and a white marker. Each step has its own color (`Palette.effort`), which fades from the top of the screen down to black. A grey face waits for an answer. The rest clock shrinks into the top left corner in place of the heart rate, and a chevron beside the face leads back. Two dots beside the Crown show which of the two you see.
+- **Margins:** content uses the height up to the page dots, and keeps about 14 points from the sides on the largest Watch (`TallPage`), like Apple's Workout app.
+- **Buttons page:** each button has a bright symbol on 22% of the same color: `accent-text` to finish, `warning-text` to pause, `info-text` for the rest and `error-text` to stop. The rest are `surface-selected`.
+- **Nothing logged:** Finish says "No workout detected", with Resume and Discard.
 - **Between two activities:** the page splits. Rest above, and what comes next below, in full lime for sprints and machines and in grey for stretches.
 - **Ready, sprint and count-in:** lime fills the page before the start. While the clock counts up, the page is black with a lime edge. Stretches use a white ring and no lime.
 - **Long titles** stay on one line, fade out on the right, slide past slowly twice and then rest. Never an endless loop. With Reduce Motion they take two lines.

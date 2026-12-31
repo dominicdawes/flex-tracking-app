@@ -19,6 +19,8 @@ final class WatchModel: LiveHost {
     private(set) var ignoresTouches = false
     private var touches = TouchGuard() { didSet { followTouches() } }
     private var touchWait: Task<Void, Never>?
+    /// The effort of the last set fills the screen, and the clock of the rest is in the corner.
+    var showsEffort = false
     /// Stops stray turns of the Digital Crown. Done still works.
     var isLocked = false
     var error: String?
@@ -46,6 +48,10 @@ final class WatchModel: LiveHost {
         /// What each gym has, for the steps of the Digital Crown.
         var gyms: [UUID: Gym]
         var equipment: [UUID: Equipment]
+        /// This week and the streak. Nil until the iPhone sent them.
+        var training: TrainingWeek?
+        /// The last time of each workout.
+        var lastTimes: [UUID: DoneWorkout] = [:]
         /// Finished here, and not yet on the iPhone.
         var waiting: Int
 
@@ -60,6 +66,20 @@ final class WatchModel: LiveHost {
             gyms = Dictionary(try store.gyms().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             equipment = Dictionary(try store.equipment().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             waiting = try store.waitingSessions().count
+            training = try store.trainingWeek(on: today)
+            // Demo data comes from no iPhone.
+            if LaunchOptions.current.usesDemoData {
+                training = try store.watchPlan(settings: WatchSettings(weekStart: .local)).training
+                // Whatever day it is, some of the week is done.
+                let past = try recent.prefix(2).compactMap { try store.lastSession(of: $0.id, before: .now).flatMap(DoneWorkout.init) }
+                let day = today
+                training = training?.adding(past.enumerated().map { index, workout in
+                    var moved = workout
+                    (moved.id, moved.day, moved.rpe) = (UUID(), day - (index * 2 + 1), 8.5 - Double(index))
+                    return moved
+                })
+            }
+            for workout in all { lastTimes[workout.id] = try store.lastSession(of: workout.id, before: .now).flatMap(DoneWorkout.init) }
             exercises = [:]
             // The iPhone may have deleted the plan of the running workout.
             let running = try store.unfinishedSession()?.blocks.flatMap(\.exercises).compactMap(\.exerciseId) ?? []

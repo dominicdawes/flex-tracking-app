@@ -63,7 +63,8 @@ final class WatchSync {
         let values = UserDefaults.standard
         return WatchSettings(
             weightUnit: values.string(forKey: "weightUnit").flatMap(WeightUnit.init),
-            effortScale: values.string(forKey: "effortScale").flatMap(EffortScale.init)
+            effortScale: values.string(forKey: "effortScale").flatMap(EffortScale.init),
+            weekStart: values.string(forKey: "weekStart").flatMap(WeekStart.init) ?? .local
         )
     }
 }

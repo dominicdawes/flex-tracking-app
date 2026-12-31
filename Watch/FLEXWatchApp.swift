@@ -96,7 +96,7 @@ private struct WatchRoot: View {
         guard options.usesDemoData, !isPrepared, model.live == nil else { return }
         isPrepared = true
         let name: String? = switch options.watchScreen {
-        case .today, .before, .complications: nil
+        case .today, .week, .streak, .before, .complications: nil
         case .interval: "Engine circuit"
         case .handover, .ready, .count, .sprint, .recover, .bike, .hard, .result, .easy, .stretch, .holding: "Squats and sprints"
         default: "Push and pull"

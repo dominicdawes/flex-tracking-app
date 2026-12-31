@@ -31,6 +31,7 @@ enum Theme {
     static let warningText = color(Palette.warningText)
     static let error = color(Palette.error)
     static let errorText = color(Palette.errorText)
+    static let effort = Palette.effort.map(color)
 
     private static func color(_ pair: Palette.Pair) -> Color {
         #if os(iOS)

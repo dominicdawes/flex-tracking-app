@@ -50,6 +50,9 @@ public enum Palette {
     public static let errorText = Pair(dark: 0xFF7A7A, light: 0xB91C1C)
     public static let infoText = Pair(dark: 0x8AB4FF, light: 0x1F5FBF)
 
+    /// The faces of the effort on the Watch, one for each step from RPE 6 to 10.
+    public static let effort = [0x5BC8F5, 0x4FD6B0, 0x9BDB5C, 0xE8D53F, 0xFFB83D, 0xFF9640, 0xFF6250, 0xE8489A].map { Pair(dark: $0, light: $0) }
+
     /// The WCAG contrast ratio, from 1 to 21.
     public static func contrast(_ a: UInt32, _ b: UInt32) -> Double {
         func luminance(_ hex: UInt32) -> Double {

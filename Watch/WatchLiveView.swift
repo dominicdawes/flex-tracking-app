@@ -13,14 +13,14 @@ struct WatchLiveView: View {
     var body: some View {
         NavigationStack {
             TabView(selection: $page) {
-                ControlsPage(live: live) { page = .main }.tag(Page.controls)
-                MainPage(live: live, isShown: page == .main && !live.showsFinish).tag(Page.main)
-                ExercisesPage(live: live) { page = .main }.tag(Page.exercises)
+                ControlsPage(live: live) { page = .main }.modifier(SideRoom()).tag(Page.controls)
+                MainPage(live: live, isShown: page == .main && !live.showsFinish).modifier(TallPage()).tag(Page.main)
+                ExercisesPage(live: live) { page = .main }.modifier(SideRoom()).tag(Page.exercises)
             }
             .tabViewStyle(.page)
             .toolbar { ToolbarItem(placement: .topBarLeading) { PulseLabel() } }
         }
-        .sheet(isPresented: $live.showsFinish) { WatchSheet(close: "Keep training") { WatchFinishView(live: live) } }
+        .sheet(isPresented: $live.showsFinish) { WatchSheet(close: "Keep training") { WatchFinishView(live: live).modifier(SideRoom()) } }
         .sheet(isPresented: Binding(get: { live.askedForExtraReps != nil }, set: { if !$0 { live.askedForExtraReps = nil } })) {
             WatchSheet(close: "Close") {
                 ExtraRepsView { reps in if let id = live.askedForExtraReps { live.addExtraReps(reps, to: id) } }
@@ -29,6 +29,7 @@ struct WatchLiveView: View {
         .errorAlert($live.error)
         .quietQuestion(live)
         .shortQuestion(live)
+        .emptyQuestion(live)
         .environment(\.turnPage, TurnPage(page: $page))
         .onChange(of: live.workout.state.rest?.setId) { if live.workout.state.rest != nil { page = .main } }
         .onChange(of: live.workout.state.effort?.setId) { if live.workout.state.effort != nil { page = .main } }
@@ -43,14 +44,80 @@ struct WatchLiveView: View {
     }
 }
 
+/// Comes from the right and fades in. One that leaves goes out to the left before the next one
+/// comes. A SwiftUI transition does nothing on a page of a `TabView` on the Watch.
+private struct SlideIn: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Not for the first page, which is there when the workout opens.
+    let isOn: Bool
+    let leaves: Bool
+    /// 1 is out on the right, 0 is here, -1 is gone to the left.
+    @State private var place: Double
+
+    init(isOn: Bool, leaves: Bool) {
+        (self.isOn, self.leaves) = (isOn, leaves)
+        _place = State(initialValue: isOn ? 1 : 0)
+    }
+
+    func body(content: Content) -> some View {
+        GeometryReader { page in
+            content
+                .frame(width: page.size.width, height: page.size.height)
+                .opacity(1 - abs(place))
+                .offset(x: reduceMotion ? 0 : place * page.size.width * 0.6)
+        }
+        .task {
+            guard isOn else { return }
+            withAnimation(.easeOut(duration: SetTurn.seconds)) { place = 0 }
+            guard leaves else { return }
+            try? await Task.sleep(for: Recorded.time - .milliseconds(250))
+            if !Task.isCancelled { withAnimation(.easeIn(duration: 0.25)) { place = -1 } }
+        }
+    }
+}
+
 /// Whatever comes next: a timer, a set, or the end.
 private struct MainPage: View {
     let live: LiveModel
     let isShown: Bool
+    @State private var settled: Key?
+
+    /// A new one turns the page.
+    private enum Key: Hashable {
+        case recorded(UUID), run(UUID, Int), rest(UUID), set(UUID), end
+    }
+
+    private var key: Key {
+        let state = live.workout.state
+        if let recorded = live.recorded { return .recorded(recorded.id) }
+        if let run = state.run { return .run(run.blockId, run.index) }
+        if let effort = state.effort { return .set(effort.setId) } // the same page as before its Start
+        if let rest = state.rest { return .rest(rest.setId) }
+        return state.currentSetId.map(Key.set) ?? .end
+    }
 
     var body: some View {
+        let key = key, isStill = settled == nil || settled == key
+        ZStack {
+            page(isShown: isShown && isStill)
+                .modifier(SlideIn(isOn: settled != nil, leaves: live.recorded != nil))
+                .id(key)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The second half of a double tap must not press a button that slides in.
+        .allowsHitTesting(isStill)
+        .task(id: key) {
+            if settled != nil { try? await Task.sleep(for: .seconds(SetTurn.seconds)) }
+            if !Task.isCancelled { settled = key }
+        }
+    }
+
+    @ViewBuilder
+    private func page(isShown: Bool) -> some View {
         let state = live.workout.state
-        if let run = state.run {
+        if let recorded = live.recorded {
+            RecordedPage(recorded: recorded)
+        } else if let run = state.run {
             IntervalPage(live: live, run: run, isShown: isShown)
         } else if let effort = state.effort {
             EffortPage(live: live, effort: effort, isShown: isShown)
@@ -71,6 +138,28 @@ private struct MainPage: View {
             }
             .padding(.horizontal, 8)
         }
+    }
+}
+
+/// The tick after Done, before the rest or the next exercise.
+private struct RecordedPage: View {
+    let recorded: Recorded
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 44, weight: .semibold)).foregroundStyle(Theme.accentText)
+            Text(recorded.title).font(.flexTitle).foregroundStyle(Theme.text).minimumScaleFactor(0.7)
+            VStack(spacing: 2) {
+                Text(recorded.exercise)
+                Text(recorded.detail)
+            }
+            .font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
+        .onAppear { AccessibilityNotification.Announcement(recorded.title).post() }
     }
 }
 
@@ -291,15 +380,20 @@ private struct ControlsPage: View {
 
         var fill: Color {
             switch self {
-            case .go: Theme.accent
-            case .hold: Theme.warningText
-            case .time: Theme.infoText
-            case .stop: Theme.error
             case .plain: Theme.surfaceSelected
+            default: ink.opacity(0.22)
             }
         }
 
-        var ink: Color { self == .stop || self == .plain ? Theme.text : Theme.onAccent }
+        var ink: Color {
+            switch self {
+            case .go: Theme.accentText
+            case .hold: Theme.warningText
+            case .time: Theme.infoText
+            case .stop: Theme.errorText
+            case .plain: Theme.text
+            }
+        }
     }
 
     private struct Control: Identifiable {
@@ -322,7 +416,7 @@ private struct ControlsPage: View {
                     ForEach(controls) { control in
                         Button(action: control.action) {
                             VStack(spacing: 2) {
-                                Image(systemName: control.symbol).font(.system(size: 20, weight: .semibold)).foregroundStyle(control.look.ink)
+                                Image(systemName: control.symbol).font(.system(size: 21, weight: .bold)).foregroundStyle(control.look.ink)
                                     .frame(maxWidth: .infinity, minHeight: 44)
                                     .background(control.look.fill, in: .capsule)
                                 Text(control.id).font(.flexFootnote).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)

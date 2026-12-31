@@ -100,6 +100,23 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(app.buttons["Continue workout"].exists)
     }
 
+    /// A superset goes on to its other exercise without a rest, and says that the set was recorded.
+    func testASupersetSaysWhatItRecorded() {
+        launch("NEW")
+        tap(starting("Start Push and pull"), timeout: 60)
+        tap(app.buttons["Exercise 2, Seated Cable Rows"])
+        XCTAssertTrue(app.staticTexts["Seated Cable Rows"].firstMatch.waitForExistence(timeout: 10))
+        tap(app.buttons["Mark set 1 done"])
+        let recorded = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Set 1 recorded'")).firstMatch
+        XCTAssertTrue(recorded.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["Swap Face Pull"].waitForExistence(timeout: 10) || starting("Swap Face Pull").exists, app.debugDescription)
+        XCTAssertTrue(app.buttons["Mark set 1 done"].exists, "The other exercise has its own set 1")
+        XCTAssertTrue(recorded.waitForNonExistence(timeout: 5), "It shows for a moment only")
+        shoot("superset-next")
+        tap(app.buttons["Mark set 1 done"])
+        XCTAssertTrue(starting("Swap Seated Cable Rows").waitForExistence(timeout: 10), app.debugDescription)
+    }
+
     /// The sign comes with the last set, goes when there is more to do, and stops nobody.
     func testTheLastSetSaysWorkoutComplete() {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "live-complete"]

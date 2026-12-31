@@ -16,6 +16,10 @@ struct LiveView: View {
     @State private var asksToStop = false
     @State private var page: LivePage?
     @State private var removing: SessionExercise?
+    /// The exercise on the card. It follows `focusId` with a turn of the card.
+    @State private var cardId: UUID?
+    /// -1 is gone to the left, 1 waits on the right.
+    @State private var cardPlace = 0.0
 
     private var showsList: Bool { keepsList || LaunchOptions.current.detail == .liveList }
 
@@ -69,7 +73,7 @@ struct LiveView: View {
     // MARK: Sets
 
     private var sets: some View {
-        let shown = showsList ? live.workout.exercises : live.workout.exercises.filter { $0.id == live.focusId }
+        let shown = showsList ? live.workout.exercises : cards
         // One Start for each interval block, on the first exercise in view.
         let starts = Set(live.session.blocks.compactMap { block in shown.first { shown in block.exercises.contains { $0.id == shown.id } }?.id })
         return ScrollViewReader { scroll in
@@ -97,6 +101,9 @@ struct LiveView: View {
             .listSectionSpacing(16)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .opacity(1 - abs(cardPlace))
+            .offset(x: reduceMotion ? 0 : cardPlace * 90)
+            .task(id: live.focusId) { await turnCard() }
             .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: live.workout.isComplete)
             .onChange(of: live.workout.isComplete) { _, isComplete in
                 if isComplete { AccessibilityNotification.Announcement("Workout complete").post() }
@@ -110,6 +117,35 @@ struct LiveView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let rest = live.workout.state.rest { RestBar(live: live, rest: rest) }
         }
+    }
+
+    private var cards: [SessionExercise] {
+        let all = live.workout.exercises
+        // The one on the card may have been removed.
+        let id = all.contains { $0.id == cardId } ? cardId : live.focusId
+        return all.filter { $0.id == id }
+    }
+
+    /// The old exercise leaves to the left, and the next one comes from the right. After a set,
+    /// the card first stays long enough to see its tick.
+    private func turnCard() async {
+        let ids = live.workout.exercises.map(\.id)
+        guard let next = live.focusId else { return }
+        guard !showsList, let old = ids.firstIndex(where: { $0 == cardId }), let new = ids.firstIndex(of: next), old != new else {
+            (cardId, cardPlace) = (next, 0)
+            return
+        }
+        // A superset goes back to its first exercise, and that is still a step forward.
+        let way = live.recorded != nil || new > old ? 1.0 : -1.0
+        do {
+            if live.recorded != nil { try await Task.sleep(for: .milliseconds(600)) }
+            withAnimation(.easeIn(duration: 0.2)) { cardPlace = -way }
+            try await Task.sleep(for: .milliseconds(200))
+        } catch { return } // another exercise already, and its own turn goes on from here
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { (cardId, cardPlace) = (next, way) }
+        withAnimation(.easeOut(duration: 0.35)) { cardPlace = 0 }
     }
 
     private var header: some View {
@@ -127,6 +163,12 @@ struct LiveView: View {
                     .accessibilityLabel("Volume")
                     .accessibilityValue("\(Int(live.workout.volume(in: unit).rounded())) \(unit.rawValue)")
             }
+            .opacity(live.recorded == nil ? 1 : 0)
+            .frame(minHeight: 24)
+            .overlay {
+                if let recorded = live.recorded { RecordedLine(recorded: recorded).id(recorded.id).transition(SetTurn.transition(reduceMotion)) }
+            }
+            .animation(SetTurn.animation(reduceMotion), value: live.recorded)
             .padding(.horizontal, 16)
             ExerciseStrip(items: ExerciseStrip.items(live), focus: live.focusId) { live.focus($0) }
         }
@@ -181,6 +223,23 @@ struct LiveView: View {
             Spacer()
             Button("Close keyboard", systemImage: "keyboard.chevron.compact.down") { closeKeyboard() }
         }
+    }
+}
+
+/// Takes the place of the progress bar for a moment, so it covers nothing.
+private struct RecordedLine: View {
+    let recorded: Recorded
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accentText)
+            Text(recorded.title).foregroundStyle(Theme.accentText).fixedSize()
+            Text(recorded.exercise).foregroundStyle(Theme.text)
+        }
+        .font(.flexSubheadlineMedium)
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+        .onAppear { AccessibilityNotification.Announcement(recorded.title).post() }
     }
 }
 

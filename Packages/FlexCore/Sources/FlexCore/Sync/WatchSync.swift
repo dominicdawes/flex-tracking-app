@@ -15,10 +15,12 @@ public struct Receipt: Codable, Hashable, Sendable {
 public struct WatchSettings: Codable, Equatable, Sendable {
     public var weightUnit: WeightUnit?
     public var effortScale: EffortScale?
+    public var weekStart: WeekStart?
 
-    public init(weightUnit: WeightUnit? = nil, effortScale: EffortScale? = nil) {
+    public init(weightUnit: WeightUnit? = nil, effortScale: EffortScale? = nil, weekStart: WeekStart? = nil) {
         self.weightUnit = weightUnit
         self.effortScale = effortScale
+        self.weekStart = weekStart
     }
 }
 
@@ -51,6 +53,8 @@ public struct WatchPlan: Codable, Equatable, Sendable {
     public var settings = WatchSettings()
     /// The fastest times, because `history` does not go back far enough.
     public var bests: [BestEffort]?
+    /// This week's workouts and the streak, because `history` holds only the last time of each. Nil from an older iPhone app.
+    public var training: TrainingWeek?
 
     public init(source: UUID, number: Int) {
         self.source = source

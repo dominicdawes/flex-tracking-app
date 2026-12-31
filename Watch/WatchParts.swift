@@ -168,6 +168,8 @@ struct PulseLabel: View {
                 Text("\(Int(pulse.bpm.rounded()))").monospacedDigit().foregroundStyle(Theme.text)
             }
             .font(.flexSubheadlineMedium)
+            .opacity(model.showsEffort ? 0 : 1) // the clock of the rest takes its place
+            .animation(.easeInOut(duration: 0.2), value: model.showsEffort)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Heart rate")
             .accessibilityValue("\(Int(pulse.bpm.rounded())) beats a minute")
@@ -223,7 +225,7 @@ struct EffortChip: View {
     var body: some View {
         Text(rpe.map(scale.text) ?? empty)
             .font(.flexSubheadlineMedium)
-            .foregroundStyle(rpe.map(Effort.color) ?? Theme.textSecondary)
+            .foregroundStyle(rpe.map(Effort.faceColor) ?? Theme.textSecondary)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 12)
@@ -231,5 +233,41 @@ struct EffortChip: View {
             .background(Theme.surfaceRaised, in: .capsule)
             .accessibilityLabel("Effort")
             .accessibilityValue(rpe.map(scale.text) ?? "Not rated")
+    }
+}
+
+/// Where the user is on pages above each other. Beside the Crown, which turns them.
+struct PageDots: View {
+    let count: Int
+    /// 0 is the first page. In between while they scroll.
+    let place: Double
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ForEach(0..<count, id: \.self) { index in
+                Circle().fill(Theme.text.opacity(1 - 0.6 * min(abs(place - Double(index)), 1))).frame(width: 6, height: 6)
+            }
+        }
+        .accessibilityHidden(true) // the buttons to the other page say it
+    }
+}
+
+/// A margin at the sides, wider on the larger screens with their round corners. Fills still reach the edge.
+struct SideRoom: ViewModifier {
+    func body(content: Content) -> some View {
+        let height = WKInterfaceDevice.current().screenBounds.height
+        content.safeAreaPadding(.horizontal, height > 235 ? 6 : height > 205 ? 4 : 1)
+    }
+}
+
+/// Uses the room that watchOS leaves empty between the heart rate and the page, and between
+/// the page and its dots. The larger the screen, the more there is.
+struct TallPage: ViewModifier {
+    func body(content: Content) -> some View {
+        let height = WKInterfaceDevice.current().screenBounds.height
+        content
+            .modifier(SideRoom())
+            .padding(.top, height > 235 ? -10 : height > 205 ? -6 : -3)
+            .padding(.bottom, height > 235 ? -20 : height > 205 ? -13 : -8)
     }
 }

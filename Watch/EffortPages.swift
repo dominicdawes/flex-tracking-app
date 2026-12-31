@@ -471,7 +471,8 @@ struct PhasePage: View {
 
     var body: some View {
         GeometryReader { page in
-            let isSmall = page.size.height < 175, clock = min(page.size.height * (watts == nil ? 0.42 : 0.33), page.size.width * 0.42)
+            let isSmall = page.size.height < 175, gap: CGFloat = (isSmall ? 3 : 7) - (watts == nil ? 0 : 3)
+            let clock = min(page.size.height * (watts == nil ? 0.38 : 0.26), page.size.width * 0.4)
             VStack(spacing: 0) {
                 SlidingTitle(isPaused ? "Paused" : title).font(.flexHeadline).foregroundStyle(color).accessibilityHidden(true) // the clock says it
                 Spacer(minLength: 0)
@@ -481,12 +482,12 @@ struct PhasePage: View {
                     left(date).map(countdown) ?? clockText(Int(elapsed(date) + 0.05))
                 }
                 if let watts {
-                    Text("\(watts) W").font(.custom("InstrumentSerif-Regular", fixedSize: isSmall ? 28 : 36)).foregroundStyle(Theme.text)
-                        .frame(height: isSmall ? 28 : 36)
+                    Text("\(watts) W").font(.custom("InstrumentSerif-Regular", fixedSize: isSmall ? 25 : 34)).foregroundStyle(Theme.text)
+                        .frame(height: isSmall ? 24 : 34)
                         .accessibilityLabel("Hold \(watts) watts")
                 }
-                if let note { SlidingTitle(note).font(.flexFootnote).foregroundStyle(Theme.text) }
-                Spacer(minLength: 2)
+                if let note { SlidingTitle(note).font(.flexFootnote).foregroundStyle(Theme.text).padding(.top, gap) }
+                Spacer(minLength: gap)
                 RoundBars(done: done, total: total)
                 HStack(spacing: 6) {
                     PauseButton(live: live)
@@ -497,7 +498,7 @@ struct PhasePage: View {
                         )
                     }
                 }
-                .padding(.top, 6)
+                .padding(.top, gap + 4)
             }
             .padding(.horizontal, 8)
             .frame(width: page.size.width, height: page.size.height)
@@ -581,6 +582,7 @@ struct RecoverPage: View {
                 RestTitle(rest: rest, word: "Recover")
                 Spacer(minLength: 0)
                 ClockSpot(size: min(page.size.height * 0.36, 76))
+                Spacer(minLength: 0)
                 HStack(spacing: 10) {
                     Button(action: onCorrect) {
                         HStack(spacing: 4) {
@@ -604,7 +606,7 @@ struct RecoverPage: View {
                         live.startEffort()
                     }
                 }
-                .padding(.top, 6)
+                .padding(.top, page.size.height < 175 ? 6 : 10)
             }
             .padding(.horizontal, 8)
             .frame(width: page.size.width, height: page.size.height)

@@ -16,6 +16,13 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Dash can greet you with "Liftmaxxing", "Pilatesmaxxing", "Hybridmaxxing" or "Recoverymaxxing". What you train for decides which greetings come up more often, and your sex a little.
 - A location look for stories: the name of your gym and rough coordinates. It is only on a story where you pick it. The welcome asks for your location, and you can say no.
 - The muscle look for stories is clearer but still see-through, a little larger and turned a little to the side. Its pose fits the workout: a statue for lifting, a runner for sprints, a barbell clean for CrossFit, a sandbag lunge for hybrid training, and poses for Pilates and for stretching or yoga.
+- On the Watch, finishing a workout without a logged set says "No workout detected", and you can resume or discard it
+- On the Watch, two dots beside the Crown show whether you see the rest or the effort, and the workout buttons have a dark fill with a bright symbol
+- After every set, FLEX says "Set 1 recorded" for a moment. Then the next exercise slides in from the right, on the iPhone and on the Watch, so you see that you moved on. Next and Skip slide too.
+- On the Watch, a face shows how hard your last set was, from a smile at RPE 6 to all out at RPE 10. Each step has its own color, and the scale is one flat row to tap, slide or turn.
+- On the Watch, your week: swipe through its days to see what you did and what comes next, and scroll down for your streak
+- On the Watch, a workout shows its time, its sets and how hard it was last time before you start it
+- The Watch uses the whole height of its screen during a workout, with more space between the clock, the text and the buttons.
 - On the Watch, the text of the rest and effort screens keeps its distance from the large numbers, also when a long name takes two lines
 - "Weeks ahead" now says "View weeks ahead"
 - New goals to train for: hybrid training, Pilates, and mobility and recovery

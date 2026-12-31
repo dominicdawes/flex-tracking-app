@@ -1,7 +1,7 @@
 import Foundation
 
 /// The first day of the week, as the user chose it (S29). Raw values are saved.
-public enum WeekStart: String, CaseIterable, Sendable {
+public enum WeekStart: String, Codable, CaseIterable, Sendable {
     case sunday, monday
 
     /// What this iPhone's region uses. The few that start on Saturday get Sunday.

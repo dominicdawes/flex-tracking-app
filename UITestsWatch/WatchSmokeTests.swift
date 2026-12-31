@@ -42,8 +42,9 @@ final class WatchSmokeTests: XCTestCase {
         XCTAssertEqual(value(weight), heavier, "The weight is not highlighted")
         shoot("04-reps")
 
-        // 3. Done starts the rest, and the Crown rates the set.
+        // 3. Done says so, starts the rest, and the Crown rates the set.
         tap(app.buttons["Mark warm-up 1 done"])
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Warm-up 1 recorded'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         let rest = app.descendants(matching: .any)["Rest time"].firstMatch
         XCTAssertTrue(rest.waitForExistence(timeout: 15), app.debugDescription)
         let first = value(rest)
@@ -321,13 +322,52 @@ final class WatchSmokeTests: XCTestCase {
         row.tap()
         tap(app.buttons["Start Push and pull"])
         XCTAssertTrue(done.waitForExistence(timeout: 20), app.debugDescription)
-        // Finish right after the start: nothing is asked, and nothing is kept.
+        // Finish without a set: FLEX says that there is nothing to save. Resume goes on.
         app.swipeRight()
         shoot("31-controls")
         tap(app.buttons["Finish"])
-        let discard = app.buttons["Discard"]
-        if discard.waitForExistence(timeout: 3) { discard.tap() } // a slow simulator took over 15 seconds
+        XCTAssertTrue(app.staticTexts["No workout detected"].waitForExistence(timeout: 5), app.debugDescription)
+        shoot("32-nothing-logged")
+        tap(app.buttons["Resume"])
+        tap(app.buttons["Finish"])
+        tap(app.buttons["Discard"])
         find(row, timeout: 15)
+    }
+
+    /// A superset goes on to its other exercise without a rest, and says that the set was recorded.
+    func testASupersetSaysWhatItRecorded() {
+        launch("YES", "lifting")
+        let first = app.buttons["Mark warm-up 1 done"]
+        XCTAssertTrue(first.waitForExistence(timeout: 60), app.debugDescription)
+        app.swipeLeft()
+        let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Seated Cable Rows'")).firstMatch
+        find(rows)
+        rows.tap()
+        let done = app.buttons["Mark set 1 done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10), app.debugDescription)
+        done.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Set 1 recorded'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Face Pull"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "The other exercise has its own set 1")
+        shoot("33-superset")
+    }
+
+    /// The card on the first screen opens the week, with the streak below it.
+    func testTheWeekAndTheStreak() {
+        launch("NEW", "today")
+        let card = app.buttons["Your week and streak"].firstMatch
+        find(card, timeout: 60)
+        shoot("34-week-card")
+        card.tap()
+        let days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        let shown = app.buttons.matching(NSPredicate(format: "label IN %@", days))
+        XCTAssertTrue(shown.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("35-week")
+        app.swipeRight()
+        shoot("36-week-earlier")
+        app.swipeUp()
+        XCTAssertTrue(app.descendants(matching: .any)["Streak"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("37-streak")
     }
 
     /// The rest and the effort are one page. A finger that scrolls presses nothing.
@@ -336,6 +376,7 @@ final class WatchSmokeTests: XCTestCase {
         let rest = app.descendants(matching: .any)["Rest time"].firstMatch, effort = app.descendants(matching: .any)["Effort"].firstMatch
         let back = app.buttons["Back to the rest"] // XCTest also sees hidden parts, so this tells the two pages apart
         XCTAssertTrue(rest.waitForExistence(timeout: 60), app.debugDescription)
+        Thread.sleep(forTimeInterval: 1) // the page slides in, and takes no touches until it stands still
         let next = app.buttons["Next set"], digits = rest.staticTexts.firstMatch, top = digits.frame
         let button = next.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         button.press(forDuration: 0.05, thenDragTo: button.withOffset(CGVector(dx: 0, dy: -100)))

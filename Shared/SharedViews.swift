@@ -82,6 +82,16 @@ extension View {
         }
     }
 
+    /// Says that a workout without a single set cannot be saved.
+    func emptyQuestion(_ live: LiveModel?) -> some View {
+        alert("No workout detected", isPresented: Binding(get: { live?.asksAboutEmpty == true }, set: { if !$0 { live?.asksAboutEmpty = false } })) {
+            Button("Resume") {} // first, because a cancel button goes last, below the edge
+            Button("Discard", role: .destructive) { live?.discard() }
+        } message: {
+            Text("This can’t be saved because nothing was logged.")
+        }
+    }
+
     /// Asks whether the user is still training, after 15 quiet minutes.
     func quietQuestion(_ live: LiveModel?, onEnd: @escaping () -> Void = {}) -> some View {
         alert("Still training?", isPresented: Binding(get: { live?.asksIfDone == true }, set: { _ in })) {

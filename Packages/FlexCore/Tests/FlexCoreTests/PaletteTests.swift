@@ -30,6 +30,22 @@ import Testing
     }
 }
 
+/// The buttons of the Watch: a symbol on 22% of its own color, over black.
+@Test func watchButtonsAreVisible() {
+    for color in [Palette.accentText, Palette.warningText, Palette.infoText, Palette.errorText] {
+        let fill = [16, 8, 0].reduce(UInt32(0)) { $0 | UInt32(Double((color.dark >> UInt32($1)) & 0xFF) * 0.22) << UInt32($1) }
+        #expect(Palette.contrast(color.dark, fill) >= 4.5)
+    }
+}
+
+/// The eyes and the mouth on each face, and the face on black.
+@Test func effortFacesAreVisible() {
+    #expect(Palette.effort.count == Effort.choices.count)
+    for face in Palette.effort {
+        #expect(Palette.contrast(face.dark, Palette.onAccent.dark) >= 4.5)
+    }
+}
+
 /// WCAG asks for 3 for graphics. Auxiliary muscles are fainter on purpose: they
 /// are also drawn smaller and named in the list beside the map.
 @Test func muscleMapLevelsAreVisibleAndInOrder() {

@@ -50,6 +50,11 @@ final class LiveModel {
     }
     /// "You started 40 seconds ago." Asks whether to throw away a workout that was probably a mistake.
     var shortQuestion: String?
+    /// Set when Finish has nothing to save. Only the Watch says so.
+    var asksAboutEmpty = false
+    /// The set the user just finished. Nil again after a moment.
+    private(set) var recorded: Recorded?
+    private var recordedEnd: Task<Void, Never>?
     /// Nobody has touched the workout for a while, and FLEX asks about it.
     private(set) var asksIfDone = false
     /// Set when the user ends a quiet workout: its last set, not now.
@@ -229,6 +234,7 @@ final class LiveModel {
                 try store.deleteSet(setId)
                 $0.undo(setId)
             }
+            recorded = nil
             return
         }
         guard let exercise = workout.exercise(ofSet: setId) else { return }
@@ -244,7 +250,23 @@ final class LiveModel {
             $0.moveOn(from: setId, at: now)
         }
         if let next = workout.state.currentSetId { focusId = workout.exercise(ofSet: next)?.id }
-        if workout.isDone(setId) { tellIfActivityChanges(after: setId, at: now) }
+        guard workout.isDone(setId) else { return }
+        tellIfActivityChanges(after: setId, at: now)
+        if !isAutomatic, now.timeIntervalSinceNow > -3 { showRecorded(setId, of: exercise) }
+    }
+
+    private func showRecorded(_ setId: UUID, of exercise: SessionExercise) {
+        guard let set = LiveSet.all(of: exercise, in: self).first(where: { $0.id == setId }) else { return }
+        let new = Recorded(
+            title: "\(set.name) recorded", exercise: exercise.name,
+            detail: [set.weight, set.amount].compactMap(\.self).joined(separator: " × ")
+        )
+        recorded = new
+        recordedEnd?.cancel()
+        recordedEnd = Task { [weak self] in
+            try? await Task.sleep(for: Recorded.time)
+            if !Task.isCancelled { self?.recorded = nil }
+        }
     }
 
     private func save(_ log: SetLog, in workout: LiveWorkout) throws {
@@ -835,6 +857,13 @@ final class LiveModel {
     /// The Finish button. A workout that has only just started is probably a mistake.
     func askToFinish() {
         guard !isClosed else { return }
+        #if os(watchOS)
+        // Nothing to save, however long it took. Say so, and let the user go on.
+        if workout.progress.done == 0 {
+            asksAboutEmpty = true
+            return
+        }
+        #endif
         let now = Date.now
         switch workout.short(at: now) {
         case .drop: discard()

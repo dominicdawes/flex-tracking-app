@@ -19,7 +19,7 @@ struct RateHint: View {
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
             }
             .font(.flexSubheadlineMedium)
-            .foregroundStyle(rpe.map(Effort.color) ?? Theme.text)
+            .foregroundStyle(rpe.map(Effort.faceColor) ?? Theme.text)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .frame(minHeight: 26)
@@ -31,37 +31,45 @@ struct RateHint: View {
     }
 }
 
-/// The lower page of a rest: how hard the last set was. Tap or slide over the
-/// bars, or turn the Crown. The clock of the rest is above it.
+/// The lower page of a rest: how hard the last set was, as a face and a scale. Tap or slide
+/// over the scale, or turn the Crown. The clock of the rest is above it.
 struct EffortPanel: View {
     let live: LiveModel
     let rest: RestTimer
     let scale: EffortScale
-    /// Room for the clock.
-    let top: CGFloat
 
     var body: some View {
-        let rpe = live.workout.log(rest.setId)?.rpe, color = rpe.map(Effort.color) ?? Theme.textSecondary
+        let rpe = live.workout.log(rest.setId)?.rpe
         GeometryReader { page in
             let isSmall = page.size.height < 175
             VStack(spacing: 0) {
-                Color.clear.frame(height: top)
-                Spacer(minLength: 0)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(rpe.map(scale.short) ?? "–").font(.custom("InstrumentSerif-Regular", fixedSize: isSmall ? 42 : 56)).foregroundStyle(color)
-                    Text(scale == .rir ? "RIR" : "RPE").font(.flexSubheadlineMedium).foregroundStyle(Theme.textSecondary)
-                }
-                .frame(height: isSmall ? 36 : 50)
-                .accessibilityHidden(true) // the bars say it
-                Text(rpe.map(Effort.sentence) ?? "Tap a bar or turn the dial")
-                    .font(.flexFootnote).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
-                    .padding(.top, isSmall ? 5 : 8)
+                EffortFace(rpe: rpe, size: min(page.size.height * 0.43, 86))
+                    .shadow(color: rpe.map { Effort.faceColor($0).opacity(0.5) } ?? .clear, radius: 14)
                 Spacer(minLength: 4)
-                EffortBars(scale: scale, rpe: rpe) { set($0) }
-                    .frame(height: page.size.height * 0.31)
-                    .padding(.bottom, 4)
+                VStack(spacing: isSmall ? 1 : 3) {
+                    if let rpe {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(scale.short(rpe)).font(.custom("InstrumentSerif-Regular", fixedSize: isSmall ? 26 : 32))
+                            Text(scale == .rir ? "RIR" : Effort.word(rpe)).font(isSmall ? .flexSubheadlineMedium : .flexHeadline)
+                        }
+                        .frame(height: isSmall ? 22 : 28)
+                        Text(Effort.repsLeft(rpe)).font(.flexFootnote).opacity(0.75)
+                    } else {
+                        Text("How hard was it?").font(isSmall ? .flexSubheadlineMedium : .flexHeadline)
+                        Text("Tap the scale or turn the dial").font(.flexFootnote).opacity(0.75)
+                    }
+                }
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .accessibilityHidden(true) // the scale says it
+                Spacer(minLength: isSmall ? 5 : 8)
+                EffortBar(scale: scale, rpe: rpe) { set($0) }
+                    .frame(height: isSmall ? 27 : 33)
+                    .padding(.bottom, isSmall ? 3 : 6)
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, isSmall ? 6 : 10)
             .frame(width: page.size.width, height: page.size.height)
         }
     }
@@ -73,29 +81,62 @@ struct EffortPanel: View {
     }
 }
 
-/// Eight slanted bars, taller as it gets harder.
-private struct EffortBars: View {
+/// The color of the effort, from the top of the screen down to black.
+struct EffortGlow: View {
+    let rpe: Double?
+
+    var body: some View {
+        let color = rpe.map(Effort.faceColor) ?? Theme.surfaceSelected
+        LinearGradient(
+            stops: [.init(color: color.opacity(0.75), location: 0), .init(color: color.opacity(0.3), location: 0.42), .init(color: .clear, location: 0.85)],
+            startPoint: .top, endPoint: .bottom
+        )
+        .animation(.easeInOut(duration: 0.3), value: rpe)
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// The eight steps in one flat row, in groups that feel alike, with a dot for each.
+private struct EffortBar: View {
+    private static let groups = [[0], [1], [2, 3], [4, 5], [6, 7]]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let scale: EffortScale
     let rpe: Double?
     let onPick: (Double) -> Void
 
     var body: some View {
-        let choices = Effort.choices
+        let choices = Effort.choices, picked = rpe.map(Effort.step)
         GeometryReader { box in
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(Array(choices.enumerated()), id: \.element) { index, choice in
-                    let isLit = rpe.map { choice <= $0 } ?? false
-                    SlantedBar()
-                        .fill(isLit ? Effort.color(rpe ?? choice) : Theme.surfaceSelected)
-                        .frame(height: box.size.height * (0.4 + 0.6 * Double(index) / Double(choices.count - 1)))
+            let gap: CGFloat = 3, cell = (box.size.width - gap * CGFloat(Self.groups.count - 1)) / CGFloat(choices.count)
+            HStack(spacing: gap) {
+                ForEach(Array(Self.groups.enumerated()), id: \.offset) { place, group in
+                    let first: CGFloat = place == 0 ? 10 : 5, last: CGFloat = place == Self.groups.count - 1 ? 10 : 5
+                    HStack(spacing: 0) {
+                        ForEach(group, id: \.self) { step in
+                            Circle().fill(Theme.text.opacity(0.4)).frame(width: 4, height: 4).frame(width: cell, height: box.size.height)
+                        }
+                    }
+                    .background(
+                        Theme.text.opacity(0.17),
+                        in: UnevenRoundedRectangle(topLeadingRadius: first, bottomLeadingRadius: first, bottomTrailingRadius: last, topTrailingRadius: last)
+                    )
                 }
             }
-            .frame(width: box.size.width, height: box.size.height, alignment: .bottom)
+            .overlay(alignment: .leading) {
+                if let picked {
+                    let before = Self.groups.firstIndex { $0.contains(picked) } ?? 0
+                    Capsule().fill(Theme.text)
+                        .frame(width: cell * 0.8, height: box.size.height - 8)
+                        .offset(x: cell * (CGFloat(picked) + 0.1) + gap * CGFloat(before))
+                        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: picked)
+                }
+            }
             .contentShape(.rect)
-            // Before the page's own swipe, so that sliding over the bars does not turn the page.
+            // Before the page's own swipe, so that sliding over the scale does not turn the page.
             .highPriorityGesture(DragGesture(minimumDistance: 0).onChanged { touch in
-                let index = Int(touch.location.x / box.size.width * Double(choices.count))
-                onPick(choices[min(max(index, 0), choices.count - 1)])
+                let step = Int((touch.location.x / max(box.size.width, 1) * Double(choices.count)).rounded(.down))
+                onPick(choices[min(max(step, 0), choices.count - 1)])
             })
         }
         .accessibilityElement(children: .ignore)
@@ -108,19 +149,6 @@ private struct EffortBars: View {
             case .decrement: onPick(choices[max((place ?? 1) - 1, 0)])
             @unknown default: break
             }
-        }
-    }
-}
-
-private struct SlantedBar: Shape {
-    func path(in box: CGRect) -> Path {
-        let lean = min(box.width * 0.35, box.height)
-        return Path { path in
-            path.move(to: CGPoint(x: box.minX, y: box.minY + lean))
-            path.addLine(to: CGPoint(x: box.maxX, y: box.minY))
-            path.addLine(to: CGPoint(x: box.maxX, y: box.maxY))
-            path.addLine(to: CGPoint(x: box.minX, y: box.maxY))
-            path.closeSubpath()
         }
     }
 }

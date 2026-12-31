@@ -85,6 +85,13 @@ public struct Streak: Codable, Equatable, Sendable {
         return later
     }
 
+    /// With workouts that whoever made this streak did not know of yet.
+    public func adding(_ more: [LocalDay]) -> Streak {
+        var later = self
+        later.days = (days + more.filter { $0 >= weekStart && $0 <= lastDay }).sorted()
+        return later
+    }
+
     public var isMet: Bool { days.count >= planned }
     /// This week counts as soon as it is met.
     public var weeks: Int { finished + (isMet ? 1 : 0) }

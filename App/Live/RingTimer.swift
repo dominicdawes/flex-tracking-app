@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Runs one interval block: a ring that empties, the station, and what is next (S48).
 struct RingTimer: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let live: LiveModel
     let run: IntervalRun
 
@@ -28,7 +29,8 @@ struct RingTimer: View {
                         .accessibilityLabel(live.isMuted ? "Turn sound on" : "Mute")
                     }
                     clock(phase)
-                    station(phase)
+                    ZStack { station(phase).frame(maxWidth: .infinity).id(run.index).transition(SetTurn.transition(reduceMotion)) }
+                        .animation(SetTurn.animation(reduceMotion), value: run.index)
                 }
             }
             .frame(maxWidth: .infinity)

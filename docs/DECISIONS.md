@@ -62,6 +62,13 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The mockups are not in this repo | They show Dominic's own photos, and the repo is public |
 | A workout on the Watch opens with "Ready", 3, 2, 1. The workout itself runs from the tap, so its time includes those 4 seconds. | Dominic, as in Apple's Workout app. If the workout waited for the count, a wrist that drops at once could keep it from starting. |
 | The iPhone has no count | Dominic showed it on the Watch. Sprints on both already count in. |
+| On the Watch, Finish without a logged set says "No workout detected", at any time, with Resume and Discard. | Dominic, after Strava's message. There was never anything to save, but the Watch did not say so. |
+| After Done, "Set 1 recorded" shows for 1.2 seconds. Then the next page or exercise slides in from the right, on both devices. | Dominic lost track in supersets of whether a tap counted, because only the title changed. The set is saved at the tap, not after the message. |
+| The Watch moves its pages by hand (`SlideIn`) instead of with a SwiftUI transition | On a page of a `TabView` on watchOS 26, transitions do nothing. Video frames from the simulator showed a hard cut. |
+| Effort on the Watch is a face with its own color for each step, and one flat scale | Dominic, after Apple's effort screen and a stress app. The faces are drawn in code, so no one else's artwork is used. |
+| The Watch's buttons are a bright symbol on 22% of its own color | Dominic chose it over pastel fills with dark symbols, from pictures of both |
+| The streak on the Watch counts weeks, like on the iPhone | The reference counted days. A daily streak would punish rest (S46). |
+| The plan for the Watch now holds this week's workouts and the streak, as an optional part | The Watch only has the last time of each workout. An older app on either side still works, and the Watch then shows no week. |
 | Under 15 seconds without a set, Finish drops the workout. Up to a minute, or with a set, it asks. | Dominic: not kept under 15 seconds, a question from 30 seconds to a minute. We closed the gap between 15 and 30 with the question, and a logged set is never dropped without one. |
 | The rest and the effort are one scroll on the Watch, moved by one number from 0 to 1 | Dominic: the effort scale flashed onto the screen after a burst of taps on the wrist. Two pages swapped places, and each click of the Crown gave a tap. |
 | The Crown rates only after the scroll stood still for a moment. Turning back before anything is rated scrolls back. | The end of the same turn must not rate the set |

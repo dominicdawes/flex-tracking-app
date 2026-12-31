@@ -95,6 +95,25 @@ private struct Pair {
     #expect(try !pair.watch.apply(future), "Made by a FLEX this one cannot read")
 }
 
+@Test func theWatchKnowsTheWeekAndTheStreak() throws {
+    let pair = try Pair(), today = LocalDay(.now, in: .current)
+    try pair.sync()
+    #expect(try pair.watch.trainingWeek(on: today) == nil, "An older iPhone app sends none")
+    let plan = try pair.plan(at: now + 1, settings: .init(weekStart: .monday))
+    #expect(try pair.watch.apply(plan))
+    let sent = try #require(plan.training), week = try #require(try pair.watch.trainingWeek(on: today))
+    #expect(week == sent)
+    #expect(try pair.phone.watchPlan(settings: .init(weekStart: .monday)).matches(plan), "Nothing changed, so nothing needs sending")
+
+    // A workout done on the Watch counts at once, and still once after the iPhone has it.
+    let session = try pair.train(pair.workout().id, at: .now - 700)
+    let own = try #require(try pair.watch.trainingWeek(on: today))
+    #expect(own.done.contains { $0.id == session.id } && own.streak.days.count == sent.streak.days.count + 1)
+    #expect(try pair.phone.receive(session))
+    #expect(try pair.watch.apply(pair.plan(at: now + 2, settings: .init(weekStart: .monday))))
+    #expect(try pair.watch.trainingWeek(on: today) == own)
+}
+
 @Test func aWatchWorkoutArrivesExactlyOnce() throws {
     let pair = try Pair()
     try pair.sync()

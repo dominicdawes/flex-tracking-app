@@ -66,6 +66,13 @@ extension FlexStore {
             plan.bests = try db.bestEfforts().filter { exerciseIds.contains($0.exerciseId) }
             plan.received = try Row.fetchAll(db, sql: "SELECT * FROM sync_receipt ORDER BY received_at DESC, session_id LIMIT 200")
                 .map { Receipt(sessionId: $0["session_id"], revision: $0["revision"]) }
+            if let start = settings.weekStart {
+                let days = try Int.fetchAll(db, sql: "SELECT local_day FROM session WHERE end IS NOT NULL ORDER BY local_day").map(LocalDay.init(number:))
+                let goals = try db.profile().weeklyGoals ?? []
+                let streak = Streak(sessionDays: days, goals: goals, planned: goals.last?.sessions ?? 3, start: start, today: today)
+                let week = try db.sessions(where: "end IS NOT NULL AND local_day >= ?", [streak.weekStart.number])
+                plan.training = TrainingWeek(streak: streak, done: week.compactMap(DoneWorkout.init))
+            }
             return plan
         }
     }
@@ -122,6 +129,13 @@ extension FlexStore {
         }
     }
 
+    /// This week and the streak on the Watch, with its own workouts. Nil until an iPhone sent them.
+    public func trainingWeek(on today: LocalDay) throws -> TrainingWeek? {
+        let sent: [TrainingWeek] = try writer.read { try JSONColumn.list(try $0.syncValue("training") ?? "[]") }
+        guard let week = sent.first?.on(today) else { return nil }
+        return week.adding(try sessions(from: week.streak.weekStart, through: today).compactMap(DoneWorkout.init))
+    }
+
     /// Whether the iPhone ever sent a plan.
     public func hasPlan() throws -> Bool {
         try writer.read { try $0.syncValue("plan_source") != nil }
@@ -163,6 +177,7 @@ extension FlexStore {
             if let routine = plan.routine { try db.write(routine) }
             try db.setSyncValue("agenda", try JSONColumn.listText(plan.agenda ?? []))
             try db.setSyncValue("finished", try JSONColumn.listText(plan.finished ?? []))
+            try db.setSyncValue("training", try JSONColumn.listText([plan.training].compactMap(\.self)))
             try db.setSyncValue("bests", try JSONColumn.listText(plan.bests ?? []))
 
             // This Watch's own copy of its workouts is as good as the iPhone's.

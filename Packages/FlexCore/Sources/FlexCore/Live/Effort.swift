@@ -33,6 +33,19 @@ public enum EffortScale: String, Codable, CaseIterable, Sendable {
 public enum Effort {
     public static let choices: [Double] = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 
+    /// Which of the eight choices this is, or the one just below it.
+    public static func step(_ rpe: Double) -> Int { choices.lastIndex { $0 <= rpe } ?? 0 }
+
+    /// One word beside the number.
+    public static func word(_ rpe: Double) -> String {
+        ["Easy", "Comfortable", "Working", "Hard", "Tough", "Very hard", "Near limit", "All out"][step(rpe)]
+    }
+
+    /// Shorter than `sentence`, for the line under that word.
+    public static func repsLeft(_ rpe: Double) -> String {
+        ["Many reps left", "Three more reps", "Two or three more", "Two more reps", "One or two more", "One more rep", "Maybe one more", "Nothing left"][step(rpe)]
+    }
+
     public static func sentence(_ rpe: Double) -> String {
         switch rpe {
         case ..<6.5: "Easy, many reps left"

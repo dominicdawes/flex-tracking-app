@@ -112,7 +112,7 @@ private struct RestScroll<Page: View>: View {
     var body: some View {
         let place = scroll.place, hasEffort = scale != .hidden
         GeometryReader { screen in
-            let height = screen.size.height, small: CGFloat = height < 175 ? 30 : 36
+            let height = screen.size.height, small: CGFloat = height < 175 ? 24 : 28
             ZStack {
                 page(isShown && place == 0) { go(toEnd: true) }
                     .frame(width: screen.size.width, height: height)
@@ -122,22 +122,28 @@ private struct RestScroll<Page: View>: View {
                     .allowsHitTesting(place == 0)
                     .accessibilityHidden(place > 0)
                 if hasEffort {
-                    EffortPanel(live: live, rest: rest, scale: scale, top: small + 8)
+                    EffortPanel(live: live, rest: rest, scale: scale)
                         .frame(width: screen.size.width, height: height)
                         .modifier(Fading(part: 1 - place, shift: height * 0.5, isStill: reduceMotion))
                         .allowsHitTesting(place == 1)
                         .accessibilityHidden(place < 1)
-                    if place == 1 { back(small).frame(maxHeight: .infinity, alignment: .top).transition(.opacity) }
+                    if place == 1 { back.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).transition(.opacity) }
                 }
                 if let spot {
                     LiveClock(start: rest.start, size: spot.size, scale: 1 + (small / spot.size - 1) * place, spoken: rest.isPaused ? "Rest time, paused" : "Rest time") {
                         isEnding(rest, at: $0) ? Theme.warningText : Theme.text
                     } text: { date, _ in restText(rest, at: date) }
-                        // Laid out, not moved, so VoiceOver finds it where it is seen.
-                        .padding(.top, max(0, spot.middle + (small / 2 - spot.middle) * place - spot.size * 0.46))
-                        .frame(maxHeight: .infinity, alignment: .top)
+                        // Laid out, not moved, so VoiceOver finds it where it is seen. It ends in the
+                        // top left corner, where the heart rate was.
+                        .fixedSize()
+                        .padding(.top, spot.middle + (corner(screen).y - spot.middle) * place - spot.size * 0.46)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .offset(x: (corner(screen).x - screen.size.width / 2) * place)
                         .allowsHitTesting(false)
                 }
+            }
+            .overlay(alignment: .topTrailing) {
+                if hasEffort { PageDots(count: 2, place: place).padding(.top, 18).allowsHitTesting(false) }
             }
             .contentShape(.rect)
             .simultaneousGesture(drag(height), including: hasEffort ? .all : .subviews)
@@ -147,7 +153,11 @@ private struct RestScroll<Page: View>: View {
         .onPreferenceChange(ClockSpot.Key.self) { new in
             Task { @MainActor in if spot == nil || scroll.place == 0, let new { spot = new } }
         }
-        .background { fill.opacity(1 - 0.6 * place) }
+        .background {
+            fill.opacity(1 - place)
+            if hasEffort { EffortGlow(rpe: live.workout.log(rest.setId)?.rpe).opacity(place) }
+        }
+        .onChange(of: place > 0.5, initial: true) { model.showsEffort = place > 0.5 }
         .focusable(takesCrown)
         .focused($hasCrown)
         .focusEffectDisabled()
@@ -163,7 +173,10 @@ private struct RestScroll<Page: View>: View {
         }
         .onChange(of: takesCrown) { hasCrown = takesCrown }
         .onChange(of: isTouching) { if !isTouching { endDrag(aim: nil) } }
-        .onDisappear { wait?.cancel() }
+        .onDisappear {
+            wait?.cancel()
+            model.showsEffort = false
+        }
     }
 
     private var takesCrown: Bool { isShown && !model.isLocked && scale != .hidden }
@@ -177,13 +190,17 @@ private struct RestScroll<Page: View>: View {
         }
     }
 
-    /// The top quarter goes back to the rest. The clock itself is drawn above it.
-    private func back(_ height: CGFloat) -> some View {
+    /// The middle of the small clock: in line with the time of day, above the page.
+    private func corner(_ screen: GeometryProxy) -> CGPoint {
+        let frame = screen.frame(in: .global), isSmall = frame.width < 180
+        return CGPoint(x: isSmall ? 30 : 42, y: (isSmall ? 17 : 29) - frame.minY)
+    }
+
+    /// Beside the face, under the clock.
+    private var back: some View {
         Button { go(toEnd: false) } label: {
-            Image(systemName: "chevron.up").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.infoText)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, 12)
-                .frame(height: height + 4)
+            Image(systemName: "chevron.up").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.text)
+                .frame(width: 40, height: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

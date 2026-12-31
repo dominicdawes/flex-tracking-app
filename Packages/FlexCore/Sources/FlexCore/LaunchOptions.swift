@@ -81,6 +81,8 @@ public enum DemoFile: String, Sendable {
 /// Watch screens that screenshots can open directly. Raw values are
 /// `FLEXScreen` names in scripts/watch-check.sh.
 public enum WatchScreen: String, CaseIterable, Sendable {
+    /// This week day by day, and the streak below it.
+    case week, streak
     case today, before, lifting, rest, rating, interval, controls, exercises, finish, complications, quiet
     /// A workout that has just started, with touches off as under a hint of watchOS.
     case covered
