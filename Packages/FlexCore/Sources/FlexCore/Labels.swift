@@ -192,9 +192,9 @@ extension Exercise {
         }
     }
 
-    /// Lights up every part of a muscle again.
+    /// Uses every part of a muscle, and picks the muscle if it was not in use.
     public mutating func useWhole(_ muscle: Muscle) {
-        guard let index = muscles.firstIndex(where: { $0.muscle == muscle }) else { return }
+        guard let index = muscles.firstIndex(where: { $0.muscle == muscle }) else { return muscles.append(MuscleUse(muscle, .primary)) }
         muscles[index].parts = []
     }
 

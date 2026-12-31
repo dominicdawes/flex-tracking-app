@@ -11,6 +11,7 @@ struct ExerciseEditor: View {
     @State private var error: String?
     @State private var asksToDiscard = false
     @State private var picksGear = false
+    @State private var openGroup: MuscleGroup?
     /// Machines picked here, by gym. Saved with the exercise.
     @State private var picks: [UUID: UUID?] = [:]
     @State private var gymId: UUID?
@@ -21,6 +22,7 @@ struct ExerciseEditor: View {
     init(exercise: Exercise, onSave: @escaping (Exercise) -> Void = { _ in }) {
         original = exercise
         _draft = State(initialValue: exercise)
+        _openGroup = State(initialValue: exercise.mainGroup)
         self.onSave = onSave
     }
 
@@ -119,30 +121,42 @@ struct ExerciseEditor: View {
 
     private var musclesSection: some View {
         Section {
-            BodyPairView(muscles: draft.muscles) { draft.cycle($0) }
-                .padding(.vertical, 8)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: 8)], spacing: 8) {
-                ForEach(Muscle.allCases, id: \.self, content: chip)
+            BodyPairView(muscles: draft.muscles) {
+                draft.cycle($0)
+                openGroup = MuscleGroup($0)
             }
-            .padding(.vertical, 4)
-            ForEach(draft.muscles.filter { !$0.muscle.parts.isEmpty }, id: \.muscle, content: parts)
+            .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 6, trailing: 16))
+            .listRowSeparator(.hidden)
+            MuscleGroupRow(exercise: draft, opened: openGroup) { group in
+                openGroup = openGroup == group ? nil : group
+            }
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: openGroup == nil ? 12 : 2, trailing: 0))
+            .listRowSeparator(.hidden)
+            if let openGroup {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: 8)], spacing: 8) {
+                    ForEach(openGroup.muscles, id: \.self, content: chip)
+                }
+                .padding(.vertical, 4)
+                ForEach(draft.splitMuscles(in: openGroup), id: \.self, content: parts)
+            }
         } header: {
             Text("Muscles").foregroundStyle(Theme.textSecondary)
         } footer: {
-            Text("Each tap steps through primary, secondary and auxiliary (muscles that hold you steady). Pick at least one to save. If you know which part works most, such as the lower abs, pick it too. General lights up the whole muscle.")
+            Text("Tap a group to see its muscles. Each tap on a muscle steps through primary, secondary and auxiliary.")
                 .foregroundStyle(Theme.textSecondary)
         }
         .listRowBackground(Theme.surface)
     }
 
-    /// The parts of a muscle in use. "General" is all of it, for a user who does not know which part works most.
-    private func parts(of use: MuscleUse) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(use.muscle.title).font(.flexSubheadlineMedium).foregroundStyle(Theme.text)
-            partChip(use.muscle.generalTitle, isPicked: use.parts.isEmpty) { draft.useWhole(use.muscle) }
+    /// The parts of a muscle. "General" is all of it, for a user who does not know which part works most.
+    private func parts(of muscle: Muscle) -> some View {
+        let use = draft.muscles.first { $0.muscle == muscle }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(muscle.title).font(.flexSubheadlineMedium).foregroundStyle(Theme.text)
+            partChip(muscle.generalTitle, isPicked: use?.parts.isEmpty == true) { draft.useWhole(muscle) }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: 8)], spacing: 8) {
-                ForEach(use.muscle.parts, id: \.self) { part in
-                    partChip(part.title, isPicked: use.parts.contains(part)) { draft.toggle(part) }
+                ForEach(muscle.parts, id: \.self) { part in
+                    partChip(part.title, isPicked: use?.parts.contains(part) == true) { draft.toggle(part) }
                 }
             }
         }

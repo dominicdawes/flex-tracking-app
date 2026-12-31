@@ -85,13 +85,15 @@ struct DotPaths {
 
     private var paths: [Kind: Path] = [:]
     private let isOnDark: Bool
+    private let isBold: Bool
 
-    init(_ figure: DotFigure, muscles: [MuscleUse], scale: Double, isOnDark: Bool) {
-        self.isOnDark = isOnDark
+    /// `frame` leaves out the dots outside it, for a close-up. `isBold` keeps the lit muscles strong on a light page, at small sizes.
+    init(_ figure: DotFigure, in frame: MapFrame? = nil, muscles: [MuscleUse], scale: Double, isOnDark: Bool, isBold: Bool = false) {
+        (self.isOnDark, self.isBold) = (isOnDark, isBold)
         let uses = Dictionary(muscles.map { ($0.muscle, $0) }, uniquingKeysWith: { first, _ in first })
-        for dot in figure.gear + figure.dots {
+        for dot in figure.gear + figure.dots where frame?.contains(dot, margin: figure.spacing) != false {
             let use = dot.muscle.flatMap { uses[$0] }, role = use?.covers(dot.part) == true ? use?.role : nil
-            let radius = DotShade(light: dot.light, isLit: role != nil, isOnDark: isOnDark).radius * figure.spacing * scale
+            let radius = DotShade(light: dot.light, isLit: role != nil, isOnDark: isOnDark || isBold && role != nil).radius * figure.spacing * scale
             let place = CGRect(x: dot.x * scale - radius, y: dot.y * scale - radius, width: radius * 2, height: radius * 2)
             paths[Kind(role: role, light: dot.light), default: Path()].addEllipse(in: place)
         }
@@ -100,7 +102,7 @@ struct DotPaths {
     /// `color` gives the color of each kind of dot at full strength. Nil is skin and equipment.
     func fill(_ context: GraphicsContext, color: (MuscleRole?) -> Color) {
         for (kind, path) in paths {
-            let shade = DotShade(light: kind.light, isLit: kind.role != nil, isOnDark: isOnDark)
+            let shade = DotShade(light: kind.light, isLit: kind.role != nil, isOnDark: isOnDark || isBold && kind.role != nil)
             context.fill(path, with: .color(color(kind.role).opacity(shade.opacity)))
         }
     }

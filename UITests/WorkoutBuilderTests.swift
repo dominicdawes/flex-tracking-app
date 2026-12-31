@@ -48,10 +48,14 @@ final class WorkoutBuilderTests: XCTestCase {
         tap(app.buttons["Add exercise to Superset"])
         tap(app.buttons["New exercise"])
         type("Grant Rows", into: app.textFields["Exercise name"])
+        openGroup("Back group")
         tap(reveal(app.buttons["Lats"]))
+        XCTAssertEqual(app.buttons["Lats"].value as? String, "Primary")
+        openGroup("Arms group")
+        XCTAssertFalse(app.buttons["Lats"].exists, "Only one group is open")
+        XCTAssertEqual(app.buttons["Back group"].value as? String, "Primary")
         tap(reveal(app.buttons["Biceps"]))
         tap(app.buttons["Biceps"])
-        XCTAssertEqual(app.buttons["Lats"].value as? String, "Primary")
         XCTAssertEqual(app.buttons["Biceps"].value as? String, "Secondary")
         shoot("2-create-grant-rows")
         // The workout behind this sheet has a Save button too.
@@ -98,10 +102,21 @@ final class WorkoutBuilderTests: XCTestCase {
         tap(app.buttons["Create exercise"], timeout: 60)
         // Return closes the keyboard, which would cover the muscles.
         type(name + "\n", into: app.textFields["Exercise name"])
-        tap(reveal(app.buttons["Abdominals"]))
+        shoot("muscle-groups-1-closed")
+        openGroup("Back group")
         tap(reveal(app.buttons["Lats"]))
         XCTAssertEqual(app.buttons["Lats"].value as? String, "Primary")
+        shoot("muscle-groups-2-back")
+        openGroup("Neck group") // the last card
+        XCTAssertTrue(reveal(app.buttons["Neck"]).isHittable)
+        openGroup("Legs group")
+        XCTAssertTrue(app.buttons["Tibialis"].exists)
+        shoot("muscle-groups-3-legs")
+        openGroup("Core group") // its parts show before a pick
+        XCTAssertFalse(app.buttons["Abdominals (general)"].isSelected)
+        shoot("muscle-groups-4-core")
         tap(reveal(app.buttons["Lower abs"]))
+        XCTAssertEqual(app.buttons["Core group"].value as? String, "Primary")
         XCTAssertTrue(app.buttons["Lower abs"].isSelected)
         XCTAssertFalse(app.buttons["Abdominals (general)"].isSelected)
         shoot("muscle-parts-1-editor")
@@ -129,8 +144,19 @@ final class WorkoutBuilderTests: XCTestCase {
         field.typeText(text)
     }
 
+    /// Swipes along the row of muscle groups to a card, and opens it.
+    private func openGroup(_ name: String) {
+        let card = app.buttons[name], row = app.scrollViews.containing(.button, identifier: "Back group").firstMatch
+        _ = reveal(row)
+        for _ in 0..<4 where !card.isHittable { row.swipeLeft() }
+        for _ in 0..<4 where !card.isHittable { row.swipeRight() }
+        tap(card)
+        XCTAssertTrue(card.wait(for: \.isSelected, toEqual: true, timeout: 5), "\(name) must open")
+    }
+
     /// Scrolls down until the element can be tapped.
     private func reveal(_ element: XCUIElement) -> XCUIElement {
+        _ = element.wait(for: \.isHittable, toEqual: true, timeout: 1) // a list may still be moving
         for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
         return element
     }
