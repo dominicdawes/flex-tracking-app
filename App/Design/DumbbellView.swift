@@ -1,8 +1,8 @@
 import FlexCore
 import SwiftUI
 
-/// A dot-art dumbbell that turns slowly while it is on screen (S55). It stands
-/// still with Reduce Motion on.
+/// Two dot-art dumbbells that turn slowly while they are on screen (S55). They
+/// stand still with Reduce Motion on.
 struct DumbbellView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isVisible = true
@@ -13,9 +13,9 @@ struct DumbbellView: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: step, paused: reduceMotion || !isVisible)) { context in
-            DumbbellDots(turn: reduceMotion ? 0.6 : 0.6 + context.date.timeIntervalSince(start) * 0.45)
+            DumbbellDots(turn: DotDumbbell.rest + (reduceMotion ? 0 : context.date.timeIntervalSince(start) * 0.3))
         }
-        .aspectRatio(1.2, contentMode: .fit)
+        .aspectRatio(DotDumbbell.width / DotDumbbell.height, contentMode: .fit)
         .onScrollVisibilityChange(threshold: 0.05) { isVisible = $0 }
         .accessibilityHidden(true)
     }
@@ -26,17 +26,17 @@ private struct DumbbellDots: View {
 
     var body: some View {
         Canvas { context, size in
-            let scale = size.width / 1.2
-            // Five shades, so 600 dots take five fills.
-            var shades = [Path](repeating: Path(), count: 5)
+            let scale = size.width / DotDumbbell.width
+            // Eight shades, so 2,600 dots take eight fills.
+            var shades = [Path](repeating: Path(), count: 8)
             for dot in DotDumbbell.dots(turn: turn) {
-                let radius = (0.0035 + 0.0065 * dot.light) * scale
-                shades[min(4, Int(dot.light * 5))].addEllipse(in: CGRect(
+                let radius = DotDumbbell.spacing * (0.24 + 0.2 * dot.light) * scale
+                shades[min(7, Int(dot.light * 8))].addEllipse(in: CGRect(
                     x: size.width / 2 + dot.x * scale - radius, y: size.height / 2 + dot.y * scale - radius, width: radius * 2, height: radius * 2
                 ))
             }
             for (index, path) in shades.enumerated() {
-                context.fill(path, with: .color(Theme.dotOff.mix(with: Theme.text, by: Double(index) / 4)))
+                context.fill(path, with: .color(Theme.dotOff.mix(with: Theme.text, by: Double(index) / 7)))
             }
         }
     }

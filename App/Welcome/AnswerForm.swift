@@ -104,7 +104,7 @@ private struct GoalPicker: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            DumbbellView().frame(maxWidth: .infinity, maxHeight: 220)
+            DumbbellView().frame(maxWidth: .infinity, maxHeight: 160)
             FlowLayout(spacing: 12, isCentered: true) {
                 ForEach(Goal.allCases, id: \.self) { goal in
                     ChoicePill(title: goal.title, isPicked: goals.contains(goal)) { goals.formSymmetricDifference([goal]) }

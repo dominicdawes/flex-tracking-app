@@ -63,8 +63,7 @@ struct StartMenu: View {
                     Text(item.title).font(.flexHeadline).foregroundStyle(Theme.text)
                 }
                 .multilineTextAlignment(.trailing)
-                Image(systemName: item.symbol)
-                    .font(.system(size: 22, weight: .medium))
+                FlexIcon(symbol: item.symbol, size: 32, mark: item.isMain ? nil : Theme.accentText)
                     .foregroundStyle(item.isMain ? Theme.onAccent : Theme.text)
                     .frame(width: 56, height: 56)
                     .background(item.isMain ? Theme.accent : Theme.surfaceRaised, in: .circle)

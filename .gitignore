@@ -19,3 +19,6 @@ xcuserdata/
 # Design references are other people's images. Only the notes are shared.
 /docs/references/*
 !/docs/references/README.md
+
+# The mesh pictures are kept in Google Drive, to save space here.
+/assets/dot-mesh-art/

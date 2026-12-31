@@ -202,6 +202,7 @@ Weeks stacked in one list that opens on this week. Each header has the dates, "W
 - **Today:** the date in an `accent` circle, with `on-accent`.
 - **Done:** a check on the card. **Missed:** `text-secondary`, with no red.
 - **Active rest and rest days:** one quiet line, so the week keeps its shape.
+- **Icons for kinds of training:** `FlexIcon`, on a grid of 48. The body takes the color of the text beside it. The dot, or the dumbbell's handle, is `accent-text`. In the month and in the Watch's week, where lime means done, the whole icon has one color.
 - **Workout type:** an icon and a word, not a color stripe, because lime and orange already have meanings here.
 - A routine repeats, so it shows the next 4 weeks. A program shows every week and marks its target date.
 
@@ -238,7 +239,9 @@ The muscle look on a story has six figures of its own (`StoryFigures`), turned 1
 
 ## Dot-art dumbbell
 
-For S55. A 3D dumbbell drawn from dots, in FLEX's own shapes. Dots nearer the viewer are larger and brighter, from `dot-off` up to `text`. It turns slowly, only while it is on screen, and stands still with Reduce Motion on. File 75 is openGym's, so take the idea and never the drawing.
+For S55. Two 3D dumbbells with six-sided heads, one standing and one lying behind it, after a picture from Dominic (December 31, 2026). The dots sit on a fixed grid. Dark rubber has small, faint dots, and edges, steel caps and handles have large, bright ones, from `dot-off` up to `text`. Each turns slowly around its own handle, only while it is on screen, and stands still with Reduce Motion on. File 75 is openGym's, so take the idea and never the drawing.
+
+The line that says what a disabled Continue waits for stands 24 points above it.
 
 Goal pills below it: `surface-raised`, or `text` with a `background` label when picked. Lime stays on Continue.
 
@@ -289,6 +292,7 @@ Numbers roll like a combination lock. Sheets and selections use the system sprin
 
 Not planned. Ask Dominic before building one.
 
+- **Load screen in motion:** an athlete with motion blur and one large serif line at the bottom, after files 68 and 82–90. Those photos are not free to use. A version drawn from FLEX's own dot runner needs no photo. iOS allows only a still picture while an app starts, so any movement would come after it, and must never make the user wait.
 - **Shimmer on the floating bar:** a soft gradient that moves from left to right across the tab bar and the round button, as in Oura (file 72). Dominic is not sure it fits FLEX. If it comes back, it must stay still with Reduce Motion on and cost nothing while the user scrolls.
 
 ## Where the values come from

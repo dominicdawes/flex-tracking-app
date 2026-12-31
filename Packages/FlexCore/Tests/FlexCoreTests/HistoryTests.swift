@@ -128,12 +128,20 @@ func dotsFollowTheLightOrTheShadow(isLit: Bool) {
     #expect(ExerciseArt(exercise: "Narrow Stance Leg Press") == nil)
 }
 
-@Test func dumbbellShowsOnlyItsNearSide() {
+@Test func dumbbellsTurnInPlace() {
     for step in 0..<24 {
         let dots = DotDumbbell.dots(turn: Double(step) * .pi / 12)
-        #expect((150...1_000).contains(dots.count), "\(dots.count) at step \(step)")
-        #expect(dots.allSatisfy { abs($0.x) < 0.6 && abs($0.y) < 0.5 && (0...1).contains($0.light) })
+        #expect((2_000...3_200).contains(dots.count), "\(dots.count) at step \(step)")
+        #expect(dots.allSatisfy { (0...1).contains($0.light) })
+        // Nothing is cut off at the edge of the picture.
+        let edge = DotDumbbell.spacing / 2
+        #expect(dots.allSatisfy { abs($0.x) < DotDumbbell.width / 2 - edge && abs($0.y) < DotDumbbell.height / 2 - edge }, "step \(step)")
+        // Bright steel and dark rubber, from every side.
+        #expect(dots.count { $0.light > 0.8 } > 250 && dots.count { $0.light < 0.4 } > 1_000)
     }
+    // Six equal sides: after a sixth of a circle it looks the same. A few dots on an edge may differ.
+    let (now, later) = (Set(DotDumbbell.dots(turn: 0.3).map { [$0.x, $0.y] }), Set(DotDumbbell.dots(turn: 0.3 + .pi / 3).map { [$0.x, $0.y] }))
+    #expect(now.symmetricDifference(later).count < 20)
 }
 
 @Test func aLongNoteShowsThePartThatWasFound() {

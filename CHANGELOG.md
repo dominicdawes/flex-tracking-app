@@ -18,6 +18,9 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - When a workout finishes your week, FLEX celebrates your streak: the flame fills up and flickers, fireworks go off and the count goes up by one. Turn it off under **Celebrate my streak** in Settings.
 - "3 of 31 days trained" in Logs counts the days on screen, with their dates. It used to show every day you ever trained, whichever month you looked at.
 - The activity grid in Logs turns three months at a time, by swiping or with the arrows. No square is cut off, and the count follows.
+- FLEX's own icons for kinds of training, with a lime dot: in the START menu, the calendar and plan, and on the Watch
+- The welcome shows a new pair of dumbbells, with six-sided heads and bright steel
+- FLEX has an app icon, a dumbbell on white, or on black in dark mode. It is temporary.
 - A soft light below the line of your body weight, on Dash and on its page
 - Apple Health also gets the energy, distance and effort of your workouts, and the body weight and body fat you type in. FLEX can show your body fat and active energy from there. iOS asks you once for the new permissions.
 

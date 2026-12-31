@@ -71,7 +71,7 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 | `65-equinox-program-page.jpg` | Equinox+: program page with art fading into black, the name, start and end dates, then sessions | Workout details page (S57), S51 |
 | `66-lifetime-progress-cards.jpg` | Life Time: cards with one large number, a small unit and a row of dots or bars | Dash (N1), stat cards |
 | `67-lifetime-goals-dot-orb.jpg` | Life Time: a dot-art sphere above goal pills | Welcome flow (S55) |
-| `68-macrofactor-motion-blur.jpg` | MacroFactor Workouts: motion-blurred training photo with bold text | App Store pictures |
+| `68-macrofactor-motion-blur.jpg` | MacroFactor Workouts: motion-blurred training photo with bold text | Load screen, App Store pictures |
 | `69-macrofactor-week-strip.jpg` | MacroFactor Workouts: upright day capsules above the active program. Dominic boxed this in red. | Week strip (S54) |
 | `70-oura-profile.png` | Oura: serif title over a soft gradient, with Overview and Records tabs | Profile (S56) |
 | `71-oura-my-health.png` | Oura: large serif title fading out under a small sans one, floating pill | Collapsing header, floating bars |
@@ -85,6 +85,15 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 | `79-precor-muscle-names.jpg` | The same placard's labeled muscles, back and front | Muscle map (S1) |
 | `80-smith-bench-press-label.jpg` | Smith machine label: 25 lb when empty, and a runner with the worked muscles in orange | Dot-art poses (S58), machine starting weight (S25) |
 | `81-leg-press-label.jpg` | Leg press label: a runner from behind, and the press at start and stop | Dot-art poses (S58), exercise demos (C9) |
+| `82-vade-rowing-motion-blur.png` | Vade, a coming fitness app: a rower with long streaks behind the body, and wide capitals on black | Load screen, App Store pictures |
+| `83-vade-less-typing-more-training.jpg` | Vade: a triceps extension from behind, the background streaked, "Less typing. More training." | Load screen, App Store pictures |
+| `84-pilates-x-strength.jpg` | A video cover: side plank with a dumbbell, and wide lowercase type partly behind the arm | Load screen, pictures for Pilates |
+| `85-mobility-lunge-twist.webp` | A lunge with a twist and one arm up, on grey | Load screen, pictures for mobility |
+| `86-sprinter-side-view.jpg` | A sprinter from the side, sharp, with a soft, unfocused crowd | Load screen, pictures for sprints |
+| `87-sprinter-front-view.jpg` | A sprinter from the front | Load screen, pictures for sprints |
+| `88-peakr-welcome-motion-blur.webp` | Peakr: a welcome screen with a fully blurred athlete that fades to black, and one white button | Load screen, welcome |
+| `89-sensia-morning-runner.jpg` | Sensia: a grey runner with streaks behind, a serif greeting, and lime light at the bottom. Dominic crossed out the other two phones. | Load screen, Dash greeting |
+| `90-sensia-move-with-meaning.jpg` | Sensia's website: an athlete who dissolves into lime from the waist down. Dominic crossed out the right half. | Load screen, marketing |
 
 ## What Dominic wants to take
 
@@ -95,6 +104,7 @@ Dominic's inspiration images. The files stay on Dominic's laptop, because this r
 - **From files 41–54:** bands, a gamified streak page, quick add, ring timers, swipes on a set, a home page for each routine and program, and Watch timers. For the circuit builder (52, 53), take only the fields, not the look.
 - **From files 55–63, for multi-week programs (late milestone):** a system of building, loading, peaking and deloading, for a competition, a preseason or a physique contest. Take the structure, not the athletes or their plans: FLEX has no celebrity routines.
 - **From files 64–76:** day capsules with a month view, a dot-art dumbbell in the welcome flow, a two-part Profile, a details page for workouts, and Oura's mix of serif titles and sans text.
+- **From files 68 and 82–90, for the load screen, and maybe for marketing later:** athletes in motion with motion blur, streaks behind a sharp body or a body blurred into color, grain, and large type at the bottom. These photos are not free to use, so FLEX needs its own art or licensed photos.
 - **Circled details:** digits that roll into place (16), and the increase over last time shown on the set row (30).
 
 ### By image

@@ -176,7 +176,7 @@ private struct SprintTool: View {
         GeometryReader { page in
             VStack(spacing: 0) {
                 HStack(spacing: 5) {
-                    Image(systemName: "figure.run").accessibilityHidden(true)
+                    FlexIcon(symbol: "figure.run", size: 24)
                     Text(title)
                 }
                 .font(.flexHeadline).foregroundStyle(isRunning ? Theme.accentText : Theme.textSecondary)

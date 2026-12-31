@@ -1,112 +1,140 @@
 import Foundation
 
-/// A turning dumbbell drawn from dots (S55), in FLEX's own shape: a round
-/// handle between two six-sided heads.
+/// A pair of six-sided dumbbells drawn from dots (S55), one standing and one
+/// lying behind it. Each turns around its own handle, so the pair stays in place.
+/// The dots sit on a fixed grid, and the light on the steel moves through them.
 public enum DotDumbbell {
     public struct Dot: Hashable, Sendable {
-        /// From the middle, right and down. The dumbbell is about 1 wide.
-        public var x: Double, y: Double
-        /// 0 is far away and turned aside, and 1 is close and facing the viewer.
-        public var light: Double
+        /// From the middle, right and down. The pair is `width` wide and `height` high.
+        public let x: Double, y: Double
+        /// 0 is black rubber in the shade, and 1 is bright steel.
+        public let light: Double
     }
 
-    private struct Vector: Sendable {
-        var x: Double, y: Double, z: Double
+    public static let width = 1.08, height = 0.8
+    /// From one dot to the next.
+    public static let spacing = 0.012
+    /// Where the pair stands still.
+    public static let rest = 0.52
 
-        static func * (v: Vector, k: Double) -> Vector { Vector(x: v.x * k, y: v.y * k, z: v.z * k) }
-        static func + (a: Vector, b: Vector) -> Vector { Vector(x: a.x + b.x, y: a.y + b.y, z: a.z + b.z) }
-        func dot(_ v: Vector) -> Double { x * v.x + y * v.y + z * v.z }
+    private typealias Vector = SIMD3<Double>
+
+    // Half of a head from flat to flat, half of the whole dumbbell, where its heads begin, its handle and its bright caps.
+    private static let head = 0.165, half = 0.33, inner = 0.195, handle = 0.037, cap = 0.078
+
+    private struct Bell {
+        let axis: Vector, place: Vector, spin: Double
     }
 
-    private struct Point: Sendable { var place: Vector, normal: Vector }
+    private static let bells: [Bell] = [
+        Bell(axis: Vector(0, 1, 0), place: Vector(0.33, 0, 0.25), spin: 0),
+        Bell(axis: Vector(cos(0.68), 0, -sin(0.68)), place: Vector(-0.145, -0.02, 0), spin: 0.25),
+    ]
 
-    private static let spacing = 0.026
-    private static let headRadius = 0.2, handleRadius = 0.045
-    private static let headStart = 0.2, headEnd = 0.46
+    private static let sides: [Vector] = (0..<6).map { Vector(0, cos(Double($0) * .pi / 3), sin(Double($0) * .pi / 3)) }
 
-    /// The six flat sides of a head, as directions away from the handle.
-    private static let sides: [Vector] = (0..<6).map { side in
-        let angle = Double(side) * .pi / 3
-        return Vector(x: 0, y: cos(angle), z: sin(angle))
-    }
+    private static func dot(_ a: Vector, _ b: Vector) -> Double { a.x * b.x + a.y * b.y + a.z * b.z }
 
-    private static let points: [Point] = {
-        var points: [Point] = []
-        func steps(_ from: Double, _ to: Double) -> [Double] {
-            let count = max(1, Int(((to - from) / spacing).rounded()))
-            return (0...count).map { from + (to - from) * Double($0) / Double(count) }
-        }
-        for along in steps(-headStart + spacing, headStart - spacing) {
-            for turn in 0..<11 {
-                let angle = Double(turn) * 2 * .pi / 11
-                let out = Vector(x: 0, y: cos(angle), z: sin(angle))
-                points.append(Point(place: out * handleRadius + Vector(x: along, y: 0, z: 0), normal: out))
-            }
-        }
-        let half = headRadius / 3.0.squareRoot() // half the length of one side
-        for end in [-1.0, 1.0] {
-            for side in sides {
-                let across = Vector(x: 0, y: -side.z, z: side.y)
-                for along in steps(headStart, headEnd) {
-                    for place in steps(-half, half - spacing) {
-                        points.append(Point(place: side * headRadius + across * place + Vector(x: along * end, y: 0, z: 0), normal: side))
-                    }
-                }
-            }
-            for (x, normal) in [(headStart, -end), (headEnd, end)] {
-                for y in steps(-headRadius, headRadius) {
-                    for z in steps(-headRadius, headRadius) {
-                        let place = Vector(x: x * end, y: y, z: z)
-                        guard sides.allSatisfy({ $0.dot(place) < headRadius - spacing / 2 }) else { continue }
-                        points.append(Point(place: place, normal: Vector(x: normal, y: 0, z: 0)))
-                    }
-                }
-            }
-        }
-        return points
-    }()
-
-    /// The dots that face the viewer, after a turn around the upright axis, in radians.
+    /// The dots of both dumbbells after a turn, in radians. A sixth of a circle looks like no turn at all.
     public static func dots(turn: Double) -> [Dot] {
-        let (sinTurn, cosTurn) = (sin(turn), cos(turn)), tilt = 0.42, lean = -0.3
-        func turned(_ v: Vector) -> Vector {
-            // Lean the handle, turn it, then look at it from a little above.
-            let a = Vector(x: v.x * cos(lean) - v.y * sin(lean), y: v.x * sin(lean) + v.y * cos(lean), z: v.z)
-            let b = Vector(x: a.x * cosTurn + a.z * sinTurn, y: a.y, z: a.z * cosTurn - a.x * sinTurn)
-            return Vector(x: b.x, y: b.y * cos(tilt) - b.z * sin(tilt), z: b.y * sin(tilt) + b.z * cos(tilt))
+        let columns = Int(width / spacing) + 1, rows = Int(height / spacing) + 1
+        var depth = [Double](repeating: -.infinity, count: columns * rows), light = [Double](repeating: 0, count: columns * rows)
+        for bell in bells {
+            let ray = Ray(bell, turn: turn)
+            // Only the part of the grid that this dumbbell can reach.
+            let reach = (half * half + head * head * 4 / 3).squareRoot()
+            func range(_ middle: Double, _ size: Double, _ count: Int) -> ClosedRange<Int> {
+                max(0, Int((middle - reach + size / 2) / spacing))...min(count - 1, Int((middle + reach + size / 2) / spacing) + 1)
+            }
+            for row in range(-bell.place.y, height, rows) {
+                for column in range(bell.place.x, width, columns) {
+                    let x = Double(column) * spacing - width / 2 - bell.place.x, y = height / 2 - Double(row) * spacing - bell.place.y
+                    guard let hit = ray.hit(x, y), hit.depth + bell.place.z > depth[row * columns + column] else { continue }
+                    depth[row * columns + column] = hit.depth + bell.place.z
+                    light[row * columns + column] = hit.light
+                }
+            }
         }
-        // Turning is linear, so the direction to the viewer in the dumbbell's own space is one row of it.
-        let view = Vector(x: turned(Vector(x: 1, y: 0, z: 0)).z, y: turned(Vector(x: 0, y: 1, z: 0)).z, z: turned(Vector(x: 0, y: 0, z: 1)).z)
-        return points.compactMap { point in
-            let facing = point.normal.dot(view)
-            guard facing > 0.05, !isHidden(point.place, toward: view) else { return nil }
-            let place = turned(point.place)
-            let depth = (place.z + 0.5) // about 0 to 1
-            let size = 1 + place.z * 0.25
-            return Dot(x: place.x * size, y: -place.y * size, light: min(1, max(0, 0.7 * depth + 0.35 * facing - 0.1)))
+        return depth.indices.compactMap { index in
+            guard depth[index] > -.infinity else { return nil }
+            return Dot(x: Double(index % columns) * spacing - width / 2, y: Double(index / columns) * spacing - height / 2, light: light[index])
         }
     }
 
-    /// Whether a head or the handle stands between a point and the viewer.
-    private static func isHidden(_ point: Vector, toward view: Vector) -> Bool {
-        // The handle is a tube along x, so look for where the line enters it.
-        let a = view.y * view.y + view.z * view.z, b = point.y * view.y + point.z * view.z
-        let c = point.y * point.y + point.z * point.z - handleRadius * handleRadius, root = b * b - a * c
-        if a > 1e-9, root > 0 {
-            let exit = (root.squareRoot() - b) / a
-            if exit > 0.01, abs(point.x + view.x * exit) < headStart { return true }
+    /// Looks at one dumbbell from the front and a little above. All of it is in
+    /// the dumbbell's own space, where the handle lies along x.
+    private struct Ray {
+        /// One step right, up and toward the viewer.
+        let right: Vector, up: Vector, view: Vector
+        /// How much each side of a head faces the viewer.
+        let facing: [Double]
+
+        init(_ bell: Bell, turn: Double) {
+            let axis = bell.axis, above = abs(axis.y) < 0.9 ? Vector(0, 1, 0) : Vector(0, 0, 1)
+            var a = above - axis * dot(above, axis)
+            a /= dot(a, a).squareRoot()
+            let b = Vector(axis.y * a.z - axis.z * a.y, axis.z * a.x - axis.x * a.z, axis.x * a.y - axis.y * a.x)
+            let (sinTurn, cosTurn) = (sin(turn + bell.spin), cos(turn + bell.spin)), (sinLook, cosLook) = (sin(0.593), cos(0.593))
+            let y = a * cosTurn + b * sinTurn, z = b * cosTurn - a * sinTurn
+            func own(_ v: Vector) -> Vector { Vector(dot(axis, v), dot(y, v), dot(z, v)) }
+            right = own(Vector(1, 0, 0))
+            up = own(Vector(0, cosLook, -sinLook))
+            view = own(Vector(0, sinLook, cosLook))
+            facing = sides.map { [view] in dot($0, view) }
         }
-        return [-1.0, 1.0].contains { end in
-            // The part of the line that is inside every face of the head.
-            var enter = 0.001, leave = Double.infinity
-            func cut(_ normal: Vector, _ limit: Double) {
-                let distance = limit - normal.dot(point), speed = normal.dot(view)
-                if abs(speed) < 1e-9 { if distance <= 0 { leave = -1 } } else if speed > 0 { leave = min(leave, distance / speed) } else { enter = max(enter, distance / speed) }
+
+        /// The nearest surface at this place on the screen.
+        func hit(_ x: Double, _ y: Double) -> (depth: Double, light: Double)? {
+            let start = right * x + up * y
+            var best = -Double.infinity, light = 0.0
+            for end in [-1.0, 1.0] {
+                var enter = -Double.infinity, leave = Double.infinity, face = 0
+                func cut(_ distance: Double, _ speed: Double, _ index: Int) {
+                    if abs(speed) < 1e-9 {
+                        if distance <= 0 { leave = -.infinity }
+                    } else if speed > 0 {
+                        if distance / speed < leave { (leave, face) = (distance / speed, index) }
+                    } else {
+                        enter = max(enter, distance / speed)
+                    }
+                }
+                for side in 0..<6 { cut(head - dot(sides[side], start), facing[side], side) }
+                cut(half - end * start.x, end * view.x, 6)
+                cut(end * start.x - inner, -end * view.x, 7)
+                guard leave > enter, leave > best else { continue }
+                best = leave
+                light = headLight(start + view * leave, end: end, face: face)
             }
-            for side in sides { cut(side, headRadius) }
-            cut(Vector(x: end, y: 0, z: 0), headEnd)
-            cut(Vector(x: -end, y: 0, z: 0), -headStart)
-            return leave - enter > 0.004
+            // The handle, and the wider ring where it meets a head.
+            let a = view.y * view.y + view.z * view.z, b = start.y * view.y + start.z * view.z
+            guard a > 1e-9 else { return best > -.infinity ? (best, light) : nil }
+            for (radius, from, to, base) in [(handle, 0, inner, 0.62), (cap * 0.8, inner - 0.022, inner, 0.7)] {
+                let root = b * b - a * (start.y * start.y + start.z * start.z - radius * radius)
+                guard root > 0 else { continue }
+                let leave = (root.squareRoot() - b) / a, point = start + view * leave
+                guard leave > best, abs(point.x) >= from, abs(point.x) < to else { continue }
+                let facing = (point.y * view.y + point.z * view.z) / radius
+                best = leave
+                light = base + 0.36 * facing * facing
+            }
+            return best > -.infinity ? (best, light) : nil
+        }
+
+        /// Dark rubber with bright edges, and a steel cap in the middle of each end.
+        private func headLight(_ point: Vector, end: Double, face: Int) -> Double {
+            var most = 0.0, next = 0.0
+            for side in sides {
+                let part = dot(side, point) / head
+                if part > most { (most, next) = (part, most) } else if part > next { next = part }
+            }
+            guard face > 5 else {
+                let rim = min(abs(point.x * end - half), abs(point.x * end - inner)) / head
+                return rim < 0.075 ? 0.62 : next > 0.91 ? 0.42 : 0.17 + 0.2 * min(1, facing[face])
+            }
+            let steel = cap / head
+            if most < steel { return 0.95 }
+            if most < steel + 0.07 { return 0.05 }
+            return most > 0.9 ? 0.66 : most > 0.8 ? 0.34 : 0.16 + 0.1 * abs(view.x)
         }
     }
 }

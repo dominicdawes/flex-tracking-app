@@ -112,7 +112,7 @@ private struct DayItems: View {
 
     private func row(_ item: PlanCalendar.Item) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: item.symbol).foregroundStyle(item.mark.color).accessibilityHidden(true)
+            FlexIcon(symbol: item.symbol, size: 28, mark: Theme.accentText, scales: true).foregroundStyle(Theme.text)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).font(.flexHeadline).foregroundStyle(Theme.text)
                 Text(item.mark.title).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
@@ -281,7 +281,7 @@ struct WeeksAheadView: View {
 
     private func card(_ item: PlanCalendar.Item) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: item.symbol).foregroundStyle(Theme.textSecondary)
+            FlexIcon(symbol: item.symbol, size: 28, mark: Theme.accentText, scales: true).foregroundStyle(Theme.text)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).font(.flexHeadline).foregroundStyle(Theme.text)
                 if let kind = item.kindTitle { Text(kind).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }

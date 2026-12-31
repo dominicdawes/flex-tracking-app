@@ -126,8 +126,7 @@ struct MonthView: View {
         return Button { onPick(day.day) } label: {
             VStack(spacing: 3) {
                 Text(day.day.number(style: .day)).font(.flexSubheadline).foregroundStyle(story != nil ? .white : fill ? Theme.onAccent : Theme.text)
-                Image(systemName: day.isTarget ? "flag.fill" : day.items.first?.symbol ?? "circle")
-                    .font(.system(size: 11))
+                FlexIcon(symbol: day.isTarget ? "flag.fill" : day.items.first?.symbol ?? "circle", size: 18)
                     .foregroundStyle(story != nil ? .white : fill ? Theme.onAccent : day.marks.first?.color ?? Theme.border)
                     .opacity(day.items.isEmpty && !day.isTarget ? 0 : 1)
             }

@@ -204,7 +204,7 @@ struct HandoverPage: View {
                     Button { live.skipRest() } label: {
                         VStack(spacing: 0) {
                             HStack(spacing: 6) {
-                                Image(systemName: ActivityWords.symbol(next.name, face: face)).font(.system(size: isSmall ? 18 : 22, weight: .semibold))
+                                FlexIcon(symbol: ActivityWords.symbol(next.name, face: face), size: isSmall ? 24 : 29)
                                     .foregroundStyle(look.icon)
                                 SlidingTitle(next.name).font(.flexHeadline)
                             }
@@ -321,7 +321,7 @@ private struct StartPanel<Extra: View>: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 2)
                 HStack(spacing: 6) {
-                    Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).accessibilityHidden(true)
+                    FlexIcon(symbol: symbol, size: 24)
                     SlidingTitle(title).font(.flexHeadline).accessibilityAddTraits(.isHeader)
                 }
                 Text(round).font(.flexFootnote).opacity(0.8)
@@ -390,7 +390,7 @@ struct EffortPage: View {
         return GeometryReader { page in
             VStack(spacing: 0) {
                 HStack(spacing: 5) {
-                    Image(systemName: ActivityWords.symbol(exercise.name, face: .effort)).accessibilityHidden(true)
+                    FlexIcon(symbol: ActivityWords.symbol(exercise.name, face: .effort), size: 24)
                     SlidingTitle(effort.isPaused ? "Paused" : ActivityWords.round(exercise.name, face: .effort) == "Sprint" ? "Sprint" : exercise.name)
                 }
                 .font(.flexHeadline).foregroundStyle(Theme.accentText)

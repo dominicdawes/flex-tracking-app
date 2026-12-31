@@ -1,6 +1,6 @@
 # FLEX dot art
 
-FLEX's muscle maps as pictures and data. All of it is FLEX's own drawing. Look in `previews/` first.
+FLEX's muscle maps as pictures and data. All of it is FLEX's own drawing, except `dot-mesh-art`, which Dominic supplied. Look in `previews/` first.
 
 | Folder | For | What is in it |
 | --- | --- | --- |
@@ -8,9 +8,11 @@ FLEX's muscle maps as pictures and data. All of it is FLEX's own drawing. Look i
 | `MuscleMapsWatch.xcassets` | Apple Watch | Each picture at 2x, dark only. Fewer, larger dots, so they stay clear. The body is 136 points tall. |
 | `data/*.json` | Drawing in code | Every dot with its muscle, so the app can light up any muscles. Also the equipment's shapes. |
 | `stickers` | Stories, from 1.5 | Twelve 3D gym stickers, 900 by 900 pixels. Not in the app yet. |
+| `dot-mesh-art` | Screens, stories and marketing | Thirteen objects from Dominic (December 31, 2026), 1254 by 1254 pixels on black: `body-scale`, `calendar-dumbbell`, `energy-drink`, `gym-bag`, `hand-gripper`, `hex-dumbbell`, `jump-rope`, `kettlebell`, `phone-heart-rate`, `punching-bag`, `stopwatch`, `supplement-tub` and `water-bottle`. Not in the app yet, and not in Git, to save space: they are in Dominic's Google Drive, folder "gym app". |
+| `AppIcon.xcassets`, `Icons.xcassets` | Both apps | The app icon and the icons for kinds of training. Drawn by `scripts/icons`. |
 | `previews` | People | Contact sheets, and `muscles-dark.png`, which names every muscle and part |
 
-The pictures have clear backgrounds.
+The pictures have clear backgrounds, except `dot-mesh-art`.
 
 ## Pictures
 

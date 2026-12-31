@@ -146,7 +146,7 @@ private struct WeekPage: View {
         let isDone = day.state == .done, ink = isDone ? Theme.onAccent : day.state.color
         return VStack(spacing: isSmall ? 3 : 5) {
             Text(Weekday.name(day.day.weekday).prefix(1)).font(.flexTitle).foregroundStyle(isDone ? Theme.onAccent : Theme.text)
-            Image(systemName: symbol(day)).font(.system(size: isSmall ? 13 : 16, weight: .bold)).foregroundStyle(ink).frame(height: isSmall ? 14 : 18)
+            FlexIcon(symbol: symbol(day), size: isSmall ? 20 : 25).foregroundStyle(ink).frame(height: isSmall ? 16 : 21)
             switch day.state {
             case .done:
                 Image(systemName: "checkmark").font(.system(size: isSmall ? 8 : 10, weight: .heavy)).foregroundStyle(Theme.accent)
