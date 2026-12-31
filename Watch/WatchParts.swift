@@ -177,18 +177,24 @@ struct PulseLabel: View {
     }
 }
 
-/// Fills the screen from below and drains as the time runs out.
-struct DrainingFill: View {
-    /// 1 is full.
+/// Rises from the bottom of the screen, and fills it when the time is up.
+struct RisingFill: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// How much of the time has passed. 1 is full.
     let part: Double
     let color: Color
+    /// Where it starts, as a part of the height, when something covers the bottom.
+    var floor = 0.0
 
     var body: some View {
         GeometryReader { screen in
-            Rectangle()
+            let height = screen.size.height * (floor + (1 - floor) * min(max(part, 0), 1)), corner = min(26, height)
+            UnevenRoundedRectangle(topLeadingRadius: corner, topTrailingRadius: corner)
                 .fill(color.opacity(0.28))
-                .frame(height: screen.size.height * min(max(part, 0), 1))
+                .frame(height: height)
                 .frame(maxHeight: .infinity, alignment: .bottom)
+                // Shorter than a second, so that it stands still between two steps and saves the battery.
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: part)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)

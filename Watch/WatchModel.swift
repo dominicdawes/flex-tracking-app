@@ -75,7 +75,7 @@ final class WatchModel: LiveHost {
                 let day = today
                 training = training?.adding(past.enumerated().map { index, workout in
                     var moved = workout
-                    (moved.id, moved.day, moved.rpe) = (UUID(), day - (index * 2 + 1), 8.5 - Double(index))
+                    (moved.id, moved.day, moved.rpe) = (UUID(), day - (index * 2 + 1), 8 - Double(index))
                     return moved
                 })
             }

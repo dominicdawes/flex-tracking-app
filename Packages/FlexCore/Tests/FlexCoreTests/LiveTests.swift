@@ -553,7 +553,7 @@ private func finish(_ live: inout LiveWorkout, _ id: UUID, _ change: (inout SetE
 
 @Test func effortReadsAsRPEOrRIR() {
     #expect(EffortScale.rpe.text(8.5) == "RPE 8.5" && EffortScale.rir.text(8.5) == "1.5 RIR" && EffortScale.rir.short(10) == "0")
-    #expect(Effort.sentence(9) == "One more rep possible" && Effort.sentence(6) == "Easy, many reps left")
+    #expect(Effort.sentence(9) == "One more rep possible" && Effort.sentence(6) == "Moderate, four or more reps left" && Effort.sentence(3) == "Easy, many reps left")
 }
 
 @Test func threeBeepsComeBeforeAChange() {

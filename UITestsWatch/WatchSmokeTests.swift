@@ -15,8 +15,7 @@ final class WatchSmokeTests: XCTestCase {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Push and pull'")).firstMatch
         find(row, timeout: 60)
         shoot("01-today")
-        row.tap()
-        tap(app.buttons["Start Push and pull"])
+        start("Push and pull", from: row)
         let weight = app.buttons["Warm-up 1 weight"]
         XCTAssertTrue(weight.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertTrue(app.descendants(matching: .any)["Heart rate"].firstMatch.waitForExistence(timeout: 15))
@@ -94,7 +93,7 @@ final class WatchSmokeTests: XCTestCase {
         shoot("08-locked")
         tap(app.buttons["Mark set 1 done"])
         XCTAssertTrue(rest.waitForExistence(timeout: 15))
-        app.buttons["Next set"].tap()
+        tapOnceStill(app.buttons["Next set"])
         XCTAssertTrue(app.buttons["Set 2 weight"].waitForExistence(timeout: 10), "Next set must end the rest")
 
         // 7. A force-quit loses nothing.
@@ -125,8 +124,7 @@ final class WatchSmokeTests: XCTestCase {
         launch("NEW", "today")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Squats and sprints'")).firstMatch
         find(row, timeout: 60)
-        row.tap()
-        tap(app.buttons["Start Squats and sprints"])
+        start("Squats and sprints", from: row)
 
         // 1. The last squat set changes the whole page.
         let squat = app.buttons["Mark set 1 done"]
@@ -135,7 +133,7 @@ final class WatchSmokeTests: XCTestCase {
         let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Next: Hill Sprints'")).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 15), app.debugDescription)
         shoot("20-handover")
-        next.tap()
+        tapOnceStill(next)
 
         // 2. The Crown changes the distance.
         let start = app.buttons["Start Hill Sprints"]
@@ -155,13 +153,13 @@ final class WatchSmokeTests: XCTestCase {
         let finish = app.buttons["Finish Hill Sprints"]
         XCTAssertTrue(finish.waitForExistence(timeout: 10), app.debugDescription)
         shoot("22-sprint")
-        finish.tap()
+        tapOnceStill(finish)
         let again = app.buttons["End the rest and start"]
         XCTAssertTrue(again.waitForExistence(timeout: 10), app.debugDescription)
         shoot("23-recover")
 
         // 4. A force-quit in the middle of the second sprint keeps the clock running.
-        again.tap()
+        tapOnceStill(again)
         XCTAssertTrue(finish.waitForExistence(timeout: 15), app.debugDescription)
         app.terminate()
         launch("KEEP", "today")
@@ -175,7 +173,7 @@ final class WatchSmokeTests: XCTestCase {
     /// The bike runs by itself, and asks what it showed. Nothing is made up when the user does not answer.
     func testTheBikeAsksForItsResult() throws {
         launch("YES", "bike")
-        tap(app.buttons["Start HIIT"])
+        tapOnceStill(app.buttons["Start HIIT"])
         XCTAssertTrue(app.descendants(matching: .any)["Hold 400 watts"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         shoot("24-hard")
         let watts = app.buttons["watts"]
@@ -191,7 +189,7 @@ final class WatchSmokeTests: XCTestCase {
     /// A stretch counts down on one side, then the other.
     func testAStretchChangesSides() throws {
         launch("YES", "stretch")
-        tap(app.buttons["Start Kneeling Hip Flexor"])
+        tapOnceStill(app.buttons["Start Kneeling Hip Flexor"])
         let left = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Left'")).firstMatch
         XCTAssertTrue(left.waitForExistence(timeout: 15), app.debugDescription)
         shoot("27-stretch")
@@ -255,8 +253,7 @@ final class WatchSmokeTests: XCTestCase {
         launch("NEW", "today")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Push and pull'")).firstMatch
         find(row, timeout: 60)
-        row.tap()
-        tap(app.buttons["Start Push and pull"])
+        start("Push and pull", from: row)
         tap(app.buttons["Mark warm-up 1 done"])
         let rest = app.descendants(matching: .any)["Rest time"].firstMatch
         XCTAssertTrue(rest.waitForExistence(timeout: 15), app.debugDescription)
@@ -309,8 +306,7 @@ final class WatchSmokeTests: XCTestCase {
         launch("NEW", "today")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Push and pull'")).firstMatch
         find(row, timeout: 60)
-        row.tap()
-        tap(app.buttons["Start Push and pull"])
+        start("Push and pull", from: row)
         // First: watchOS 26 lists the parts of a toolbar button under its name too.
         let cancel = app.buttons["Cancel the workout"].firstMatch, done = app.buttons["Mark warm-up 1 done"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5), app.debugDescription)
@@ -319,8 +315,7 @@ final class WatchSmokeTests: XCTestCase {
         cancel.tap()
         find(row, timeout: 15)
         XCTAssertFalse(cancel.exists)
-        row.tap()
-        tap(app.buttons["Start Push and pull"])
+        start("Push and pull", from: row)
         XCTAssertTrue(done.waitForExistence(timeout: 20), app.debugDescription)
         // Finish without a set: FLEX says that there is nothing to save. Resume goes on.
         app.swipeRight()
@@ -434,6 +429,21 @@ final class WatchSmokeTests: XCTestCase {
         _ = element.waitForExistence(timeout: timeout)
         for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(element.exists, "Missing: \(element)\n\(app.debugDescription)")
+    }
+
+    /// Opens a workout and starts it. A busy Mac can lose a tap right after launch, so it gets one more.
+    private func start(_ name: String, from row: XCUIElement) {
+        let start = app.buttons["Start \(name)"]
+        row.tap()
+        if !start.waitForExistence(timeout: 8), row.exists { tap(row) }
+        tap(start)
+    }
+
+    /// For a button on a page that slides in. That page takes no touches until it stands still.
+    private func tapOnceStill(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 15), app.debugDescription)
+        Thread.sleep(forTimeInterval: 1)
+        tap(element)
     }
 
     private func tap(_ element: XCUIElement) {

@@ -2,167 +2,186 @@ import FlexCore
 import SwiftUI
 
 extension Effort {
-    /// One color for each of the eight steps, from calm blue to a spent pink.
+    /// One color for each of the ten steps, from calm blue to a spent pink.
     static func faceColor(_ rpe: Double) -> Color { Theme.effort[step(rpe)] }
 }
 
-/// How the last set felt. A grey face waits for an answer.
+/// How the last set felt. Some faces look left, some right, some straight ahead, and each
+/// effort always has the same one. A grey face waits for an answer.
 struct EffortFace: View {
     let rpe: Double?
     let size: CGFloat
 
-    private enum Eyes { case smiling, open, tired, squeezed, closed }
-    private enum Mouth { case grin, curve(Double), teeth, wail }
-
-    private struct Look {
-        var eyes = Eyes.open
-        var mouth = Mouth.curve(0)
-        /// How wide the mouth is, as a part of the face.
-        var width = 0.34
-        /// Turns the brows. Above 0 they press down, below 0 they lift in the middle. 0 has none.
-        var brow = 0.0
-        var drops = 0
-        var isFlushed = false
-    }
-
-    private var look: Look {
-        guard let rpe else { return Look(width: 0.26) }
-        return switch Effort.step(rpe) {
-        case 0: Look(eyes: .smiling, mouth: .grin, width: 0.4)
-        case 1: Look(mouth: .curve(0.9), width: 0.4)
-        case 2: Look(mouth: .curve(0.5))
-        case 3: Look(mouth: .teeth, brow: 9)
-        case 4: Look(eyes: .closed, mouth: .teeth, width: 0.44, brow: 20)
-        case 5: Look(eyes: .tired, mouth: .curve(-0.45), width: 0.26, brow: -18, drops: 1)
-        case 6: Look(eyes: .squeezed, mouth: .wail, width: 0.32, drops: 1, isFlushed: true)
-        default: Look(eyes: .squeezed, mouth: .wail, width: 0.36, drops: 2, isFlushed: true)
-        }
-    }
+    /// A breath and the drops may reach over the edge of the circle.
+    private static let room = 1.2
 
     var body: some View {
-        let look = look, color = rpe.map(Effort.faceColor) ?? Theme.textSecondary
-        ZStack {
-            Circle().fill(RadialGradient(
-                colors: [color.mix(with: Theme.text, by: 0.28), color], center: UnitPoint(x: 0.35, y: 0.25), startRadius: 0, endRadius: size * 0.8
-            ))
-            if look.isFlushed { cheek.offset(x: -size * 0.27, y: size * 0.12); cheek.offset(x: size * 0.27, y: size * 0.12) }
-            HStack(spacing: size * 0.22) {
-                eye(look.eyes, isLeft: true)
-                eye(look.eyes, isLeft: false)
-            }
-            .offset(y: -size * 0.08)
-            if look.brow != 0 {
-                HStack(spacing: size * 0.2) {
-                    brow.rotationEffect(.degrees(look.brow))
-                    brow.rotationEffect(.degrees(-look.brow))
+        let color = rpe.map(Effort.faceColor) ?? Theme.textSecondary, step = rpe.map(Effort.step)
+        Circle()
+            .fill(LinearGradient(colors: [color.mix(with: Theme.text, by: 0.2), color], startPoint: .top, endPoint: .bottom))
+            .frame(width: size, height: size)
+            .overlay {
+                Canvas { context, box in
+                    context.translateBy(x: box.width / 2, y: box.height / 2)
+                    context.scaleBy(x: size / 100, y: size / 100)
+                    FacePen(context: context).draw(step)
                 }
-                .offset(y: -size * 0.23)
+                .frame(width: size * Self.room, height: size * Self.room)
             }
-            mouth(look.mouth).frame(width: size * look.width, height: size * 0.2).offset(y: size * 0.2)
-            if look.drops > 0 { drop.offset(x: size * 0.36, y: -size * 0.2) }
-            if look.drops > 1 { drop.offset(x: -size * 0.38, y: -size * 0.12) }
+            .accessibilityHidden(true) // the scale says it
+    }
+}
+
+/// Draws on a face that is 100 wide, with 0, 0 in its middle.
+private struct FacePen {
+    let context: GraphicsContext
+    private let ink = GraphicsContext.Shading.color(Theme.onAccent)
+    private let white = GraphicsContext.Shading.color(Theme.text)
+
+    init(context: GraphicsContext) { self.context = context }
+
+    func draw(_ step: Int?) {
+        switch step {
+        case nil:
+            eye(-12, -4); eye(12, -4)
+            line((-9, 17), (9, 17))
+        case 0: // could sleep
+            curve((-24, -5), (-9, -5), by: (-16.5, 7)); curve((9, -5), (24, -5), by: (16.5, 7))
+            curve((-8, 14), (8, 14), by: (0, 23))
+            cheek(-28, 8); cheek(28, 8)
+        case 1: // looks left, happy
+            curve((-41, -2), (-28, -4), by: (-36, -17)); curve((-18, -6), (-2, -8), by: (-11, -22))
+            curve((-32, 10), (-12, 7), by: (-20, 27))
+            cheek(2, 5)
+            sparks(4, -27)
+        case 2: // looks right, at ease
+            eye(7, -3); eye(28, -7)
+            curve((8, 14), (27, 10), by: (20, 28))
+            cheek(-4, 9); cheek(37, 4)
+        case 3: // looks left, warmed up
+            eye(-29, -6); eye(-7, -3)
+            curve((-27, 13), (-9, 16), by: (-19, 25))
+            cheek(5, 9)
+            sparks(9, -27)
+        case 4: // sure of itself
+            line((-22, -10), (-9, -6)); line((7, -10), (19, -16))
+            eye(-13, 4); eye(13, 0)
+            curve((-11, 19), (11, 14), by: (4, 32))
+            cheek(-26, 13); cheek(26, 9)
+            sparks(25, -27)
+        case 5: // determined
+            line((-21, -11), (-7, -7)); line((10, -7), (24, -12))
+            eye(-12, 4); eye(16, 3)
+            wave(from: (-8, 23), to: (13, 17))
+            cheek(-26, 13); cheek(29, 11)
+            drop(25, -27)
+        case 6: // looks left, blows out
+            curve((-34, -8), (-21, -10), by: (-26, 6)); curve((-12, -12), (3, -15), by: (-3, 4))
+            context.stroke(oval(-17, 16, 8, 11), with: ink, lineWidth: 4)
+            cheek(5, 6)
+            breath(-39, 26, from: (-23, 20))
+        case 7: // worn out
+            curve((-22, -8), (-7, -14), by: (-13, -10)); curve((9, -14), (24, -8), by: (15, -10))
+            curve((-23, 1), (-7, 1), by: (-15, 13)); curve((9, 1), (25, 1), by: (17, 13))
+            context.fill(oval(1, 21, 17, 15), with: ink)
+            cheek(-28, 12); cheek(30, 12)
+            drop(25, -28)
+        case 8: // looks right, at the limit
+            line((-6, -10), (10, -4), (-5, 3)); line((33, -14), (21, -7), (34, -2))
+            wave(from: (3, 20), to: (24, 13))
+            drop(-28, -21); drop(-14, -32, 0.8)
+            sparks(28, -25)
+            breath(42, 27, from: (25, 20))
+        default: // looks left, nothing left
+            line((-41, -8), (-27, -3), (-39, 4)); line((-1, -12), (-14, -5), (-1, 1))
+            var tilted = context
+            tilted.translateBy(x: -21, y: 19)
+            tilted.rotate(by: .degrees(-8))
+            tilted.fill(Path(roundedRect: CGRect(x: -11.5, y: -8, width: 23, height: 16), cornerRadius: 7.5), with: ink)
+            cheek(6, 9)
+            drop(23, -27); drop(8, -34, 0.8); drop(15, -13, 0.64)
         }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true) // the scale says it
     }
 
-    private var ink: Color { Theme.onAccent.opacity(0.85) }
-    private var line: CGFloat { size * 0.055 }
-    private var round: StrokeStyle { StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round) }
-    private var brow: some View { Capsule().fill(ink).frame(width: size * 0.17, height: line) }
-    private var drop: some View { Image(systemName: "drop.fill").font(.system(size: size * 0.15)).foregroundStyle(Theme.infoText.mix(with: Theme.text, by: 0.55)) }
-    private var cheek: some View {
-        Circle().fill(RadialGradient(colors: [Theme.error.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: size * 0.14))
-            .frame(width: size * 0.28, height: size * 0.28)
+    private typealias Spot = (x: Double, y: Double)
+
+    private func point(_ spot: Spot) -> CGPoint { CGPoint(x: spot.x, y: spot.y) }
+
+    private func oval(_ x: Double, _ y: Double, _ width: Double, _ height: Double) -> Path {
+        Path(ellipseIn: CGRect(x: x - width / 2, y: y - height / 2, width: width, height: height))
     }
 
-    @ViewBuilder
-    private func eye(_ eyes: Eyes, isLeft: Bool) -> some View {
-        switch eyes {
-        case .smiling: Arc(bend: -1.6).stroke(ink, style: round).frame(width: size * 0.15, height: size * 0.09)
-        case .open: Capsule().fill(ink).frame(width: size * 0.085, height: size * 0.14)
-        case .tired: Capsule().fill(ink).frame(width: size * 0.15, height: line)
-        case .closed: Arc(bend: 1.6).stroke(ink, style: round).frame(width: size * 0.14, height: size * 0.03)
-        case .squeezed: Squeezed(isLeft: isLeft).stroke(ink, style: round).frame(width: size * 0.15, height: size * 0.135)
-        }
+    private func stroke(_ path: Path, width: Double = 4.6) {
+        context.stroke(path, with: ink, style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
     }
 
-    @ViewBuilder
-    private func mouth(_ mouth: Mouth) -> some View {
-        switch mouth {
-        case .grin: Smile(mood: 1, open: 0.5).fill(ink)
-        case .curve(let mood): Smile(mood: mood).stroke(ink, style: round)
-        case .wail: Smile(mood: -0.9, open: 0.7).fill(ink)
-        case .teeth: Teeth(ink: ink, line: line).frame(height: size * 0.135)
-        }
+    private func eye(_ x: Double, _ y: Double) { context.fill(oval(x, y, 8.5, 12.5), with: ink) }
+
+    private func line(_ spots: Spot...) { stroke(Path { $0.addLines(spots.map(point)) }) }
+
+    private func curve(_ start: Spot, _ end: Spot, by bend: Spot) {
+        // Rounder than one control point makes it.
+        let (x, y) = (bend.x - (start.x + end.x) / 2, bend.y - (start.y + end.y) / 2), (wide, high) = (end.x - start.x, end.y - start.y)
+        stroke(Path {
+            $0.move(to: point(start))
+            $0.addCurve(
+                to: point(end), control1: CGPoint(x: start.x + x * 0.68 + wide * 0.08, y: start.y + y * 0.68 + high * 0.08),
+                control2: CGPoint(x: end.x + x * 0.68 - wide * 0.08, y: end.y + y * 0.68 - high * 0.08)
+            )
+        })
     }
 
-    /// A line that bends up (below 0) or down.
-    private struct Arc: Shape {
-        let bend: CGFloat
-
-        func path(in box: CGRect) -> Path {
-            var path = Path()
-            let y = bend < 0 ? box.maxY : box.minY
-            path.move(to: CGPoint(x: box.minX, y: y))
-            path.addQuadCurve(to: CGPoint(x: box.maxX, y: y), control: CGPoint(x: box.midX, y: y + bend * box.height))
-            return path
-        }
+    /// A mouth pressed together.
+    private func wave(from start: Spot, to end: Spot) {
+        let width = end.x - start.x
+        stroke(Path {
+            $0.move(to: point(start))
+            $0.addCurve(
+                to: point(end), control1: CGPoint(x: start.x + width * 0.35, y: start.y - 13), control2: CGPoint(x: start.x + width * 0.6, y: end.y + 9)
+            )
+        })
     }
 
-    /// ">" on the left and "<" on the right.
-    private struct Squeezed: Shape {
-        let isLeft: Bool
-
-        func path(in box: CGRect) -> Path {
-            let outer = isLeft ? box.minX : box.maxX, inner = isLeft ? box.maxX : box.minX
-            var path = Path()
-            path.move(to: CGPoint(x: outer, y: box.minY))
-            path.addLine(to: CGPoint(x: inner, y: box.midY))
-            path.addLine(to: CGPoint(x: outer, y: box.maxY))
-            return path
-        }
-    }
-
-    /// 1 smiles, -1 frowns. An open one is a filled shape.
-    private struct Smile: Shape {
-        let mood: CGFloat
-        var open: CGFloat = 0
-
-        func path(in box: CGRect) -> Path {
-            var path = Path()
-            let y = box.midY - mood * box.height * 0.28, bend = y + mood * box.height * 1.1
-            path.move(to: CGPoint(x: box.minX, y: y))
-            path.addQuadCurve(to: CGPoint(x: box.maxX, y: y), control: CGPoint(x: box.midX, y: bend))
-            if open > 0 {
-                path.addQuadCurve(to: CGPoint(x: box.minX, y: y), control: CGPoint(x: box.midX, y: bend + (mood < 0 ? 1 : -1) * box.height * open))
-                path.closeSubpath()
+    private func cheek(_ x: Double, _ y: Double) {
+        let path = Path {
+            for side in [-2.2, 2.2] {
+                $0.move(to: CGPoint(x: x + side + 1.2, y: y - 2.2))
+                $0.addLine(to: CGPoint(x: x + side - 1.2, y: y + 2.2))
             }
-            return path
+        }
+        context.stroke(path, with: .color(Theme.error.opacity(0.75)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+    }
+
+    private func sparks(_ x: Double, _ y: Double) {
+        for (from, to) in [((-8.0, -8.0), (-6.5, -1.5)), ((2.5, -6.5), (-0.5, 0)), ((10, 1), (4, 4))] {
+            stroke(Path { $0.move(to: CGPoint(x: x + from.0, y: y + from.1)); $0.addLine(to: CGPoint(x: x + to.0, y: y + to.1)) }, width: 3.2)
         }
     }
 
-    private struct Teeth: View {
-        let ink: Color
-        let line: CGFloat
-
-        var body: some View {
-            GeometryReader { box in
-                let size = box.size, corner = size.height * 0.42
-                ZStack {
-                    RoundedRectangle(cornerRadius: corner).fill(Theme.text)
-                    Path { path in
-                        for tooth in 1..<4 {
-                            path.move(to: CGPoint(x: size.width * CGFloat(tooth) / 4, y: 0))
-                            path.addLine(to: CGPoint(x: size.width * CGFloat(tooth) / 4, y: size.height))
-                        }
-                        path.move(to: CGPoint(x: 0, y: size.height / 2))
-                        path.addLine(to: CGPoint(x: size.width, y: size.height / 2))
-                    }
-                    .stroke(ink, lineWidth: line * 0.4)
-                    RoundedRectangle(cornerRadius: corner).stroke(ink, lineWidth: line * 0.8)
-                }
-            }
+    /// One open line, thinner than the rest: down from the tip, around, and not all the way back.
+    /// Each further drop on a face is a fifth smaller, so that they do not take it over.
+    private func drop(_ x: Double, _ y: Double, _ size: Double = 1) {
+        let path = Path {
+            $0.move(to: CGPoint(x: 0.5, y: -9))
+            $0.addCurve(to: CGPoint(x: 0, y: 7), control1: CGPoint(x: -5, y: -2), control2: CGPoint(x: -10, y: 7))
+            $0.addCurve(to: CGPoint(x: 3.8, y: -3), control1: CGPoint(x: 7, y: 7), control2: CGPoint(x: 7.5, y: 2))
         }
+        stroke(path.applying(CGAffineTransform(translationX: x, y: y).scaledBy(x: 0.85 * size, y: 0.85 * size)), width: 2) // about 1.7 points on the largest Watch
+    }
+
+    /// A small cloud that comes out of the mouth.
+    private func breath(_ x: Double, _ y: Double, from mouth: Spot) {
+        let side = mouth.x > x ? 1.0 : -1.0
+        var parts: [Path] = []
+        for puff in [(-5.0, 1.0, 11.0), (0, -4, 11), (1, 4, 11), (5, 0, 9)] {
+            parts.append(oval(x + puff.0 * side, y + puff.1, puff.2, puff.2))
+        }
+        parts.append(Path {
+            $0.addLines([CGPoint(x: x + 5 * side, y: y - 4), point(mouth), CGPoint(x: x + 7 * side, y: y + 3)])
+            $0.closeSubpath()
+        })
+        // Every outline first, so that only the outer one stays.
+        for part in parts { context.stroke(part, with: ink, style: StrokeStyle(lineWidth: 2.4, lineJoin: .round)) }
+        for part in parts { context.fill(part, with: white) }
     }
 }

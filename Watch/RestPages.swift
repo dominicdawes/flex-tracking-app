@@ -2,6 +2,11 @@ import FlexCore
 import SwiftUI
 import WatchKit
 
+private extension RestTimer {
+    /// How much of the rest is over, from 0 to 1. A rest without an end stays at 0.
+    func passed(at date: Date) -> Double { remaining(at: date).map { 1 - $0 / Double(max(seconds ?? 1, 1)) } ?? 0 }
+}
+
 /// The rest, and below it the effort of the set just done. Both are one page that
 /// scrolls: the clock shrinks and stays at the top, and the rest of the screen
 /// blurs out while the effort blurs in.
@@ -18,7 +23,7 @@ struct RestPages: View {
             ResultPage(
                 live: live, setId: rest.setId, title: "Recover", isShown: isShown, start: rest.start,
                 clock: { restText(rest, at: $0) },
-                part: { rest.remaining(at: $0).map { $0 / Double(max(rest.seconds ?? 1, 1)) } ?? 0 }
+                part: { rest.passed(at: $0) }
             ) { corrects = false }
         } else {
             RestScroll(live: live, rest: rest, isShown: isShown) { isFront, onRate in
@@ -183,9 +188,9 @@ private struct RestScroll<Page: View>: View {
 
     private var fill: some View {
         TimelineView(.periodic(from: rest.start, by: 1)) { context in
-            DrainingFill(
-                part: rest.remaining(at: context.date).map { $0 / Double(max(rest.seconds ?? 1, 1)) } ?? 0,
-                color: isEnding(rest, at: context.date) ? Theme.warningText : Theme.infoText
+            RisingFill(
+                part: rest.passed(at: context.date), color: isEnding(rest, at: context.date) ? Theme.warningText : Theme.infoText,
+                floor: live.changesActivity(after: rest.setId) ? 0.38 : 0 // what comes next covers the lower half
             )
         }
     }

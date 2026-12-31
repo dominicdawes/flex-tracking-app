@@ -50,7 +50,7 @@ private func week(_ offsets: [Int], today: Int) -> TrainingWeek {
 }
 
 @Test func everyEffortHasItsWords() {
-    #expect(Effort.choices.map(Effort.step) == Array(0..<8))
-    #expect(Set(Effort.choices.map(Effort.word)).count == 8 && Set(Effort.choices.map(Effort.repsLeft)).count == 8)
-    #expect(Effort.step(5) == 0 && Effort.step(8.2) == 3 && Effort.word(10) == "All out")
+    #expect(Effort.choices.map(Effort.step) == Array(0..<10) && Effort.groups.flatMap(\.self) == Array(0..<10))
+    #expect(Set(Effort.choices.map(Effort.word)).count == 10 && Set(Effort.choices.map(Effort.repsLeft)).count == 10)
+    #expect(Effort.step(0.5) == 0 && Effort.step(8.5) == 7 && Effort.word(10) == "All out")
 }

@@ -299,7 +299,7 @@ private struct IntervalPage: View {
                 ResultPage(
                     live: live, setId: id, title: title(phase), isShown: isShown, start: run.phaseStart,
                     clock: { clockText(wholeSeconds(left: run.remaining(at: $0), elapsed: run.elapsed(at: $0))) },
-                    part: { date in run.remaining(at: date).map { $0 / Double(max(phase.seconds ?? 1, 1)) } ?? 0 }
+                    part: { date in run.remaining(at: date).map { 1 - $0 / Double(max(phase.seconds ?? 1, 1)) } ?? 0 }
                 ) {}
                 .id(id)
             } else {

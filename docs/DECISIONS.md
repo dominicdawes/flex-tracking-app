@@ -65,7 +65,9 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | On the Watch, Finish without a logged set says "No workout detected", at any time, with Resume and Discard. | Dominic, after Strava's message. There was never anything to save, but the Watch did not say so. |
 | After Done, "Set 1 recorded" shows for 1.2 seconds. Then the next page or exercise slides in from the right, on both devices. | Dominic lost track in supersets of whether a tap counted, because only the title changed. The set is saved at the tap, not after the message. |
 | The Watch moves its pages by hand (`SlideIn`) instead of with a SwiftUI transition | On a page of a `TabView` on watchOS 26, transitions do nothing. Video frames from the simulator showed a hard cut. |
-| Effort on the Watch is a face with its own color for each step, and one flat scale | Dominic, after Apple's effort screen and a stress app. The faces are drawn in code, so no one else's artwork is used. |
+| Effort on the Watch is a face with its own color for each step, and one flat scale | Dominic, after Apple's effort screen and a stress app. The faces are drawn in code, so no one else's artwork is used. Dominic drew up their expressions: turned to either side, with sweat and a breath. |
+| On the Watch, the color of a rest or an interval rises until the time is met. It used to drain. | Dominic: the screen itself is the progress bar |
+| Effort is 1 to 10 in whole steps, in groups of 3, 3, 2 and 2, on both devices. It was 6 to 10 with halves. Saved halves stay. | Dominic: "the standard 10 point scale that Apple did". Training load still counts anything up to 6 the same. |
 | The Watch's buttons are a bright symbol on 22% of its own color | Dominic chose it over pastel fills with dark symbols, from pictures of both |
 | The streak on the Watch counts weeks, like on the iPhone | The reference counted days. A daily streak would punish rest (S46). |
 | The plan for the Watch now holds this week's workouts and the streak, as an optional part | The Watch only has the last time of each workout. An older app on either side still works, and the Watch then shows no week. |

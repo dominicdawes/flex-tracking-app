@@ -44,10 +44,10 @@ private func running(_ targets: [SetTarget], rest: Int? = 60) -> LiveWorkout {
 @Test func theCrownRatesEffort() {
     #expect(Effort.turning(nil, by: 1) == 8)
     #expect(Effort.turning(nil, by: -1) == nil)
-    #expect(Effort.turning(8, by: 1) == 8.5)
+    #expect(Effort.turning(8, by: 1) == 9)
     #expect(Effort.turning(10, by: 3) == 10)
-    #expect(Effort.turning(6, by: -1) == nil)
-    #expect(Effort.turning(6.5, by: 1) == 7) // not a choice, such as from an import
+    #expect(Effort.turning(1, by: -1) == nil)
+    #expect(Effort.turning(8.5, by: 1) == 9 && Effort.turning(8.5, by: -1) == 7) // not a choice, such as from an older workout
 }
 
 @Test func aSetShowsOnlyTheNumbersItHas() {

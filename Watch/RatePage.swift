@@ -97,9 +97,10 @@ struct EffortGlow: View {
     }
 }
 
-/// The eight steps in one flat row, in groups that feel alike, with a dot for each.
+/// The ten steps in one flat row, in groups that feel alike, with a dot for each.
 private struct EffortBar: View {
-    private static let groups = [[0], [1], [2, 3], [4, 5], [6, 7]]
+    /// Round corners: at both ends of the row, and everywhere else.
+    private static let (end, inner): (CGFloat, CGFloat) = (8, 5)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let scale: EffortScale
     let rpe: Double?
@@ -108,27 +109,23 @@ private struct EffortBar: View {
     var body: some View {
         let choices = Effort.choices, picked = rpe.map(Effort.step)
         GeometryReader { box in
-            let gap: CGFloat = 3, cell = (box.size.width - gap * CGFloat(Self.groups.count - 1)) / CGFloat(choices.count)
+            let gap: CGFloat = 3, cell = (box.size.width - gap * CGFloat(Effort.groups.count - 1)) / CGFloat(choices.count)
             HStack(spacing: gap) {
-                ForEach(Array(Self.groups.enumerated()), id: \.offset) { place, group in
-                    let first: CGFloat = place == 0 ? 10 : 5, last: CGFloat = place == Self.groups.count - 1 ? 10 : 5
+                ForEach(Array(Effort.groups.enumerated()), id: \.offset) { place, group in
                     HStack(spacing: 0) {
                         ForEach(group, id: \.self) { step in
                             Circle().fill(Theme.text.opacity(0.4)).frame(width: 4, height: 4).frame(width: cell, height: box.size.height)
                         }
                     }
-                    .background(
-                        Theme.text.opacity(0.17),
-                        in: UnevenRoundedRectangle(topLeadingRadius: first, bottomLeadingRadius: first, bottomTrailingRadius: last, topTrailingRadius: last)
-                    )
+                    .background(Theme.text.opacity(0.17), in: corners(isFirst: place == 0, isLast: place == Effort.groups.count - 1))
                 }
             }
             .overlay(alignment: .leading) {
                 if let picked {
-                    let before = Self.groups.firstIndex { $0.contains(picked) } ?? 0
-                    Capsule().fill(Theme.text)
-                        .frame(width: cell * 0.8, height: box.size.height - 8)
-                        .offset(x: cell * (CGFloat(picked) + 0.1) + gap * CGFloat(before))
+                    let before = Effort.groups.firstIndex { $0.contains(picked) } ?? 0
+                    corners(isFirst: picked == 0, isLast: picked == choices.count - 1).fill(Theme.text)
+                        .frame(width: cell, height: box.size.height) // it touches the edges of its group
+                        .offset(x: cell * CGFloat(picked) + gap * CGFloat(before))
                         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: picked)
                 }
             }
@@ -150,5 +147,10 @@ private struct EffortBar: View {
             @unknown default: break
             }
         }
+    }
+
+    private func corners(isFirst: Bool, isLast: Bool) -> UnevenRoundedRectangle {
+        let first = isFirst ? Self.end : Self.inner, last = isLast ? Self.end : Self.inner
+        return UnevenRoundedRectangle(topLeadingRadius: first, bottomLeadingRadius: first, bottomTrailingRadius: last, topTrailingRadius: last)
     }
 }

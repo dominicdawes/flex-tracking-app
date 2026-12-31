@@ -110,6 +110,8 @@ struct EffortPicker: View {
                 }
             }
             .scrollIndicators(.hidden)
+            // Most sets are a 6 or more, so those show first.
+            .defaultScrollAnchor(rpe.map { $0 < 5 } == true ? .leading : .trailing)
             Text(rpe.map { "\(scale.text($0)) · \(Effort.sentence($0))" } ?? (scale == .rir ? "Reps in reserve" : "Effort (RPE)"))
                 .font(.flexFootnote)
                 .foregroundStyle(rpe.map(Effort.color) ?? Theme.textSecondary)

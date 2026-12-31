@@ -19,7 +19,9 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - On the Watch, finishing a workout without a logged set says "No workout detected", and you can resume or discard it
 - On the Watch, two dots beside the Crown show whether you see the rest or the effort, and the workout buttons have a dark fill with a bright symbol
 - After every set, FLEX says "Set 1 recorded" for a moment. Then the next exercise slides in from the right, on the iPhone and on the Watch, so you see that you moved on. Next and Skip slide too.
-- On the Watch, a face shows how hard your last set was, from a smile at RPE 6 to all out at RPE 10. Each step has its own color, and the scale is one flat row to tap, slide or turn.
+- On the Watch, a face shows how hard your last set was, from half asleep at RPE 1, through sweat and heavy breaths, to all out at RPE 10. Each step has its own color, and the scale is one flat row to tap, slide or turn.
+- On the Watch, the color of a rest or a timed interval now rises from the bottom and fills the screen when the time is up. It used to drain.
+- Effort is now a whole number from 1 to 10, on the iPhone and the Watch: 1 to 3 easy, 4 to 6 moderate, 7 and 8 hard, 9 and 10 all out. Halves in older workouts stay as they were.
 - On the Watch, your week: swipe through its days to see what you did and what comes next, and scroll down for your streak
 - On the Watch, a workout shows its time, its sets and how hard it was last time before you start it
 - The Watch uses the whole height of its screen during a workout, with more space between the clock, the text and the buttons.

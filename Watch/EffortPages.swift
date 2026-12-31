@@ -141,15 +141,15 @@ struct LiveClock: View {
     }
 }
 
-/// Drains with the time, on its own, so the words above it do not redraw.
+/// Rises with the time, on its own, so the words above it do not redraw.
 private struct ClockFill: View {
     let start: Date
     let color: Color
-    /// From 1 to 0.
+    /// From 0 to 1.
     let part: (Date) -> Double
 
     var body: some View {
-        TimelineView(.periodic(from: start, by: 1)) { DrainingFill(part: part($0.date), color: color) }
+        TimelineView(.periodic(from: start, by: 1)) { RisingFill(part: part($0.date), color: color) }
     }
 }
 
@@ -451,7 +451,6 @@ private struct CountInPage: View {
 /// A clock with the time that is left, and the watts to hold right under it. For
 /// timed efforts, and the hard and easy parts of an interval.
 struct PhasePage: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let live: LiveModel
     let title: String
     let color: Color
@@ -504,11 +503,8 @@ struct PhasePage: View {
             .frame(width: page.size.width, height: page.size.height)
         }
         .background {
-            if reduceMotion {
-                DrainingFill(part: 1, color: color)
-            } else {
-                ClockFill(start: start, color: color) { date in left(date).map { $0 / Double(max(seconds ?? 1, 1)) } ?? 1 }
-            }
+            // Without a set time there is nothing to reach, so the color is all there.
+            ClockFill(start: start, color: color) { date in left(date).map { 1 - $0 / Double(max(seconds ?? 1, 1)) } ?? 1 }
         }
     }
 }
