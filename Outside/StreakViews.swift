@@ -5,6 +5,8 @@ import SwiftUI
 struct FlameView: View {
     let lit: Double
     let color: Color
+    /// Seconds, to make it flicker. Nil stands still.
+    var time: Double?
 
     var body: some View {
         Canvas { context, size in
@@ -12,8 +14,15 @@ struct FlameView: View {
             var burning = Path(), core = Path(), out = Path()
             for dot in DotFlame.dots {
                 let isLit = Double(DotFlame.rows - dot.row) <= lit * Double(DotFlame.rows)
-                let radius = pitch * (isLit ? dot.isCore ? 0.3 : 0.44 : 0.2)
-                let place = CGRect(x: (Double(dot.column) + 0.5) * pitch - radius, y: (Double(dot.row) + 0.5) * pitch - radius, width: radius * 2, height: radius * 2)
+                var radius = pitch * (isLit ? dot.isCore ? 0.3 : 0.44 : 0.2), sway = 0.0
+                if let time, isLit {
+                    // The tips move and go out, the bottom hardly does.
+                    let height = 1 - Double(dot.row) / Double(DotFlame.rows), column = Double(dot.column)
+                    sway = pitch * pow(max(0, height - 0.5) * 2, 1.5) * sin(time * 5 + height * 5)
+                    let gust = (sin(time * 9 + column * 1.7) + sin(time * 5.3 - column * 2.9)) / 2
+                    radius *= 1 - 0.75 * max(0, gust) * (dot.isCore ? 0.4 : pow(height, 1.5))
+                }
+                let place = CGRect(x: (Double(dot.column) + 0.5) * pitch + sway - radius, y: (Double(dot.row) + 0.5) * pitch - radius, width: radius * 2, height: radius * 2)
                 if !isLit { out.addEllipse(in: place) } else if dot.isCore { core.addEllipse(in: place) } else { burning.addEllipse(in: place) }
             }
             context.fill(out, with: .color(Theme.dotOff))

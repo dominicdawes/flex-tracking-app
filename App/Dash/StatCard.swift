@@ -47,25 +47,34 @@ struct Sparkline: View {
         Canvas { context, size in
             guard values.count > 1, let low = values.min(), let high = values.max() else { return }
             let span = max(high - low, 0.001), step = (size.width - 6) / Double(values.count - 1)
-            var line = Path(), dots = Path(), last = CGPoint.zero
+            var line = Path(), dots = Path(), points: [CGPoint] = []
             for (index, value) in values.enumerated() {
                 let point = CGPoint(x: 3 + Double(index) * step, y: 3 + (1 - (value - low) / span) * (size.height - 6))
-                last = point
+                points.append(point)
                 if index == 0 { line.move(to: point) } else { line.addLine(to: point) }
                 if index == values.count - 1 { dots.addEllipse(in: CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)) }
             }
-            var area = line
-            area.addLine(to: CGPoint(x: last.x, y: size.height))
-            area.addLine(to: CGPoint(x: 3, y: size.height))
-            area.closeSubpath()
-            context.fill(area, with: .linearGradient(
-                Gradient(colors: [Theme.text.opacity(0.28), Theme.text.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
-            ))
+            context.drawLight(below: points, depth: size.height * 0.6)
             context.stroke(line, with: .color(Theme.textSecondary), lineWidth: 2)
             context.fill(dots, with: .color(Theme.accentText))
         }
         .frame(height: 40)
         .accessibilityHidden(true)
+    }
+}
+
+private extension GraphicsContext {
+    /// A soft light that hangs from a line and follows its shape. It is gone `depth` below the line.
+    func drawLight(below points: [CGPoint], depth: Double) {
+        guard points.count > 1 else { return }
+        let layers = 16
+        for layer in 1...layers {
+            let drop = depth * pow(Double(layer) / Double(layers), 1.5)
+            var area = Path()
+            area.addLines(points + points.reversed().map { CGPoint(x: $0.x, y: $0.y + drop) })
+            area.closeSubpath()
+            fill(area, with: .color(Theme.text.opacity(0.18 / Double(layers))))
+        }
     }
 }
 
@@ -116,13 +125,6 @@ struct TimeChart: View {
                     .foregroundStyle(Theme.accentText)
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             }
-            if isFilled, let lowest {
-                ForEach(points) { point in
-                    AreaMark(x: .value("Date", point.day.chartDate), yStart: .value("Lowest", lowest), yEnd: .value("Value", point.value))
-                        .foregroundStyle(.linearGradient(colors: [Theme.text.opacity(0.28), Theme.text.opacity(0)], startPoint: .top, endPoint: .bottom))
-                        .accessibilityHidden(true)
-                }
-            }
             ForEach(points) { point in
                 if style == .bars {
                     BarMark(x: .value("Date", point.day.chartDate), y: .value("Value", point.value), width: .fixed(barWidth))
@@ -145,6 +147,20 @@ struct TimeChart: View {
         // Half of the first bar would otherwise lie on the numbers beside it.
         .chartXScale(range: .plotDimension(padding: style == .bars ? barWidth / 2 + 4 : 0))
         .chartXSelection(value: $selected)
+        .chartBackground { chart in
+            if isFilled {
+                GeometryReader { frame in
+                    if let plot = chart.plotFrame.map({ frame[$0] }) {
+                        Canvas { context, size in
+                            context.drawLight(below: points.compactMap { chart.position(for: (x: $0.day.chartDate, y: $0.value)) }, depth: size.height * 0.28)
+                        }
+                        .frame(width: plot.width, height: plot.height)
+                        .offset(x: plot.minX, y: plot.minY)
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+        }
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                 AxisGridLine().foregroundStyle(Theme.border)
@@ -161,9 +177,6 @@ struct TimeChart: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(height: height)
     }
-
-    /// Where the light ends: the lowest thing on the chart, so that it never stretches the axis.
-    private var lowest: Double? { (points.map(\.value) + [goal.map { $0 - (range ?? 0) }].compactMap(\.self)).min() }
 
     private var barWidth: CGFloat { max(2, min(18, 260 / CGFloat(max(points.count, 1)))) }
 }

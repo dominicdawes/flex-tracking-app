@@ -28,6 +28,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The activity grid turns in blocks of 13 weeks, not by free scrolling | Dominic: the count must match what is on screen. Weeks instead of calendar months, so that every column is full and the newest block always ends today. It goes back to the first workout, and at least a year. |
 | VoiceOver sees the grid as one element that reads the block on screen. Swiping up or down turns it. | The blocks beside it exist too, and hiding them one by one did not work. A UI test found it. |
 | The light below a line is only on body weight | Asked for there. Other line charts can turn it on with `isFilled`. |
+| The flame flickers and four fireworks go off on the streak page. The flame on Dash stands still. | Dominic asked whether it flickers or has fireworks. Dash is open often, so it stays calm there. |
 | The streak page comes once a week, after the workout that finishes the week (S62). More workouts that week do not bring it back. | A FLEX streak counts weeks, so that is the moment it goes up |
 | It is on until the user turns it off, and offers that itself the first time | Dominic wants a switch in Settings for people who do not care for it |
 | A workout finished on the Watch does not bring the page on the iPhone yet | It would appear hours later, when FLEX opens. Dominic can ask for one on the Watch. |

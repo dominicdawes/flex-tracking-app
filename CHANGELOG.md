@@ -15,7 +15,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - In Logs, the month shows the picture you shared of a workout, small on its day. The workout's page shows it too, and you can remove it there. Your backup file includes these pictures.
 - The small muscle map on the page of a workout has the new, sculpted body
 - START opens a menu: your next workout, another workout, a progress picture, and the interval and sprint timers. During a workout it takes you back to it.
-- When a workout finishes your week, FLEX celebrates your streak: the flame fills up and the count goes up by one. Turn it off under **Celebrate my streak** in Settings.
+- When a workout finishes your week, FLEX celebrates your streak: the flame fills up and flickers, fireworks go off and the count goes up by one. Turn it off under **Celebrate my streak** in Settings.
 - "3 of 31 days trained" in Logs counts the days on screen, with their dates. It used to show every day you ever trained, whichever month you looked at.
 - The activity grid in Logs turns three months at a time, by swiping or with the arrows. No square is cut off, and the count follows.
 - A soft light below the line of your body weight, on Dash and on its page

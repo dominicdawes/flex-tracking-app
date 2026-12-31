@@ -153,8 +153,8 @@ The screen itself stays grey-black instead of filling with color, so lime still 
 - **Rest or empty day:** `surface-raised`.
 - **Week complete:** check mark in an `accent` circle at the end of the row.
 - **Streak page (S46):** a large flame in FLEX's own drawing, the number of weeks in `flexNumber`, and this week's seven days below. Done days are `accent` circles with a check. Freezes use `info-text` and a snowflake, never lime.
-- **Streak celebration (S62):** the same flame fills in 0.9 seconds and bounces once, the number rolls up by one, and a ring and about a hundred dots in `accent`, `info-text`, `warning-text` and `text` fly for three seconds. Then nothing moves. With Reduce Motion it all stands still from the start.
-- **Body weight line (S40):** a gradient of `text` below the line, from 28% to nothing. It ends at the lowest point or the goal's range.
+- **Streak celebration (S62):** the same flame fills in 0.9 seconds and bounces once, the number rolls up by one, and a ring, 70 dots and four fireworks in `accent`, `info-text`, `warning-text` and `text` fly for 3.6 seconds. The flame flickers for as long as the page is open: its tips sway and go out, its bottom stays still. The flame on Dash never moves. With Reduce Motion it all stands still from the start.
+- **Body weight line (S40):** a light of `text` that hangs from the line and follows its shape, from 18% to nothing. It is gone after 28% of the chart's height, or 60% on the small card, so the bottom stays empty.
 - **START menu (S63):** a vertical list over the page, which shows through at 5%. Labels on the left, 56-point circles above START, the next workout in `accent` nearest to the thumb. START becomes a close button in the same place.
 - **Streak in danger:** `warning`, with a graphic. Never only a color change.
 

@@ -12,7 +12,7 @@ struct StreakWin: Identifiable {
     let today: LocalDay
 }
 
-/// The flame fills up, the count goes up by one, and dots fly for three seconds.
+/// The flame fills up and flickers, the count goes up by one, and fireworks go off for a few seconds.
 struct StreakWinPage: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var isCalm
@@ -31,7 +31,7 @@ struct StreakWinPage: View {
         ScrollView {
             VStack(spacing: 24) {
                 VStack(spacing: 4) {
-                    WinFlame(start: start).frame(height: 230).scaleEffect(isBig ? 1.08 : 1, anchor: .bottom)
+                    WinFlame(start: start, flickers: !isCalm).frame(height: 230).scaleEffect(isBig ? 1.08 : 1, anchor: .bottom)
                         .background { if !isCalm { WinDots(start: start).frame(width: 420, height: 900) } }
                         .padding(.top, 40)
                     Text("\(isLit ? streak.weeks : streak.weeks - 1)")
@@ -96,16 +96,17 @@ struct StreakWinPage: View {
     }
 }
 
-/// The flame, filling from the bottom. Its clock stops once it is full.
+/// The flame, filling from the bottom. Then it flickers for as long as the page is open.
 private struct WinFlame: View {
     static let fill = 0.9
     let start: Date?
+    let flickers: Bool
     @State private var isFull = false
 
     var body: some View {
-        TimelineView(.animation(paused: start == nil || isFull)) { time in
-            let part = start.map { min(1, max(0, time.date.timeIntervalSince($0) / Self.fill)) } ?? 0
-            FlameView(lit: isFull ? 1 : 1 - pow(1 - part, 2), color: Theme.accentText)
+        TimelineView(.animation(minimumInterval: isFull ? 1 / 24 : nil, paused: start == nil || isFull && !flickers)) { time in
+            let age = start.map { time.date.timeIntervalSince($0) } ?? 0
+            FlameView(lit: isFull ? 1 : 1 - pow(1 - min(1, max(0, age / Self.fill)), 2), color: Theme.accentText, time: flickers ? age : nil)
         }
         .task(id: start) {
             guard let start else { return }
@@ -115,16 +116,24 @@ private struct WinFlame: View {
     }
 }
 
-/// A ring of dots, then dots that fly up and fall. Gone after three seconds.
+/// A ring of dots, dots that fly up and fall, then four fireworks. Gone after a few seconds.
 private struct WinDots: View {
-    private static let length = 3.0
+    private static let length = 3.6
     let start: Date?
     @State private var isOver = false
 
     private struct Dot { let angle, speed, size, delay: Double, color: Int }
 
+    /// Where each firework goes off, from the middle of the flame, and when.
+    private struct Burst { let x, y, delay, size: Double, color: Int }
+
+    private static let bursts = [
+        Burst(x: -118, y: -62, delay: 0.45, size: 88, color: 0), Burst(x: 122, y: -84, delay: 0.95, size: 100, color: 1),
+        Burst(x: -108, y: 128, delay: 1.45, size: 78, color: 2), Burst(x: 112, y: 104, delay: 1.9, size: 92, color: 0),
+    ]
+
     /// The same every time, so nothing is random while drawing.
-    private static let dots: [Dot] = (0..<110).map { index in
+    private static let dots: [Dot] = (0..<70).map { index in
         func part(_ step: Double) -> Double { (Double(index) * step).truncatingRemainder(dividingBy: 1) }
         return Dot(angle: -.pi / 2 + (part(0.618) - 0.5) * 2.6, speed: 160 + 620 * part(0.7549), size: 2.5 + 4 * part(0.5698), delay: 0.25 * part(0.4142), color: index % 5)
     }
@@ -145,6 +154,23 @@ private struct WinDots: View {
                     }
                     context.opacity = 1 - now / 0.8
                     context.fill(ring, with: .color(Theme.accent))
+                }
+                for burst in Self.bursts {
+                    let age = (now - burst.delay) / 1.4
+                    guard age > 0, age < 1 else { continue }
+                    var sparks = Path()
+                    for ray in 0..<14 {
+                        let angle = (Double(ray) + burst.delay) / 14 * 2 * .pi
+                        for tail in 0..<4 { // each spark pulls three smaller ones behind it
+                            let reach = burst.size * (1 - pow(1 - max(0, age - Double(tail) * 0.07), 3)), radius = 3.2 - Double(tail) * 0.65
+                            sparks.addEllipse(in: CGRect(
+                                x: middle.x + burst.x + cos(angle) * reach - radius, y: middle.y + burst.y + sin(angle) * reach + 26 * age * age - radius,
+                                width: radius * 2, height: radius * 2
+                            ))
+                        }
+                    }
+                    context.opacity = min(1, (1 - age) * 2)
+                    context.fill(sparks, with: .color(colors[burst.color]))
                 }
                 for dot in Self.dots {
                     let age = now - dot.delay
