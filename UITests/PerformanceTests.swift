@@ -246,6 +246,7 @@ final class PerformanceTests: XCTestCase {
         // Stickers on that picture. The large drawings must not stay in memory.
         for (button, name) in [("Stickers", "Pixel kettlebell"), ("Add sticker", "Glass dumbbell"), ("Add sticker", "Metal plate"), ("Add sticker", "Stats")] {
             tap(app.buttons[button])
+            for _ in 0..<8 where !(app.buttons[name].exists && app.buttons[name].isHittable) { app.swipeUp(velocity: .slow) }
             tap(app.buttons[name])
             XCTAssertTrue(app.buttons["Remove \(name)"].waitForExistence(timeout: 10), app.debugDescription)
         }

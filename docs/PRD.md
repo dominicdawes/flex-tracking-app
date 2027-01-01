@@ -61,7 +61,7 @@ Dominic's decision, December 29, 2026.
 | Before v2 | Where it stands |
 | --- | --- |
 | A workout photo as a story post | Built (S13, S20). Save to Photos is what 1.0 promises. The share sheet is there too. One-tap Instagram and TikTok are in 1.2. |
-| Stickers on the story: overlays to place on the photo | Built (Milestones 9F and 9J). They go on top of the look (C12) the user swiped to: 24 gym drawings in four styles, stats, top lifts, muscles and a record. Each can be moved, resized and turned. |
+| Stickers on the story: overlays to place on the photo | Built (Milestones 9F and 9J). They go on top of the look (C12) the user swiped to: 59 gym drawings in four styles, stats, top lifts, muscles and a record. Each can be moved, resized and turned. |
 | Export all data as JSON, to the iPhone or Google Drive | Built (M16), through the share sheet: Save to Files, or Google Drive when its app is installed. Saving to Drive has not been tried. FLEX never connects to Google itself. |
 | Other extras | Added here as Dominic picks them |
 
@@ -210,6 +210,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S61 | Exercise bookmarks | A bookmark beside every exercise in the library and on its page. **Bookmarks** is the first filter, and works together with the others and the search, also when picking an exercise for a workout. |
 | S62 | Streak celebration | After the workout that finishes the week, a page shows the flame filling up and flickering, fireworks and the new number of weeks. It comes before the story, stands still with Reduce Motion, and a switch in Settings turns it off. iPhone only. |
 | S63 | START menu | START opens the next workout, another workout, a progress picture and the two quick timers, each in one tap. While a workout runs, it leads back to it. |
+| S64 | Favorite workouts | A heart on a saved workout's page. Favorites have a small heart in the list, and **Favorites** above the saved workouts shows only those. A backup keeps them, and a shared plan leaves them out. |
 
 ### Could-have
 

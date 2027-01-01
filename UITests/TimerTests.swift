@@ -102,7 +102,7 @@ final class TimerTests: XCTestCase {
         // Straight on to the next set: the old rest closes, and a new one starts.
         tap(app.buttons["Mark set 1 done"])
         XCTAssertTrue(rest.waitForExistence(timeout: 10))
-        Thread.sleep(forTimeInterval: 4)
+        Thread.sleep(forTimeInterval: 15) // well below a new rest, also when a busy Mac reads it late
         let before = seconds()
         tap(app.buttons["Mark set 2 done"])
         XCTAssertTrue(app.buttons["Set 2 is done"].waitForExistence(timeout: 10))
@@ -154,7 +154,7 @@ final class TimerTests: XCTestCase {
     private func value(_ element: XCUIElement) -> String { element.value as? String ?? "" }
 
     private func launch(_ demo: String, screen: String = "start") {
-        app.launchArguments = ["-FLEXDemo", demo, "-FLEXScreen", screen]
+        app.launchArguments = ["-FLEXDemo", demo, "-FLEXScreen", screen, "-liveShowsList", "NO"] // one exercise at a time, whatever another test left behind
         app.launch()
     }
 

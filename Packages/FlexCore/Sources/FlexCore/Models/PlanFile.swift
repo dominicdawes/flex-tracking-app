@@ -79,6 +79,7 @@ public struct PlanFile: Codable, Equatable, Sendable {
         }
         for index in workouts.indices {
             (workouts[index].createdBy, workouts[index].visibility, workouts[index].gymId) = (.user, .onlyMe, nil)
+            workouts[index].favoritedAt = nil
             (workouts[index].name, workouts[index].notes) = (Self.line(workouts[index].name), Self.paragraph(workouts[index].notes))
             for block in workouts[index].blocks.indices {
                 workouts[index].blocks[block].rounds = min(max(workouts[index].blocks[block].rounds, 1), 100)

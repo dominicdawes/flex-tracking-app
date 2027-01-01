@@ -11,7 +11,7 @@ extension Database {
             "id": workout.id, "name": workout.name, "notes": workout.notes, "type": workout.type.rawValue,
             "activity": workout.activity?.rawValue,
             "gym_id": workout.gymId, "created_by": workout.createdBy.rawValue,
-            "visibility": workout.visibility.rawValue,
+            "visibility": workout.visibility.rawValue, "favorited_at": workout.favoritedAt?.milliseconds,
         ])
         try execute(sql: "DELETE FROM block WHERE workout_id = ?", arguments: [workout.id])
         for (index, block) in workout.blocks.enumerated() {
@@ -66,7 +66,8 @@ extension Database {
             Workout(
                 id: row["id"], name: row["name"], notes: row["notes"], type: try row.value("type"),
                 activity: try row.optional("activity"), gymId: row["gym_id"], createdBy: try row.value("created_by"),
-                visibility: try row.value("visibility"), blocks: blocks[row["id"]] ?? []
+                visibility: try row.value("visibility"), blocks: blocks[row["id"]] ?? [],
+                favoritedAt: row.date("favorited_at")
             )
         }
     }

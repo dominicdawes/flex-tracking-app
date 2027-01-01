@@ -121,17 +121,17 @@ struct StickerSheet: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 Text("Stickers").font(.flexHeadline).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
-                ForEach(StickerArt.Style.allCases, id: \.self) { style in
-                    heading(style.title)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 16) {
-                        ForEach(style.all, id: \.self) { art in drawing(art) }
-                    }
-                }
                 if !overlays.isEmpty {
                     heading("Workout")
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 8) { ForEach(overlays, id: \.self) { chip($0) } }
                         VStack(alignment: .leading, spacing: 8) { ForEach(overlays, id: \.self) { chip($0) } }
+                    }
+                }
+                ForEach(StickerArt.Style.allCases, id: \.self) { style in
+                    heading(style.title)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 16) {
+                        ForEach(style.all, id: \.self) { art in drawing(art) }
                     }
                 }
             }

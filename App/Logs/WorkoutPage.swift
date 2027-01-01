@@ -54,13 +54,17 @@ struct WorkoutPage: View {
         }
         .navigationTitle("Workout")
         .toolbar {
-            Button("Edit") {
-                if workout.createdBy == .flex { asksToCopy = true } else { edits = Editing(workout: workout, draft: model.unfinished(workout)) }
-            }
-            .confirmationDialog("This is a ready-made workout", isPresented: $asksToCopy, titleVisibility: .visible) {
-                Button("Edit a copy") { editCopy(of: workout) }
-            } message: {
-                Text("Your changes go into a copy of its plan, named Adjusted. The original stays as it is.")
+            ToolbarItem(placement: .primaryAction) { FavoriteButton(workout: workout) }
+            ToolbarSpacer(.fixed, placement: .primaryAction) // two buttons, not one wide one
+            ToolbarItem(placement: .primaryAction) {
+                Button("Edit") {
+                    if workout.createdBy == .flex { asksToCopy = true } else { edits = Editing(workout: workout, draft: model.unfinished(workout)) }
+                }
+                .confirmationDialog("This is a ready-made workout", isPresented: $asksToCopy, titleVisibility: .visible) {
+                    Button("Edit a copy") { editCopy(of: workout) }
+                } message: {
+                    Text("Your changes go into a copy of its plan, named Adjusted. The original stays as it is.")
+                }
             }
         }
         .errorAlert($error)

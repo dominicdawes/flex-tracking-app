@@ -182,10 +182,16 @@ Dominic's decision. The scope is under "Releases" in [PRD.md](PRD.md#releases).
 | Dotted stickers are only dots, without a dark backing or a shadow | Dominic: they should act like the muscle figures, with the photo between the dots. On a very bright photo they fade, as the figures do. |
 | A look without text | On a selfie with the face at the bottom, every other look covers it |
 | The row shows small copies of the drawings | Twelve large ones would take about 34 MB of memory |
-| All stickers are in one sheet that slides up, with a plain heading above each style and Pixel first | Dominic, after Instagram. Tabs hid most of them. |
+| All stickers are in one sheet that slides up, with a plain heading above each style and Pixel first. The short row of workout stickers comes before them, or 59 drawings would push it out of sight. | Dominic, after Instagram. Tabs hid most of them. |
 | A tap adds a sticker and closes the sheet | The next thing anyone does is drag it |
 | The pixel stickers are drawn in code (`scripts/stickers/pixels.py`) | Dominic's references show the twelve objects and the style. They look like other people's work, so nothing is traced or converted. |
+| The objects of the pixel stickers also come in glass and metal. Straps, grips and labels are frosted glass or dark rubber, and symbols are violet glass or bright metal. | Dominic asked for them in the same look. Clear symbols on clear glass could not be read. Every shape is modeled from numbers, as the first four are. |
+| Dominic's thirteen mesh pictures are dotted stickers too, redrawn from the place, size and light of each dot | The pictures have a black background, and a photo has to show between the dots. The data is 0.3 MB, so the large originals can stay out of GitHub. |
 | Workout stickers leave out what the look already says | The same numbers twice help nobody |
+| Favorite workouts have a red heart, and exercises keep their bookmark (S64, database version 16) | Dominic asked for the heart. The Watch already uses this red for the heart rate. |
+| Saving a workout never changes its heart | A draft can be older than the heart. Without this, finishing the draft would undo it. |
+| Editing a ready-made favorite makes the copy a favorite too. Other copies and shared plans start without a heart. | The page changes to the copy, and its heart would seem to vanish |
+| A real file of database version 15 is in the upgrade tests | Version 15 is on Dominic's iPhone |
 
 ## Milestone 9F: several stickers on one picture (December 29, 2026)
 

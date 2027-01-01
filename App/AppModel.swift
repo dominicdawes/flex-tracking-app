@@ -187,9 +187,20 @@ final class AppModel: LiveHost {
     }
 
     func save(_ workout: Workout) throws {
+        var workout = workout
+        if let known = self.workout(workout.id) { workout.favoritedAt = known.favoritedAt } // a draft can be older than the heart
         try store.save(workout)
         workouts = try store.workouts()
         refreshMuscles()
+    }
+
+    /// Neither its name nor its muscles change, so nothing is sorted or drawn again.
+    func setFavorite(_ id: UUID, _ isOn: Bool) throws {
+        guard let place = workouts.firstIndex(where: { $0.id == id }) else { return }
+        var changed = workouts[place]
+        changed.favoritedAt = isOn ? .now : nil
+        try store.save(changed)
+        workouts[place] = changed
     }
 
     func workout(_ id: UUID) -> Workout? {
@@ -368,7 +379,7 @@ final class AppModel: LiveHost {
 
     var listedWorkouts: [Workout] {
         let listed = Set(listedRoutines.map(\.id)), hidden = Set(routines.filter { !listed.contains($0.id) }.flatMap(\.workoutIds))
-        return workouts.filter { !(hidden.contains($0.id) && $0.createdBy == .flex) }
+        return workouts.filter { $0.favoritedAt != nil || !(hidden.contains($0.id) && $0.createdBy == .flex) }
     }
 
     func planFile(_ routine: Routine) -> PlanFile { PlanFile(routine, workouts: workouts, exercises: exercises) }
@@ -394,8 +405,16 @@ final class AppModel: LiveHost {
 
     /// A workout the user may change. A ready-made one stays as it is, so this
     /// makes a copy of its plan, or of the workout alone, and returns that one.
+    /// The copy of a favorite is a favorite too.
     func editable(_ workout: Workout) throws -> Workout {
         guard workout.createdBy == .flex else { return workout }
+        let copy = try ownCopy(of: workout)
+        guard workout.favoritedAt != nil else { return copy }
+        try setFavorite(copy.id, true)
+        return self.workout(copy.id) ?? copy
+    }
+
+    private func ownCopy(of workout: Workout) throws -> Workout {
         if let routine = routines.first(where: { $0.isReadyMade && $0.workoutIds.contains(workout.id) }),
            let place = routine.days.firstIndex(where: { $0.workoutId == workout.id }),
            let copy = try modify(routine).days[place].workoutId.flatMap(self.workout) { return copy }

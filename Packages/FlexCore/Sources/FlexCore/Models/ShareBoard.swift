@@ -16,9 +16,13 @@ public struct StickerArt: Hashable, Sendable {
 
         /// What there is in this style, in the order of the row.
         public var all: [StickerArt] {
-            let names = self == .pixel
-                ? ["kettlebell", "gym-bag", "stopwatch", "jump-rope", "punching-bag", "water-bottle", "supplement-tub", "energy-drink", "hand-gripper", "body-scale", "phone", "calendar"]
-                : ["dumbbell", "kettlebell", "plate", "ankle-weight"]
+            let weights = ["dumbbell", "kettlebell", "plate", "ankle-weight"]
+            let gear = ["gym-bag", "stopwatch", "jump-rope", "punching-bag", "water-bottle", "supplement-tub", "energy-drink", "hand-gripper", "body-scale", "phone", "calendar"]
+            let names = switch self {
+            case .pixel: ["kettlebell"] + gear
+            case .glass, .ore: weights + gear
+            case .dots: weights + ["hex-dumbbell", "tilted-kettlebell"] + gear // the last thirteen are Dominic's mesh art
+            }
             return names.map { StickerArt(name: $0, style: self) }
         }
     }

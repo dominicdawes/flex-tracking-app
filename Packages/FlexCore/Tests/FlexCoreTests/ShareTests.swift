@@ -81,8 +81,8 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
 
 @Test func everyDrawnStickerHasANameAndAPicture() throws {
     let all = StickerArt.Style.allCases.flatMap(\.all)
-    #expect(all.count == 24 && Set(all.map(\.image)).count == 24 && Set(all.map(\.title)).count == 24)
-    #expect(StickerArt.Style.allCases.map(\.all.count) == [12, 4, 4, 4])
+    #expect(all.count == 59 && Set(all.map(\.image)).count == 59 && Set(all.map(\.title)).count == 59)
+    #expect(StickerArt.Style.allCases.map(\.all.count) == [12, 15, 15, 17])
     #expect(all.contains { $0.title == "Metal ankle weight" && $0.image == "sticker-ore-ankle-weight" })
     // A name without a picture would show as nothing.
     let assets = URL(filePath: #filePath).appending(path: "../../../../../assets/Stickers.xcassets").standardized

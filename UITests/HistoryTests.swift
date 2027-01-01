@@ -82,11 +82,38 @@ final class HistoryTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 60), app.debugDescription)
         shoot("5-saved-page")
+        let heart = app.buttons["Favorite Leg day"]
+        XCTAssertTrue(heart.isSelected, app.debugDescription) // the demo's one favorite
+        heart.tap()
+        wait(for: [expectation(for: NSPredicate(format: "isSelected == false"), evaluatedWith: heart)], timeout: 5)
+        shoot("5b-saved-page-no-heart")
         tap(app.buttons["Edit"])
         XCTAssertTrue(app.textFields["Workout name"].waitForExistence(timeout: 10))
         tap(app.buttons["Cancel"])
         tap(app.buttons["Start workout"])
         XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 15), app.debugDescription)
+    }
+
+    /// The heart on a workout's page, and the filter above the saved workouts (S64).
+    func testFavoritesFilterTheWorkouts() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60), app.debugDescription)
+        let filter = app.buttons["Favorites"], legs = starting("Leg day", in: app.buttons), push = starting("Push and pull", in: app.buttons)
+        for _ in 0..<6 where !(filter.exists && filter.isHittable) { app.swipeUp() }
+        filter.tap()
+        XCTAssertTrue(filter.isSelected)
+        XCTAssertTrue(push.waitForNonExistence(timeout: 5) && legs.exists, app.debugDescription)
+        app.swipeUp()
+        shoot("5c-favorites")
+        legs.tap()
+        tap(app.buttons["Favorite Leg day"])
+        app.navigationBars.buttons.firstMatch.tap()
+        let none = app.staticTexts["No favorites yet. Open a workout and tap the heart."]
+        XCTAssertTrue(none.waitForExistence(timeout: 5), app.debugDescription)
+        shoot("5d-no-favorites")
+        filter.tap()
+        XCTAssertTrue(push.waitForExistence(timeout: 5), app.debugDescription)
     }
 
     /// Shared pictures fill their days, and go when the user removes them (C16).

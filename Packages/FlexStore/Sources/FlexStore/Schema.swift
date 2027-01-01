@@ -19,6 +19,7 @@ enum Schema {
         migrator.registerMigration("v13") { db in try db.execute(sql: v13) }
         migrator.registerMigration("v14") { db in try db.execute(sql: v14) }
         migrator.registerMigration("v15") { db in try db.execute(sql: v15) }
+        migrator.registerMigration("v16") { db in try db.execute(sql: v16) }
         return migrator
     }
 
@@ -497,4 +498,7 @@ enum Schema {
             picture BLOB NOT NULL
         );
         """
+
+    /// Favorite workouts.
+    private static let v16 = "ALTER TABLE workout ADD COLUMN favorited_at INTEGER;"
 }

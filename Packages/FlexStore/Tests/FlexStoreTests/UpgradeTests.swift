@@ -444,3 +444,24 @@ func upgradedDatabaseMatchesANewOne(from file: String) throws {
     #expect(try phone.exportArchive() == upgraded)
     #expect(try store.save(StoryRecord(id: upgraded.sessions[0].id, date: start, thumbnail: Data([1]), picture: Data([2]))))
 }
+
+@Test func version15DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v15.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 145 && upgraded.stories?.count == 1)
+    #expect(upgraded.exercises.filter { $0.bookmarkedAt != nil }.map(\.name) == ["Grant Rows"] && upgraded.workouts.allSatisfy { $0.favoritedAt == nil })
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v15-export.json"))
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
+    let phone = try FlexStore.inMemory()
+    try phone.restore(Archive(data: file))
+    #expect(try phone.exportArchive() == upgraded)
+    // A heart saves, and a backup carries it.
+    var hill = try #require(upgraded.workouts.first { $0.name == "Hill day" })
+    hill.favoritedAt = start
+    try store.save(hill)
+    try phone.restore(Archive(data: store.exportArchive().encoded()))
+    #expect(try phone.workouts().filter { $0.favoritedAt != nil } == [hill])
+    hill.favoritedAt = nil
+    try store.save(hill)
+    #expect(try store.exportArchive() == upgraded)
+}

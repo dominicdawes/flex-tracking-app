@@ -115,7 +115,12 @@ struct WorkoutLabel: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(workout.name).font(.flexHeadline).foregroundStyle(Theme.text)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(workout.name).font(.flexHeadline).foregroundStyle(Theme.text)
+                    if workout.favoritedAt != nil {
+                        Image(systemName: "heart.fill").font(.caption).foregroundStyle(Theme.strainOver).accessibilityLabel("Favorite")
+                    }
+                }
                 Text(workout.summary).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
             }
             Spacer(minLength: 0)

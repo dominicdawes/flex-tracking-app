@@ -4,9 +4,10 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 
 ## 0.20.0 (Milestone 9J, unreleased)
 
-- Put stickers on your story: tap **Stickers** on the Share screen, and pick one from the sheet that slides up. There are 24 gym drawings in four styles: pixel art, glass, metal and dots. Your stats, top lifts, muscles and a new best are stickers too. Drag to move, pinch to size, twist to turn. They stay in place while you swipe between looks.
+- Put stickers on your story: tap **Stickers** on the Share screen, and pick one from the sheet that slides up. There are 59 gym drawings in four styles: pixel art, glass, metal and dots. Your stats, top lifts, muscles and a new best are stickers too. Drag to move, pinch to size, twist to turn. They stay in place while you swipe between looks.
 - Your photo shows between the dots of the dotted stickers, as it does on the muscle figures
 - A new look, **No text**, keeps only the small FLEX name. Use it when a face is at the bottom of the photo.
+- Tap the heart on a workout's page to make it a favorite, and **Favorites** in the Workouts tab to see only those
 
 ## 0.19.0 (Milestone 9I)
 

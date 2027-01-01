@@ -1,4 +1,4 @@
-"""Draws the dot clouds that render.py found: python scripts/stickers/dots.py FOLDER [size]"""
+"""Draws the dot clouds that render.py and find_dots.py found: python scripts/stickers/dots.py FOLDER [size]"""
 import json
 import sys
 from pathlib import Path
@@ -14,10 +14,11 @@ def draw(dots, size):
     wide = size * OVER
     picture = Image.new("RGBA", (wide, wide), (255, 255, 255, 0))
     ink = ImageDraw.Draw(picture)
-    for x, y, light, accent in sorted(dots, key=lambda d: d[2]):
+    for x, y, light, accent, *own in sorted(dots, key=lambda d: d[2]):  # some bring their own radius
         light = min(1, max(0, light))
-        x, y, radius = x * wide, y * wide, ((0.0026 if accent else 0.0022) + 0.0032 * light) * wide
-        ink.ellipse((x - radius, y - radius, x + radius, y + radius), fill=(*(LIME if accent else (255, 255, 255)), 255 if accent else round(255 * (0.5 + 0.5 * light))))
+        faint = 0.24 if own else 0.5  # the mesh pictures get their shape from light and dark alone
+        x, y, radius = x * wide, y * wide, (own[0] if own else (0.0026 if accent else 0.0022) + 0.0032 * light) * wide
+        ink.ellipse((x - radius, y - radius, x + radius, y + radius), fill=(*(LIME if accent else (255, 255, 255)), 255 if accent else round(255 * (faint + (1 - faint) * light))))
     return picture.convert("RGBa").resize((size, size), Image.BOX).convert("RGBA")
 
 

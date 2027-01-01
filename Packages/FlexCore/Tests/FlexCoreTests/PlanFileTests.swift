@@ -110,3 +110,10 @@ private func plan() -> (Routine, [Workout]) {
     #expect(abs(romanian.target - 140) < 0.01 && romanian.verdict == .near && romanian.note == "100% for 12 reps")
     #expect(StrengthBalance.tables(lifts, bodyWeight: nil).count == 1 && StrengthBalance.tables([], bodyWeight: nil).isEmpty)
 }
+
+/// Favorites belong to the user, so neither a copy nor a shared file has them (S64).
+@Test func aFavoriteStaysWithItsOwner() throws {
+    let workout = Workout(name: "Hill day", favoritedAt: .now), routine = Routine(name: "Hills", days: [RoutineDay(weekday: 2, workoutId: workout.id)])
+    #expect(workout.copied().favoritedAt == nil)
+    #expect(PlanFile(routine, workouts: [workout], exercises: []).workouts.map(\.favoritedAt) == [nil])
+}

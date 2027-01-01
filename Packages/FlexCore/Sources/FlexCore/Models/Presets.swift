@@ -97,7 +97,7 @@ extension Workout {
         var copy = self
         copy.id = UUID()
         if let name { copy.name = name }
-        (copy.createdBy, copy.visibility) = (.user, .onlyMe)
+        (copy.createdBy, copy.visibility, copy.favoritedAt) = (.user, .onlyMe, nil)
         for block in copy.blocks.indices {
             copy.blocks[block].id = UUID()
             for exercise in copy.blocks[block].exercises.indices {

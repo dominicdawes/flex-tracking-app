@@ -106,6 +106,10 @@ extension FlexStore {
             try store.save(past)
         }
         try fillWithDemoStories()
+        if var legs = try workouts().first(where: { $0.name == "Leg day" }) {
+            legs.favoritedAt = date
+            try save(legs)
+        }
         for name in ["Barbell Bench Press - Medium Grip", "Barbell Squat", "Seated Cable Rows"] {
             guard let id = names[name], var exercise = try store.exercise(id) else { continue }
             exercise.bookmarkedAt = date

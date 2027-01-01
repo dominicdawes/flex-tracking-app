@@ -15,6 +15,7 @@ struct WorkoutsView: View {
     @State private var picksPlan = false
     @State private var openedPlan: OpenedPlan?
     @State private var titleBottom: CGFloat = 0
+    @State private var onlyFavorites = false
 
     enum Route: Hashable { case library, routine(UUID), workout(UUID), program(UUID), presets, preset(String), season(String) }
 
@@ -67,9 +68,13 @@ struct WorkoutsView: View {
                     ForEach(model.programs) { program in
                         NavigationLink(value: Route.program(program.id)) { row { titles(program.name, program.summary) } }.buttonStyle(.plain)
                     }
-                    heading("Saved workouts").padding(.top, 12)
-                    if model.workouts.isEmpty { note("Workouts you create will appear here.") }
-                    ForEach(model.listedWorkouts) { workout in
+                    savedHeading.padding(.top, 12)
+                    if model.workouts.isEmpty {
+                        note("Workouts you create will appear here.")
+                    } else if onlyFavorites, savedWorkouts.isEmpty {
+                        note("No favorites yet. Open a workout and tap the heart.")
+                    }
+                    ForEach(savedWorkouts) { workout in
                         NavigationLink(value: Route.workout(workout.id)) { row { WorkoutLabel(workout: workout) } }
                             .buttonStyle(.plain)
                     }
@@ -121,6 +126,24 @@ struct WorkoutsView: View {
         }
         .sheet(item: $newExercise) { ExerciseEditor(exercise: $0) }
         .onAppear(perform: openDetail)
+    }
+
+    private var savedWorkouts: [Workout] { onlyFavorites ? model.listedWorkouts.filter { $0.favoritedAt != nil } : model.listedWorkouts }
+
+    private var savedHeading: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack { heading("Saved workouts"); Spacer(minLength: 8); favoritesFilter }
+            VStack(alignment: .leading, spacing: 8) { heading("Saved workouts"); favoritesFilter }
+        }
+    }
+
+    @ViewBuilder
+    private var favoritesFilter: some View {
+        if !model.workouts.isEmpty {
+            Button { onlyFavorites.toggle() } label: { FilterChip(title: "Favorites", isOn: onlyFavorites, symbol: "heart") }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(onlyFavorites ? .isSelected : [])
+        }
     }
 
     private var createButtons: some View {

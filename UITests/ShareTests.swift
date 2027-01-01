@@ -101,8 +101,8 @@ final class ShareTests: XCTestCase {
         tap(stats)
         XCTAssertFalse(stats.isSelected)
         shoot("27b-stickers-removed")
-        // Scrolling made the sheet tall, so its handle is at the top.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.092))
+        // Down by its handle, which closes it.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.335))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)), withVelocity: .fast, thenHoldForDuration: 0)
         XCTAssertTrue(stats.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(value(picture).contains("Stats"), value(picture))

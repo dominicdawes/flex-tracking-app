@@ -152,10 +152,12 @@ public struct Workout: Codable, Hashable, Identifiable, Sendable {
     public var createdBy: Creator
     public var visibility: Visibility
     public var blocks: [Block]
+    /// When the user made it a favorite. Nil when it is not one (S64).
+    public var favoritedAt: Date?
 
     public init(
         id: UUID = UUID(), name: String, notes: String = "", type: WorkoutType = .lifting, activity: Activity? = nil, gymId: UUID? = nil,
-        createdBy: Creator = .user, visibility: Visibility = .onlyMe, blocks: [Block] = []
+        createdBy: Creator = .user, visibility: Visibility = .onlyMe, blocks: [Block] = [], favoritedAt: Date? = nil
     ) {
         self.id = id
         self.name = name
@@ -166,6 +168,7 @@ public struct Workout: Codable, Hashable, Identifiable, Sendable {
         self.createdBy = createdBy
         self.visibility = visibility
         self.blocks = blocks
+        self.favoritedAt = favoritedAt
     }
 }
 

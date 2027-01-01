@@ -120,7 +120,7 @@ private struct FilterMenu<Value: CaseIterable & Hashable>: View where Value.AllC
     }
 }
 
-private struct FilterChip: View {
+struct FilterChip: View {
     let title: String
     let isOn: Bool
     var symbol: String?

@@ -224,7 +224,279 @@ def cuff(style):
     return parts + [strap], (math.radians(24), math.radians(8), math.radians(14))
 
 
-OBJECTS = {"dumbbell": dumbbell, "kettlebell": kettlebell, "plate": plate, "ankle-weight": cuff}
+# The next eleven are the objects of the pixel stickers. `is_soft` parts are frosted in glass and
+# dark rubber in metal. `is_text` parts are symbols, rubbed bright in metal like the 45 on the plate.
+
+def tagged(thing, tag):
+    thing[tag] = True
+    return thing
+
+
+def soft(thing):
+    return tagged(thing, "is_soft")
+
+
+def mark(thing):
+    return tagged(thing, "is_text")
+
+
+def placed(thing, place=(0, 0, 0), turn=(0, 0, 0)):
+    thing.location, thing.rotation_euler = place, turn
+    return baked(thing)
+
+
+def prism(outline, front, back, edge=0.02):
+    """An outline of (x, z) points, from `front` to `back` along y. The camera looks along +y."""
+    n, mesh = len(outline), bpy.data.meshes.new("prism")
+    vertices = [(x, y, z) for y in (front, back) for x, z in outline]
+    faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)]
+    mesh.from_pydata(vertices, [], faces)
+    work = bmesh.new()
+    work.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(work, faces=work.faces)
+    work.to_mesh(mesh)
+    work.free()
+    thing = put("prism", mesh)
+    if edge:
+        modify(thing, "BEVEL", width=edge, segments=4, limit_method="ANGLE", angle_limit=0.5)
+    return baked(thing)
+
+
+def slab(x, z, width, height, front, back, corner=0.1, edge=0.02):
+    """A rounded rectangle around (x, z)."""
+    spots = []
+    for sx, sz, start in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        for k in range(13):
+            a = math.radians(start + k * 7.5)
+            spots.append((x + sx * (width / 2 - corner) + corner * math.cos(a), z + sz * (height / 2 - corner) + corner * math.sin(a)))
+    return prism(spots, front, back, edge)
+
+
+BOLT = [(0.10, 0.50), (-0.30, -0.08), (-0.04, -0.08), (-0.12, -0.50), (0.30, 0.10), (0.04, 0.10)]
+
+
+def shape(points, size, x=0, z=0):
+    return [(x + px * size, z + pz * size) for px, pz in points]
+
+
+def drop():
+    """Round below, pointed above."""
+    return [(0.40 * math.sin(t) * math.sin(t / 2), 0.5 * math.cos(t)) for t in [TAU * k / 72 for k in range(72)]]
+
+
+def heart():
+    spots = []
+    for k in range(64):
+        t = TAU * k / 64
+        spots.append((16 * math.sin(t) ** 3 / 34, (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t) + 2) / 34))
+    return spots
+
+
+def ring(radius, wire, place=(0, 0, 0), turn=(0, 0, 0)):
+    return placed(turned("ring", [(radius + wire * math.cos(TAU * k / 24), wire * math.sin(TAU * k / 24)) for k in range(24)]), place, turn)
+
+
+def band(inner, outer, low, high, edge=0.015):
+    return turned("band", rounded([(inner, low), (outer, low), (outer, high), (inner, high)], edge, 4))
+
+
+def rod(start, end, profile):
+    """A `turned` shape from one point to another. Its heights run from 0 to 1."""
+    a, b = Vector(start), Vector(end)
+    thing = turned("rod", [(r, z * (b - a).length) for r, z in profile])
+    return placed(thing, a, (b - a).to_track_quat("Z", "Y").to_euler())
+
+
+def ridged(radius, low, high, count, depth=0.02):
+    """A cap with ridges for the fingers."""
+    outline = []
+    for k in range(count * 8):
+        a = TAU * k / (count * 8)
+        r = radius + depth * min(1, max(-1, 2.2 * math.cos(count * a)))
+        outline.append((r * math.cos(a), r * math.sin(a)))
+    return placed(prism(outline, -high, -low, 0.03), turn=(-math.pi / 2, 0, 0))
+
+
+def lathe(points, radius=0.05, steps=6):
+    return turned("lathe", rounded(points, radius, steps))
+
+
+def curve(points, count=14):
+    """A smooth outline through a few (radius, height) points."""
+    spots = [points[0], *points, points[-1]]
+    out = []
+    for p0, p1, p2, p3 in zip(spots, spots[1:], spots[2:], spots[3:]):
+        for k in range(count):
+            t = k / count
+            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(p0, p1, p2, p3)))
+    return out + [points[-1]]
+
+
+def gym_bag(style):
+    side = (0, math.pi / 2, 0)
+    parts = [placed(lathe([(0, -0.92), (0.50, -0.92), (0.50, 0.92), (0, 0.92)], 0.09), turn=side)]
+    for x in (-0.86, 0.86):
+        parts.append(ring(0.495, 0.035, (x, 0, 0), side))
+    for x in (-0.42, 0.42):
+        parts.append(soft(placed(band(0.44, 0.545, -0.075, 0.075), (x, 0, 0), side)))
+    for y in (-0.16, 0.16):
+        path = [(-0.42, y * 2.2, 0.40), (-0.42, y * 1.7, 0.62), (-0.38, y, 0.86), (-0.22, y * 0.7, 0.99), (0, y * 0.6, 1.0),
+                (0.22, y * 0.7, 0.99), (0.38, y, 0.86), (0.42, y * 1.7, 0.62), (0.42, y * 2.2, 0.40)]
+        parts.append(tube("handle", path, 0.052))
+    parts.append(soft(rod((-0.19, 0, 0.985), (0.19, 0, 0.985), [(0, 0), (0.15, 0.0), (0.165, 0.08), (0.165, 0.92), (0.15, 1.0), (0, 1)])))
+    # The zip lies on the round front, a little above the middle.
+    lean = math.radians(-32)
+    parts.append(mark(placed(slab(0, 0, 0.52, 0.05, -0.535, -0.46, 0.024, 0.01), turn=(lean, 0, 0))))
+    parts.append(mark(placed(slab(-0.22, -0.07, 0.07, 0.17, -0.56, -0.47, 0.03, 0.012), turn=(lean, 0, 0))))
+    return parts, (math.radians(20), math.radians(8), math.radians(-34))
+
+
+def stopwatch(style):
+    front = (math.pi / 2, 0, 0)
+    parts = [placed(turned("case", rounded([(0, -0.17), (0.74, -0.17), (0.84, -0.06), (0.84, 0.08), (0.76, 0.19), (0.66, 0.19), (0.62, 0.07), (0, 0.07)], 0.05, 6)), turn=front)]
+    parts.append(soft(placed(lathe([(0, 0.0), (0.60, 0.0), (0.60, 0.10), (0, 0.10)], 0.015), turn=front)))
+    for k in range(12):
+        long = 0.13 if k % 3 == 0 else 0.07
+        parts.append(mark(placed(slab(0, 0.55 - long / 2, 0.045, long, -0.125, -0.08, 0.02, 0.006), turn=(0, TAU * k / 12, 0))))
+    hand = prism([(-0.055, -0.10), (0.055, -0.10), (0.03, 0.40), (-0.03, 0.40)], -0.165, -0.09, 0.012)
+    parts += [mark(placed(hand, turn=(0, math.radians(35), 0))), mark(placed(lathe([(0, 0.08), (0.10, 0.08), (0.10, 0.19), (0, 0.19)], 0.025), turn=front))]
+    parts.append(placed(lathe([(0, 0.78), (0.11, 0.78), (0.11, 0.97), (0, 0.97)], 0.01)))
+    parts.append(soft(ridged(0.19, 0.95, 1.14, 12, 0.014)))
+    for turn in (-45, 45):
+        parts.append(placed(lathe([(0, 0.78), (0.065, 0.78), (0.065, 0.90), (0.12, 0.90), (0.12, 1.02), (0, 1.02)], 0.02), turn=(0, math.radians(turn), 0)))
+    parts.append(ring(0.27, 0.038, (0, 0, 1.17), (math.pi / 2, 0, 0)))
+    return parts, (math.radians(10), math.radians(10), math.radians(28))
+
+
+def grip(start, end, radius, rings):
+    """A handle with soft rings."""
+    a, b = Vector(start), Vector(end)
+    parts = [rod(a, b, [(0, 0), (radius * 0.72, 0), (radius * 0.95, 0.04), (radius, 0.10), (radius * 0.92, 0.5), (radius, 0.90), (radius * 0.95, 0.96), (radius * 0.72, 1), (0, 1)])]
+    for t in rings:
+        r = radius * 1.10
+        parts.append(soft(rod(a + (b - a) * (t - 0.035), a + (b - a) * (t + 0.035), [(0, 0), (r * 0.9, 0), (r, 0.25), (r, 0.75), (r * 0.9, 1), (0, 1)])))
+    return parts
+
+
+def jump_rope(style):
+    half = [(-0.56, -0.07, -0.42), (-0.50, -0.07, -0.25), (-0.36, -0.07, -0.04), (0.0, -0.07, 0.16), (0.40, -0.06, 0.38), (0.60, -0.04, 0.72), (0.50, -0.02, 1.04), (0.25, 0, 1.22)]
+    path = half + [(0, 0, 1.26)] + [(-x, -y, z) for x, y, z in reversed(half)]
+    parts = [tube("rope", path, 0.062)]
+    for s in (-1, 1):
+        parts += grip((s * 0.55, s * 0.07, -0.34), (s * 0.80, s * 0.07, -1.08), 0.135, (0.10, 0.36, 0.50, 0.64))
+    return parts, (math.radians(10), math.radians(6), math.radians(24))
+
+
+def punching_bag(style):
+    parts = [lathe([(0, -1.15), (0.45, -1.15), (0.45, 0.40), (0, 0.40)], 0.10)]
+    for z in (-0.92, 0.22):
+        parts.append(soft(band(0.40, 0.475, z - 0.075, z + 0.075)))
+    for k in range(4):
+        a = TAU * (k + 0.5) / 4
+        x, y = math.cos(a), math.sin(a)
+        parts.append(tube("strap", [(x * 0.42, y * 0.42, 0.20), (x * 0.43, y * 0.43, 0.40), (x * 0.33, y * 0.33, 0.60), (x * 0.14, y * 0.14, 0.80), (x * 0.03, y * 0.03, 0.88)], 0.042))
+    parts += [lathe([(0, 0.80), (0.08, 0.80), (0.08, 0.95), (0, 0.95)], 0.02), ring(0.13, 0.035, (0, 0, 1.06), (math.pi / 2, 0, 0))]
+    parts.append(mark(prism(shape(BOLT, 0.56, 0, -0.35), -0.50, -0.38, 0.015)))
+    return parts, (math.radians(14), math.radians(9), math.radians(20))
+
+
+def water_bottle(style):
+    body = curve([(0.46, -0.98), (0.50, -0.90), (0.50, -0.30), (0.47, -0.10), (0.39, 0.08), (0.42, 0.28), (0.45, 0.42), (0.40, 0.52)])
+    parts = [turned("bottle", [(0, -1.02), (0.40, -1.02)] + body + [(0.34, 0.56), (0, 0.56)])]
+    parts.append(soft(ridged(0.45, 0.50, 0.70, 22, 0.014)))
+    parts.append(turned("lid", [(0, 0.66), (0.40, 0.66)] + curve([(0.40, 0.70), (0.34, 0.80), (0.18, 0.85), (0.13, 0.90)]) + [(0.13, 0.96), (0, 0.96)]))
+    parts.append(soft(lathe([(0, 0.92), (0.16, 0.92), (0.19, 1.00), (0.15, 1.13), (0, 1.13)], 0.04)))
+    parts.append(mark(prism(shape(drop(), 0.62, 0, -0.46), -0.56, -0.43, 0.02)))
+    return parts, (math.radians(14), math.radians(10), math.radians(18))
+
+
+def supplement_tub(style):
+    body = curve([(0.60, -0.80), (0.64, -0.72), (0.64, 0.28), (0.60, 0.40), (0.48, 0.48), (0.46, 0.54)])
+    parts = [turned("tub", [(0, -0.84), (0.55, -0.84)] + body + [(0.46, 0.60), (0, 0.60)])]
+    parts.append(ridged(0.56, 0.56, 0.86, 28, 0.018))
+    parts.append(soft(band(0.58, 0.668, -0.58, 0.16)))
+    parts.append(mark(prism(shape(BOLT, 0.58, 0, -0.21), -0.715, -0.60, 0.015)))
+    return parts, (math.radians(20), math.radians(10), math.radians(20))
+
+
+def energy_drink(style):
+    body = curve([(0.42, -1.05), (0.46, -0.98), (0.46, -0.20), (0.44, -0.06), (0.31, 0.06), (0.37, 0.24), (0.385, 0.38), (0.34, 0.54), (0.22, 0.66), (0.20, 0.76)])
+    parts = [turned("bottle", [(0, -1.09), (0.36, -1.09)] + body + [(0.20, 0.82), (0, 0.82)])]
+    parts.append(ridged(0.245, 0.80, 1.02, 16, 0.014))
+    parts.append(soft(band(0.40, 0.488, -0.86, -0.24)))
+    parts.append(mark(prism(shape(BOLT, 0.50, 0, -0.55), -0.53, -0.41, 0.014)))
+    return parts, (math.radians(14), math.radians(11), math.radians(18))
+
+
+def hand_gripper(style):
+    coil = []
+    for k in range(91):  # two and a half turns
+        a = math.pi - k / 90 * 5 * math.pi
+        coil.append((0.29 * math.cos(a), -0.14 + 0.28 * k / 90, 0.72 + 0.29 * math.sin(a)))
+    path = [(-0.46, -0.14, -0.25), (-0.40, -0.14, 0.10), (-0.32, -0.14, 0.45)] + coil + [(0.32, 0.14, 0.45), (0.40, 0.14, 0.10), (0.46, 0.14, -0.25)]
+    parts = [tube("spring", path, 0.052)]
+    for s in (-1, 1):
+        parts += grip((s * 0.435, s * 0.14, -0.10), (s * 0.60, s * 0.14, -1.05), 0.165, (0.12, 0.24, 0.76, 0.88))
+    return parts, (math.radians(10), math.radians(8), math.radians(30))
+
+
+def body_scale(style):
+    parts = [slab(0, 0, 1.70, 1.70, -0.11, 0.11, 0.22, 0.05)]
+    cutter = slab(0, 0.52, 0.66, 0.30, -0.3, -0.05, 0.12, 0.0)
+    parts[0] = cut(parts[0], cutter)
+    # The mat leaves room for the window.
+    mat = cut(slab(0, 0, 1.44, 1.44, -0.135, -0.08, 0.14, 0.014), slab(0, 0.52, 0.78, 0.42, -0.3, 0.1, 0.16, 0.0))
+    parts.append(soft(mat))
+    parts.append(soft(slab(0, 0.52, 0.62, 0.26, -0.065, -0.03, 0.10, 0.008)))  # behind the needle
+    for i in range(7):
+        for k in range(7):
+            x, z = (i - 3) * 0.19, (k - 3) * 0.19
+            if not (abs(x) < 0.46 and z > 0.22):
+                parts.append(mark(placed(lathe([(0, 0.10), (0.034, 0.10), (0.034, 0.158), (0, 0.158)], 0.014, 4), (x, 0, z), (math.pi / 2, 0, 0))))
+    for k in range(-2, 3):
+        parts.append(mark(slab(k * 0.115, 0.60, 0.028, 0.08, -0.085, -0.03, 0.012, 0.004)))
+    parts.append(mark(placed(prism([(-0.03, -0.14), (0.03, -0.14), (0.012, 0.12), (-0.012, 0.12)], -0.105, -0.03, 0.006), (0.04, 0, 0.53), (0, math.radians(14), 0))))
+    return parts, (math.radians(8), math.radians(14), math.radians(24))
+
+
+def phone(style):
+    parts = [slab(0, 0, 1.02, 2.04, -0.10, 0.10, 0.20, 0.045)]
+    screen = cut(slab(0, 0, 0.88, 1.90, -0.118, -0.07, 0.14, 0.012), slab(0, 0.93, 0.36, 0.20, -0.3, 0.1, 0.06, 0.0))
+    parts.append(soft(screen))
+    parts.append(mark(prism(shape(heart(), 0.66, 0, 0.10), -0.19, -0.10, 0.03)))
+    beat = [(-0.40, 0.08), (-0.17, 0.08), (-0.11, 0.20), (-0.02, -0.07), (0.07, 0.25), (0.13, 0.08), (0.40, 0.08)]
+    for (x0, z0), (x1, z1) in zip(beat, beat[1:]):
+        parts.append(soft(rod((x0, -0.195, z0), (x1, -0.195, z1), [(0, -0.05), (0.022, 0), (0.022, 1), (0, 1.05)])))
+    for k, width in enumerate((0.56, 0.38)):
+        parts.append(mark(slab(0, -0.50 - k * 0.14, width, 0.06, -0.145, -0.10, 0.028, 0.008)))
+    for z in (0.50, 0.24):
+        parts.append(slab(0.515, z, 0.05, 0.20, -0.035, 0.035, 0.02, 0.01))
+    return parts, (math.radians(6), math.radians(12), math.radians(30))
+
+
+def calendar(style):
+    parts = [slab(0, -0.08, 1.60, 1.50, -0.13, 0.13, 0.14, 0.04), slab(0, 0.52, 1.66, 0.42, -0.175, 0.16, 0.13, 0.035)]
+    for x in (-0.42, 0.42):
+        parts.append(ring(0.16, 0.045, (x, 0, 0.76), (0, math.pi / 2, 0)))
+    for row in range(3):
+        for column in range(4):
+            x, z = (column - 1.5) * 0.345, 0.11 - row * 0.315
+            cell = slab(x, z, 0.245, 0.225, -0.165, -0.10, 0.05, 0.014)
+            parts.append(mark(cell) if (row, column) in ((0, 1), (0, 3), (1, 0), (1, 2)) else soft(cell))
+    # A small one of our own dumbbells in the corner.
+    lean = Euler((0.3, math.radians(-24), math.radians(18))).to_matrix().to_4x4()
+    for part in dumbbell(style)[0]:
+        for v in part.data.vertices:
+            v.co = lean @ (v.co * 0.44) + Vector((0.60, -0.42, -0.72))
+        parts.append(part)
+    return parts, (math.radians(8), math.radians(10), math.radians(26))
+
+
+OBJECTS = {"dumbbell": dumbbell, "kettlebell": kettlebell, "plate": plate, "ankle-weight": cuff, "gym-bag": gym_bag, "stopwatch": stopwatch, "jump-rope": jump_rope,
+           "punching-bag": punching_bag, "water-bottle": water_bottle, "supplement-tub": supplement_tub, "energy-drink": energy_drink, "hand-gripper": hand_gripper,
+           "body-scale": body_scale, "phone": phone, "calendar": calendar}
+# The glass of these needs more smoothing than a shape with straight edges, and less than the kettlebell.
+SMOOTH = {"gym-bag": 24, "jump-rope": 20, "punching-bag": 24, "water-bottle": 30, "supplement-tub": 14, "energy-drink": 24, "stopwatch": 14, "hand-gripper": 16}
 
 
 # --------------------------------------------------------------- materials
@@ -247,11 +519,11 @@ def material(name):
     return m, node, links, out
 
 
-def glass(roughness=0.015):
+def glass(roughness=0.015, tint=(0.99, 0.91, 0.98)):
     """Grey lilac glass with a thin film, so it flashes pink, blue and amber like a soap bubble."""
     m, node, links, out = material("glass")
     shader = node("ShaderNodeBsdfPrincipled", in_Roughness=roughness, in_IOR=1.45)
-    shader.inputs["Base Color"].default_value = (0.99, 0.91, 0.98, 1)
+    shader.inputs["Base Color"].default_value = (*tint, 1)
     shader.inputs["Transmission Weight"].default_value = 1
     # A faint glow of its own, so trapped light never turns black.
     shader.inputs["Emission Color"].default_value, shader.inputs["Emission Strength"].default_value = (0.62, 0.32, 0.66, 1), 0.04
@@ -454,6 +726,20 @@ def reset():
     return scene
 
 
+def dress_mixed(parts, style, smooth):
+    """For objects with soft parts and symbols: the body is one piece, and the others stay apart. Symbols in glass are a deeper violet."""
+    gentle, marks = [p for p in parts if p.get("is_soft")], [p for p in parts if p.get("is_text")]
+    body = merged([p for p in parts if not p.get("is_soft") and not p.get("is_text")], 0.0075, smooth if style == "glass" else 3)
+    if style == "ore":
+        body = roughen(body, 0.006, 0.007)
+    for things, surface in (([body], glass() if style == "glass" else ore()), (gentle, glass(0.32) if style == "glass" else plain("rubber", (0.050, 0.050, 0.056), 0.0, 0.6)),
+                            (marks, glass(0.05, (0.42, 0.16, 0.66)) if style == "glass" else ore(polished=True))):
+        for t in things:
+            t.data.materials.clear()
+            t.data.materials.append(surface)
+    return [body] + gentle + marks
+
+
 def dress(parts, style):
     """Gives the parts their final surface."""
     strap = [p for p in parts if p.get("is_strap")]
@@ -490,11 +776,14 @@ def render(name, style, out, size, samples):
     random.seed(7)
     scene = reset()
     parts, turn = OBJECTS[name](style)
-    things = dress(parts, style)
+    mixed = any(p.get("is_soft") for p in parts)
+    things = dress_mixed(parts, style, SMOOTH.get(name, 3)) if mixed else dress(parts, style)
     spin = Euler(turn).to_matrix().to_4x4()
     for t in things:
         t.data.transform(spin)
         t.data.polygons.foreach_set("use_smooth", [True] * len(t.data.polygons))
+        if mixed and t is not things[0]:
+            t.data.set_sharp_from_angle(angle=math.radians(25))  # flat faces stay flat beside their round edges
     studio(style)
     camera(things, scene)
     cycles = scene.cycles
@@ -704,7 +993,7 @@ def main():
     words.add_argument("--samples", type=int, default=160)
     a = words.parse_args(sys.argv[sys.argv.index("--") + 1:])
     for style in a.style or ("glass", "ore", "dots"):
-        for name in a.objects or OBJECTS:
+        for name in a.objects or (DOTS if style == "dots" else OBJECTS):
             if style == "dots":
                 dot_cloud(name, a.out)
             else:
