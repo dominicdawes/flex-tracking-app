@@ -4,15 +4,20 @@ import Foundation
 public enum SetField: String, CaseIterable, Sendable {
     case weight, reps, seconds, meters, calories, watts, effort
 
+    /// What a set counts besides weight.
+    public static func amount(of measure: Measure) -> SetField {
+        switch measure {
+        case .reps: .reps
+        case .time: .seconds
+        case .distance: .meters
+        case .calories: .calories
+        }
+    }
+
     /// The fields of one set, in the order they are shown.
     public static func fields(of entry: SetEntry, measure: Measure, kind: EquipmentKind, scale: EffortScale) -> [SetField] {
         var fields: [SetField] = (kind == .bodyweight || measure == .calories) && entry.load == nil ? [] : [.weight]
-        switch measure {
-        case .reps: fields.append(.reps)
-        case .time: fields.append(.seconds)
-        case .distance: fields.append(.meters)
-        case .calories: fields.append(.calories)
-        }
+        fields.append(amount(of: measure))
         if scale != .hidden { fields.append(.effort) }
         return fields
     }

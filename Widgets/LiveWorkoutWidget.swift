@@ -17,13 +17,23 @@ struct LiveWorkoutWidget: Widget {
                     LiveCardText(card: card, isStale: isStale).padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    LiveCardTimer(card: card, isStale: isStale, width: 84).font(.custom("InstrumentSerif-Regular", fixedSize: 32))
+                    LiveCardSide(card: card, isStale: isStale)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    LiveCardButtons(card: card, isStale: isStale).padding(.top, 4)
+                    LiveCardControls(card: card, isStale: isStale).dynamicTypeSize(...DynamicTypeSize.large)
                 }
             } compactLeading: {
-                Image(systemName: "dumbbell.fill").foregroundStyle(Theme.accentText).accessibilityLabel("FLEX workout")
+                if card.rests(isStale: isStale), let timer = card.timer, let end = timer.end, timer.pausedAt == nil {
+                    ProgressView(timerInterval: timer.start...max(timer.start, end), countsDown: true) { EmptyView() } currentValueLabel: {
+                        Image(systemName: "timer").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.infoText)
+                    }
+                    .progressViewStyle(.circular)
+                    .tint(Theme.infoText)
+                    .frame(width: 24, height: 24)
+                    .accessibilityLabel("Rest")
+                } else {
+                    Image(systemName: "dumbbell.fill").foregroundStyle(Theme.accentText).accessibilityLabel("FLEX workout")
+                }
             } compactTrailing: {
                 small(card, isStale, width: 44)
             } minimal: {

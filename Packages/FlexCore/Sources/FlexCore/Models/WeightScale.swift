@@ -32,3 +32,33 @@ public struct WeightScale: Equatable, Sendable {
         return Double(next - 1) + Double(weight - sizes[next - 1]) / Double(sizes[next] - sizes[next - 1])
     }
 }
+
+/// The part of the ruler that the Lock Screen shows. iOS allows little data there, so
+/// it holds the marks around the needle only.
+public struct WeightWindow: Codable, Hashable, Sendable {
+    public struct Mark: Codable, Hashable, Sendable, Identifiable {
+        /// Its place on the whole ruler, so that a mark keeps its identity while it slides.
+        public var id: Int
+        /// Only on a long mark.
+        public var label: String?
+    }
+
+    public var marks: [Mark]
+    /// Where the needle stands, between two marks for a typed weight.
+    public var place: Double
+    /// "185"
+    public var weight: String
+    public var unit: WeightUnit
+
+    public init(_ setup: LoadSetup, now: Int, reach: Int = 24) {
+        let scale = WeightScale(setup, now: now)
+        func text(_ size: Int) -> String { Weight(hundredths: size, unit: setup.unit).text }
+        place = scale.place(of: now)
+        weight = text(now)
+        unit = setup.unit
+        let middle = Int(place)
+        marks = (max(0, middle - reach)...min(scale.sizes.count - 1, middle + reach)).map {
+            Mark(id: $0, label: scale.labeled.contains($0) ? text(scale.sizes[$0]) : nil)
+        }
+    }
+}

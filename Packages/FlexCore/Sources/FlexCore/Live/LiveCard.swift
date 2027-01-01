@@ -36,13 +36,16 @@ public struct LiveCard: Codable, Hashable, Sendable {
         public var weight: String?
         /// "8 reps"
         public var amount: String
+        /// The weight on a ruler. Nil for bodyweight, and for plates.
+        public var dial: WeightWindow?
 
-        public init(id: UUID, exercise: String, place: String, weight: String?, amount: String) {
+        public init(id: UUID, exercise: String, place: String, weight: String?, amount: String, dial: WeightWindow? = nil) {
             self.id = id
             self.exercise = exercise
             self.place = place
             self.weight = weight
             self.amount = amount
+            self.dial = dial
         }
     }
 
@@ -111,11 +114,18 @@ public enum LiveCommand: Equatable, Sendable {
     case log(setId: UUID)
     case skipRest(setId: UUID)
     case nextExercise(from: UUID)
+    /// The weight, by marks of the ruler.
+    case turn(setId: UUID, by: Int)
+    /// Reps, or the seconds, meters or calories of a set without them.
+    case addAmount(setId: UUID, steps: Int)
+    case addRest(setId: UUID, seconds: Int)
 
     public func applies(to live: LiveWorkout) -> Bool {
         switch self {
         case .log(let id): live.state.currentSetId == id && !live.isDone(id) && live.state.run == nil
         case .skipRest(let id): live.state.rest?.setId == id
+        case .turn(let id, _), .addAmount(let id, _): live.state.currentSetId == id && !live.isDone(id) && live.state.run == nil
+        case .addRest(let id, _): live.state.rest?.setId == id && live.state.rest?.seconds != nil
         case .nextExercise(let id): live.state.currentSetId == id && live.nextExercise != nil
         }
     }

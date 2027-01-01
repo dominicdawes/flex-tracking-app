@@ -26,9 +26,45 @@ final class OutsideTests: XCTestCase {
         tap(system.buttons["Log set"])
         XCTAssertTrue(system.buttons["Skip rest"].waitForExistence(timeout: 20), system.debugDescription)
         shoot("lock-rest")
+        XCTAssertFalse(system.buttons["More weight"].exists, "A rest shows only its timer")
+        tap(system.buttons["15 seconds more"])
+        shoot("lock-longer")
         tap(system.buttons["Skip rest"])
         XCTAssertTrue(system.buttons["Skip rest"].waitForNonExistence(timeout: 20))
-        shoot("lock-skipped")
+        // The weight ruler and the reps, by taps. Each one counts.
+        tap(system.buttons["More weight"])
+        tap(system.buttons["More weight"])
+        tap(system.buttons["Weight 4 steps up"])
+        tap(system.buttons["Less weight"])
+        tap(system.buttons["More: 8 reps"])
+        tap(system.buttons["More: 9 reps"])
+        tap(system.buttons["Less: 10 reps"])
+        XCTAssertTrue(system.staticTexts.matching(NSPredicate(format: "label CONTAINS '210 lb × 9 reps'")).firstMatch.waitForExistence(timeout: 20), system.debugDescription)
+        shoot("lock-turned")
+        // As fast as a finger: every tap counts, and the card ends on the last one.
+        // A fixed point, because the card is drawn again between two taps.
+        let place = system.buttons["More weight"].frame
+        let more = system.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: place.midX, dy: place.midY))
+        for _ in 0..<6 { more.tap() }
+        XCTAssertTrue(system.staticTexts.matching(NSPredicate(format: "label CONTAINS '240 lb × 9 reps'")).firstMatch.waitForExistence(timeout: 20), system.debugDescription)
+
+        // The same card in the Dynamic Island.
+        app.activate()
+        XCTAssertTrue(app.buttons["Warm-up 1 is done"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Set 1 weight"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons["Set 1 weight"].value as? String, "240 lb", "FLEX must have every tap")
+        tap(app.buttons["Mark set 1 done"])
+        XCTAssertTrue(app.buttons["Skip rest"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.press(.home)
+        shoot("island-rest")
+        system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035)).press(forDuration: 1.5)
+        shoot("island-open")
+        app.activate()
+        tap(app.buttons["Skip rest"])
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 1)
+        system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035)).press(forDuration: 1.5)
+        shoot("island-open-set")
 
         app.activate()
         XCTAssertTrue(app.buttons["Warm-up 1 is done"].waitForExistence(timeout: 20), "FLEX must have the set")

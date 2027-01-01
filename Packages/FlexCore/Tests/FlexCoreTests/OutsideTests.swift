@@ -128,3 +128,30 @@ private func finish(_ live: inout LiveWorkout, at date: Date) throws {
     #expect(session.healthDistances == [.walkingRunning: 160, .cycling: 1_000, .rowing: 1_000, .swimming: 200])
     #expect(HealthDistance(exercise: "SkiErg") == nil && HealthDistance(exercise: "Row") == .rowing)
 }
+
+@Test func theRulerOnTheLockScreenIsSmallAndKeepsItsMarks() throws {
+    let setup = LoadSetup(kind: .barbell, unit: .lb)
+    let now = WeightWindow(setup, now: 18_500), next = WeightWindow(setup, now: 19_000)
+    #expect(now.weight == "185" && now.place == 37 && next.place == 38)
+    #expect(now.marks.first { $0.id == 35 } == next.marks.first { $0.id == 35 }, "The same mark, so that it slides")
+    #expect(WeightWindow(setup, now: 0).marks.first?.id == 0 && WeightWindow(setup, now: 5_750).place == 11.5)
+    // iOS refuses more than 4 KB.
+    var workout = live()
+    try finish(&workout, at: start + 40)
+    let id = try #require(workout.state.currentSetId)
+    let set = LiveCard.NextSet(id: id, exercise: String(repeating: "Long name ", count: 10), place: "Set 1 of 2", weight: "1,285 lb", amount: "8 reps", dial: WeightWindow(setup, now: 90_000))
+    #expect(try JSONEncoder().encode(LiveCard(workout, next: set) { $0.kind.title }).count < 3_000)
+}
+
+@Test func theLockScreenTurnsOnlyTheSetItShows() throws {
+    var workout = live()
+    let first = try #require(workout.state.currentSetId)
+    #expect(LiveCommand.turn(setId: first, by: 1).applies(to: workout))
+    #expect(!LiveCommand.addRest(setId: first, seconds: 15).applies(to: workout), "No rest runs")
+    try finish(&workout, at: start + 40)
+    #expect(!LiveCommand.turn(setId: first, by: 1).applies(to: workout), "That set is done")
+    #expect(!LiveCommand.addAmount(setId: first, steps: 1).applies(to: workout))
+    #expect(LiveCommand.addRest(setId: first, seconds: 15).applies(to: workout))
+    workout.state.rest?.limit(to: nil, at: start + 50)
+    #expect(!LiveCommand.addRest(setId: first, seconds: 15).applies(to: workout), "It counts up")
+}

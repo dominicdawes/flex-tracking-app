@@ -229,6 +229,10 @@ final class TimerTests: XCTestCase {
         XCTAssertEqual(pounds(), 35, accuracy: 8)
         XCTAssertEqual(pounds().truncatingRemainder(dividingBy: 5), 0)
 
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 1)
+        shoot("weight-6-soft-edge")
+        app.swipeDown(velocity: .slow)
         // Ticked while the ruler still glides: the set keeps what the needle shows.
         ruler.swipeLeft(velocity: .fast)
         app.buttons["Mark set 2 done"].tap()

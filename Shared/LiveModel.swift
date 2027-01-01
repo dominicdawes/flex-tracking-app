@@ -207,6 +207,13 @@ final class LiveModel {
         edit(setId) { $0 = $0.turning(field, by: steps, setup: setup) }
     }
 
+    /// The weight or the reps, from the Lock Screen. Saved at once, because iOS may stop FLEX right after.
+    func turnNow(_ field: SetField, of setId: UUID, by steps: Int) {
+        guard let exercise = workout.exercise(ofSet: setId) else { return }
+        let entry = entry(setId).turning(field, by: steps, setup: setup(exercise))
+        change { $0.state.entries[setId] = entry }
+    }
+
     func rate(_ setId: UUID, _ rpe: Double) {
         edit(setId) { $0.rpe = rpe }
     }

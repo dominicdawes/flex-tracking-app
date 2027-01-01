@@ -41,6 +41,7 @@ These come from Dominic's feedback while testing FLEX in the gym. Add to them wh
 
 - To switch between two or three parts of a page, use words with a thin line below the picked one. No boxes.
 - Filters are low pills in one row that scrolls.
+- A value with a wide range, such as weight or rest time, turns on a ruler. A small count, such as reps, has − and +. Tapping the number always lets you type it.
 - Slim is how it looks, never how it taps: every target is at least 44 points.
 
 ## 6. Motion that explains
@@ -48,7 +49,7 @@ These come from Dominic's feedback while testing FLEX in the gym. Add to them wh
 Something moves only to show where it came from, where it went or what changed.
 
 - **Open and close like an accordion.** The space grows and shrinks smoothly, and the rows below move along. Nothing jumps into place.
-- **Fade in and fade out.** Nothing appears or vanishes at once.
+- **Fade in and fade out.** Nothing appears or vanishes at once. What scrolls under a header blurs into the dark, never in a hard line.
 - **Forward goes left.** The old leaves to the left and the new comes from the right.
 - **Fill smoothly.** A timer that fills the screen rises without steps.
 - **Turn, don't swap.** An arrow that opens something rotates.

@@ -52,7 +52,7 @@ struct OutsidePreview: View {
                 SessionBlock(restSeconds: 90, exercises: [SessionExercise(name: "Push-Ups", targets: [SetTarget(reps: 12)])]),
             ]))
             func card(_ workout: LiveWorkout, _ place: Int) -> LiveCard {
-                let next = LiveCard.NextSet(id: sets[place].id, exercise: "Seated Cable Rows", place: "Set \(place + 1) of 4", weight: "185 lb", amount: "8 reps")
+                let next = LiveCard.NextSet(id: sets[place].id, exercise: "Seated Cable Rows", place: "Set \(place + 1) of 4", weight: "185 lb", amount: "8 reps", dial: WeightWindow(LoadSetup(kind: .barbell, unit: .lb), now: 18_500))
                 return LiveCard(workout, next: next) { $0.kind == .work ? "Mountain Climbers" : $0.kind.title }
             }
             var resting = lifts

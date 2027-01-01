@@ -81,6 +81,8 @@ extension LiveModel {
         let sets = LiveSet.all(of: exercise, in: self)
         guard let set = sets.first(where: { $0.id == id }) else { return nil }
         let place = set.entry.type == .working ? "\(set.name) of \(sets.count { $0.entry.type == .working })" : set.name
-        return LiveCard.NextSet(id: id, exercise: exercise.name, place: place, weight: set.weight, amount: set.amount)
+        let hasDial = !set.setup.usesPlates && (set.setup.kind != .bodyweight || set.entry.load != nil)
+        let dial = hasDial ? WeightWindow(set.setup, now: set.entry.load?.selected.converted(to: set.setup.unit).hundredths ?? 0) : nil
+        return LiveCard.NextSet(id: id, exercise: exercise.name, place: place, weight: set.weight, amount: set.amount, dial: dial)
     }
 }

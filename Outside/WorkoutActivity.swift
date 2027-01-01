@@ -63,3 +63,52 @@ struct NextExerciseIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/// One mark or more on the weight ruler. Live Activities take taps, and no dragging.
+struct TurnWeightIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Change weight"
+    static let isDiscoverable = false
+    @Parameter(title: "Set") var setId: String
+    @Parameter(title: "Steps") var steps: Int
+
+    init() {}
+    init(_ id: UUID, by steps: Int) { (setId, self.steps) = (id.uuidString, steps) }
+
+    func perform() async throws -> some IntentResult {
+        let steps = steps
+        await LiveButtons.press(setId) { .turn(setId: $0, by: steps) }
+        return .result()
+    }
+}
+
+struct AddRestIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Change rest"
+    static let isDiscoverable = false
+    @Parameter(title: "Set") var setId: String
+    @Parameter(title: "Seconds") var seconds: Int
+
+    init() {}
+    init(_ id: UUID, seconds: Int) { (setId, self.seconds) = (id.uuidString, seconds) }
+
+    func perform() async throws -> some IntentResult {
+        let seconds = seconds
+        await LiveButtons.press(setId) { .addRest(setId: $0, seconds: seconds) }
+        return .result()
+    }
+}
+
+struct AddRepsIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Change reps"
+    static let isDiscoverable = false
+    @Parameter(title: "Set") var setId: String
+    @Parameter(title: "Steps") var steps: Int
+
+    init() {}
+    init(_ id: UUID, by steps: Int) { (setId, self.steps) = (id.uuidString, steps) }
+
+    func perform() async throws -> some IntentResult {
+        let steps = steps
+        await LiveButtons.press(setId) { .addAmount(setId: $0, steps: steps) }
+        return .result()
+    }
+}

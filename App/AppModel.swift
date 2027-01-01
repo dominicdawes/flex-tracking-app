@@ -649,12 +649,20 @@ final class AppModel: LiveHost {
                 switch command {
                 case .log(let id): live.toggleDone(id)
                 case .skipRest: live.skipRest()
+                case .turn(let id, let steps): live.turnNow(.weight, of: id, by: steps)
+                case .addAmount(let id, let steps): live.turnNow(.amount(of: live.workout.target(id)?.measure ?? .reps), of: id, by: steps)
+                case .addRest(_, let seconds): live.addRest(seconds)
                 case .nextExercise: if let next = live.workout.nextExercise { live.focus(next.id) }
                 }
             }
             showOnLockScreen()
             if UIApplication.shared.applicationState == .background { enterBackground() }
-            await live.alertsSettled()
+            // iOS ignores a button while its last tap is still at work, and these come in
+            // bursts. They change no alarm, so there is none to wait for.
+            switch command {
+            case .turn, .addAmount: break
+            default: await live.alertsSettled()
+            }
         }
         await lockScreen.settled()
     }

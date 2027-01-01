@@ -18,6 +18,7 @@ struct LiveView: View {
     @State private var removing: SessionExercise?
     /// The exercise on the card. It follows `focusId` with a turn of the card.
     @State private var cardId: UUID?
+    @State private var isScrolled = false
     /// -1 is gone to the left, 1 waits on the right.
     @State private var cardPlace = 0.0
 
@@ -100,7 +101,9 @@ struct LiveView: View {
             .listStyle(.insetGrouped)
             .listSectionSpacing(16)
             .scrollContentBackground(.hidden)
+            .contentMargins(.horizontal, SoftEdge.margin, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 8 } action: { _, now in isScrolled = now }
             .opacity(1 - abs(cardPlace))
             .offset(x: reduceMotion ? 0 : cardPlace * 90)
             .task(id: live.focusId) { await turnCard() }
@@ -175,6 +178,7 @@ struct LiveView: View {
         .padding(.bottom, 8)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .background(Theme.background)
+        .overlay(alignment: .bottom) { SoftEdge(isOn: isScrolled) }
     }
 
     private var previousAndNext: some View {
