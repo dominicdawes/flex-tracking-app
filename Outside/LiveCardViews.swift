@@ -9,21 +9,23 @@ struct LiveCardView: View {
     let isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
+        let turns = card.turns(isStale: isStale)
+        VStack(alignment: .leading, spacing: turns ? 12 : 6) {
+            // The ruler needs this row's height, so the clock moves below the name.
+            if !turns { HStack {
                 Text(card.isPaused ? "\(card.workout.title) · Paused" : card.workout.title).lineLimit(1)
                 Spacer(minLength: 8)
                 CardClock(clock: card.workout, width: 64).accessibilityLabel("Workout time")
             }
             .font(.flexCaption)
-            .foregroundStyle(Theme.textSecondary)
+            .foregroundStyle(Theme.textSecondary) }
             HStack(alignment: .center, spacing: 12) {
-                LiveCardText(card: card, isStale: isStale)
+                LiveCardText(card: card, isStale: isStale, showsClock: turns)
                 Spacer(minLength: 0)
                 LiveCardSide(card: card, isStale: isStale)
             }
             .frame(minHeight: 36)
-            LiveCardControls(card: card, isStale: isStale)
+            LiveCardControls(card: card, isStale: isStale, spacing: turns ? 10 : 6)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
@@ -34,6 +36,9 @@ struct LiveCardView: View {
 extension LiveCard {
     /// A rest that still runs or is paused, and not one that ended while FLEX slept.
     func rests(isStale: Bool) -> Bool { restSetId != nil && timer != nil && !(isStale && timer?.pausedAt == nil) }
+
+    /// The weight ruler is on the card, so the line under the name need not repeat the weight and reps.
+    func turns(isStale: Bool) -> Bool { !rests(isStale: isStale) && canLog && next?.dial != nil }
 }
 
 /// On the right of the name: what matters most now.
@@ -74,9 +79,10 @@ struct LiveCardSide: View {
 struct LiveCardControls: View {
     let card: LiveCard
     let isStale: Bool
+    var spacing: CGFloat = 6
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: spacing) {
             if card.rests(isStale: isStale), let timer = card.timer, let id = card.restSetId {
                 HStack(spacing: 6) {
                     RestFill(timer: timer)
@@ -206,15 +212,26 @@ private struct CardRuler: View {
 struct LiveCardText: View {
     let card: LiveCard
     let isStale: Bool
+    var showsClock = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.flexHeadline).foregroundStyle(Theme.text)
-            Text(detail).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+            HStack(spacing: 5) {
+                Text(card.turns(isStale: isStale) ? card.next?.place ?? "" : detail)
+                if showsClock {
+                    Image(systemName: card.isPaused ? "pause.fill" : "stopwatch").font(.system(size: 11, weight: .medium)).padding(.leading, 5)
+                    CardClock(clock: card.workout, width: 64, alignment: .leading)
+                }
+            }
+            .font(.flexSubheadline)
+            .foregroundStyle(Theme.textSecondary)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), \(detail)\(showsClock && card.isPaused ? ", workout paused" : "")")
+        .accessibilityAddTraits(.isStaticText)
     }
 
     private var title: String {
@@ -254,6 +271,7 @@ struct LiveCardTimer: View {
 struct CardClock: View {
     let clock: LiveCard.Clock
     let width: CGFloat
+    var alignment: Alignment = .trailing
 
     var body: some View {
         Group {
@@ -266,10 +284,10 @@ struct CardClock: View {
             }
         }
         .monospacedDigit()
-        .multilineTextAlignment(.trailing)
+        .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
-        .frame(width: width, alignment: .trailing)
+        .frame(width: width, alignment: alignment)
     }
 }
 

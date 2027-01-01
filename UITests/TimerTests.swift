@@ -145,18 +145,19 @@ final class TimerTests: XCTestCase {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "live"]
         app.launch()
         func row(_ set: Int) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Set \(set), '")).firstMatch }
-        XCTAssertTrue(row(3).waitForExistence(timeout: 60), app.debugDescription)
-        func gap() -> CGFloat { row(3).frame.minY - row(2).frame.maxY }
-        for set in [3, 2, 3] {
+        XCTAssertTrue(row(2).waitForExistence(timeout: 60), app.debugDescription)
+        // Set 2 is open at first. Set 3 may start below the screen, where the list has no rows yet.
+        func gap() -> CGFloat { row(2).frame.minY - row(1).frame.maxY }
+        for set in [1, 2, 1] {
             row(set).tap()
             XCTAssertTrue(row(set).wait(for: \.isSelected, toEqual: true, timeout: 5), app.debugDescription)
             Thread.sleep(forTimeInterval: 0.8)
-            if set == 2 { XCTAssertGreaterThan(gap(), 200, "The open set has its editor below it") } else { XCTAssertLessThan(gap(), 40, "The closed one leaves no gap") }
+            if set == 1 { XCTAssertGreaterThan(gap(), 200, "The open set has its editor below it") } else { XCTAssertLessThan(gap(), 40, "The closed one leaves no gap") }
         }
         XCTAssertFalse(row(2).isSelected)
-        for _ in 0..<3 { for set in [2, 3] { row(set).tap() } }
+        for _ in 0..<3 { for set in [1, 2] { row(set).tap() } }
         Thread.sleep(forTimeInterval: 1)
-        XCTAssertTrue(row(3).isSelected && !row(2).isSelected)
+        XCTAssertTrue(row(2).isSelected && !row(1).isSelected)
         XCTAssertLessThan(gap(), 40)
     }
 
