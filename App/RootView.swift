@@ -8,6 +8,8 @@ struct RootView: View {
     @State private var barHeight: CGFloat = 0
     @State private var showsMenu = LaunchOptions.current.detail == .startMenu
     @State private var takesPicture = false
+    @State private var opensCreate = false
+    @Environment(\.accessibilityReduceTransparency) private var isSolid
     @State private var tool: QuickTimer.Tool?
     @State private var error: String?
 
@@ -31,19 +33,28 @@ struct RootView: View {
                 }
             }
             .environment(\.tabBarHeight, barHeight)
-            .accessibilityHidden(showsMenu)
+            .blur(radius: blur)
+            .accessibilityHidden(showsMenu || model.createFrom != nil)
             VStack(spacing: 8) {
                 // In front, because on iOS 26 its taps went to the page below once a tab had been tapped.
                 if let live = model.running { LiveBanner(live: live).zIndex(1) }
                 FlexTabBar(selection: $selection) { showsMenu = true }
             }
-            .accessibilityHidden(showsMenu)
+            .accessibilityHidden(showsMenu || model.createFrom != nil)
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 4)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
+            .blur(radius: blur)
             if showsMenu {
                 StartMenu(onPick: pick) { showsMenu = false }.transition(.opacity)
+            }
+            if let card = model.createFrom {
+                CreateMenu(card: card, isOpen: $opensCreate) { picked in
+                    model.createFrom = nil
+                    model.wantsNew = picked
+                }
+                .transition(.identity) // it moves by itself
             }
         }
         .animation(.easeOut(duration: 0.18), value: showsMenu)
@@ -73,6 +84,8 @@ struct RootView: View {
         .task { await followClock() }
     }
 
+    private var blur: CGFloat { opensCreate && !isSolid ? 8 : 0 }
+
     private func pick(_ choice: StartMenu.Choice) {
         showsMenu = false
         switch choice {
@@ -84,7 +97,7 @@ struct RootView: View {
         case .choose: selection = .start
         case .create:
             selection = .workouts
-            model.wantsNewWorkout = true
+            model.wantsNew = .workout
         case .picture: takesPicture = true
         case .tool(let picked): tool = picked
         }

@@ -23,8 +23,8 @@ struct SetRow: View {
                         HStack(spacing: 12) { numbers }
                         VStack(alignment: .leading, spacing: 2) { numbers }
                     }
-                    if let detail = item.detail, !isOpen {
-                        Text(detail).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                    if let detail = item.detail {
+                        Fold(isOpen: !isOpen) { Text(detail).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
                     }
                     if let change = item.change {
                         Text(change.text)

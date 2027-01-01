@@ -128,17 +128,15 @@ final class HistoryTests: XCTestCase {
         shoot("17-term")
     }
 
-    /// The heart on a workout's page, and the filter above the saved workouts (S64).
+    /// The heart on a workout's page, and the filter above the workouts (S64).
     func testFavoritesFilterTheWorkouts() {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
         app.launch()
-        XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 60), app.debugDescription)
         let filter = app.buttons["Favorites"], legs = starting("Leg day", in: app.buttons), push = starting("Push and pull", in: app.buttons)
-        for _ in 0..<6 where !(filter.exists && filter.isHittable) { app.swipeUp() }
         filter.tap()
         XCTAssertTrue(filter.isSelected)
         XCTAssertTrue(push.waitForNonExistence(timeout: 5) && legs.exists, app.debugDescription)
-        app.swipeUp()
         shoot("5c-favorites")
         legs.tap()
         tap(app.buttons["Favorite Leg day"])
@@ -146,10 +144,59 @@ final class HistoryTests: XCTestCase {
         let none = app.staticTexts["No favorites yet. Open a workout and tap the heart."]
         XCTAssertTrue(none.waitForExistence(timeout: 5), app.debugDescription)
         shoot("5d-no-favorites")
-        filter.tap()
+        app.buttons["For you"].tap()
         XCTAssertTrue(filter.wait(for: \.isSelected, toEqual: false, timeout: 5), app.debugDescription)
-        for _ in 0..<4 where !push.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) } // iOS 26 loads only the rows in view
-        XCTAssertTrue(push.exists, app.debugDescription)
+        XCTAssertTrue(push.waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    /// Both blocks on the first screen, and a ready-made workout that becomes the user's own (S69).
+    func testTheWorkoutsTabMixesOwnAndReadyMade() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
+        app.launch()
+        let plan = starting("Upper lower 4, Active", in: app.buttons), ready = starting("Dynamic warm-up, Ready-made", in: app.buttons)
+        XCTAssertTrue(plan.waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ready.waitForExistence(timeout: 10) && ready.isHittable, app.debugDescription)
+        let bar = app.buttons["Logs"].frame.minY
+        XCTAssertLessThan(plan.frame.maxY, bar, "The first block is whole")
+        XCTAssertLessThan(app.buttons["See all workouts"].frame.maxY, bar - 150, "The second one has begun")
+        XCTAssertGreaterThan(starting("Quick full body", in: app.buttons).frame.maxY, bar, "And goes on below")
+        shoot("18-workouts")
+        tap(app.buttons["Create"])
+        XCTAssertTrue(starting("New program", in: app.buttons).waitForExistence(timeout: 5), app.debugDescription)
+        Thread.sleep(forTimeInterval: 1)
+        shoot("18a-create")
+        XCTAssertEqual(starting("New program", in: app.buttons).frame.midX, app.frame.midX, accuracy: 2, "The choices are in the middle")
+        tap(app.buttons["Close menu"])
+        XCTAssertTrue(starting("New program", in: app.buttons).waitForNonExistence(timeout: 5))
+        app.swipeUp()
+        shoot("18b-workouts-end")
+        XCTAssertTrue(starting("Quick full body", in: app.buttons).isHittable, app.debugDescription)
+        tap(app.buttons["See all workouts"])
+        XCTAssertTrue(app.buttons["Warm-up"].waitForExistence(timeout: 10))
+        slideFilters(to: "Recovery", isLeft: true)
+        tap(app.buttons["Recovery"])
+        tap(starting("Cool-down stretch", in: app.buttons))
+        tap(app.buttons["Favorite Cool-down stretch"])
+        XCTAssertTrue(app.buttons["Favorite Cool-down stretch"].wait(for: \.isSelected, toEqual: true, timeout: 5), app.debugDescription)
+        shoot("19-ready-made")
+        app.navigationBars.buttons.firstMatch.tap()
+        slideFilters(to: "All", isLeft: false)
+        tap(app.buttons["All"])
+        XCTAssertTrue(app.staticTexts["Yours"].waitForExistence(timeout: 5))
+        XCTAssertTrue(starting("Cool-down stretch", in: app.buttons).waitForExistence(timeout: 5), "It is one of the user's now\n\(app.debugDescription)")
+        tap(starting("Cool-down stretch", in: app.buttons))
+        tap(app.buttons["Start workout"])
+        XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 15), app.debugDescription)
+    }
+
+    private func slideFilters(to name: String, isLeft: Bool) {
+        let filters = ["Favorites", "Warm-up", "Short on time", "Little equipment", "Conditioning", "Recovery"]
+        for _ in 0..<4 {
+            let target = app.buttons[name].frame
+            if target.minX >= 0 && target.maxX <= app.frame.width { return }
+            guard let middle = filters.map({ app.buttons[$0] }).first(where: { $0.exists && $0.frame.minX > 40 && $0.frame.maxX < app.frame.width }) else { return XCTFail("No filter on the screen") }
+            if isLeft { middle.swipeLeft(velocity: .slow) } else { middle.swipeRight(velocity: .slow) }
+        }
     }
 
     /// Shared pictures fill their days, and go when the user removes them (C16).

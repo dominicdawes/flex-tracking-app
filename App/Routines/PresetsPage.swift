@@ -2,12 +2,25 @@ import FlexCore
 import FlexStore
 import SwiftUI
 
-/// Every ready-made plan (N7).
+/// Every routine and program: the user's own, then the ready-made ones (N7).
 struct PresetsPage: View {
+    @Environment(AppModel.self) private var model
+    let onModify: (Routine) -> Void
+    @State private var error: String?
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
-                heading("Build to a date")
+                if !model.listedRoutines.isEmpty || !model.programs.isEmpty {
+                    heading("Yours")
+                    ForEach(model.programs) { program in
+                        NavigationLink(value: WorkoutsView.Route.program(program.id)) { ShelfRow(title: program.name, detail: program.summary).card() }.buttonStyle(.plain)
+                    }
+                    ForEach(model.listedRoutines) { routine in
+                        RoutineCard(routine: routine, onModify: onModify) { error = $0 }
+                    }
+                }
+                heading("Build to a date").padding(.top, 12)
                 ForEach(SeasonPlan.all) { plan in
                     NavigationLink(value: WorkoutsView.Route.season(plan.id)) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -40,12 +53,58 @@ struct PresetsPage: View {
         }
         .tabBarRoom()
         .background(ScreenBackground())
-        .navigationTitle("Ready-made plans")
+        .navigationTitle("Routines and programs")
         .navigationBarTitleDisplayMode(.inline)
+        .errorAlert($error)
     }
 
     private func heading(_ text: String) -> some View {
         Text(text).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A routine with its menu (S12).
+struct RoutineCard: View {
+    @Environment(AppModel.self) private var model
+    let routine: Routine
+    let onModify: (Routine) -> Void
+    let onError: (String) -> Void
+    @State private var asksToDelete = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            NavigationLink(value: WorkoutsView.Route.routine(routine.id)) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(routine.name).font(.flexHeadline).foregroundStyle(Theme.text)
+                    Text(routine.isActive ? "Active · \(routine.weekSummary)" : routine.weekSummary).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            Menu {
+                Button("Modify a copy", systemImage: "slider.horizontal.3") { onModify(routine) }
+                Button(routine.isActive ? "Stop using" : "Make active", systemImage: routine.isActive ? "stop.circle" : "checkmark.circle") {
+                    var changed = routine
+                    changed.isActive.toggle()
+                    run { try model.save(changed) }
+                }
+                Button("Delete", systemImage: "trash", role: .destructive) { asksToDelete = true }
+            } label: {
+                Image(systemName: "ellipsis").foregroundStyle(Theme.textSecondary).frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .accessibilityLabel("More for \(routine.name)")
+        }
+        .buttonStyle(.plain)
+        .card()
+        .confirmationDialog("Delete \(routine.name)?", isPresented: $asksToDelete, titleVisibility: .visible) {
+            Button("Delete routine", role: .destructive) { run { try model.deleteRoutine(routine.id) } }
+        } message: {
+            Text("Its workouts and your history stay.")
+        }
+    }
+
+    private func run(_ change: () throws -> Void) {
+        do { try change() } catch { onError(error.localizedDescription) }
     }
 }
 

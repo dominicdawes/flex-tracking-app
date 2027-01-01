@@ -14,8 +14,9 @@ final class WorkoutBuilderTests: XCTestCase {
     func testPicksHybridTraining() {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
         app.launch()
-        XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60))
-        app.buttons["Create workout"].tap()
+        XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 60))
+        tap(app.buttons["Create"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New workout'")).firstMatch)
         let type = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Type'")).firstMatch
         XCTAssertTrue(type.waitForExistence(timeout: 15), app.debugDescription)
         type.tap()
@@ -108,7 +109,8 @@ final class WorkoutBuilderTests: XCTestCase {
     func testBuildsASupersetWithGrantRows() throws {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
         app.launch()
-        tap(app.buttons["Create workout"])
+        tap(app.buttons["Create"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New workout'")).firstMatch)
         type("Back day", into: app.textFields["Workout name"])
         tap(app.buttons["Add block"])
         shoot("1-pick-a-block")
@@ -169,7 +171,8 @@ final class WorkoutBuilderTests: XCTestCase {
         let name = "Saved Row \(Int(Date().timeIntervalSince1970))"
         app.launchArguments = ["-FLEXScreen", "workouts"]
         app.launch()
-        tap(app.buttons["Create exercise"], timeout: 60)
+        tap(app.buttons["Library and more"], timeout: 60)
+        tap(app.buttons["Create exercise"])
         // Return closes the keyboard, which would cover the muscles.
         type(name + "\n", into: app.textFields["Exercise name"])
         shoot("muscle-groups-1-closed")
@@ -240,8 +243,15 @@ final class WorkoutBuilderTests: XCTestCase {
 
     /// Scrolls down until the element can be tapped.
     private func reveal(_ element: XCUIElement) -> XCUIElement {
-        _ = element.wait(for: \.isHittable, toEqual: true, timeout: 1) // a list may still be moving
-        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        _ = element.waitForExistence(timeout: 3)
+        // By its place: on Xcode 26, asking whether a button off the screen can be tapped fails the test.
+        func isInView() -> Bool {
+            guard element.exists else { return false }
+            let place = element.frame.midY, keyboard = app.keyboards.firstMatch
+            return place.isFinite && place > 110 && place < (keyboard.exists ? keyboard.frame.minY - 30 : app.frame.maxY - 110)
+        }
+        Thread.sleep(forTimeInterval: 0.6) // a list may still be moving
+        for _ in 0..<6 where !isInView() { app.swipeUp(velocity: .slow) }
         return element
     }
 

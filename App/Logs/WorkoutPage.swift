@@ -23,9 +23,9 @@ struct WorkoutPage: View {
 
     var body: some View {
         Group {
-            if let workout = model.workout(id) { content(workout) } else { ScreenBackground() }
+            if let workout = model.anyWorkout(id) { content(workout) } else { ScreenBackground() }
         }
-        .fullScreenCover(item: $edits, onDismiss: { if model.workout(id) == nil { dismiss() } }) { editing in
+        .fullScreenCover(item: $edits, onDismiss: { if model.anyWorkout(id) == nil { dismiss() } }) { editing in
             WorkoutBuilder(workout: editing.workout, draft: editing.draft) { model.keepWorkout($0, of: editing.id) }
         }
     }
@@ -77,7 +77,7 @@ struct WorkoutPage: View {
                 .confirmationDialog("This is a ready-made workout", isPresented: $asksToCopy, titleVisibility: .visible) {
                     Button("Edit a copy") { editCopy(of: workout) }
                 } message: {
-                    Text("Your changes go into a copy of its plan, named Adjusted. The original stays as it is.")
+                    Text("Your changes go into a copy, named Adjusted. The original stays as it is.")
                 }
             }
         }

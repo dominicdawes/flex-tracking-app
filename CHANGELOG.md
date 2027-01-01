@@ -9,8 +9,13 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - A new look, **No text**, keeps only the small FLEX name. Use it when a face is at the bottom of the photo.
 - Workouts, routines, programs and ready-made plans say who made them: you, by your name, or the FLEX team. One that came from someone else's file says **Shared with me**.
 - The page of a program, routine or ready-made plan opens with an **Overview**: who it is for, its phases and the split of the week. Tap **Details** for every exercise, week and the calendar.
-- A **Dictionary** explains gym words, from superset and drop set to RPE and tempo. Open it from the Workouts tab, or with the small book on a workout or plan. The "i" beside a kind of block explains that one.
+- A **Dictionary** explains gym words, from superset and drop set to RPE and tempo. Open it from the menu on the Workouts tab, or with the small book on a workout or plan. The "i" beside a kind of block explains that one.
 - A workout's page has two gray labels, **Workout overview** and **Workout details**, that separate the summary from the exercises
+- A new **Workouts** tab: one **Create** card, your routines and programs in a row that moves sideways, and a short list of workouts that mixes your own with ready-made ones. Filter it by recent, favorites or kind, or tap **See all**.
+- **Create** dims and blurs the page, its arrow turns down, and your choices drop out from behind it
+- During a workout, a set opens and closes smoothly when you tap from one to another
+- Ten ready-made workouts for days without a plan: warm-ups, short ones, ones without equipment, conditioning and a cool-down
+- The exercise library, the dictionary and plans from a file are in the menu beside your profile button
 - **Stickers** on the Share screen has a sticker as its icon
 - The Share screen shows that there is more: the next look slides in a little and springs back, three times. It stops as soon as you swipe, and no longer comes once you have swiped on three posts.
 - The story camera always opens on **Front**. **Back** and **Both** are one tap away.

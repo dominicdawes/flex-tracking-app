@@ -152,6 +152,10 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     /// Every week of the active routine.
     case planCalendar = "plan-calendar"
     case presets, preset, program
+    /// Every saved and ready-made workout, and a ready-made one.
+    case allWorkouts = "all-workouts"
+    case createMenu = "create-menu"
+    case onDemand = "on-demand"
     /// Gym words, and one of them on its sheet.
     case dictionary
     case dictionaryTempo = "dictionary-tempo"

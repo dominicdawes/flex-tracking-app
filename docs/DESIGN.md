@@ -43,6 +43,8 @@ radius: { small: 8, card: 16, sheet: 28, pill: 999 }
 
 # FLEX design
 
+How FLEX should feel, and why, is in [style_principles.md](style_principles.md). This file has the values.
+
 Dark mode is the main design. Light mode uses the same names with the second value. Screens use these names, never a raw hex code. The code copy is `Packages/FlexCore/Sources/FlexCore/Palette.swift`, and its tests check that text is readable in both themes.
 
 ## Color
@@ -156,6 +158,7 @@ The screen itself stays grey-black instead of filling with color, so lime still 
 - **Streak celebration (S62):** the same flame fills in 0.9 seconds and bounces once, the number rolls up by one, and a ring, 70 dots and four fireworks in `accent`, `info-text`, `warning-text` and `text` fly for 3.6 seconds. The flame flickers for as long as the page is open: its tips sway and go out, its bottom stays still. The flame on Dash never moves. With Reduce Motion it all stands still from the start.
 - **Body weight line (S40):** a light of `text` that hangs from the line and follows its shape, from 18% to nothing. It is gone after 28% of the chart's height, or 60% on the small card, so the bottom stays empty.
 - **START menu (S63):** a vertical list over the page, which shows through at 5%. Labels on the left, 56-point circles above START, the next workout in `accent` nearest to the thumb. START becomes a close button in the same place.
+- **Create menu (S69):** the page blurs by 8 points under 66% black, in light mode too. The Create card stays lit in its place and its arrow turns 90 degrees to point down. Three `surface-raised` choices with white text, centered, drop out from behind it. With Reduce Motion they only fade, and with Reduce Transparency nothing blurs.
 - **Streak in danger:** `warning`, with a graphic. Never only a color change.
 
 ## Muscle map
@@ -286,7 +289,7 @@ Black background, one thing at a time, and numbers readable at arm's length.
 
 ## Motion
 
-Numbers roll like a combination lock. Sheets and selections use the system spring. With Reduce Motion on, values change without movement.
+Numbers roll like a combination lock. Rows that open use `Fold`, which grows and shrinks on every frame, so a list never jumps. Sheets and selections use the system spring. With Reduce Motion on, values change without movement.
 
 ## Parked ideas
 

@@ -51,7 +51,7 @@ struct ExerciseSection: View {
                     } onDelete: {
                         delete(item)
                     }
-                    if isOpen(item.id) { SetEditor(live: live, exercise: exercise, item: item, scale: scale, bands: app.bands) }
+                    Fold(isOpen: isOpen(item.id)) { SetEditor(live: live, exercise: exercise, item: item, scale: scale, bands: app.bands) }
                 }
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 0 } // otherwise it starts at the first text
                 .swipeActions(edge: .leading) {

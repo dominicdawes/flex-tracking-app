@@ -46,6 +46,7 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 | 1.1 | S2 ready-made periodized plans, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing, C7 progress pictures, C12 camera and looks to swipe, C14 quick timers, C15 training load card, C16 shared stories in the month, file import (part of S8), and stickers the user drags, turns and sizes on a photo (part of S13). The stickers are in since Milestone 9J, with 24 gym drawings. |
 | 1.2, after testing on real hardware | S3 connector for Claude and ChatGPT, S4 focus mode, a one-tap Instagram Story through a Meta app ID (S13), a one-tap TikTok post or Story (S13), full testing of the audio apps and their connections (N5, S21), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
 | 2.0 (v2) | C6 Workouts Wrapped, C8 periodization builder with automatic suggestions, AI coaching, S8 data from Hevy, Strava, WHOOP and others, C11 workout from a Reel or TikTok, C13 40-yard dash timer |
+| 3.0 (v3) | C18 community workouts and routines, free or for a small subscription |
 
 ### Where the line is
 
@@ -85,6 +86,17 @@ Researched December 29, 2026. Nothing is built or tried.
 
 **Not planned:** fitness instructors, celebrity routines, 90-day or 6-week transformation plans, running or marathon plans, an Android app, a social feed, accounts, an admin dashboard, any server that Dominic hosts or pays for, or an AI assistant that FLEX hosts or pays for.
 
+### What v3 means
+
+Dominic's idea, January 1, 2027. **v3 opens FLEX to a community** (C18): members share workouts, routines and insights, and others subscribe for free or for a small fee. Nothing is designed or built yet.
+
+It changes decisions that hold until then, so these come first:
+
+- **Accounts and a server.** FLEX has neither today. Publishing and subscribing need both, and the rest of the app must keep working without them.
+- **Payments.** Apple usually requires In-App Purchase for digital content, and keeps a share. Check its rules again then. Paying members out needs its own service, taxes and terms.
+- **Safety.** Apple requires a way to report, block and remove what users publish. Health claims need rules too.
+- **What is already there.** Plan files (S43), “who made it” (S65) and the two blocks of the Workouts tab (S69) are where shared plans would show up.
+
 ## Screens
 
 A floating pill at the bottom holds four tabs in this order: Dash, Workouts, Logs, Music. START is a round lime button beside it. The profile picture sits at the top right of every tab.
@@ -92,7 +104,7 @@ A floating pill at the bottom holds four tabs in this order: Dash, Workouts, Log
 | Screen | What it holds |
 | --- | --- |
 | Dash | Streak, most recent lift, next session, sets and volume by muscle, weekly muscle map, overall training load |
-| Workouts | Create Workout, Add Exercise, active routine or program, preset templates (PPL, Upper/Lower, HIIT and more), “Adjusted” copies |
+| Workouts | One Create card, a row of routines and programs, and a short list of own and ready-made workouts (S69). The exercise library and the dictionary are in a menu. |
 | START | “Today’s session” first when a routine or program is active, or the date of the next session on a rest day. Then the five most recent workouts, then an empty workout. A smaller “Log a past workout” button sits below. |
 | Live workout | Elapsed time with pause and stop, progress bar with live volume, current block, set rows (weight, reps, RPE or RIR), last time’s numbers, rest timer, Alt, notes, reorder. Card or list view. |
 | Finish | Summary, new records, workout note, save to Apple Health, share |
@@ -215,6 +227,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | S66 | Share one workout | On a saved workout's page, as a file for another FLEX user or as a PDF, without weights, gyms or history. Edit, favorite and share stand in one column. |
 | S67 | Overview and details of a plan | The page of a program, routine or ready-made plan keeps its figures, name and description on top. Below are two words to tap, with a line under the picked one. Overview comes first: the facts, who it is for, the phases and the split of the week. Details has the exercises, weeks, progression and calendar. |
 | S68 | Dictionary | Gym words in plain language, in eight groups: foundational, combinations, intensity, volume, tempo, intervals, effort and planning. Every kind of block and set in FLEX is in it. It opens from the Workouts tab and from a workout's or plan's page, and a block's “i” opens its own word. |
+| S69 | Workouts tab in two blocks | One large **Create** card asks for a workout, a routine or a program. Below it is a sideways row of routines and programs: the one in use, the user’s own with the newest first, then ready-made ones. Then a short list of workouts that mixes those just made, done last, added last and favorites with ready-made single workouts, with filters for recent, favorites and five kinds. On opening, the first block is whole on the screen and about two thirds of the second show. **See all** opens every one. The exercise library, the dictionary and adding from a file are in a menu beside Profile. |
 
 ### Could-have
 
@@ -237,6 +250,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | C16 | Shared stories in the month | FLEX keeps the picture that the user shares of a workout. In Logs, the month shows it small on its day, like the archive of Instagram stories. The workout's page shows it too, opens it large, and can remove it. iPhone only, and only in the month view. Version 1.1 |
 | C17 | Where you worked out | A map with the shared gym pictures of a year, such as "12 in Philadelphia". Dominic likes it and has no place for it in the app yet. It needs two decisions first: FLEX would have to keep places with workouts, which it does not do today, and Apple's map loads its tiles from the internet. The story of a gym with a saved place could be a start. No version yet |
 | C11 | Workout from a Reel or TikTok | Pie in the sky, for a mature product, with no release yet. From Instagram or TikTok, the user shares a workout video or a vlog to FLEX. A multimodal AI model reads the captions, speech and movements, and drafts a workout with exercises, sets, reps and rests. The user checks and edits it before it is saved. **To settle first:** the share usually passes only a link, not the video, and the apps' rules on reading the video. The AI must run on the iPhone or on the user's own Claude or ChatGPT, because FLEX hosts none. |
+| C18 | Community workouts and routines | Members publish their workouts, routines and what they learned from them, for free or for a small fee, and others subscribe to a member. For v3. |
 
 ## Data model
 

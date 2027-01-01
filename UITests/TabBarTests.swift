@@ -12,7 +12,7 @@ final class TabBarTests: XCTestCase {
     func testNothingStaysHiddenBehindTheBars() throws {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]
         app.launch()
-        XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 60), app.debugDescription)
         shoot("1-floating")
         checkLastRow(shot: "2-end")
 

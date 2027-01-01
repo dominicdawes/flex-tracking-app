@@ -13,7 +13,8 @@ final class RoutineTests: XCTestCase {
     /// on the way, and drag a day to another weekday.
     func testBuildsPlanetFitnessPPL6() throws {
         launch(demo: true)
-        tap(app.buttons["Create routine"])
+        tap(app.buttons["Create"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New routine'")).firstMatch)
         type("Planet Fitness PPL6\n", into: app.textFields["Routine name"])
         for day in ["Monday", "Tuesday", "Wednesday"] { tap(app.buttons[day]) }
         shoot("1-days")
@@ -75,7 +76,8 @@ final class RoutineTests: XCTestCase {
     /// Uses the real database, which the demo screens never touch.
     func testAnUnfinishedRoutineSurvivesAForceQuit() throws {
         launch(demo: false)
-        tap(app.buttons["Create routine"], timeout: 60)
+        tap(app.buttons["Create"], timeout: 60)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New routine'")).firstMatch)
         // Left behind by a run that failed halfway.
         let old = app.buttons["Discard it and start over"]
         if old.waitForExistence(timeout: 2) { tap(old) }
@@ -90,7 +92,7 @@ final class RoutineTests: XCTestCase {
         XCTAssertTrue(title("Friday").waitForExistence(timeout: 10), "It must open where the user stopped")
         tap(app.buttons["Close"])
         tap(app.buttons["Discard routine"])
-        XCTAssertTrue(app.buttons["Create routine"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 10))
     }
 
     func testQuickAddCanBeUndone() throws {

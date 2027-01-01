@@ -7,6 +7,7 @@ import Testing
 @Test func theLibraryHasEveryPresetExercise() throws {
     let names = Set(try FlexStore.starterIds().keys)
     for preset in PlanPreset.all { #expect(preset.exerciseNames.subtracting(names).isEmpty, "\(preset.name)") }
+    for ready in OnDemandWorkout.all { #expect(ready.exerciseNames.subtracting(names).isEmpty, "\(ready.exerciseNames.subtracting(names))") }
 }
 
 /// The handoff's check: an 8-week program shows every week in the plan calendar.
@@ -109,4 +110,15 @@ import Testing
     #expect(empty == fresh)
     #expect(try !store.receive(watch), "The Watch cannot bring it back")
     #expect(try store.sessionSummaries().isEmpty)
+}
+
+@Test func aChangeKeepsTheOrderPlansWereAddedIn() throws {
+    let store = try FlexStore.inMemory(), names = ["B", "C", "A"]
+    var workouts = names.map { Workout(name: $0) }
+    for workout in workouts { try store.save(workout) }
+    let routine = Routine(name: "Week", days: [])
+    try store.save(routine)
+    workouts[0].name = "Z"
+    try store.save(workouts[0])
+    #expect(try store.newestPlans() == [workouts[2].id, workouts[1].id, workouts[0].id, routine.id])
 }

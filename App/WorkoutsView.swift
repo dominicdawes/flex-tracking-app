@@ -15,9 +15,10 @@ struct WorkoutsView: View {
     @State private var picksPlan = false
     @State private var openedPlan: OpenedPlan?
     @State private var titleBottom: CGFloat = 0
-    @State private var onlyFavorites = false
+    /// Room for one more workout before the second block runs off the screen.
+    @State private var isTall = false
 
-    enum Route: Hashable { case library, dictionary, routine(UUID), workout(UUID), program(UUID), presets, preset(String), season(String) }
+    enum Route: Hashable { case library, dictionary, workouts(WorkoutShelf), routine(UUID), workout(UUID), program(UUID), presets, preset(String), season(String) }
 
     /// A workout to build, with unfinished changes from last time.
     private struct Building: Identifiable {
@@ -32,62 +33,21 @@ struct WorkoutsView: View {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     DisplayTitle(lead: "Your", accent: "workouts")
                         .largeTitle(bottom: $titleBottom)
-                        .padding(.bottom, 12)
-                    createButtons
-                    unfinished
-                    NavigationLink(value: Route.library) {
-                        row { titles("Exercise library", "\(model.activeExercises.count) exercises") }
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 12)
-                    NavigationLink(value: Route.dictionary) {
-                        row { titles("Dictionary", "\(GymTerm.all.count) gym words, such as superset, RPE and tempo") }
-                    }
-                    .buttonStyle(.plain)
-                    NavigationLink(value: Route.presets) {
-                        row { titles("Ready-made plans", "\(PlanPreset.all.count + SeasonPlan.all.count) plans, such as PPL, 5×5 and Hyrox") }
-                    }
-                    .buttonStyle(.plain)
-                    Button { picksPlan = true } label: {
-                        row { titles("Add a plan from a file", "From another FLEX user") }
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.bottom, 12)
-                    heading("Routines")
-                    if model.listedRoutines.isEmpty { note("Plan which workout you do on each day of the week.") }
-                    ForEach(model.listedRoutines) { routine in
-                        RoutineCard(routine: routine, onModify: modify) { error = $0 }
-                    }
-                    HStack {
-                        heading("Programs")
-                        Spacer(minLength: 8)
-                        Button { programDraft = newProgram } label: {
-                            Image(systemName: "plus").foregroundStyle(Theme.accentText).frame(width: 44, height: 44).contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Create program")
-                    }
-                    .padding(.top, 12)
-                    if model.programs.isEmpty { note("Pick a routine for each week, up to a game or a contest.") }
-                    ForEach(model.programs) { program in
-                        NavigationLink(value: Route.program(program.id)) { row { titles(program.name, program.summary) } }.buttonStyle(.plain)
-                    }
-                    savedHeading.padding(.top, 12)
-                    if model.workouts.isEmpty {
-                        note("Workouts you create will appear here.")
-                    } else if onlyFavorites, savedWorkouts.isEmpty {
-                        note("No favorites yet. Open a workout and tap the heart.")
-                    }
-                    ForEach(savedWorkouts) { workout in
-                        NavigationLink(value: Route.workout(workout.id)) { row { WorkoutLabel(workout: workout) } }
-                            .buttonStyle(.plain)
-                    }
+                        .padding(.bottom, 4)
+                    createCard
+                    PlanShelf(onContinue: { routineDraft = model.routineDraft }).padding(.top, 4)
+                    WorkoutList(rows: isTall ? 5 : 4, onContinue: continueWorkout).padding(.top, 4)
                 }
                 .padding(16)
                 .headerPage()
             }
+            .onGeometryChange(for: Bool.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom > 900 } action: { isTall = $0 }
             .collapsingHeader("Workouts", below: titleBottom)
-            .profileButton()
+            .profileButton() // keeps the corner it has on every tab
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) { more }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
             .tabBarRoom()
             .background(ScreenBackground())
             .navigationDestination(for: Route.self) { route in
@@ -97,7 +57,8 @@ struct WorkoutsView: View {
                 case .routine(let id): RoutinePage(id: id)
                 case .workout(let id): WorkoutPage(id: id)
                 case .program(let id): ProgramPage(id: id)
-                case .presets: PresetsPage()
+                case .workouts(let shelf): AllWorkoutsPage(shelf: shelf, onNew: createWorkout)
+                case .presets: PresetsPage(onModify: modify)
                 case .preset(let id): PresetPage(id: id, onAdd: added)
                 case .season(let id): SeasonPlanPage(id: id) { program in
                     if !path.isEmpty { path.removeLast() }
@@ -113,10 +74,14 @@ struct WorkoutsView: View {
         .fullScreenCover(item: $routineDraft) { RoutineFlow(draft: $0) }
         .fullScreenCover(item: $programDraft) { ProgramBuilder(draft: $0) }
         .errorAlert($error)
-        .onChange(of: model.wantsNewWorkout, initial: true) { _, wants in
-            guard wants else { return }
-            model.wantsNewWorkout = false
-            if model.workoutDraft == nil { newWorkout() } else { asksAboutWorkout = true }
+        .onChange(of: model.wantsNew, initial: true) { _, wanted in
+            guard let wanted else { return }
+            model.wantsNew = nil
+            switch wanted {
+            case .workout: createWorkout()
+            case .routine: newRoutine()
+            case .program: programDraft = newProgram
+            }
         }
         .fileImporter(isPresented: $picksPlan, allowedContentTypes: [.flexPlan, .json]) { result in
             switch result {
@@ -133,30 +98,22 @@ struct WorkoutsView: View {
         .onAppear(perform: openDetail)
     }
 
-    private var savedWorkouts: [Workout] { onlyFavorites ? model.listedWorkouts.filter { $0.favoritedAt != nil } : model.listedWorkouts }
-
-    private var savedHeading: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack { heading("Saved workouts"); Spacer(minLength: 8); favoritesFilter }
-            VStack(alignment: .leading, spacing: 8) { heading("Saved workouts"); favoritesFilter }
+    /// What is neither a plan nor a workout, in a menu beside the profile button.
+    private var more: some View {
+        Menu {
+            Button("Exercise library", systemImage: "dumbbell") { path.append(Route.library) }
+            Button("Dictionary", systemImage: "character.book.closed") { path.append(Route.dictionary) }
+            Divider()
+            Button("Create exercise", systemImage: "plus") { newExercise = Exercise(name: "") }
+            Button("Add a plan from a file", systemImage: "square.and.arrow.down") { picksPlan = true }
+        } label: {
+            Image(systemName: "line.3.horizontal").foregroundStyle(Theme.text)
         }
+        .accessibilityLabel("Library and more")
     }
 
-    @ViewBuilder
-    private var favoritesFilter: some View {
-        if !model.workouts.isEmpty {
-            Button { onlyFavorites.toggle() } label: { FilterChip(title: "Favorites", isOn: onlyFavorites, symbol: "heart") }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(onlyFavorites ? .isSelected : [])
-        }
-    }
-
-    private var createButtons: some View {
-        VStack(spacing: 12) {
-            Button("Create workout") {
-                if model.workoutDraft == nil { newWorkout() } else { asksAboutWorkout = true }
-            }
-            .buttonStyle(PrimaryButtonStyle())
+    private var createCard: some View {
+        CreateCard()
             .confirmationDialog("You have an unfinished workout", isPresented: $asksAboutWorkout, titleVisibility: .visible) {
                 Button("Continue it", action: continueWorkout)
                 Button("Discard it and start over", role: .destructive) {
@@ -164,44 +121,21 @@ struct WorkoutsView: View {
                     newWorkout()
                 }
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { smallButtons }
-                VStack(spacing: 12) { smallButtons }
+            .confirmationDialog("You have an unfinished routine", isPresented: $asksAboutRoutine, titleVisibility: .visible) {
+                Button("Continue it") { routineDraft = model.routineDraft }
+                Button("Discard it and start over", role: .destructive) {
+                    if let id = model.routineDraft?.id { model.keepRoutine(nil, of: id) }
+                    routineDraft = RoutineDraft()
+                }
             }
-        }
     }
 
-    @ViewBuilder
-    private var smallButtons: some View {
-        Button("Create routine") {
-            if model.routineDraft == nil { routineDraft = RoutineDraft() } else { asksAboutRoutine = true }
-        }
-        .buttonStyle(SecondaryButtonStyle())
-        .confirmationDialog("You have an unfinished routine", isPresented: $asksAboutRoutine, titleVisibility: .visible) {
-            Button("Continue it") { routineDraft = model.routineDraft }
-            Button("Discard it and start over", role: .destructive) {
-                if let id = model.routineDraft?.id { model.keepRoutine(nil, of: id) }
-                routineDraft = RoutineDraft()
-            }
-        }
-        Button("Create exercise") { newExercise = Exercise(name: "") }
-            .buttonStyle(SecondaryButtonStyle())
+    private func createWorkout() {
+        if model.workoutDraft == nil { newWorkout() } else { asksAboutWorkout = true }
     }
 
-    @ViewBuilder
-    private var unfinished: some View {
-        if let draft = model.workoutDraft {
-            Button(action: continueWorkout) {
-                row { titles("Continue \(draft.name.isEmpty ? "new workout" : draft.name)", "Not saved yet · \(draft.summary)") }
-            }
-            .buttonStyle(.plain)
-        }
-        if let draft = model.routineDraft {
-            Button { routineDraft = draft } label: {
-                row { titles("Continue \(draft.routine.name.isEmpty ? "new routine" : draft.routine.name)", "Routine not saved yet") }
-            }
-            .buttonStyle(.plain)
-        }
+    private func newRoutine() {
+        if model.routineDraft == nil { routineDraft = RoutineDraft() } else { asksAboutRoutine = true }
     }
 
     @AppStorage("weekStart") private var weekStart = WeekStart.local
@@ -275,6 +209,8 @@ struct WorkoutsView: View {
             }
         case .routine, .routineDetails, .planCalendar, .shareSplit: if let first = model.routines.first { path.append(Route.routine(first.id)) }
         case .presets: path.append(Route.presets)
+        case .allWorkouts: path.append(Route.workouts(.mix))
+        case .onDemand: path.append(Route.workout(OnDemandWorkout.all[3].id))
         case .dictionary, .dictionaryTempo, .dictionaryTerm: path.append(Route.dictionary)
         case .preset, .presetDetails: path.append(Route.preset(PlanPreset.all[0].id))
         case .program, .programDetails:
@@ -300,76 +236,6 @@ struct WorkoutsView: View {
         default: break
         }
         routineDraft = draft
-    }
-
-    private func heading(_ title: String) -> some View {
-        Text(title).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-    }
-
-    private func note(_ text: String) -> some View {
-        Text(text).foregroundStyle(Theme.textSecondary)
-    }
-
-    private func titles(_ title: String, _ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.flexHeadline).foregroundStyle(Theme.text)
-            Text(detail).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
-        }
-    }
-
-    private func row(@ViewBuilder label: () -> some View) -> some View {
-        HStack(spacing: 12) {
-            label()
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
-        }
-        .card()
-        .contentShape(.rect)
-    }
-}
-
-/// A routine with its menu (S12).
-private struct RoutineCard: View {
-    @Environment(AppModel.self) private var model
-    let routine: Routine
-    let onModify: (Routine) -> Void
-    let onError: (String) -> Void
-    @State private var asksToDelete = false
-
-    var body: some View {
-        HStack(spacing: 4) {
-            NavigationLink(value: WorkoutsView.Route.routine(routine.id)) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(routine.name).font(.flexHeadline).foregroundStyle(Theme.text)
-                    Text(routine.isActive ? "Active · \(routine.weekSummary)" : routine.weekSummary).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
-            }
-            Menu {
-                Button("Modify a copy", systemImage: "slider.horizontal.3") { onModify(routine) }
-                Button(routine.isActive ? "Stop using" : "Make active", systemImage: routine.isActive ? "stop.circle" : "checkmark.circle") {
-                    var changed = routine
-                    changed.isActive.toggle()
-                    run { try model.save(changed) }
-                }
-                Button("Delete", systemImage: "trash", role: .destructive) { asksToDelete = true }
-            } label: {
-                Image(systemName: "ellipsis").foregroundStyle(Theme.textSecondary).frame(width: 44, height: 44).contentShape(.rect)
-            }
-            .accessibilityLabel("More for \(routine.name)")
-        }
-        .buttonStyle(.plain)
-        .card()
-        .confirmationDialog("Delete \(routine.name)?", isPresented: $asksToDelete, titleVisibility: .visible) {
-            Button("Delete routine", role: .destructive) { run { try model.deleteRoutine(routine.id) } }
-        } message: {
-            Text("Its workouts and your history stay.")
-        }
-    }
-
-    private func run(_ change: () throws -> Void) {
-        do { try change() } catch { onError(error.localizedDescription) }
     }
 }
 

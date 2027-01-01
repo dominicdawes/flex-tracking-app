@@ -32,6 +32,10 @@ final class AppModel: LiveHost {
     private var machines: [GymMachine] { didSet { planChanged() } }
     /// The muscles each workout works, for its tiny map. Filled in the background.
     private(set) var workoutMuscles: [UUID: [MuscleUse]] = [:]
+    /// The ready-made single workouts (S69), with this library's exercises. Not in the database until the user uses one.
+    let onDemand: [OnDemandWorkout.Group: [Workout]]
+    /// The workout the user made last since FLEX opened. It leads the list while FLEX stays open.
+    private(set) var justMade: UUID?
     /// What the user was still building when FLEX closed.
     private(set) var workoutDraft: Workout?
     private(set) var routineDraft: RoutineDraft?
@@ -141,6 +145,8 @@ final class AppModel: LiveHost {
         bodyWeight = loaded.bodyWeight
         bodyFat = loaded.bodyFat
         exercisesById = Dictionary(uniqueKeysWithValues: loaded.exercises.map { ($0.id, $0) })
+        let ids = Dictionary(loaded.exercises.filter { $0.createdBy == .flex }.map { ($0.name, $0.id) }, uniquingKeysWith: { first, _ in first })
+        onDemand = Dictionary(grouping: OnDemandWorkout.all, by: \.group).mapValues { $0.map { $0.made(ids: ids) } }
         let options = LaunchOptions.current, isDemo = options.usesDemoData
         usesHealth = isDemo || UserDefaults.standard.bool(forKey: Self.healthKey)
         health = isDemo ? FakeHealth() : AppleHealth()
@@ -187,6 +193,7 @@ final class AppModel: LiveHost {
     }
 
     func save(_ workout: Workout) throws {
+        if workout.createdBy == .user, self.workout(workout.id) == nil { justMade = workout.id }
         var workout = workout
         if let known = self.workout(workout.id) { workout.favoritedAt = known.favoritedAt } // a draft can be older than the heart
         try store.save(workout)
@@ -196,6 +203,7 @@ final class AppModel: LiveHost {
 
     /// Neither its name nor its muscles change, so nothing is sorted or drawn again.
     func setFavorite(_ id: UUID, _ isOn: Bool) throws {
+        try keepOnDemand(id)
         guard let place = workouts.firstIndex(where: { $0.id == id }) else { return }
         var changed = workouts[place]
         changed.favoritedAt = isOn ? .now : nil
@@ -205,6 +213,17 @@ final class AppModel: LiveHost {
 
     func workout(_ id: UUID) -> Workout? {
         workouts.first { $0.id == id }
+    }
+
+    /// A saved workout, or a ready-made one that the user has not used yet.
+    func anyWorkout(_ id: UUID) -> Workout? {
+        workout(id) ?? onDemand.values.lazy.flatMap(\.self).first { $0.id == id }
+    }
+
+    /// A ready-made workout becomes one of the user's once they start or like it.
+    private func keepOnDemand(_ id: UUID) throws {
+        guard workout(id) == nil, let ready = anyWorkout(id) else { return }
+        try save(ready)
     }
 
     /// Also takes the workout out of every routine.
@@ -513,6 +532,7 @@ final class AppModel: LiveHost {
         guard !isStarting else { return }
         isStarting = true
         defer { isStarting = false }
+        try keepOnDemand(workoutId)
         let store = store
         let started = try await Task.detached {
             try store.startSession(workoutId: workoutId, gymId: gymId, at: .now).map { try LiveModel.load($0, from: store) }
@@ -571,7 +591,9 @@ final class AppModel: LiveHost {
     var win: StreakWin?
     private var storyAfterWin: Story?
     /// START asked for a new workout. The Workouts tab opens the builder.
-    var wantsNewWorkout = false
+    var wantsNew: NewPlan?
+    /// Where the Create card stands while its menu is open. Nil when the menu is closed.
+    var createFrom: CGRect?
 
     /// Saves first, so that a story nobody posts never costs a workout.
     func finishForStory(_ live: LiveModel, rpe: Double?, notes: String) {
@@ -964,7 +986,9 @@ final class AppModel: LiveHost {
     /// Works out every tiny map away from the main thread, so scrolling never waits.
     private func refreshMuscles() {
         muscleWork?.cancel()
-        let workouts = workouts, exercises = exercisesById, known = lastKilograms, store = store
+        let saved = Set(workouts.map(\.id))
+        let workouts = workouts + onDemand.values.flatMap(\.self).filter { !saved.contains($0.id) }
+        let exercises = exercisesById, known = lastKilograms, store = store
         muscleWork = Task { [weak self] in
             let (last, maps) = await Task.detached(priority: .utility) {
                 let last = known ?? (try? store.lastKilograms()) ?? [:]

@@ -11,7 +11,7 @@ final class PlanTests: XCTestCase {
 
     func testUsesThenModifiesAReadyMadePlan() {
         open("workouts")
-        tap(starting("Ready-made plans"))
+        tap(app.buttons["See all routines and programs"])
         shoot("1-presets")
         tap(starting("PPL"))
         XCTAssertTrue(app.staticTexts["Workout split"].waitForExistence(timeout: 15), app.debugDescription)
@@ -36,15 +36,17 @@ final class PlanTests: XCTestCase {
         tap(app.buttons["Discard changes"])
         XCTAssertTrue(app.staticTexts["PPL Adjusted"].waitForExistence(timeout: 10), app.debugDescription)
         tap(app.navigationBars["Routine"].buttons.firstMatch)
-        tap(app.navigationBars["Ready-made plans"].buttons.firstMatch)
         XCTAssertTrue(starting("PPL Adjusted, Active").waitForExistence(timeout: 10), "The copy takes over\n\(app.debugDescription)")
         XCTAssertTrue(app.buttons["More for PPL"].waitForExistence(timeout: 10), "The original stays")
         shoot("5-both")
+        tap(app.navigationBars["Routines and programs"].buttons.firstMatch)
+        XCTAssertTrue(starting("PPL Adjusted, Active").waitForExistence(timeout: 10), "The plan in use comes first\n\(app.debugDescription)")
     }
 
     func testBuildsAProgram() {
         open("workouts")
-        tap(app.buttons["Create program"])
+        tap(app.buttons["Create"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New program'")).firstMatch)
         let name = app.textFields["Program name"]
         tap(name)
         name.typeText("Spring season")

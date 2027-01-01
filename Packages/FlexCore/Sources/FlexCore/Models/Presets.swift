@@ -41,7 +41,7 @@ public struct PlanPreset: Identifiable, Sendable {
 }
 
 extension PlanPreset.BlockPlan {
-    fileprivate func made(ids: [String: UUID]) -> Block? {
+    func made(ids: [String: UUID]) -> Block? {
         var block = Block(new: type)
         if let rounds { block.rounds = rounds }
         if let workSeconds { block.workSeconds = workSeconds }

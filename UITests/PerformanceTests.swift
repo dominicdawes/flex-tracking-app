@@ -19,7 +19,7 @@ final class PerformanceTests: XCTestCase {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts", "-FLEXOverload", "YES", "-FLEXStreakWin", "YES"]
         app.launchEnvironment["FLEX_HANG_LOG"] = hangs.path(percentEncoded: false)
         app.launch()
-        XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 60))
 
         useEveryScreen() // fills caches, so it is not counted
         let before = try measure("before", in: perf)
@@ -138,7 +138,8 @@ final class PerformanceTests: XCTestCase {
         tap(app.navigationBars["Apple Health"].buttons.firstMatch)
         tap(app.buttons["Done"])
 
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Exercise library'")).firstMatch)
+        tap(app.buttons["Library and more"])
+        tap(app.buttons["Exercise library"])
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
         for _ in 0..<3 { app.swipeUp(velocity: .fast) }
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
@@ -158,6 +159,7 @@ final class PerformanceTests: XCTestCase {
         app.terminateSearch()
         tap(app.navigationBars.buttons.firstMatch)
 
+        tap(app.buttons["Library and more"])
         tap(app.buttons["Create exercise"])
         XCTAssertTrue(app.textFields["Exercise name"].waitForExistence(timeout: 10))
         tap(app.buttons["Cancel"])
@@ -167,17 +169,21 @@ final class PerformanceTests: XCTestCase {
 
     /// Ready-made plans, a program, a routine and two saved workouts.
     private func usePlans() {
-        open("Dictionary")
+        tap(app.buttons["Create"])
+        tap(app.buttons["Close menu"])
+        XCTAssertTrue(app.buttons["Close menu"].waitForNonExistence(timeout: 5))
+        tap(app.buttons["Library and more"])
+        tap(app.buttons["Dictionary"])
         for group in ["Combinations", "Intensity"] { tap(app.buttons[group]) }
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Drop set'")).firstMatch)
         XCTAssertTrue(app.staticTexts["Drop, don't rest, Only as long as it takes to change the weight"].waitForExistence(timeout: 10), app.debugDescription)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         tap(app.navigationBars["Dictionary"].buttons.firstMatch)
-        open("Ready-made plans")
+        tap(app.buttons["See all routines and programs"])
         open("PPL")
         XCTAssertTrue(app.buttons["Use this plan"].waitForExistence(timeout: 10))
         useTabs()
-        for page in ["Plan", "Ready-made plans"] { tap(app.navigationBars[page].buttons.firstMatch) }
+        for page in ["Plan", "Routines and programs"] { tap(app.navigationBars[page].buttons.firstMatch) }
         open("Preseason camp")
         useTabs()
         app.swipeUp(velocity: .fast)
@@ -202,6 +208,8 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Discard changes"])
         tap(app.navigationBars.buttons.firstMatch)
 
+        tap(app.buttons["See all workouts"])
+        for kind in ["Warm-up", "All"] { tap(app.buttons[kind]) }
         open("Engine circuit")
         tap(app.buttons["Edit"])
         open("Timing and order")
@@ -216,8 +224,9 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Done"])
         tap(app.buttons["Cancel"])
         tap(app.navigationBars.buttons.firstMatch)
+        tap(app.navigationBars["Workouts"].buttons.firstMatch)
         for _ in 0..<3 { app.swipeDown(velocity: .fast) } // the next round starts at the top
-        XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 10))
     }
 
     /// Overview, then Details and back (S67).

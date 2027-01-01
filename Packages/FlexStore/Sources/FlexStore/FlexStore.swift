@@ -375,6 +375,14 @@ public final class FlexStore: Sendable {
         }
     }
 
+    /// Workouts, routines and programs in the order they were added, newest first.
+    /// A change keeps a row's place, so this needs no date of its own.
+    public func newestPlans() throws -> [UUID] {
+        try writer.read { db in
+            try ["workout", "routine", "program"].flatMap { try UUID.fetchAll(db, sql: "SELECT id FROM \($0) ORDER BY rowid DESC") }
+        }
+    }
+
     public func session(_ id: UUID) throws -> Session? {
         try writer.read { try $0.sessions(where: "id = ?", [id]).first }
     }
