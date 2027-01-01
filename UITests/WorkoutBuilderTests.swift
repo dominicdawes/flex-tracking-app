@@ -220,10 +220,20 @@ final class WorkoutBuilderTests: XCTestCase {
         let picks = NSPredicate(format: "label == %@ AND value != ''", name)
         let card = app.buttons.matching(picks).firstMatch
         let row = app.scrollViews.containing(NSPredicate(format: "label == 'Back group' AND value != ''")).firstMatch
-        for _ in 0..<10 where !row.exists || row.frame.isInfinite || row.frame.isNull { Thread.sleep(forTimeInterval: 1) } // still opening
-        _ = reveal(row)
-        for _ in 0..<4 where !card.isHittable { row.swipeLeft() }
-        for _ in 0..<4 where !card.isHittable { row.swipeRight() }
+        // By its place, because Xcode 26 cannot always say whether a scroll view can be touched.
+        XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
+        func isInReach() -> Bool {
+            let keys = app.keyboards.firstMatch
+            return row.exists && row.frame.maxY < (keys.exists ? keys.frame.minY - 60 : app.frame.height * 0.85) // 60 for its suggestions
+        }
+        for _ in 0..<6 where !isInReach() { app.swipeUp(velocity: .slow) }
+        func slide(from start: CGFloat, to end: CGFloat) {
+            let y = row.frame.midY, origin = app.coordinate(withNormalizedOffset: .zero)
+            origin.withOffset(CGVector(dx: app.frame.width * start, dy: y))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: app.frame.width * end, dy: y)))
+        }
+        for _ in 0..<5 where !card.isHittable { slide(from: 0.8, to: 0.2) }
+        for _ in 0..<5 where !card.isHittable { slide(from: 0.2, to: 0.8) }
         tap(card)
         XCTAssertTrue(card.wait(for: \.isSelected, toEqual: true, timeout: 5), "\(name) must open")
     }
