@@ -118,7 +118,7 @@ Sizes grow with Dynamic Type. Numbers in tables and set rows use `monospacedDigi
 - **Swipe:** Delete uses `error` with a trash icon. Copy uses `surface-raised`. Undo stays on screen for 5 seconds.
 - **Rest flash:** one slow fade to `accent` and back, at most twice. Never a strobe. With Reduce Motion on, a still `accent` banner replaces it.
 
-**Set row.** Number, weight, reps, effort, then a circle to complete the set. − and + sit inside the weight and reps fields, and tapping the number opens the keypad. The plates for each side are written under the weight: "25 + 2.5 + 1.25 per side". A completed row fades and its circle fills with `accent`.
+**Set row.** Number, weight, reps, effort, then a circle to complete the set. The weight is a ruler under its number (`MarkRuler`, the same as for a rest), and reps have − and +. Tapping either number opens the number keypad. The plates for each side are written under the weight: "25 + 2.5 + 1.25 per side". A completed row fades and its circle fills with `accent`.
 
 **Bands.** Chips under the row, each with a colored dot and the color's name. Dot colors are the user's own bands, not theme colors. The picked chip uses `surface-selected` and an `accent-text` border.
 
@@ -160,6 +160,7 @@ The screen itself stays grey-black instead of filling with color, so lime still 
 - **Body weight line (S40):** a light of `text` that hangs from the line and follows its shape, from 18% to nothing. It is gone after 28% of the chart's height, or 60% on the small card, so the bottom stays empty.
 - **START menu (S63):** a vertical list over the page, which shows through at 5%. Labels on the left, 56-point circles above START, the next workout in `accent` nearest to the thumb. START becomes a close button in the same place.
 - **Rest ruler (M12):** a sheet over the lower half of a live workout. The limit in large serif digits, the time rested so far in `info-text`, and a ruler that slides under a fixed `accent-text` needle. A tick is 5 seconds, a long one 30, and ticks already rested are blue. It fades out to both sides, always stops on a tick and gives a light tap for each. When the needle is before the time rested, the button says **End rest**.
+- **Weight ruler (M6):** a mark is the next weight that is there: 5 lb or 2.5 kg, this gym’s dumbbells, or the pins of a machine. Long marks with a number are every 25 lb or 10 kg. The large number follows the finger, and the set follows when the ruler pauses. A typed weight can stand between two marks. Plates mode keeps its − and + for each size.
 - **Create menu (S69):** the page blurs by 8 points under 84% black, in light mode too. The Create card stays lit in its place and its arrow turns 90 degrees to point down. Three choices in white `flexMenu` text, centered and with no box behind them, drop out from behind it. With Reduce Motion they only fade, and with Reduce Transparency nothing blurs.
 - **Streak in danger:** `warning`, with a graphic. Never only a color change.
 

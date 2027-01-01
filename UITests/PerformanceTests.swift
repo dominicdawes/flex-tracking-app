@@ -300,6 +300,10 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Plates"])
         tap(app.buttons["Add 10 pound plate"])
         tap(app.buttons["Weight"])
+        let weight = app.otherElements.matching(NSPredicate(format: "label ENDSWITH 'weight ruler'")).firstMatch
+        XCTAssertTrue(weight.waitForExistence(timeout: 15))
+        weight.swipeLeft(velocity: .fast)
+        weight.swipeRight(velocity: .fast)
         for _ in 0..<2 { // there and back, also when a stopped run left it on the list
             tap(app.buttons["Workout options"])
             tap(app.buttons.matching(NSPredicate(format: "label IN {'Show all exercises', 'Show one exercise'}")).firstMatch)

@@ -96,90 +96,22 @@ struct RestDial: View {
     }
 }
 
-/// Ticks that slide under a fixed needle. Those already rested are blue.
+/// The ruler with every limit, from 5 seconds to 15 minutes.
 private struct DialRuler: View {
     @Binding var limit: Int
     let passed: Int
-    @State private var position = ScrollPosition(edge: .leading)
-    /// False until the ruler stands at the limit it opened with.
-    @State private var isSet = false
-    fileprivate static let gap: CGFloat = 14
-    private static let count = RestTimer.longest / RestTimer.step
+    private static let marks = (1...RestTimer.longest / RestTimer.step).map {
+        MarkRuler.Mark(label: $0 % 6 == 0 ? clockText($0 * RestTimer.step) : nil) // every 30 seconds
+    }
 
     var body: some View {
-        GeometryReader { place in
-            ScrollView(.horizontal) {
-                // The first tick and the last one reach the needle too.
-                DialTicks(count: Self.count, passed: passed).padding(.horizontal, max(0, (place.size.width - Self.gap) / 2))
+        MarkRuler(marks: Self.marks, place: Double(limit / RestTimer.step - 1), passed: passed - 1) { limit = ($0 + 1) * RestTimer.step }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Rest limit")
+            .accessibilityValue(durationText(limit))
+            .accessibilityAdjustableAction { direction in
+                let step = direction == .increment ? RestTimer.step : -RestTimer.step
+                limit = min(max(limit + step, RestTimer.step), RestTimer.longest)
             }
-            .scrollIndicators(.hidden)
-            .scrollPosition($position)
-            .scrollTargetBehavior(TickBehavior())
-            .onScrollGeometryChange(for: Int.self) { Int(($0.contentOffset.x / Self.gap).rounded()) + 1 } action: { _, tick in
-                if isSet { limit = min(max(tick, 1), Self.count) * RestTimer.step }
-            }
-            .onChange(of: place.size.width, initial: true) { _, width in
-                guard width > 0 else { return }
-                isSet = false
-                stand(at: limit)
-                Task { isSet = true }
-            }
-            .mask {
-                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.35), .init(color: .black, location: 0.65), .init(color: .clear, location: 1)],
-                               startPoint: .leading, endPoint: .trailing)
-            }
-        }
-        .frame(height: 72)
-        .overlay(alignment: .bottom) {
-            VStack(spacing: 6) {
-                Capsule().fill(Theme.accentText).frame(width: 5, height: 34)
-                Circle().fill(Theme.accentText).frame(width: 7, height: 7)
-            }
-            .offset(y: 13)
-            .allowsHitTesting(false)
-        }
-        .padding(.bottom, 13)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge) // the large number above shows the same
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rest limit")
-        .accessibilityValue(durationText(limit))
-        .accessibilityAdjustableAction { direction in
-            let step = direction == .increment ? RestTimer.step : -RestTimer.step
-            limit = min(max(limit + step, RestTimer.step), RestTimer.longest)
-            stand(at: limit)
-        }
-    }
-
-    private func stand(at limit: Int) {
-        position.scrollTo(x: CGFloat(limit / RestTimer.step - 1) * Self.gap)
-    }
-}
-
-/// Always stops on a tick.
-private struct TickBehavior: ScrollTargetBehavior {
-    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
-        target.rect.origin.x = (target.rect.origin.x / DialRuler.gap).rounded() * DialRuler.gap
-    }
-}
-
-/// One drawing for all ticks, drawn again only every 5 seconds.
-private struct DialTicks: View, Equatable {
-    let count: Int
-    let passed: Int
-
-    var body: some View {
-        Canvas { context, size in
-            for tick in 1...count {
-                let isLong = tick % 6 == 0 // every 30 seconds
-                let x = (CGFloat(tick) - 0.5) * DialRuler.gap, height: CGFloat = isLong ? 42 : 26
-                let isPast = tick <= passed
-                let line = Path(roundedRect: CGRect(x: x - 1, y: size.height - height, width: 2, height: height), cornerRadius: 1)
-                context.fill(line, with: .color(isPast ? Theme.infoText : Theme.textSecondary.opacity(isLong ? 1 : 0.5)))
-                if isLong {
-                    context.draw(Text(clockText(tick * RestTimer.step)).font(.flexFootnote).foregroundStyle(Theme.textSecondary), at: CGPoint(x: x, y: 9))
-                }
-            }
-        }
-        .frame(width: CGFloat(count) * DialRuler.gap, height: 72)
     }
 }

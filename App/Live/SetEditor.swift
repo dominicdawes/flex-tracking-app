@@ -145,14 +145,9 @@ struct SetEditor: View {
 
     private var weight: some View {
         VStack(spacing: 2) {
-            NumberField(name: "\(item.name) weight", value: item.entry.load?.selected.text ?? "0", unit: item.setup.unit.rawValue) { change in
-                let now = item.entry.load?.selected.hundredths ?? 0
-                live.setWeight(item.setup.turning(now, by: change), of: item.id)
-            } onType: { text in
-                guard let weight = Weight(text: text.replacingOccurrences(of: ",", with: "."), unit: item.setup.unit), weight.hundredths >= 0 else { return }
-                live.setWeight(weight.hundredths, of: item.id)
+            WeightDial(name: "\(item.name) weight", weight: (item.entry.load?.selected ?? Weight(hundredths: 0, unit: item.setup.unit)).converted(to: item.setup.unit), setup: item.setup, caption: caption) {
+                live.setWeight($0, of: item.id)
             }
-            Text(caption).font(.flexFootnote).foregroundStyle(Theme.textSecondary).multilineTextAlignment(.center)
             if item.setup.kind == .dumbbell {
                 Picker("Dumbbells", selection: Binding(
                     get: { item.setup.hands }, set: { hands in live.editSetup(exercise) { $0.hands = hands } }

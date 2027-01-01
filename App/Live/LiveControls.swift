@@ -2,7 +2,7 @@ import FlexCore
 import SwiftUI
 import UIKit
 
-/// A large number between − and +. Tap it to type. Its digits roll when it
+/// A large number, between − and + when it has steps. Tap it to type. Its digits roll when it
 /// changes (S7), and stay still with Reduce Motion on.
 struct NumberField: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -12,7 +12,10 @@ struct NumberField: View {
     /// After the value for VoiceOver, such as "pounds".
     let unit: String
     var font = Font.flexSet
-    let onStep: (Int) -> Void
+    /// False while a ruler spins, so the digits keep up.
+    var rolls = true
+    /// Nil leaves − and + out.
+    var onStep: ((Int) -> Void)?
     let onType: (String) -> Void
     @State private var isTyping = false
     @State private var typed = ""
@@ -20,7 +23,7 @@ struct NumberField: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            step("minus", "Less: \(name)", -1)
+            if let onStep { step("minus", "Less: \(name)", -1, onStep) }
             Group {
                 if isTyping {
                     TextField(value, text: $typed)
@@ -38,7 +41,7 @@ struct NumberField: View {
                     } label: {
                         Text(value)
                             .contentTransition(reduceMotion ? .identity : .numericText())
-                            .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: value)
+                            .animation(reduceMotion || !rolls ? nil : .snappy(duration: 0.25), value: value)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .contentShape(.rect)
                     }
@@ -52,12 +55,12 @@ struct NumberField: View {
             .foregroundStyle(Theme.text)
             .lineLimit(1)
             .minimumScaleFactor(0.4)
-            step("plus", "More: \(name)", 1)
+            if let onStep { step("plus", "More: \(name)", 1, onStep) }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1) // already very large
     }
 
-    private func step(_ symbol: String, _ label: String, _ change: Int) -> some View {
+    private func step(_ symbol: String, _ label: String, _ change: Int, _ onStep: @escaping (Int) -> Void) -> some View {
         Button {
             isTyping = false
             onStep(change)

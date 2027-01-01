@@ -191,6 +191,53 @@ final class TimerTests: XCTestCase {
         XCTAssertTrue(app.buttons["Set a rest limit"].waitForExistence(timeout: 10))
     }
 
+    /// The weight turns on a ruler, and the keypad takes any other number (M6).
+    func testTheWeightTurnsAndCanBeTyped() {
+        launch("YES", screen: "live")
+        let number = app.buttons["Set 2 weight"], ruler = app.otherElements["Set 2 weight ruler"]
+        func pounds() -> Double { value(number).split(separator: " ").first.flatMap { Double($0) } ?? -1 }
+        XCTAssertTrue(number.waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertEqual(pounds(), 185)
+        XCTAssertFalse(app.buttons["More: Set 2 weight"].exists, "The ruler takes the place of − and +")
+        XCTAssertTrue(app.buttons["More: Set 2 reps"].exists, "Reps keep theirs")
+        // Marks are 14 points and 5 lb apart.
+        func drag(_ points: CGFloat) {
+            let middle = ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6))
+            middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: points, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.5)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        shoot("weight-1-ruler")
+        drag(-70)
+        XCTAssertEqual(pounds(), 207.5, accuracy: 8) // the first points only start the scroll
+        let turned = pounds()
+        XCTAssertEqual(turned.truncatingRemainder(dividingBy: 5), 0)
+        XCTAssertEqual(value(ruler), value(number), "The needle and the number agree")
+        shoot("weight-2-turned")
+
+        number.tap()
+        let field = app.textFields["Set 2 weight"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "One tap brings the keypad")
+        XCTAssertTrue(app.keyboards.keys["7"].exists && !app.keyboards.keys["q"].exists, "Only numbers")
+        field.typeText("57.5")
+        shoot("weight-3-keypad")
+        tap(app.buttons["Close keyboard"])
+        XCTAssertTrue(number.waitForExistence(timeout: 10))
+        XCTAssertEqual(pounds(), 57.5, "The ruler must not round what was typed")
+        shoot("weight-4-typed")
+        drag(70)
+        XCTAssertEqual(pounds(), 35, accuracy: 8)
+        XCTAssertEqual(pounds().truncatingRemainder(dividingBy: 5), 0)
+
+        // Ticked while the ruler still glides: the set keeps what the needle shows.
+        ruler.swipeLeft(velocity: .fast)
+        app.buttons["Mark set 2 done"].tap()
+        XCTAssertTrue(app.buttons["Set 2 is done"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Set 2, 0 lb'")).firstMatch.exists)
+        shoot("weight-5-done")
+    }
+
     /// The rest must have gone on by exactly the time that passed.
     private func check(_ clock: inout Clock, _ after: String) {
         XCTAssertTrue(rest.waitForExistence(timeout: 15), "The rest is gone after \(after)\n\(app.debugDescription)")
