@@ -46,7 +46,7 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
 }
 
 @Test func aStickerGrowsAndTurnsWithinLimits() {
-    let sticker = ShareSticker(.art(StickerArt(.plate, .glass)))
+    let sticker = ShareSticker(.art(StickerArt(name: "plate", style: .glass)))
     #expect(sticker.changed(zoom: 1.5).scale == 1.5 && sticker.changed(zoom: 99).scale == 2.5 && sticker.changed(zoom: 0.01).scale == 0.4)
     #expect(sticker.changed(turn: 30).turn == 30 && sticker.changed(turn: 170).changed(turn: 20).turn == -170)
     #expect(sticker.changed(turn: 3).turn == 0, "Almost level becomes level")
@@ -54,7 +54,7 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
 }
 
 @Test func theFrontStickerUnderAFingerIsPicked() {
-    let plate = StickerKind.art(StickerArt(.plate, .glass)), stats = StickerKind.overlay(.stats), lifts = StickerKind.overlay(.lifts)
+    let plate = StickerKind.art(StickerArt(name: "plate", style: .glass)), stats = StickerKind.overlay(.stats), lifts = StickerKind.overlay(.lifts)
     let sizes: [StickerKind: (width: Double, height: Double)] = [plate: (150, 150), stats: (200, 150), lifts: (120, 20)]
     var board = ShareBoard()
     #expect(board.stickers.isEmpty && board.selected == nil)
@@ -79,9 +79,19 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
     #expect(board.stickers.isEmpty && board.selected == nil)
 }
 
-@Test func everyDrawnStickerHasANameAndAPicture() {
-    #expect(StickerArt.all.count == 12 && Set(StickerArt.all.map(\.image)).count == 12)
-    #expect(StickerArt(.ankleWeight, .ore).title == "Metal ankle weight" && StickerArt(.ankleWeight, .ore).image == "sticker-ore-ankle-weight")
+@Test func everyDrawnStickerHasANameAndAPicture() throws {
+    let all = StickerArt.Style.allCases.flatMap(\.all)
+    #expect(all.count == 24 && Set(all.map(\.image)).count == 24 && Set(all.map(\.title)).count == 24)
+    #expect(StickerArt.Style.allCases.map(\.all.count) == [12, 4, 4, 4])
+    #expect(all.contains { $0.title == "Metal ankle weight" && $0.image == "sticker-ore-ankle-weight" })
+    // A name without a picture would show as nothing.
+    let assets = URL(filePath: #filePath).appending(path: "../../../../../assets/Stickers.xcassets").standardized
+    try #require(FileManager.default.fileExists(atPath: assets.path), "The tests run from the repository")
+    for art in all {
+        for file in [art.image, art.image + "-small"] {
+            #expect(FileManager.default.fileExists(atPath: assets.appending(path: "\(file).imageset/Contents.json").path), "\(file)")
+        }
+    }
 }
 
 @Test func stickersDoNotRepeatTheLook() {

@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "pixel-stopwatch-small.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

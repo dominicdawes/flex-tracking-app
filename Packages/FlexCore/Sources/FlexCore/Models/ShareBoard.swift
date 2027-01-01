@@ -1,28 +1,36 @@
 import Foundation
 
-/// A drawn gym sticker (S13): what it is, and what it is made of.
+/// A drawn gym sticker (S13): what it is, and the style it is drawn in.
 public struct StickerArt: Hashable, Sendable {
-    public enum Shape: String, CaseIterable, Sendable { case dumbbell, kettlebell, plate, ankleWeight = "ankle-weight" }
-    public enum Finish: String, CaseIterable, Sendable { case glass, ore, dots }
+    public enum Style: String, CaseIterable, Sendable {
+        case pixel, glass, ore, dots
 
-    public let shape: Shape
-    public let finish: Finish
+        public var title: String {
+            switch self {
+            case .pixel: "Pixel"
+            case .glass: "Glass"
+            case .ore: "Metal"
+            case .dots: "Dots"
+            }
+        }
 
-    public init(_ shape: Shape, _ finish: Finish) { (self.shape, self.finish) = (shape, finish) }
+        /// What there is in this style, in the order of the row.
+        public var all: [StickerArt] {
+            let names = self == .pixel
+                ? ["kettlebell", "gym-bag", "stopwatch", "jump-rope", "punching-bag", "water-bottle", "supplement-tub", "energy-drink", "hand-gripper", "body-scale", "phone", "calendar"]
+                : ["dumbbell", "kettlebell", "plate", "ankle-weight"]
+            return names.map { StickerArt(name: $0, style: self) }
+        }
+    }
 
-    public static let all = Finish.allCases.flatMap { finish in Shape.allCases.map { StickerArt($0, finish) } }
+    /// As in the file names, such as "ankle-weight".
+    public let name: String
+    public let style: Style
 
     /// The name of its picture in the app.
-    public var image: String { "sticker-\(finish.rawValue)-\(shape.rawValue)" }
+    public var image: String { "sticker-\(style.rawValue)-\(name)" }
 
-    public var title: String {
-        let material = switch finish {
-        case .glass: "Glass"
-        case .ore: "Metal"
-        case .dots: "Dotted"
-        }
-        return "\(material) \(shape.rawValue.replacing("-", with: " "))"
-    }
+    public var title: String { "\(style == .dots ? "Dotted" : style.title) \(name.replacing("-", with: " "))" }
 }
 
 /// What a sticker shows: something from the workout, or a drawing.
@@ -30,7 +38,7 @@ public enum StickerKind: Hashable, Sendable {
     case overlay(ShareOverlay), art(StickerArt)
 
     /// Dots alone, with the photo between them.
-    public var isDots: Bool { if case .art(let art) = self { art.finish == .dots } else { false } }
+    public var isDots: Bool { if case .art(let art) = self { art.style == .dots } else { false } }
 
     public var title: String {
         switch self {

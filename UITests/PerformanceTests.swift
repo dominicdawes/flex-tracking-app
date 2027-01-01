@@ -245,7 +245,7 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Take the picture"])
         // Stickers on that picture. The large drawings must not stay in memory.
         tap(app.buttons["Stickers"])
-        for name in ["Glass dumbbell", "Glass plate", "Metal dumbbell", "Stats"] { tap(app.buttons[name]) }
+        for name in ["Pixel kettlebell", "Glass stickers", "Glass dumbbell", "Glass plate", "Metal stickers", "Metal dumbbell", "Dots stickers", "Workout stickers", "Stats"] { tap(app.buttons[name]) }
         let picture = app.descendants(matching: .any)["Picture"].firstMatch
         picture.swipeUp(velocity: .slow)
         picture.pinch(withScale: 1.3, velocity: 1)

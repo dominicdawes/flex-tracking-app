@@ -64,10 +64,19 @@ final class ShareTests: XCTestCase {
         XCTAssertTrue(picture.waitForExistence(timeout: 60), app.debugDescription)
         tap(app.buttons["Stickers"])
         XCTAssertTrue(app.navigationBars["Stickers"].waitForExistence(timeout: 10), app.debugDescription)
+        // Every style has a row of its own.
+        let pixel = app.buttons["Pixel kettlebell"]
+        tap(pixel)
+        XCTAssertTrue(value(picture).contains("Pixel kettlebell"), value(picture))
+        shoot("24-stickers-pixel")
+        tap(pixel)
+        XCTAssertFalse(value(picture).contains("Pixel"), value(picture))
+        tap(app.buttons["Glass stickers"])
         let dumbbell = app.buttons["Glass dumbbell"], stats = app.buttons["Stats"]
         tap(dumbbell)
         XCTAssertTrue(dumbbell.isSelected)
         XCTAssertTrue(value(picture).contains("Glass dumbbell"), value(picture))
+        tap(app.buttons["Workout stickers"])
         tap(stats)
         XCTAssertTrue(value(picture).contains("Stats"), value(picture))
         shoot("25-stickers-added")
