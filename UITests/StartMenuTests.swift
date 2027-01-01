@@ -26,14 +26,18 @@ final class StartMenuTests: XCTestCase {
         tap(app.navigationBars["New entry"].buttons["Cancel"])
         XCTAssertTrue(app.navigationBars["New entry"].waitForNonExistence(timeout: 10))
         tap(app.buttons["Start"])
-        tap(app.buttons["Start Push and pull"])
+        // Which workout is next depends on the weekday.
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start '")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 15), app.debugDescription)
+        let name = next.label.dropFirst("Start ".count)
+        tap(next)
         tap(app.buttons["Minimize workout"])
         // One clock at a time, so the timers are gone.
         tap(app.buttons["Start"])
-        XCTAssertTrue(app.buttons["Continue Push and pull"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["Continue \(name)"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(app.buttons["Sprint timer"].exists)
         shoot("2-menu-running")
-        tap(app.buttons["Continue Push and pull"])
+        tap(app.buttons["Continue \(name)"])
         XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 10), app.debugDescription)
     }
 

@@ -171,7 +171,7 @@ struct LogsView: View {
             hasOpenedDetail = true
             path = [.notes]
         }
-        guard !hasOpenedDetail, [.session, .story, .editSession, .share, .sharePlace, .shareMuscles, .storyCamera].contains(LaunchOptions.current.detail) else { return }
+        guard !hasOpenedDetail, [.session, .story, .editSession, .share, .sharePlace, .shareMuscles, .shareStickers, .storyCamera].contains(LaunchOptions.current.detail) else { return }
         hasOpenedDetail = true
         // The newest one when it is not the demo's history, for the sync check.
         let page = history?.sessions.first { !LaunchOptions.current.usesDemoData || $0.name == "Leg day" }

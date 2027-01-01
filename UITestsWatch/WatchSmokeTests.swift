@@ -206,11 +206,11 @@ final class WatchSmokeTests: XCTestCase {
         let first = value(work)
         wait("The countdown must run") { self.value(work) != first }
         shoot("11-interval")
-        app.swipeRight()
+        openControls("Done early")
         tap(app.buttons["Done early"])
         XCTAssertTrue(app.descendants(matching: .any)["Rest"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         shoot("12-interval-rest")
-        app.swipeRight()
+        openControls("Stop block")
         tap(app.buttons["Stop block"])
         app.swipeLeft()
         find(app.buttons.matching(NSPredicate(format: "label CONTAINS ' 1 of '")).firstMatch)
@@ -402,6 +402,14 @@ final class WatchSmokeTests: XCTestCase {
     private func launch(_ demo: String, _ screen: String) {
         app.launchArguments = ["-FLEXDemo", demo, "-FLEXScreen", screen]
         app.launch()
+    }
+
+    /// A busy Mac can lose a swipe, so it gets two more.
+    private func openControls(_ button: String) {
+        for _ in 0..<3 where !app.buttons[button].exists {
+            app.swipeRight()
+            _ = app.buttons[button].waitForExistence(timeout: 5)
+        }
     }
 
     private func value(_ element: XCUIElement) -> String { element.value as? String ?? "" }

@@ -6,7 +6,7 @@ Development is paused. Dominic decides what comes next.
 
 ## Branches
 
-Each branch contains the ones above it. **`milestone-9i` has everything.** Check GitHub Actions for its newest build result.
+Each branch contains the ones above it. **`milestone-9j` has everything.** Check GitHub Actions for its newest build result.
 
 | Branch | What it adds | Compiled by Xcode | Pull request |
 | --- | --- | --- | --- |
@@ -28,6 +28,7 @@ Each branch contains the ones above it. **`milestone-9i` has everything.** Check
 | `milestone-9g` | Watch screens for sprints, machines and stretches, breaks between blocks, a touch scale for effort, timers that survive stray taps (M6, M12, M15) | Yes, on a Mac, and on Dominic's iPhone and Watch. GitHub was still running it on December 29, 2026. | None yet |
 | `milestone-9h` | A greeting on Dash, quick timers on the Start tab (C14), "Still training?" for forgotten workouts, a count before a Watch workout, a rest that scrolls to the effort scale (M6, M12), a camera with Front, Back and Both and looks to swipe (C12), a female body and denser dots on the muscle maps (S28), and sex in the welcome (S22). Since then: 3D muscle figures and parts of muscles (S59), story looks for metal, glass and location, and on the Watch the week, the streak, details before Start, effort faces and timers that fill the screen (S33, S46, M15) | Yes, on a Mac. This is 0.18.0 build 6. It is on Dominic's iPhone and Watch. The camera works on the iPhone since build 3. | None yet |
 | `milestone-9i` | A warning when a muscle gets too much training, with Learn more (C15), interval and sprint timers on the Watch, tap to focus in the camera, the muscle row as a library filter, a description for exercises, timers that fill the screen smoothly, week capsules like the mock-up, exercise bookmarks (S61), shared stories in the month (C16), a streak celebration (S62), the START menu (S63) and more of Apple Health (M8) | Yes, on a Mac. This is 0.19.0 build 7. GitHub has not run it yet. | None yet |
+| `milestone-9j` | Stickers on top of a look, twelve of them drawn, and a look without text (S13, C12). Two GitHub Macs for the iPhone tests. | Yes, on a Mac. This is 0.20.0 build 8. | None yet |
 
 The fix is the commit "Fix the photo button's label for Xcode". Pull requests for 7C to 9C need it too.
 
@@ -48,8 +49,9 @@ Development leaves the MacBook that everything since `milestone-9d` was built on
 - **Open question:** may FLEX look up place names through Apple, only when the location look is picked? That is a network call, so not without a yes.
 - **Open question:** should an exercise's description also show during a workout? It is left off, because Dominic had the workout's description taken off that screen.
 - **Open question:** a map of gym pictures (C17) needs a place in the app, a yes to keeping places with workouts, and a yes to Apple's map, which uses the internet.
-- **GitHub's Watch run of 0.19.0** (`33dba30`) failed 4 tests on both sizes, and the sync check passed. All four were faults in the tests. Three scrolled past a row whose place depends on the weekday, and failed the same way on a Mac with Friday's date. The fourth found one toolbar button several times on watchOS 26.5. Fixed: all 13 Watch tests passed on both sizes with Friday's date, on watchOS 27.3. Only GitHub can prove the fourth, because this Mac has no watchOS 26.5.
-- **Next milestone:** draggable stickers (S13), before TestFlight. Dominic moved them up from 1.5 on December 31, 2026. The editor is built and hidden (`ShareView.hasStickers`). The twelve 3D stickers in `assets/stickers` are not in the app yet.
+- **GitHub's iPhone run of 0.19.0** (`33dba30`) hit its limit of 140 minutes, so most UI tests never ran there. Its speed test did finish: no leaks, 145 to 160 MB, and a longest wait of 1.25 seconds in the middle round (the limit is 1.5). The speed test has a Mac of its own since 9J, with results in `ci-results/<branch>-speed`.
+- **GitHub's Watch run of 0.19.0** (`33dba30`) failed 4 tests on both sizes, and the sync check passed. All four were faults in the tests. Three scrolled past a row whose place depends on the weekday, and failed the same way on a Mac with Friday's date. The fourth found one toolbar button several times on watchOS 26.5. Fixed: all 13 Watch tests passed on both sizes with Friday's date, on watchOS 27.3. GitHub's next run (`1807762`) passed all four, also on watchOS 26.5. It failed another test at one size, `testAnIntervalBlockRuns`, where a swipe was lost. That test swipes again since 9J.
+- **Stickers (S13) are back** on `milestone-9j`, 0.20.0 build 8, before TestFlight. Dominic moved them up from 1.5 on December 31, 2026.
 - **Later:** the dash timer in v2.
 
 ## Next steps

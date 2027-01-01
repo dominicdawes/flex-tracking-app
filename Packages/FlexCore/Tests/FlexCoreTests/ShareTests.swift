@@ -35,7 +35,7 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
 }
 
 @Test func aStickerStaysInsideThePicture() {
-    let sticker = ShareSticker(.stats), far = sticker.changed(x: 9_000, y: 9_000), near = sticker.changed(x: -9_000, y: -9_000)
+    let sticker = ShareSticker(.overlay(.stats)), far = sticker.changed(x: 9_000, y: 9_000), near = sticker.changed(x: -9_000, y: -9_000)
     #expect((far.x, far.y) == (336, 616) && (near.x, near.y) == (24, 24))
     // A drag divided by a size of zero, before the screen has its layout
     for bad in [Double.nan, .infinity] {
@@ -46,7 +46,7 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
 }
 
 @Test func aStickerGrowsAndTurnsWithinLimits() {
-    let sticker = ShareSticker(.stats)
+    let sticker = ShareSticker(.art(StickerArt(.plate, .glass)))
     #expect(sticker.changed(zoom: 1.5).scale == 1.5 && sticker.changed(zoom: 99).scale == 2.5 && sticker.changed(zoom: 0.01).scale == 0.4)
     #expect(sticker.changed(turn: 30).turn == 30 && sticker.changed(turn: 170).changed(turn: 20).turn == -170)
     #expect(sticker.changed(turn: 3).turn == 0, "Almost level becomes level")
@@ -54,26 +54,40 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
 }
 
 @Test func theFrontStickerUnderAFingerIsPicked() {
-    var board = ShareBoard([.name, .stats, .lifts, .muscles])
-    #expect(board.stickers.map(\.overlay) == [.name, .stats] && board.selected == .stats)
-    let sizes: [ShareOverlay: (width: Double, height: Double)] = [.name: (120, 30), .stats: (200, 150), .lifts: (200, 260)]
-    #expect(board.sticker(atX: 180, y: 550, sizes: sizes) == .stats && board.sticker(atX: 180, y: 300, sizes: sizes) == nil)
-    #expect(board.sticker(atX: 180, y: 84 + 28, sizes: sizes) == .name, "A thin one has room for a finger")
-
-    board.toggle(.lifts)
-    #expect(board.selected == .lifts && board.has(.lifts))
-    #expect(board.sticker(atX: 180, y: 485, sizes: sizes) == .lifts)
-    board.select(.stats)
-    #expect(board.stickers.last?.overlay == .stats && board.sticker(atX: 180, y: 485, sizes: sizes) == .stats)
-
-    // Turned upright, it is tall and narrow.
-    board.put(board[.stats]!.changed(turn: 90))
-    #expect(board.sticker(atX: 180, y: 640, sizes: sizes) == .stats && board.sticker(atX: 260, y: 550, sizes: sizes) == nil)
-
-    for overlay in [ShareOverlay.stats, .lifts, .name] { board.toggle(overlay) }
+    let plate = StickerKind.art(StickerArt(.plate, .glass)), stats = StickerKind.overlay(.stats), lifts = StickerKind.overlay(.lifts)
+    let sizes: [StickerKind: (width: Double, height: Double)] = [plate: (150, 150), stats: (200, 150), lifts: (120, 20)]
+    var board = ShareBoard()
     #expect(board.stickers.isEmpty && board.selected == nil)
-    board.toggle(.name)
-    #expect(board[.name] == ShareSticker(.name))
+    board.toggle(plate)
+    #expect(board.selected == plate && board.sticker(atX: 180, y: 200, sizes: sizes) == plate && board.sticker(atX: 180, y: 300, sizes: sizes) == nil)
+
+    board.toggle(stats)
+    #expect(board[stats]?.y != board[plate]?.y && board[stats]?.x == 180, "A new one does not hide the last one, and words start in the middle")
+    board.put(board[stats]!.changed(y: -130))
+    #expect(board.sticker(atX: 180, y: 200, sizes: sizes) == stats)
+    board.select(plate)
+    #expect(board.stickers.last?.kind == plate && board.sticker(atX: 180, y: 200, sizes: sizes) == plate)
+
+    board.toggle(lifts)
+    let at = board[lifts]!
+    #expect(board.sticker(atX: at.x, y: at.y + 28, sizes: sizes) == lifts, "A thin one has room for a finger")
+    // Turned upright, it is tall and narrow.
+    board.put(at.changed(turn: 90))
+    #expect(board.sticker(atX: at.x, y: at.y + 45, sizes: sizes) == lifts && board.sticker(atX: at.x + 45, y: at.y, sizes: sizes) != lifts)
+
+    for kind in [plate, stats, lifts] { board.toggle(kind) }
+    #expect(board.stickers.isEmpty && board.selected == nil)
+}
+
+@Test func everyDrawnStickerHasANameAndAPicture() {
+    #expect(StickerArt.all.count == 12 && Set(StickerArt.all.map(\.image)).count == 12)
+    #expect(StickerArt(.ankleWeight, .ore).title == "Metal ankle weight" && StickerArt(.ankleWeight, .ore).image == "sticker-ore-ankle-weight")
+}
+
+@Test func stickersDoNotRepeatTheLook() {
+    let card = ShareCard(session([(.working, 185, 8)], exerciseId: UUID()))
+    #expect(card.stickers(on: .volume) == [.stats, .lifts, .muscles])
+    #expect(card.stickers(on: .lifts) == [.stats, .muscles] && card.stickers(on: .glance) == [.lifts, .muscles])
 }
 
 @Test func audioAppsAreSavedAsText() {
@@ -84,7 +98,7 @@ private func session(_ sets: [(SetType, Int, Int)], exerciseId: UUID, notes: Str
 
 @Test func aCardOffersOnlyLooksWithSomethingToShow() {
     let card = ShareCard(session([(.warmUp, 45, 10), (.working, 185, 8), (.working, 200, 3)], exerciseId: UUID()))
-    #expect(card.looks == [.volume, .lifts, .sets, .muscles, .glance, .name])
+    #expect(card.looks == [.volume, .lifts, .sets, .muscles, .glance, .name, .plain])
     #expect(card.setDots == (1, 2))
     #expect(card.spoken(.volume, in: .lb) == "Volume: 2,080 lb" && card.spoken(.sets, in: .lb) == "Sets: 3 sets")
     let split = ShareCard(Routine(name: "PPL"), workouts: [:], muscles: [], weekdays: [], firstWeekday: 1)

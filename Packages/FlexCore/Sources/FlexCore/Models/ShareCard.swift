@@ -113,6 +113,16 @@ public struct ShareCard: Equatable, Sendable {
     public var records: [Lift] { lifts.filter(\.isRecord) }
 
     /// Only the ones with something to show.
+    /// Stickers from the workout, without what the look behind them already says.
+    public func stickers(on look: ShareLook?) -> [ShareOverlay] {
+        overlays.filter { overlay in
+            switch (overlay, look) {
+            case (.name, _), (.split, _), (.stats, .glance), (.lifts, .lifts), (.muscles, .muscles): false
+            default: true
+            }
+        }
+    }
+
     public var overlays: [ShareOverlay] {
         ShareOverlay.allCases.filter { overlay in
             switch overlay {

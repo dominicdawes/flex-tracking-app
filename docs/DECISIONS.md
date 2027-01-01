@@ -173,6 +173,17 @@ Dominic's decision. The scope is under "Releases" in [PRD.md](PRD.md#releases).
 | The Apple Developer Program is on hold | Dominic will say when. Until then FLEX installs from Xcode, for 7 days at a time. |
 | Checks on a real iPhone and Watch: Dominic has both ready | Ask when a build is ready for "Session 1" in `docs/HARDWARE.md` |
 
+## Milestone 9J: stickers on a look (January 1, 2027)
+
+| Decision | Reason |
+| --- | --- |
+| Stickers go on top of the look, and keep their place while the looks slide by | Posting stays quick. Stickers are an extra. |
+| They have a screen of their own, with **Done** | A swipe there moves a sticker, not the look |
+| Dotted stickers are only dots, without a dark backing or a shadow | Dominic: they should act like the muscle figures, with the photo between the dots. On a very bright photo they fade, as the figures do. |
+| A look without text | On a selfie with the face at the bottom, every other look covers it |
+| The row shows small copies of the drawings | Twelve large ones would take about 34 MB of memory |
+| Workout stickers leave out what the look already says | The same numbers twice help nobody |
+
 ## Milestone 9F: several stickers on one picture (December 29, 2026)
 
 | Decision or surprise | Reason |

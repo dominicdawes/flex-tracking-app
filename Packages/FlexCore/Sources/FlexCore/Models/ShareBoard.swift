@@ -1,32 +1,75 @@
 import Foundation
 
+/// A drawn gym sticker (S13): what it is, and what it is made of.
+public struct StickerArt: Hashable, Sendable {
+    public enum Shape: String, CaseIterable, Sendable { case dumbbell, kettlebell, plate, ankleWeight = "ankle-weight" }
+    public enum Finish: String, CaseIterable, Sendable { case glass, ore, dots }
+
+    public let shape: Shape
+    public let finish: Finish
+
+    public init(_ shape: Shape, _ finish: Finish) { (self.shape, self.finish) = (shape, finish) }
+
+    public static let all = Finish.allCases.flatMap { finish in Shape.allCases.map { StickerArt($0, finish) } }
+
+    /// The name of its picture in the app.
+    public var image: String { "sticker-\(finish.rawValue)-\(shape.rawValue)" }
+
+    public var title: String {
+        let material = switch finish {
+        case .glass: "Glass"
+        case .ore: "Metal"
+        case .dots: "Dotted"
+        }
+        return "\(material) \(shape.rawValue.replacing("-", with: " "))"
+    }
+}
+
+/// What a sticker shows: something from the workout, or a drawing.
+public enum StickerKind: Hashable, Sendable {
+    case overlay(ShareOverlay), art(StickerArt)
+
+    /// Dots alone, with the photo between them.
+    public var isDots: Bool { if case .art(let art) = self { art.finish == .dots } else { false } }
+
+    public var title: String {
+        switch self {
+        case .overlay(let overlay): overlay.title
+        case .art(let art): art.title
+        }
+    }
+}
+
 /// One thing on a shared picture: where it is, how large, and how far it is turned.
 /// Places are in points of a picture of `ShareBoard.width` by `ShareBoard.height`.
 public struct ShareSticker: Equatable, Identifiable, Sendable {
-    public let overlay: ShareOverlay
+    public let kind: StickerKind
     public private(set) var x: Double
     public private(set) var y: Double
     public private(set) var scale: Double
     /// Degrees, clockwise, from -180 to 180.
     public private(set) var turn: Double
-    public var id: ShareOverlay { overlay }
+    public var id: StickerKind { kind }
 
     public static let scales = 0.4...2.5
     /// The middle stays this far inside the edge, so a finger can always reach it.
     static let margin = 24.0
+    /// Above the look, which keeps the bottom. Each new one goes to the next place.
+    static let places = [(180.0, 200.0), (92.0, 120.0), (268.0, 310.0), (92.0, 310.0), (268.0, 120.0)]
+    /// Words are wide, so they start in the middle.
+    static let rows = [200.0, 330.0, 265.0]
 
-    /// Name, muscles, lifts and stats fit above each other. A record takes the
-    /// place of the muscles, and a split comes with only a name.
-    public init(_ overlay: ShareOverlay) {
-        self.overlay = overlay
-        x = ShareBoard.width / 2
-        (y, scale) = switch overlay {
-        case .name: (84, 1)
-        case .muscles: (200, 0.6)
-        case .record: (200, 0.8)
-        case .split: (360, 1)
-        case .lifts: (385, 0.8)
-        case .stats: (545, 1)
+    public init(_ kind: StickerKind, place: Int = 0) {
+        self.kind = kind
+        let place = max(0, place)
+        (x, y) = switch kind {
+        case .overlay: (ShareBoard.width / 2, Self.rows[place % Self.rows.count])
+        case .art: Self.places[place % Self.places.count]
+        }
+        scale = switch kind {
+        case .overlay(.muscles): 0.6
+        case .overlay: 0.8
+        case .art: 1
         }
         turn = 0
     }
@@ -60,33 +103,29 @@ public struct ShareBoard: Equatable, Sendable {
 
     public private(set) var stickers: [ShareSticker]
     /// The one that a pinch, a twist and VoiceOver change.
-    public private(set) var selected: ShareOverlay?
+    public private(set) var selected: StickerKind?
 
-    /// Starts with the name and the first thing there is to show.
-    public init(_ overlays: [ShareOverlay]) {
-        stickers = ([.name].filter(overlays.contains) + overlays.filter { $0 != .name }.prefix(1)).map { ShareSticker($0) }
-        selected = stickers.last?.overlay
-    }
+    public init() { stickers = [] }
 
-    public func has(_ overlay: ShareOverlay) -> Bool { stickers.contains { $0.overlay == overlay } }
+    public func has(_ kind: StickerKind) -> Bool { stickers.contains { $0.kind == kind } }
 
-    public subscript(_ overlay: ShareOverlay) -> ShareSticker? { stickers.first { $0.overlay == overlay } }
+    public subscript(_ kind: StickerKind) -> ShareSticker? { stickers.first { $0.kind == kind } }
 
     /// Adds it in front, or takes it away.
-    public mutating func toggle(_ overlay: ShareOverlay) {
-        if has(overlay) {
-            stickers.removeAll { $0.overlay == overlay }
-            if selected == overlay { selected = stickers.last?.overlay }
+    public mutating func toggle(_ kind: StickerKind) {
+        if has(kind) {
+            stickers.removeAll { $0.kind == kind }
+            if selected == kind { selected = stickers.last?.kind }
         } else {
-            stickers.append(ShareSticker(overlay))
-            selected = overlay
+            stickers.append(ShareSticker(kind, place: stickers.count))
+            selected = kind
         }
     }
 
-    public mutating func select(_ overlay: ShareOverlay) {
-        guard let place = stickers.firstIndex(where: { $0.overlay == overlay }) else { return }
+    public mutating func select(_ kind: StickerKind) {
+        guard let place = stickers.firstIndex(where: { $0.kind == kind }) else { return }
         stickers.append(stickers.remove(at: place))
-        selected = overlay
+        selected = kind
     }
 
     public mutating func put(_ sticker: ShareSticker) {
@@ -95,10 +134,10 @@ public struct ShareBoard: Equatable, Sendable {
     }
 
     /// The front one under a finger. Sizes are before scaling.
-    public func sticker(atX x: Double, y: Double, sizes: [ShareOverlay: (width: Double, height: Double)]) -> ShareOverlay? {
+    public func sticker(atX x: Double, y: Double, sizes: [StickerKind: (width: Double, height: Double)]) -> StickerKind? {
         stickers.last { sticker in
-            guard let size = sizes[sticker.overlay] else { return false }
+            guard let size = sizes[sticker.kind] else { return false }
             return sticker.holds(x: x, y: y, width: size.width, height: size.height)
-        }?.overlay
+        }?.kind
     }
 }

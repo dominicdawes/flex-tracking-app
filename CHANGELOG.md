@@ -2,7 +2,13 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
-## 0.19.0 (Milestone 9I, unreleased)
+## 0.20.0 (Milestone 9J, unreleased)
+
+- Put stickers on your story: tap **Stickers** on the Share screen. There are twelve gym drawings, in glass, metal and dots, and your stats, top lifts, muscles and a new best. Drag to move, pinch to size, twist to turn. They stay in place while you swipe between looks.
+- Your photo shows between the dots of the dotted stickers, as it does on the muscle figures
+- A new look, **No text**, keeps only the small FLEX name. Use it when a face is at the bottom of the photo.
+
+## 0.19.0 (Milestone 9I)
 
 - When a muscle gets far more sets than usual, or all your training does, Dash says so in one sentence, and the muscle pulses slowly in red. **Learn more** shows what FLEX saw, how it worked it out and what to do. The mark goes away by itself as you rest.
 - The interval timer and the sprint timer are on the Watch too, at the bottom of Today. Tap a number and turn the Digital Crown, or take Tabata, 30 / 30 or 40 / 20. They log nothing.

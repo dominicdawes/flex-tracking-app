@@ -8,6 +8,7 @@ struct LookPager: View {
     let card: ShareCard
     let unit: WeightUnit
     @Binding var look: ShareLook?
+    let board: ShareBoard
 
     var body: some View {
         let looks = card.looks
@@ -30,6 +31,8 @@ struct LookPager: View {
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $look)
                     .scrollIndicators(.hidden)
+                    StickerLayer(card: card, board: board, unit: unit, hasPhoto: photo != nil)
+                        .scaleEffect(scale).frame(width: size.width, height: size.height).allowsHitTesting(false)
                 }
                 .frame(width: size.width, height: size.height)
                 .clipShape(.rect(cornerRadius: 24))
@@ -37,7 +40,7 @@ struct LookPager: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Picture")
-            .accessibilityValue("\(photo == nil ? "No photo" : "With your photo"), \(look.map { card.spoken($0, in: unit) } ?? "")")
+            .accessibilityValue("\(photo == nil ? "No photo" : "With your photo"), \(look.map { card.spoken($0, in: unit) } ?? "")\(board.stickers.isEmpty ? "" : ", with \(board.stickers.map(\.kind.title).formatted(.list(type: .and)))")")
             .accessibilityHint("Swipe up or down for another look")
             .accessibilityAdjustableAction { move($0 == .increment ? 1 : -1, in: looks) }
             VStack(spacing: 8) {
@@ -92,7 +95,7 @@ struct LookLayer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(look == .name ? "" : card.name).font(.flexSubheadlineMedium).lineLimit(1)
+                Text(look == .name || look == .plain ? "" : card.name).font(.flexSubheadlineMedium).lineLimit(1)
                 Spacer(minLength: 0)
                 Text("FLEX").font(.custom("InstrumentSerif-Italic", size: 26, relativeTo: .title2))
             }
@@ -131,6 +134,8 @@ struct LookLayer: View {
                 if card.kilograms > 0 { fact(card.volume(in: unit).formatted(), unit.rawValue) }
                 fact("\(card.sets)", card.sets == 1 ? "set" : "sets")
             }
+        case .plain:
+            EmptyView() // FLEX in the corner stays
         case .name:
             let words = card.name.split(separator: " ")
             Text("\(words.dropLast().joined(separator: " ")) \(Text(words.last ?? "").font(.custom("InstrumentSerif-Italic", size: 60, relativeTo: .largeTitle)))")

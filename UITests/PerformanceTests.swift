@@ -243,6 +243,14 @@ final class PerformanceTests: XCTestCase {
         XCTAssertTrue(app.buttons["Take the picture"].waitForExistence(timeout: 15))
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.45)).tap() // focuses there
         tap(app.buttons["Take the picture"])
+        // Stickers on that picture. The large drawings must not stay in memory.
+        tap(app.buttons["Stickers"])
+        for name in ["Glass dumbbell", "Glass plate", "Metal dumbbell", "Stats"] { tap(app.buttons[name]) }
+        let picture = app.descendants(matching: .any)["Picture"].firstMatch
+        picture.swipeUp(velocity: .slow)
+        picture.pinch(withScale: 1.3, velocity: 1)
+        tap(app.buttons["Done"])
+        picture.swipeLeft()
         tap(app.navigationBars["Share"].buttons["Close"])
         // "Post to story" opens the camera without the Share screen.
         tap(app.buttons["Post to story"])

@@ -14,7 +14,8 @@ struct ShareView: View {
     @State private var shot: CameraShot?
     @State private var photo: UIImage?
     @State private var look: ShareLook?
-    @State private var board: ShareBoard
+    @State private var board = ShareBoard()
+    @State private var isPlacing = LaunchOptions.current.detail == .shareStickers
     @State private var picked: PhotosPickerItem?
     @State private var showsCamera = false
     @State private var shared: SharedFile?
@@ -37,28 +38,25 @@ struct ShareView: View {
         _photo = State(initialValue: start.photo)
         _error = State(initialValue: start.error)
         _look = State(initialValue: card.looks.first)
-        _board = State(initialValue: ShareBoard(card.overlays))
     }
-
-    /// Stickers to drag, size and turn (S13). They are built, and come back in 1.5.
-    private static let hasStickers = false
 
     private struct SharedFile: Identifiable { let id = UUID(), file: URL, image: UIImage }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                if Self.hasStickers {
-                    StickerEditor(photo: photo, card: card, unit: unit, board: $board)
+                if isPlacing {
+                    StickerEditor(photo: photo, card: card, unit: unit, look: look, board: $board)
+                    Button("Done") { isPlacing = false }.buttonStyle(PrimaryButtonStyle()).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 } else {
-                    LookPager(photo: photo, card: card, unit: unit, look: $look)
+                    LookPager(photo: photo, card: card, unit: unit, look: $look, board: board)
+                    controls
                 }
-                controls
             }
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(ScreenBackground())
-            .navigationTitle("Share")
+            .navigationTitle(isPlacing ? "Stickers" : "Share")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
@@ -106,6 +104,7 @@ struct ShareView: View {
                         use(taken)
                     }
                 }
+                round("Stickers", "face.smiling") { isPlacing = true }
                 round("Save to Photos", "square.and.arrow.down") { save() }
                 if Instagram.isReady { round("Instagram Story", "circle.dashed") { sendToInstagram() } }
                 round("Strava", "figure.run") { sendToStrava() }
@@ -172,16 +171,7 @@ struct ShareView: View {
     // MARK: Pictures out
 
     private func picture(_ look: ShareLook?) -> UIImage? {
-        let content = Group {
-            if Self.hasStickers {
-                ShareCanvas(photo: photo, card: card, board: board, unit: unit)
-            } else {
-                ZStack {
-                    PhotoBack(photo: photo)
-                    if let look { LookLayer(look: look, card: card, unit: unit, hasPhoto: photo != nil) }
-                }
-            }
-        }
+        let content = ShareCanvas(photo: photo, card: card, look: look, board: board, unit: unit)
         let renderer = ImageRenderer(content: content.environment(\.bodySex, sex)) // it knows nothing of this screen
         renderer.scale = SharePicture.scale // 1080 × 1920
         renderer.isOpaque = true
@@ -204,7 +194,7 @@ struct ShareView: View {
     /// that stays out of FLEX's data and exports.
     private func keep(_ image: UIImage) async -> Bool {
         guard let session = card.sessionId else { return false }
-        guard let copy = look == .place ? picture(photo == nil ? .name : nil) : image else { return false }
+        guard let copy = look == .place ? picture(photo == nil ? .name : .plain) : image else { return false }
         do { return try await model.keepStory(copy, of: session) } catch {
             self.error = "FLEX could not keep a copy for your calendar."
             return false

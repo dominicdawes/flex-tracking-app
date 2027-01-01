@@ -22,8 +22,14 @@ jobs:
         if: matrix.package == 'FlexStore'
         run: apt-get update -qq && apt-get install -yqq libsqlite3-dev
       - run: swift test --package-path Packages/${{ matrix.package }}
+  # Two Macs, because the speed test and the rest no longer fit in one run together.
   apple:
+    name: iPhone ${{ matrix.part }}
     needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, speed]
     runs-on: macos-26
     timeout-minutes: 140
     env:
@@ -46,16 +52,17 @@ jobs:
           set -o pipefail
           bash scripts/sim.sh phone 2>&1 | tee results/build.log
       - name: Take iPhone screenshots
+        if: matrix.part == 'tests'
         run: WATCH_SCREENS="" bash scripts/screenshots.sh results
       - name: Run the UI tests
         if: ${{ !cancelled() && hashFiles('build/devices.env') != '' }}
         run: |
           set -o pipefail
-          bash scripts/ui-test.sh results 2>&1 | tee results/ui-test.log
+          bash scripts/ui-test.sh results ${{ matrix.part }} 2>&1 | tee results/ui-test.log
       - name: Publish results
         # Also after the time limit, so that a slow run still shows its pictures.
         if: ${{ always() }}
         env:
-          BRANCH: ${{ github.ref_name }}
+          BRANCH: ${{ github.ref_name }}${{ matrix.part == 'speed' && '-speed' || '' }}
           STATUS: ${{ job.status }}
         run: bash scripts/ci-report.sh results "$BRANCH" "$GITHUB_SHA" "$STATUS"

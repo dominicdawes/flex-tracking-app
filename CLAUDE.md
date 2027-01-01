@@ -9,6 +9,7 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - Logic tests, on a Mac, on Linux or in Git Bash on Windows (the last two need Docker running): `scripts/test-core.sh`. Run one: `scripts/test-core.sh --filter <name>`
 - Database tests: `PACKAGE=FlexStore scripts/test-core.sh`. Run both suites at the same time.
 - Push to build both apps on GitHub's Macs. When the run ends: `scripts/get-shots.sh`, then open the PNGs in the new `results/screenshots/MMDDYYYY_HHMM` folder (local time, ignored by Git)
+- The speed test runs on a second Mac. Its report: `scripts/get-shots.sh <branch>-speed`
 - The Watch app is checked on a Mac of its own by `scripts/watch-check.sh`. Its pictures: `scripts/get-shots.sh <branch>-watch`
 - `scripts/sync-check.sh` checks sync on a paired iPhone and Watch, on a third Mac. Results: `scripts/get-shots.sh <branch>-sync`
 - `scripts/tidy.sh` keeps the newest 8 test recordings and 8 screenshot folders. The test and download scripts run it. `--list` shows what it would delete.

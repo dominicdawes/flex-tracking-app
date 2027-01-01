@@ -2,7 +2,7 @@ import Foundation
 
 /// The ready-made looks of a shared picture (C12). The user swipes sideways between them.
 public enum ShareLook: String, CaseIterable, Identifiable, Sendable {
-    case split, volume, place, lifts, sets, muscles, glance, name
+    case split, volume, place, lifts, sets, muscles, glance, name, plain
 
     public var id: Self { self }
 
@@ -16,6 +16,7 @@ public enum ShareLook: String, CaseIterable, Identifiable, Sendable {
         case .muscles: "Muscles"
         case .glance: "At a glance"
         case .name: "Just the name"
+        case .plain: "No text"
         }
     }
 }
@@ -33,6 +34,7 @@ extension ShareCard {
             case .muscles: !muscles.isEmpty
             case .glance: sets > 0
             case .name: !name.isEmpty
+            case .plain: true // for a face at the bottom, or for stickers alone
             }
         }
     }
@@ -52,7 +54,7 @@ extension ShareCard {
         case .place: place.map { [$0.name, $0.coordinates].compactMap(\.self).joined(separator: ", ") } ?? "not added yet"
         case .lifts: lifts.prefix(3).map { "\($0.name), \($0.text)" }.joined(separator: ", ")
         case .sets: count
-        case .muscles: nil
+        case .muscles, .plain: nil
         case .glance: "\(seconds / 60) min, \(volume), \(count)"
         case .name: name
         }

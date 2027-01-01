@@ -106,6 +106,11 @@ Only the real Ultra 2 can show these. Use a workout with squats, then hill sprin
 - [ ] After a phone call, Low Power Mode or an empty battery, the rest shows the right time ([TIMERS.md](TIMERS.md))
 - [ ] A long title slides twice, then rests
 
+## Milestone 9J (0.20)
+
+- [ ] Stickers: one finger drags the sticker it touches, and two fingers size and turn it, without stutter
+- [ ] A story with stickers looks the same in Instagram or Photos as on the Share screen
+
 ## Milestone 9I (0.19)
 
 - [ ] Story camera: a tap focuses on the tapped place, with the front and the back camera, also with both at once and at 0.5× and 2×

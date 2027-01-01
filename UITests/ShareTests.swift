@@ -44,17 +44,54 @@ final class ShareTests: XCTestCase {
         let picture = app.descendants(matching: .any)["Picture"].firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 60), app.debugDescription)
         // Swiping goes through every look (C12).
-        for (index, name) in ["Volume", "Top lifts", "Sets", "Muscles", "At a glance", "Just the name"].enumerated() {
+        for (index, name) in ["Volume", "Top lifts", "Sets", "Muscles", "At a glance", "Just the name", "No text"].enumerated() {
             if index > 0 { picture.swipeLeft() }
             let isShown = expectation(for: NSPredicate(format: "value CONTAINS %@", name), evaluatedWith: picture)
             wait(for: [isShown], timeout: 10)
             shoot("look-\(index + 1)")
         }
-        XCTAssertFalse(app.buttons["Stats"].exists, "Stickers are hidden until 1.5")
+        XCTAssertFalse(app.buttons["Stats"].exists, "Stickers have a screen of their own")
         XCTAssertTrue(app.buttons["Pick a photo"].exists, app.debugDescription)
         tap(app.buttons["Share"].firstMatch)
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 30), app.debugDescription)
         shoot("7-share-sheet")
+    }
+
+    /// Drawn stickers and the workout's own, on top of the look (S13).
+    func testPutsStickersOnAStory() {
+        open("share")
+        let picture = app.descendants(matching: .any)["Picture"].firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 60), app.debugDescription)
+        tap(app.buttons["Stickers"])
+        XCTAssertTrue(app.navigationBars["Stickers"].waitForExistence(timeout: 10), app.debugDescription)
+        let dumbbell = app.buttons["Glass dumbbell"], stats = app.buttons["Stats"]
+        tap(dumbbell)
+        XCTAssertTrue(dumbbell.isSelected)
+        XCTAssertTrue(value(picture).contains("Glass dumbbell"), value(picture))
+        tap(stats)
+        XCTAssertTrue(value(picture).contains("Stats"), value(picture))
+        shoot("25-stickers-added")
+
+        // A finger on the dumbbell moves it, and not the one added last.
+        let old = value(picture)
+        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 200.0 / 640))
+            .press(forDuration: 0.1, thenDragTo: picture.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.55)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertNotEqual(value(picture), old, "The one that was touched comes to the front")
+        XCTAssertTrue(value(picture).hasSuffix("Glass dumbbell"), value(picture))
+        shoot("26-stickers-moved")
+        picture.pinch(withScale: 1.5, velocity: 1)
+        picture.rotate(0.5, withVelocity: 1)
+        shoot("27-stickers-sized-and-turned")
+
+        // A second tap takes it away. The rest stays on the picture, under every look.
+        tap(stats)
+        XCTAssertFalse(value(picture).contains("Stats"), value(picture))
+        tap(app.buttons["Done"])
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(value(picture).contains("Glass dumbbell"), value(picture))
+        picture.swipeLeft()
+        wait(for: [expectation(for: NSPredicate(format: "value CONTAINS 'Top lifts' AND value CONTAINS 'Glass dumbbell'"), evaluatedWith: picture)], timeout: 10)
+        shoot("28-stickers-on-a-look")
     }
 
     /// The location shows only on its own look, and only after the user adds it (C12).

@@ -57,6 +57,7 @@ A dumbbell, a kettlebell, a 45 lb plate and a Pilates ankle weight, each as `gla
 ```sh
 blender -b --factory-startup -P scripts/stickers/render.py -- results/stickers
 python scripts/stickers/dots.py results/stickers
+python scripts/stickers/app.py
 ```
 
-The first command renders the glass and the ore, and finds where the dots go. The second draws the dots. Then copy the PNG files to `assets/stickers`.
+The first command renders the glass and the ore, and finds where the dots go. The second draws the dots, with nothing between them. Copy the PNG files to `assets/stickers`. The third then puts them into the app (`Stickers.xcassets`), with a small copy of each. The places of the dots are also kept in `scripts/stickers/dots`, so `dots.py` works without Blender.

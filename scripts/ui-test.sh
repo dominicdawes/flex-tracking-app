@@ -1,6 +1,6 @@
 #!/bin/bash
 # Mac only. Run after scripts/sim.sh. Runs the UI tests on the iPhone simulator.
-# Usage: scripts/ui-test.sh [results folder]
+# Usage: scripts/ui-test.sh [results folder] [all|tests|speed]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p "${1:-build/results}/screenshots"
@@ -38,11 +38,15 @@ trap 'kill "$MEASURE" "$LOAD" 2>/dev/null || true' EXIT
 # xcodebuild passes TEST_RUNNER_ variables to the tests without the prefix.
 run() {
   TEST_RUNNER_SHOTS_DIR="$SHOTS" TEST_RUNNER_PERF_DIR="$PERF" xcodebuild test -project FLEX.xcodeproj -scheme FLEX \
-    -derivedDataPath build -destination "id=$PHONE" ARCHS=arm64 ${SIGN:-CODE_SIGNING_ALLOWED=NO} "$1"
+    -derivedDataPath build -destination "id=$PHONE" ARCHS=arm64 ${SIGN:-CODE_SIGNING_ALLOWED=NO} "$@"
 }
 # The smoke test comes first, so its pictures are there even if the long speed test is cut off.
 FAILED=0
-run -only-testing:FLEXUITests/SmokeTests || FAILED=1
-run -skip-testing:FLEXUITests/SmokeTests || FAILED=1
+PART="${2:-all}"
+if [ "$PART" != speed ]; then
+  run -only-testing:FLEXUITests/SmokeTests || FAILED=1
+  run -skip-testing:FLEXUITests/SmokeTests -skip-testing:FLEXUITests/PerformanceTests || FAILED=1
+fi
+if [ "$PART" != tests ]; then run -only-testing:FLEXUITests/PerformanceTests || FAILED=1; fi
 scripts/tidy.sh || true # a failed cleanup never fails the tests
 exit "$FAILED"

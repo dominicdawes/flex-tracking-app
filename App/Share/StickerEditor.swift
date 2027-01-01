@@ -1,15 +1,15 @@
 import FlexCore
 import SwiftUI
 
-/// Stickers on a photo that the user drags, sizes and turns (S13). Built in
-/// Milestone 9F, and hidden until 1.5. See `ShareView.hasStickers`.
+/// Stickers on top of a look, that the user drags, sizes and turns (S13).
 struct StickerEditor: View {
     let photo: UIImage?
     let card: ShareCard
     let unit: WeightUnit
+    let look: ShareLook?
     @Binding var board: ShareBoard
     /// Before scaling, for finding the one under a finger.
-    @State private var sizes: [ShareOverlay: CGSize] = [:]
+    @State private var sizes: [StickerKind: CGSize] = [:]
     /// What the hand holds, as it was when it was touched.
     @State private var hold: Hold?
     @GestureState private var isHeld = false
@@ -17,23 +17,29 @@ struct StickerEditor: View {
     var body: some View {
         VStack(spacing: 12) {
             preview
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(card.overlays, id: \.self) { overlay in chip(overlay) }
-                }
+            Text("Drag to move. Pinch to size, twist to turn.").font(.flexFootnote).foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
+            row {
+                ForEach(StickerArt.all, id: \.self) { art in drawing(art) }
             }
+            row {
+                ForEach(card.stickers(on: look), id: \.self) { overlay in chip(overlay) }
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .onChange(of: isHeld) { _, isHeld in if !isHeld { hold = nil } } // also when iOS stops the gesture
+    }
+
+    private func row(@ViewBuilder _ content: () -> some View) -> some View {
+        ScrollView(.horizontal) { HStack(spacing: 8, content: content) }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            Text("Drag to move. Pinch to size, twist to turn.").font(.flexFootnote).foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
-        }
-        .onChange(of: isHeld) { _, isHeld in if !isHeld { hold = nil } } // also when iOS stops the gesture
+            .scrollClipDisabled()
     }
 
     private var preview: some View {
         GeometryReader { space in
             let scale = min(space.size.width / ShareCanvas.size.width, space.size.height / ShareCanvas.size.height)
-            ShareCanvas(photo: photo, card: card, board: board, unit: unit, marked: isHeld ? board.selected : nil) { sizes[$0] = $1 }
+            ShareCanvas(photo: photo, card: card, look: look, board: board, unit: unit, marked: isHeld ? board.selected : nil) { sizes[$0] = $1 }
                 .scaleEffect(scale)
                 .frame(width: ShareCanvas.size.width * scale, height: ShareCanvas.size.height * scale)
                 .clipShape(.rect(cornerRadius: 24))
@@ -78,7 +84,7 @@ struct StickerEditor: View {
     }
 
     private var spoken: String {
-        let names = board.stickers.map(\.overlay.title).formatted(.list(type: .and))
+        let names = board.stickers.map(\.kind.title).formatted(.list(type: .and))
         return [photo == nil ? "No photo" : "With your photo", names].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
@@ -94,7 +100,7 @@ struct StickerEditor: View {
         Button("Make \(name) smaller") { change { $0.changed(zoom: 1 / 1.2) } }
         Button("Turn \(name) left") { change { $0.changed(turn: -15) } }
         Button("Turn \(name) right") { change { $0.changed(turn: 15) } }
-        if board.stickers.count > 1, let next = board.stickers.first { Button("Change \(next.overlay.title) instead") { board.select(next.overlay) } }
+        if board.stickers.count > 1, let next = board.stickers.first { Button("Change \(next.kind.title) instead") { board.select(next.kind) } }
     }
 
     private func change(_ make: (ShareSticker) -> ShareSticker) {
@@ -103,8 +109,8 @@ struct StickerEditor: View {
     }
 
     private func chip(_ overlay: ShareOverlay) -> some View {
-        let isOn = board.has(overlay)
-        return Button { board.toggle(overlay) } label: {
+        let isOn = board.has(.overlay(overlay))
+        return Button { board.toggle(.overlay(overlay)) } label: {
             HStack(spacing: 6) {
                 // Color is never the only signal.
                 Image(systemName: isOn ? "checkmark" : "plus").font(.flexFootnote).accessibilityHidden(true)
@@ -119,6 +125,26 @@ struct StickerEditor: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
+
+    /// A small copy of the picture, so twelve large ones are never in memory at once.
+    private func drawing(_ art: StickerArt) -> some View {
+        let isOn = board.has(.art(art))
+        return Button { board.toggle(.art(art)) } label: {
+            Image(art.image + "-small").resizable().scaledToFit()
+                .padding(8)
+                .frame(width: 64, height: 64)
+                .background(Theme.surfaceRaised, in: .rect(cornerRadius: 16))
+                .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(isOn ? Theme.text : .clear, lineWidth: 2) }
+                .overlay(alignment: .topTrailing) {
+                    if isOn { Image(systemName: "checkmark.circle.fill").font(.system(size: 16)).foregroundStyle(Theme.background, Theme.text).padding(4) }
+                }
+                .contentShape(.rect)
+                .environment(\.colorScheme, .dark) // white dots need it
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(art.title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
 }
 
 /// Always drawn at one size, so the picture that is sent looks like the preview.
@@ -126,21 +152,41 @@ struct ShareCanvas: View {
     static let size = CGSize(width: ShareBoard.width, height: ShareBoard.height)
     let photo: UIImage?
     let card: ShareCard
+    let look: ShareLook?
     let board: ShareBoard
     let unit: WeightUnit
     /// Gets a thin frame while a hand holds it. Never in the picture that is sent.
-    var marked: ShareOverlay?
-    var onSize: ((ShareOverlay, CGSize) -> Void)?
+    var marked: StickerKind?
+    var onSize: ((StickerKind, CGSize) -> Void)?
 
     var body: some View {
         ZStack {
             PhotoBack(photo: photo)
+            if let look { LookLayer(look: look, card: card, unit: unit, hasPhoto: photo != nil) }
+            StickerLayer(card: card, board: board, unit: unit, hasPhoto: photo != nil, marked: marked, onSize: onSize)
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+        .clipped()
+    }
+}
+
+/// The stickers alone. They stay in place while the looks slide by below.
+struct StickerLayer: View {
+    let card: ShareCard
+    let board: ShareBoard
+    let unit: WeightUnit
+    let hasPhoto: Bool
+    var marked: StickerKind?
+    var onSize: ((StickerKind, CGSize) -> Void)?
+
+    var body: some View {
+        ZStack {
             ForEach(board.stickers) { sticker in
-                Snug(width: 300) { content(sticker.overlay) }
-                    .shadow(color: .black.opacity(photo == nil ? 0 : 0.5), radius: 6)
-                    .onGeometryChange(for: CGSize.self) { $0.size } action: { onSize?(sticker.overlay, $0) }
+                Snug(width: 300) { content(sticker.kind) }
+                    .shadow(color: .black.opacity(hasPhoto && !sticker.kind.isDots ? 0.5 : 0), radius: 6) // it would fill the gaps between dots
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { onSize?(sticker.kind, $0) }
                     .overlay {
-                        if marked == sticker.overlay {
+                        if marked == sticker.kind {
                             RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.8), style: StrokeStyle(lineWidth: 1 / sticker.scale, dash: [4, 4])).padding(-8)
                         }
                     }
@@ -148,19 +194,26 @@ struct ShareCanvas: View {
                     .rotationEffect(.degrees(sticker.turn))
                     .position(x: sticker.x, y: sticker.y)
             }
-            Text("FLEX").font(.flexHeadline).foregroundStyle(Theme.text).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: ShareCanvas.size.width, height: ShareCanvas.size.height)
         .clipped()
         .environment(\.colorScheme, .dark)
         .environment(\.dynamicTypeSize, .large)
     }
 
     @ViewBuilder
+    private func content(_ kind: StickerKind) -> some View {
+        switch kind {
+        case .art(let art): Image(art.image).resizable().scaledToFit().frame(width: 150, height: 150)
+        case .overlay(let overlay): content(overlay)
+        }
+    }
+
+    @ViewBuilder
     private func content(_ overlay: ShareOverlay) -> some View {
         switch overlay {
         case .name: Text(card.name).font(.flexTitle).foregroundStyle(Theme.text).lineLimit(2)
-        case .split: split
+        case .split: EmptyView() // a look of its own
         case .stats: stats
         case .lifts: lifts(card.lifts.prefix(3))
         case .muscles: BodyPairView(muscles: card.muscles)
@@ -168,18 +221,6 @@ struct ShareCanvas: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("New best").font(.flexSubheadlineMedium).foregroundStyle(Theme.accent)
                 lifts(card.records.prefix(2))
-            }
-        }
-    }
-
-    /// At most seven lines, so a long rotation still fits.
-    private var split: some View {
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
-            ForEach(card.split.prefix(7)) { day in
-                GridRow {
-                    Text(day.id).font(.flexFootnote).foregroundStyle(Theme.text)
-                    Text(day.name).font(.flexHeadline).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.6)
-                }
             }
         }
     }

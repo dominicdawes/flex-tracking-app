@@ -5,8 +5,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.19.0"
-    CURRENT_PROJECT_VERSION: "7"
+    MARKETING_VERSION: "0.20.0"
+    CURRENT_PROJECT_VERSION: "8"
 packages:
   FlexCore: { path: Packages/FlexCore }
   FlexStore: { path: Packages/FlexStore }
@@ -14,7 +14,7 @@ targets:
   FLEX:
     type: application
     platform: iOS
-    sources: [App, Shared, Outside, assets/MuscleMaps.xcassets, assets/AppIcon.xcassets, assets/Icons.xcassets]
+    sources: [App, Shared, Outside, assets/Stickers.xcassets, assets/MuscleMaps.xcassets, assets/AppIcon.xcassets, assets/Icons.xcassets]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex
