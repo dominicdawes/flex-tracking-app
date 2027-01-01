@@ -38,10 +38,23 @@ struct WorkoutPage: View {
                     muscles: model.workoutMuscles[id] ?? [], creator: workout.createdBy, isReceived: workout.receivedAt != nil, titleBottom: $titleBottom
                 )
                 .overlay(alignment: .topTrailing) { more(workout) }
-                FactRow(facts: facts(workout))
-                if let gym = model.gym(workout.gymId) { Text("At \(gym.name)").foregroundStyle(Theme.textSecondary) }
-                DetailNotes(notes: workout.notes, title: "Description")
-                ForEach(workout.blocks) { block($0) }
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        PartLabel(text: "Workout overview")
+                        Spacer(minLength: 0)
+                        DictionaryLink()
+                    }
+                    FactRow(facts: facts(workout))
+                    if let gym = model.gym(workout.gymId) { Text("At \(gym.name)").foregroundStyle(Theme.textSecondary) }
+                    DetailNotes(notes: workout.notes, title: "Description")
+                }
+                if !workout.blocks.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        PartLabel(text: "Workout details")
+                        ForEach(workout.blocks) { block($0) }
+                    }
+                    .padding(.top, 8)
+                }
             }
             .padding(16)
             .headerPage()
@@ -101,7 +114,10 @@ struct WorkoutPage: View {
 
     private func block(_ block: Block) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(block.type.title).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 0) {
+                Text(block.type.title).font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                ExplainButton(block: block.type)
+            }
             ForEach(block.exercises) { planned in
                 if let exercise = model.exercise(planned.exerciseId) {
                     VStack(alignment: .leading, spacing: 2) {

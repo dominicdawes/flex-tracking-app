@@ -17,7 +17,7 @@ struct WorkoutsView: View {
     @State private var titleBottom: CGFloat = 0
     @State private var onlyFavorites = false
 
-    enum Route: Hashable { case library, routine(UUID), workout(UUID), program(UUID), presets, preset(String), season(String) }
+    enum Route: Hashable { case library, dictionary, routine(UUID), workout(UUID), program(UUID), presets, preset(String), season(String) }
 
     /// A workout to build, with unfinished changes from last time.
     private struct Building: Identifiable {
@@ -40,6 +40,10 @@ struct WorkoutsView: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.top, 12)
+                    NavigationLink(value: Route.dictionary) {
+                        row { titles("Dictionary", "\(GymTerm.all.count) gym words, such as superset, RPE and tempo") }
+                    }
+                    .buttonStyle(.plain)
                     NavigationLink(value: Route.presets) {
                         row { titles("Ready-made plans", "\(PlanPreset.all.count + SeasonPlan.all.count) plans, such as PPL, 5×5 and Hyrox") }
                     }
@@ -89,6 +93,7 @@ struct WorkoutsView: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .library: LibraryView()
+                case .dictionary: DictionaryPage()
                 case .routine(let id): RoutinePage(id: id)
                 case .workout(let id): WorkoutPage(id: id)
                 case .program(let id): ProgramPage(id: id)
@@ -262,16 +267,17 @@ struct WorkoutsView: View {
             )
         case .workout, .workoutOrder, .blockTypes, .targets, .gyms, .machine: open("Push and pull")
         case .blockOptions: open("Engine circuit")
-        case .seasonPlan: path.append(Route.season("powerlifting"))
+        case .seasonPlan, .seasonPlanDetails: path.append(Route.season("powerlifting"))
         case .planPreview:
             // Sent under another name, so its own exercise is new here.
             if let routine = model.routines.first(where: { !$0.workoutIds.isEmpty }) {
                 openedPlan = OpenedPlan(model.planFile(routine), library: model.exercises.filter { $0.createdBy == .flex })
             }
-        case .routine, .planCalendar, .shareSplit: if let first = model.routines.first { path.append(Route.routine(first.id)) }
+        case .routine, .routineDetails, .planCalendar, .shareSplit: if let first = model.routines.first { path.append(Route.routine(first.id)) }
         case .presets: path.append(Route.presets)
-        case .preset: path.append(Route.preset(PlanPreset.all[0].id))
-        case .program:
+        case .dictionary, .dictionaryTempo, .dictionaryTerm: path.append(Route.dictionary)
+        case .preset, .presetDetails: path.append(Route.preset(PlanPreset.all[0].id))
+        case .program, .programDetails:
             guard var camp = model.programs.first else { return }
             camp.isActive = true
             try? model.save(camp)

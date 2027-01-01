@@ -14,8 +14,16 @@ final class PlanTests: XCTestCase {
         tap(starting("Ready-made plans"))
         shoot("1-presets")
         tap(starting("PPL"))
-        XCTAssertTrue(app.staticTexts["Barbell Squat"].firstMatch.waitForExistence(timeout: 15) || app.buttons["Use this plan"].isEnabled, app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Workout split"].waitForExistence(timeout: 15), app.debugDescription)
+        let details = app.buttons["Details"], overview = app.buttons["Overview"]
+        XCTAssertTrue(overview.isSelected && !details.isSelected, app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Good for"].exists && app.descendants(matching: .any)["Sunday, Rest"].firstMatch.exists, app.debugDescription)
+        XCTAssertFalse(app.staticTexts["Barbell Squat"].exists, "The exercises are in the details")
         shoot("2-ppl")
+        tap(details)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Barbell Squat'")).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(details.isSelected && !app.staticTexts["Good for"].exists)
+        shoot("2b-ppl-details")
         tap(app.buttons["Use this plan"])
         XCTAssertTrue(app.navigationBars["Routine"].waitForExistence(timeout: 10), app.debugDescription)
         tap(app.buttons["Make active"])
@@ -48,6 +56,7 @@ final class PlanTests: XCTestCase {
         tap(starting("Spring season"))
         XCTAssertTrue(app.buttons["Stop using this program"].waitForExistence(timeout: 10), app.debugDescription)
         shoot("7-program-page")
+        tap(app.buttons["Details"])
         tap(app.buttons["View weeks ahead"])
         let last = app.staticTexts["Week 8 of 8"]
         for _ in 0..<20 where !last.exists { app.swipeUp(velocity: .fast) }
@@ -99,6 +108,7 @@ final class PlanTests: XCTestCase {
     /// A rule on the routine shows its reason in the next workout, and a heavy set earns a medal (S39, C2).
     func testARuleSaysWhyAndARecordGetsAMedal() {
         open("routine")
+        tap(app.buttons["Details"])
         tap(app.buttons["Progression"])
         tap(app.buttons["Double"])
         XCTAssertTrue(app.steppers["Fewest reps"].waitForExistence(timeout: 10), app.debugDescription)

@@ -8,7 +8,11 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - Your photo shows between the dots of the dotted stickers, as it does on the muscle figures
 - A new look, **No text**, keeps only the small FLEX name. Use it when a face is at the bottom of the photo.
 - Workouts, routines, programs and ready-made plans say who made them: you, by your name, or the FLEX team. One that came from someone else's file says **Shared with me**.
+- The page of a program, routine or ready-made plan opens with an **Overview**: who it is for, its phases and the split of the week. Tap **Details** for every exercise, week and the calendar.
+- A **Dictionary** explains gym words, from superset and drop set to RPE and tempo. Open it from the Workouts tab, or with the small book on a workout or plan. The "i" beside a kind of block explains that one.
+- A workout's page has two gray labels, **Workout overview** and **Workout details**, that separate the summary from the exercises
 - **Stickers** on the Share screen has a sticker as its icon
+- The Share screen shows that there is more: the next look slides in a little and springs back, three times. It stops as soon as you swipe, and no longer comes once you have swiped on three posts.
 - The story camera always opens on **Front**. **Back** and **Both** are one tap away.
 - Edit, favorite and share are in one column at the top right of a workout's page. You can send one workout to another FLEX user, or make a PDF of it. Your weights stay out of both.
 - Tap the heart on a workout's page to make it a favorite, and **Favorites** in the Workouts tab to see only those

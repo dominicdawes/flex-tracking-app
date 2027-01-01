@@ -9,6 +9,17 @@ struct LookPager: View {
     let unit: WeightUnit
     @Binding var look: ShareLook?
     let board: ShareBoard
+    /// Whether this opening of the screen may still show that there is more to swipe to.
+    @Binding var mayHint: Bool
+    @AppStorage(Self.swipedKey) private var timesSwiped = 0
+    @State private var showsHint = false
+    @State private var hasSwiped = false
+    /// How far the next look peeks in, from 0 to 1.
+    @State private var peek: CGFloat = 0
+
+    private static let swipedKey = "looksSwiped"
+    /// After this many posts with a swipe, the user knows.
+    private static let enough = 3
 
     var body: some View {
         let looks = card.looks
@@ -27,12 +38,25 @@ struct LookPager: View {
                             }
                         }
                         .scrollTargetLayout()
+                        // Inside the scroll view: moving the view itself would pull it from under a finger and undo the swipe.
+                        .opacity(1 - 0.4 * peek)
+                        .offset(x: -size.width / 4 * peek)
                     }
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $look)
                     .scrollIndicators(.hidden)
+                    .onScrollPhaseChange { _, phase in if phase == .interacting { swiped() } }
+                    if showsHint, let next = next(in: looks) {
+                        LookLayer(look: next, card: card, unit: unit, hasPhoto: photo != nil)
+                            .scaleEffect(scale)
+                            .frame(width: size.width, height: size.height)
+                            .opacity(0.7 * peek)
+                            .offset(x: size.width * (1 - peek / 4))
+                            .allowsHitTesting(false)
+                    }
                     StickerLayer(card: card, board: board, unit: unit, hasPhoto: photo != nil)
                         .scaleEffect(scale).frame(width: size.width, height: size.height).allowsHitTesting(false)
+                    if showsHint { SwipeHint().transition(.opacity).allowsHitTesting(false) }
                 }
                 .frame(width: size.width, height: size.height)
                 .clipShape(.rect(cornerRadius: 24))
@@ -55,11 +79,63 @@ struct LookPager: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .accessibilityHidden(true) // the picture says it
         }
+        .task { await hint() }
+    }
+
+    private func next(in looks: [ShareLook]) -> ShareLook? {
+        look.flatMap(looks.firstIndex).flatMap { looks.indices.contains($0 + 1) ? looks[$0 + 1] : nil }
+    }
+
+    /// Three times, the next look comes in a quarter of the way and springs back.
+    private func hint() async {
+        let isDemo = LaunchOptions.current.usesDemoData
+        guard mayHint, isDemo || timesSwiped < Self.enough, next(in: card.looks) != nil else { return }
+        do {
+            try await Task.sleep(for: .seconds(0.8)) // the picture comes first
+            guard mayHint else { return }
+            withAnimation(.easeOut(duration: 0.25)) { showsHint = true }
+            if reduceMotion { try await Task.sleep(for: .seconds(4)) }
+            for _ in 0..<(reduceMotion ? 0 : 3) {
+                try await Task.sleep(for: .seconds(0.45))
+                guard mayHint else { break }
+                withAnimation(.spring(duration: 0.55, bounce: 0.15)) { peek = 1 }
+                try await Task.sleep(for: .seconds(0.75))
+                guard mayHint else { break }
+                withAnimation(.spring(duration: 0.6, bounce: 0.35)) { peek = 0 }
+                try await Task.sleep(for: .seconds(0.55))
+            }
+            stopHint()
+        } catch {} // the screen closed
+    }
+
+    private func stopHint() {
+        mayHint = false
+        withAnimation(.easeOut(duration: 0.2)) { (showsHint, peek) = (false, 0) }
+    }
+
+    /// The user's own finger ends the hint. Counted once for each post.
+    private func swiped() {
+        guard !hasSwiped else { return }
+        hasSwiped = true
+        if !LaunchOptions.current.usesDemoData { timesSwiped += 1 }
+        stopHint()
     }
 
     private func move(_ step: Int, in looks: [ShareLook]) {
         guard let place = look.flatMap(looks.firstIndex), looks.indices.contains(place + step) else { return }
         look = looks[place + step]
+    }
+}
+
+private struct SwipeHint: View {
+    var body: some View {
+        Label("Swipe for more looks", systemImage: "hand.draw.fill")
+            .font(.flexSubheadlineMedium)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 40)
+            .background(.black.opacity(0.55), in: .capsule)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 

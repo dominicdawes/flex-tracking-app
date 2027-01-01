@@ -152,6 +152,15 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     /// Every week of the active routine.
     case planCalendar = "plan-calendar"
     case presets, preset, program
+    /// Gym words, and one of them on its sheet.
+    case dictionary
+    case dictionaryTempo = "dictionary-tempo"
+    case dictionaryTerm = "dictionary-term"
+    /// The second half of a plan's page.
+    case presetDetails = "preset-details"
+    case programDetails = "program-details"
+    case routineDetails = "routine-details"
+    case seasonPlanDetails = "season-plan-details"
     case programBuilder = "program-builder"
     case planMaker = "plan-maker"
     case rotation, equipment

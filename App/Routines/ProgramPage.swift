@@ -19,7 +19,9 @@ struct ProgramPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let id: UUID
+    @State private var tab = PlanTab.first
     @State private var muscles: [MuscleUse] = []
+    @AppStorage("weekStart") private var weekStart = WeekStart.local
     @State private var edits: ProgramDraft?
     @State private var asksToDelete = false
     @State private var shared: PlanShare?
@@ -36,9 +38,15 @@ struct ProgramPage: View {
                         MadeBy(creator: program.createdBy, isReceived: program.receivedAt != nil)
                         if !program.details.isEmpty { Text(program.details).foregroundStyle(Theme.textSecondary) }
                     }
-                    FactRow(facts: facts(program))
-                    if program.isActive { PlanView() }
-                    weeks(program)
+                    PlanTabs(tab: $tab)
+                    switch tab {
+                    case .overview:
+                        FactRow(facts: facts(program))
+                        overview(program)
+                    case .details:
+                        if program.isActive { PlanView() }
+                        weeks(program)
+                    }
                 }
                 .padding(16)
                 .headerPage()
@@ -77,6 +85,21 @@ struct ProgramPage: View {
         let dates = [("Starts", program.startDate), ("Ends", program.endDate), ("Target", program.targetDate)]
         return dates.compactMap { name, date in
             date.map { FactRow.Fact(name: name, value: $0.formatted(.dateTime.month(.abbreviated).day())) }
+        }
+    }
+
+    /// Its phases, then the split of this week's routine, or of the first one.
+    @ViewBuilder
+    private func overview(_ program: Program) -> some View {
+        let spans = program.spans, routines = Dictionary(uniqueKeysWithValues: model.routines.map { ($0.id, $0) })
+        OverviewSection(title: "Phases") {
+            PhaseList(spans: spans) { span in span.routineId.map { routines[$0]?.name ?? "Pick a routine" } ?? "Week off" }
+        }
+        if let routine = (program.stage(on: .now)?.week.routineId ?? spans.compactMap(\.routineId).first).flatMap({ routines[$0] }) {
+            OverviewSection(title: "Workout split") {
+                if Set(spans.map(\.routineId)).count > 1 { Text(routine.name).foregroundStyle(Theme.textSecondary) }
+                SplitList(days: model.split(of: routine, from: weekStart))
+            }
         }
     }
 

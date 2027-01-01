@@ -180,7 +180,7 @@ struct BodyPairView: View {
                 VStack(spacing: 8) {
                     if let pose {
                         PoseView(pose: pose, side: side, muscles: muscles, label: side == .front ? "Muscle map, front" : "Muscle map, back")
-                            .frame(maxHeight: 260)
+                            .frame(maxHeight: 200) // leaves the tabs below it in view
                     } else {
                         MuscleMapView(side: side, muscles: muscles, onTap: onTap)
                             .frame(height: 280)

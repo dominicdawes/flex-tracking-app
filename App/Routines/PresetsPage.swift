@@ -56,7 +56,9 @@ struct PresetPage: View {
     /// The new routine, and whether the user wants to change it first.
     let onAdd: (Routine, _ edits: Bool) -> Void
     @State private var made: (routine: Routine, workouts: [Workout])?
+    @State private var tab = PlanTab.first
     @State private var muscles: [MuscleUse] = []
+    @AppStorage("weekStart") private var weekStart = WeekStart.local
     @State private var titleBottom: CGFloat = 0
     @State private var error: String?
 
@@ -74,10 +76,14 @@ struct PresetPage: View {
                     MadeBy(creator: .flex)
                     Text(preset.details).foregroundStyle(Theme.textSecondary)
                 }
-                FactRow(facts: [
-                    FactRow.Fact(name: "Days a week", value: "\(preset.days.count)"), FactRow.Fact(name: "Workouts", value: "\(preset.workouts.count)"),
-                ])
-                ForEach(made?.workouts ?? []) { workout($0) }
+                PlanTabs(tab: $tab)
+                switch tab {
+                case .overview:
+                    FactRow(facts: facts)
+                    OverviewSection(title: "Good for") { Text(preset.suits).foregroundStyle(Theme.textSecondary) }
+                    OverviewSection(title: "Workout split") { SplitList(days: split) }
+                case .details: ForEach(made?.workouts ?? []) { workout($0) }
+                }
                 Text("The sets and reps are a starting point. Pick a weight you can lift for every rep.").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
             }
             .padding(16)
@@ -90,6 +96,18 @@ struct PresetPage: View {
         .task { await load() }
     }
 
+    private var known: [UUID: Workout] { Dictionary(uniqueKeysWithValues: (made?.workouts ?? []).map { ($0.id, $0) }) }
+
+    private var split: [SplitDay] { made?.routine.split(known.mapValues(\.name), from: weekStart) ?? [] }
+
+    private var facts: [FactRow.Fact] {
+        var facts = [
+            FactRow.Fact(name: "Days a week", value: "\(preset.days.count)"), FactRow.Fact(name: "Workouts", value: "\(preset.workouts.count)"),
+        ]
+        if let length = made?.routine.usualLength(known) { facts.append(FactRow.Fact(name: "About", value: "\(max(1, length.seconds / 60)) min")) }
+        return facts
+    }
+
     private func workout(_ workout: Workout) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
@@ -98,7 +116,12 @@ struct PresetPage: View {
             }
             ForEach(workout.blocks) { block in
                 VStack(alignment: .leading, spacing: 4) {
-                    if block.type != .straight { Text(block.type.title).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
+                    if block.type != .straight {
+                        HStack(spacing: 0) {
+                            Text(block.type.title).font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                            ExplainButton(block: block.type)
+                        }
+                    }
                     ForEach(block.exercises) { planned in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(model.exercise(planned.exerciseId)?.name ?? "Exercise").foregroundStyle(Theme.text)

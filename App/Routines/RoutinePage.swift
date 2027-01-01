@@ -7,6 +7,7 @@ struct RoutinePage: View {
     @Environment(\.dismiss) private var dismiss
     /// Becomes the copy's once the user modifies a ready-made routine.
     @State private var id: UUID
+    @State private var tab = PlanTab.first
     @State private var muscles: [MuscleUse] = []
     @State private var edits: RoutineDraft?
     @State private var asksToDelete = false
@@ -33,11 +34,16 @@ struct RoutinePage: View {
                         MadeBy(creator: routine.createdBy, isReceived: routine.receivedAt != nil)
                         if !routine.details.isEmpty { Text(routine.details).foregroundStyle(Theme.textSecondary) }
                     }
-                    RoutineFacts(routine: routine)
-                    ProgressionRow(value: routine.progression?.summary(in: unit) ?? "No rule") { picksRule = true }.card()
-                    if routine.isActive { PlanView() }
-                    schedule(routine)
-                    workouts(routine)
+                    PlanTabs(tab: $tab)
+                    switch tab {
+                    case .overview:
+                        RoutineFacts(routine: routine)
+                        OverviewSection(title: routine.isRotation ? "Order" : "Workout split") { SplitList(days: model.split(of: routine, from: weekStart)) }
+                    case .details:
+                        ProgressionRow(value: routine.progression?.summary(in: unit) ?? "No rule") { picksRule = true }.card()
+                        if routine.isActive { PlanView() }
+                        workouts(routine)
+                    }
                 }
                 .padding(16)
                 .headerPage()
@@ -91,49 +97,6 @@ struct RoutinePage: View {
 
     private struct Contents: Equatable {
         let routine: Routine, workouts: [Workout]
-    }
-
-    private func schedule(_ routine: Routine) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if routine.isRotation { order(routine) } else { week(routine) }
-        }
-        .card()
-    }
-
-    /// A rotation has places instead of weekdays (S31).
-    @ViewBuilder
-    private func order(_ routine: Routine) -> some View {
-        let next = model.next(of: routine), place = routine.days.firstIndex { $0.workoutId == next }
-        Text("Order").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-        ForEach(Array(routine.days.enumerated()), id: \.element.id) { index, day in
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text("\(index + 1)").monospacedDigit().foregroundStyle(Theme.textSecondary)
-                Text(day.workoutId.flatMap(model.workout)?.name ?? "Pick a workout").foregroundStyle(Theme.text)
-                Spacer(minLength: 0)
-                if index == place { Text("Next").foregroundStyle(Theme.accentText) }
-            }
-            .accessibilityElement(children: .combine)
-        }
-    }
-
-    @ViewBuilder
-    private func week(_ routine: Routine) -> some View {
-        Text("Week").font(.flexTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-        ForEach(routine.week(from: weekStart)) { slot in
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(Weekday.name(slot.weekday)).foregroundStyle(Theme.textSecondary)
-                Spacer(minLength: 0)
-                Text(plan(slot))
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(slot.isFullRest ? Theme.textSecondary : Theme.text)
-            }
-            .accessibilityElement(children: .combine)
-        }
-    }
-
-    private func plan(_ slot: WeekSlot) -> String {
-        guard !slot.isFullRest else { return "Rest" }
-        return slot.days.map { $0.workoutId.flatMap(model.workout)?.name ?? "Active rest" }.joined(separator: ", ")
     }
 
     @ViewBuilder

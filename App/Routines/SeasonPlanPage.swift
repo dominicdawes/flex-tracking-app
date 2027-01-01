@@ -8,6 +8,7 @@ struct SeasonPlanPage: View {
     let plan: SeasonPlan
     let onAdd: (Program) -> Void
     @State private var event: Date
+    @State private var tab = PlanTab.first
     @State private var made: SeasonPlan.Made?
     @State private var isActive = true
     @State private var titleBottom: CGFloat = 0
@@ -36,7 +37,15 @@ struct SeasonPlanPage: View {
                     Toggle("Make this my active plan", isOn: $isActive).foregroundStyle(Theme.text)
                 }
                 .card()
-                if let made { phases(made) }
+                PlanTabs(tab: $tab)
+                if let made {
+                    switch tab {
+                    case .overview:
+                        OverviewSection(title: "Good for") { Text(plan.suits).foregroundStyle(Theme.textSecondary) }
+                        OverviewSection(title: "Phases") { PhaseList(spans: made.program.spans) { SeasonPlan.about($0.type) } }
+                    case .details: phases(made)
+                    }
+                }
                 if let caution = plan.caution {
                     Label(caution, systemImage: "exclamationmark.triangle.fill").labelStyle(.wrapping).foregroundStyle(Theme.text).card()
                 }

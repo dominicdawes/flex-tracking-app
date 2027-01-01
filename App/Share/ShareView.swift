@@ -23,6 +23,7 @@ struct ShareView: View {
     @State private var done: String?
     @State private var error: String?
     @State private var isBusy = false
+    @State private var mayHint = true
 
     /// What the camera of "Post to story" brings along.
     struct Start {
@@ -50,7 +51,7 @@ struct ShareView: View {
                     StickerEditor(photo: photo, card: card, unit: unit, look: look, board: $board) { showsStickers = true }
                     Button("Done") { isPlacing = false }.buttonStyle(PrimaryButtonStyle()).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 } else {
-                    LookPager(photo: photo, card: card, unit: unit, look: $look, board: board)
+                    LookPager(photo: photo, card: card, unit: unit, look: $look, board: board, mayHint: $mayHint)
                     controls
                 }
             }

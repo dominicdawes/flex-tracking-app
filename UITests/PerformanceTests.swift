@@ -167,11 +167,19 @@ final class PerformanceTests: XCTestCase {
 
     /// Ready-made plans, a program, a routine and two saved workouts.
     private func usePlans() {
+        open("Dictionary")
+        for group in ["Combinations", "Intensity"] { tap(app.buttons[group]) }
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Drop set'")).firstMatch)
+        XCTAssertTrue(app.staticTexts["Drop, don't rest, Only as long as it takes to change the weight"].waitForExistence(timeout: 10), app.debugDescription)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        tap(app.navigationBars["Dictionary"].buttons.firstMatch)
         open("Ready-made plans")
         open("PPL")
         XCTAssertTrue(app.buttons["Use this plan"].waitForExistence(timeout: 10))
+        useTabs()
         for page in ["Plan", "Ready-made plans"] { tap(app.navigationBars[page].buttons.firstMatch) }
         open("Preseason camp")
+        useTabs()
         app.swipeUp(velocity: .fast)
         tap(app.buttons["Edit"])
         tap(app.navigationBars["Edit program"].buttons["Cancel"])
@@ -180,6 +188,7 @@ final class PerformanceTests: XCTestCase {
         for _ in 0..<2 { app.swipeDown(velocity: .fast) }
         open("Upper lower 4")
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 10))
+        useTabs()
         app.swipeUp(velocity: .fast)
         app.swipeDown(velocity: .fast)
         tap(app.buttons["Edit"])
@@ -209,6 +218,11 @@ final class PerformanceTests: XCTestCase {
         tap(app.navigationBars.buttons.firstMatch)
         for _ in 0..<3 { app.swipeDown(velocity: .fast) } // the next round starts at the top
         XCTAssertTrue(app.buttons["Create workout"].waitForExistence(timeout: 10))
+    }
+
+    /// Overview, then Details and back (S67).
+    private func useTabs() {
+        for tab in ["Details", "Overview", "Details"] { tap(app.buttons[tab]) }
     }
 
     /// Every finished workout, down past the first 50, then one workout's page.

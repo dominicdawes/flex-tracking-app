@@ -103,6 +103,31 @@ final class HistoryTests: XCTestCase {
         XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 15), app.debugDescription)
     }
 
+    /// The gray labels on a workout's page, a word explained in place, and the whole dictionary (S68).
+    func testTheDictionaryExplainsAWorkout() {
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workout-page"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Workout overview"].waitForExistence(timeout: 60), app.debugDescription)
+        let explain = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'What is '")).firstMatch
+        for _ in 0..<4 where !(explain.exists && explain.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(app.staticTexts["Workout details"].exists)
+        shoot("14-page-labels")
+        tap(explain)
+        XCTAssertTrue(app.staticTexts["Combinations"].waitForExistence(timeout: 10), app.debugDescription)
+        shoot("15-term-in-place")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        XCTAssertTrue(app.staticTexts["Combinations"].waitForNonExistence(timeout: 10), app.debugDescription)
+        let book = app.buttons["Dictionary"]
+        for _ in 0..<4 where !(book.exists && book.isHittable) { app.swipeDown(velocity: .slow) }
+        tap(book)
+        XCTAssertTrue(app.buttons["Foundational"].waitForExistence(timeout: 10) && app.buttons["Foundational"].isSelected, app.debugDescription)
+        shoot("16-dictionary")
+        tap(app.buttons["Intensity"])
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cluster set'")).firstMatch)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Split a heavy set'")).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        shoot("17-term")
+    }
+
     /// The heart on a workout's page, and the filter above the saved workouts (S64).
     func testFavoritesFilterTheWorkouts() {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts"]

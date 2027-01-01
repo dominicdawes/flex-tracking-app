@@ -51,6 +51,10 @@ final class CorrectionTests: XCTestCase {
 
     func testTheActiveRoutineShowsItsWeekAndMonth() {
         open("routine")
+        let details = app.buttons["Details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 60), app.debugDescription)
+        for _ in 0..<3 where !details.isHittable { app.swipeUp(velocity: .slow) }
+        tap(details)
         tap(app.buttons["Show month"])
         XCTAssertTrue(app.buttons["Next month"].waitForExistence(timeout: 10), app.debugDescription)
         tap(app.buttons["Next month"])

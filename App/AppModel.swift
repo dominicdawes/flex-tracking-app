@@ -287,6 +287,13 @@ final class AppModel: LiveHost {
         planChanged()
     }
 
+    /// The days of a routine's page, with the names of their workouts.
+    func split(of routine: Routine, from start: WeekStart) -> [SplitDay] {
+        let ids = Set(routine.workoutIds)
+        let names = Dictionary(uniqueKeysWithValues: workouts.filter { ids.contains($0.id) }.map { ($0.id, $0.name) })
+        return routine.split(names, from: start, next: routine.isRotation ? next(of: routine) : nil)
+    }
+
     /// The next workout of a rotation, also of one that is not active.
     func next(of routine: Routine) -> UUID? {
         if routine.id == routineToday?.id {
