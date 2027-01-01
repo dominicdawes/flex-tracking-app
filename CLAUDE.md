@@ -11,6 +11,7 @@ Read docs/PRD.md for requirements (IDs like M6) and HANDOFF.md for architecture 
 - Push to build both apps on GitHub's Macs. When the run ends: `scripts/get-shots.sh`, then open the PNGs in the new `results/screenshots/MMDDYYYY_HHMM` folder (local time, ignored by Git)
 - The Watch app is checked on a Mac of its own by `scripts/watch-check.sh`. Its pictures: `scripts/get-shots.sh <branch>-watch`
 - `scripts/sync-check.sh` checks sync on a paired iPhone and Watch, on a third Mac. Results: `scripts/get-shots.sh <branch>-sync`
+- `scripts/tidy.sh` keeps the newest 8 test recordings and 8 screenshot folders. The test and download scripts run it. `--list` shows what it would delete.
 - Check run status: `gh api repos/{owner}/{repo}/actions/runs?branch=<branch>`
 - Changing a timer: keep every row of [docs/TIMERS.md](docs/TIMERS.md) true, and add a row for a new case
 - Smoke test: follow [docs/smoke_test.md](docs/smoke_test.md) on every Mac build once the live workout exists (Milestone 3C). Send Dominic its pictures.

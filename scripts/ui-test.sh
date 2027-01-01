@@ -44,4 +44,5 @@ run() {
 FAILED=0
 run -only-testing:FLEXUITests/SmokeTests || FAILED=1
 run -skip-testing:FLEXUITests/SmokeTests || FAILED=1
+scripts/tidy.sh || true # a failed cleanup never fails the tests
 exit "$FAILED"

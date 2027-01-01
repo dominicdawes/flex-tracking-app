@@ -1,6 +1,6 @@
 #!/bin/bash
 # Downloads the latest screenshots for a branch to results/screenshots/MMDDYYYY_HHMM,
-# named for when they were taken, in local 24-hour time. Older folders are kept.
+# named for when they were taken, in local 24-hour time. scripts/tidy.sh keeps the newest 8 folders.
 # Usage: scripts/get-shots.sh [branch]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,3 +24,4 @@ fi
 head -4 "$DEST/report/README.md"
 ls "$DEST"
 echo "Saved to $DEST"
+scripts/tidy.sh || true
