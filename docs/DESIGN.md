@@ -292,7 +292,7 @@ Numbers roll like a combination lock. Sheets and selections use the system sprin
 
 Not planned. Ask Dominic before building one.
 
-- **Load screen in motion:** an athlete with motion blur and one large serif line at the bottom, after files 68 and 82–90. Those photos are not free to use. A version drawn from FLEX's own dot runner needs no photo. iOS allows only a still picture while an app starts, so any movement would come after it, and must never make the user wait.
+- **Load screen in motion:** an athlete with motion blur and one large serif line at the bottom, after files 68 and 82–90. Those photos are not free to use. Dominic's own twelve in `assets/loading-screens` are, once the logos in them are removed. A version drawn from FLEX's own dot runner needs no photo. iOS allows only a still picture while an app starts, so any movement would come after it, and must never make the user wait.
 - **Shimmer on the floating bar:** a soft gradient that moves from left to right across the tab bar and the round button, as in Oura (file 72). Dominic is not sure it fits FLEX. If it comes back, it must stay still with Reduce Motion on and cost nothing while the user scrolls.
 
 ## Where the values come from

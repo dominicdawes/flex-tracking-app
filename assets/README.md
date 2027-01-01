@@ -1,6 +1,6 @@
 # FLEX dot art
 
-FLEX's muscle maps as pictures and data. All of it is FLEX's own drawing, except `dot-mesh-art`, which Dominic supplied. Look in `previews/` first.
+FLEX's muscle maps as pictures and data. All of it is FLEX's own drawing, except `dot-mesh-art` and `loading-screens`, which Dominic supplied. Look in `previews/` first.
 
 | Folder | For | What is in it |
 | --- | --- | --- |
@@ -9,10 +9,11 @@ FLEX's muscle maps as pictures and data. All of it is FLEX's own drawing, except
 | `data/*.json` | Drawing in code | Every dot with its muscle, so the app can light up any muscles. Also the equipment's shapes. |
 | `stickers` | Stories, from 1.5 | Twelve 3D gym stickers, 900 by 900 pixels. Not in the app yet. |
 | `dot-mesh-art` | Screens, stories and marketing | Thirteen objects from Dominic (December 31, 2026), 1254 by 1254 pixels on black: `body-scale`, `calendar-dumbbell`, `energy-drink`, `gym-bag`, `hand-gripper`, `hex-dumbbell`, `jump-rope`, `kettlebell`, `phone-heart-rate`, `punching-bag`, `stopwatch`, `supplement-tub` and `water-bottle`. Not in the app yet, and not in Git, to save space: they are in Dominic's Google Drive, folder "gym app". |
+| `loading-screens` | Load screens and marketing | Twelve photo-style pictures of training from Dominic (December 31, 2026), original or made with AI, 9:16: eleven at 1449 by 2576 pixels and `01` at 941 by 1672. Not in the app yet, and not in Git: they are in the same Drive folder. Before one goes public, remove the brand names and logos: clear in `03` ("Runnit", and a Yonex logo on the shorts) and `05` (three stripes on the shoe, like Adidas), and small marks in `04` (shorts) and `08` (mat). `02` has a printed shirt. |
 | `AppIcon.xcassets`, `Icons.xcassets` | Both apps | The app icon and the icons for kinds of training. Drawn by `scripts/icons`. |
 | `previews` | People | Contact sheets, and `muscles-dark.png`, which names every muscle and part |
 
-The pictures have clear backgrounds, except `dot-mesh-art`.
+The pictures have clear backgrounds, except `dot-mesh-art` and `loading-screens`.
 
 ## Pictures
 
