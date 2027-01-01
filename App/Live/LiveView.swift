@@ -414,8 +414,9 @@ private struct RestBar: View {
         .padding(.vertical, 4)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .sheet(isPresented: $picksRest) {
-            RestWheel(seconds: rest.seconds.map { ($0 + 2) / 5 * 5 } ?? 0, isBreak: rest.isBreak == true) { live.setRest($0) }
+            RestDial(rest: rest, next: live.card.next) { live.setRest($0) }
         }
+        .onAppear { if LaunchOptions.current.detail == .liveLimit { picksRest = true } }
     }
 
     /// "Rest • Up next Hill Sprints"
@@ -449,6 +450,12 @@ private struct RestBar: View {
         if rest.seconds != nil {
             button("−15", "15 seconds less") { live.addRest(-15) }
             button("+15", "15 seconds more") { live.addRest(15) }
+        } else {
+            Button { picksRest = true } label: {
+                Text("Limit").font(.flexHeadline).foregroundStyle(Theme.text).padding(.horizontal, 16).frame(minHeight: 48).background(Theme.surfaceSelected, in: .capsule)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Set a rest limit")
         }
         Button { live.pauseRest() } label: {
             Image(systemName: rest.isPaused ? "play.fill" : "pause.fill").frame(width: 48, height: 48).background(Theme.surfaceSelected, in: .circle)

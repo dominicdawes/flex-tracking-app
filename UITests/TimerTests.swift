@@ -59,10 +59,10 @@ final class TimerTests: XCTestCase {
         var clock = Clock(seconds: seconds(), at: .now)
         XCTAssertGreaterThan(clock.seconds, 180)
 
-        // Into the wheel by accident, and out again.
+        // Into the dial by accident, and out again.
         rest.tap()
         tap(app.buttons["Cancel"])
-        check(&clock, "the wheel")
+        check(&clock, "the dial")
 
         // Forward and back.
         tap(reveal(app.buttons["Next"]))
@@ -158,6 +158,37 @@ final class TimerTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         XCTAssertTrue(row(3).isSelected && !row(2).isSelected)
         XCTAssertLessThan(gap(), 40)
+    }
+
+    /// A rest that counts up gets a limit from the ruler, and loses it again (M12).
+    func testARestGetsALimitOnTheFly() {
+        launch("YES", screen: "live-limit")
+        let ruler = app.descendants(matching: .any)["Rest limit"].firstMatch, set = app.buttons["Set limit"]
+        func dial() -> XCUIElement { app.otherElements.matching(NSPredicate(format: "label == 'Rest limit' AND value != ''")).firstMatch }
+        XCTAssertTrue(set.waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(ruler.exists)
+        XCTAssertEqual(value(dial()), "1 min 30 s", app.debugDescription)
+        shoot("limit-1-dial")
+        dial().swipeLeft(velocity: .slow)
+        Thread.sleep(forTimeInterval: 1.5) // it glides to a tick
+        let picked = value(dial())
+        XCTAssertNotEqual(picked, "1 min 30 s", "The ruler must follow the finger")
+        XCTAssertTrue(picked.contains("min"), picked)
+        shoot("limit-2-moved")
+        tap(set)
+        XCTAssertTrue(app.buttons["15 seconds more"].waitForExistence(timeout: 10), "It counts down now")
+        XCTAssertGreaterThan(seconds(), 80)
+
+        // The same dial takes the limit away.
+        rest.tap()
+        tap(app.buttons["No limit, count up"])
+        XCTAssertTrue(app.buttons["Set a rest limit"].waitForExistence(timeout: 10))
+        XCTAssertLessThan(seconds(), 80, "It counts up from where it was")
+        shoot("limit-3-counts-up")
+        tap(app.buttons["Set a rest limit"])
+        XCTAssertTrue(set.waitForExistence(timeout: 10))
+        tap(app.buttons["Cancel"])
+        XCTAssertTrue(app.buttons["Set a rest limit"].waitForExistence(timeout: 10))
     }
 
     /// The rest must have gone on by exactly the time that passed.

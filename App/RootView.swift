@@ -112,7 +112,7 @@ struct RootView: View {
     /// Opens the live screen named in the launch arguments, for screenshots.
     private func openLiveDetail() async {
         if LaunchOptions.current.detail == .streakWin { return await model.showDemoWin() }
-        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveRest, .liveMinimized, .liveMusic, .interval, .finish, .liveQuiet, .liveForgotten, .liveComplete].contains(detail),
+        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveRest, .liveLimit, .liveMinimized, .liveMusic, .interval, .finish, .liveQuiet, .liveForgotten, .liveComplete].contains(detail),
               model.live == nil
         else { return }
         let name = detail == .interval ? "Engine circuit" : "Push and pull"
@@ -132,6 +132,7 @@ struct RootView: View {
             return
         }
         for set in first.targets.prefix(2) { live.toggleDone(set.id) }
+        if detail == .liveLimit { return live.setRest(nil) }
         if detail != .liveRest { live.skipRest() }
         if detail == .livePlates { live.usePlates(true, for: first, set: first.targets[2].id) }
         if detail == .finish { live.showsFinish = true }

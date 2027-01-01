@@ -13,6 +13,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - A workout's page has two gray labels, **Workout overview** and **Workout details**, that separate the summary from the exercises
 - A new **Workouts** tab: one **Create** card, your routines and programs in a row that moves sideways, and a short list of workouts that mixes your own with ready-made ones. Filter it by recent, favorites or kind, or tap **See all**.
 - **Create** dims and blurs the page, its arrow turns down, and your choices drop out from behind it
+- A rest that counts up has a **Limit** button. It opens a ruler: slide it to the time you want, up to 15 minutes, and the rest counts down. Tap the time of any rest to change or remove its limit the same way.
 - During a workout, a set opens and closes smoothly when you tap from one to another
 - Ten ready-made workouts for days without a plan: warm-ups, short ones, ones without equipment, conditioning and a cool-down
 - The exercise library, the dictionary and plans from a file are in the menu beside your profile button

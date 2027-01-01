@@ -139,6 +139,8 @@ public enum DetailScreen: String, CaseIterable, Sendable {
     case livePlates = "live-plates"
     case liveMinimized = "live-minimized"
     case liveRest = "live-rest"
+    /// The ruler over a rest that counts up.
+    case liveLimit = "live-limit"
     case liveComplete = "live-complete"
     /// The page of a finished workout, and of a planned one.
     case session

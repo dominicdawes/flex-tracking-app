@@ -154,43 +154,6 @@ struct NoteSheet: View {
     }
 }
 
-/// Any rest up to 15 minutes, or no countdown (M12).
-struct RestWheel: View {
-    @Environment(\.dismiss) private var dismiss
-    @State var seconds: Int
-    let isBreak: Bool
-    let onSave: (Int?) -> Void
-
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 16) {
-                Picker("Rest", selection: $seconds) {
-                    Text("No timer, count up").tag(0)
-                    ForEach(Array(stride(from: 5, through: RestTimer.longest, by: 5)), id: \.self) { Text(durationText($0)).tag($0) }
-                }
-                .pickerStyle(.wheel)
-                Text(isBreak ? "For this break today." : "For every set of this block today.").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(ScreenBackground())
-            .navigationTitle("Rest")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Set rest") {
-                        onSave(seconds == 0 ? nil : seconds)
-                        dismiss()
-                    }
-                }
-            }
-        }
-        .flexStyle()
-        .presentationDetents([.medium, .large])
-    }
-}
-
 /// Settings for the live workout (S32, S33, S36, S49).
 struct LiveSettings: View {
     @AppStorage("effortScale") private var effort = EffortScale.rpe

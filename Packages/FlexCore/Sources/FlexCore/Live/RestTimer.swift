@@ -14,6 +14,8 @@ public struct RestTimer: Codable, Equatable, Sendable {
     public let isBreak: Bool?
 
     public static let longest = 900
+    /// The ruler that sets a limit moves by this many seconds.
+    public static let step = 5
     /// A rest without a limit stops counting here. Past half an hour the user has
     /// left, and nothing else would ever stop the clock.
     public static let longestCount = 1_800
@@ -59,6 +61,13 @@ public struct RestTimer: Codable, Equatable, Sendable {
     mutating func shift(by seconds: TimeInterval) {
         start += seconds
         pausedAt? += seconds
+    }
+
+    /// Where the ruler starts: at the limit there is, or at a round one that leaves
+    /// at least 30 seconds, and never below 1:30.
+    public func suggestedLimit(at now: Date) -> Int {
+        let wanted = seconds.map { ($0 + Self.step / 2) / Self.step * Self.step } ?? max(90, (Int(elapsed(at: now)) + 59) / 30 * 30)
+        return min(max(wanted, Self.step), Self.longest)
     }
 
     /// Sets or takes away the limit. One that has already passed ends the rest, and

@@ -26,7 +26,8 @@ Where a row is tested:
 | R6 | Picks a limit that has already passed | The rest ends. The log keeps the time really rested. | Core |
 | R7 | Changes the limit of a paused rest | It stays paused | Core |
 | R8 | Takes the limit away | It counts up from where it was | Core |
-| R9 | Opens the wheel by accident and cancels | The rest runs on | iPhone |
+| R9 | Opens the ruler by accident and cancels | The rest runs on | iPhone |
+| R10 | Gives a rest that counts up a limit, then takes it away | It counts down, then up again from the time really rested | iPhone |
 
 ## Taps on the sets
 

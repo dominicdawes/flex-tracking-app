@@ -119,6 +119,18 @@ private struct Dice: RandomNumberGenerator {
     #expect(abs(live.state.rest!.elapsed(at: now) - 20) < 0.01, "R5")
 }
 
+@Test func theRulerStartsAtAUsefulLimit() {
+    let open = RestTimer(after: UUID(), seconds: nil, at: noon)
+    #expect(open.suggestedLimit(at: noon) == 90)
+    for elapsed in stride(from: 0, through: 860, by: 7) {
+        let limit = open.suggestedLimit(at: noon + Double(elapsed))
+        #expect(limit % RestTimer.step == 0 && limit - elapsed >= 30 && limit <= RestTimer.longest)
+    }
+    #expect(open.suggestedLimit(at: noon + 5_000) == RestTimer.longest)
+    #expect(RestTimer(after: UUID(), seconds: 92, at: noon).suggestedLimit(at: noon + 10) == 90)
+    #expect(RestTimer(after: UUID(), seconds: 1, at: noon).suggestedLimit(at: noon) == 5)
+}
+
 @Test func aLimitThatHasPassedKeepsTheTimeRested() {
     var live = workout(rest: nil)
     live.tick(live.order[0], at: noon)

@@ -291,6 +291,11 @@ final class PerformanceTests: XCTestCase {
     private func useALiveWorkout() {
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Push and pull'")).firstMatch)
         tap(app.buttons["Mark warm-up 1 done"])
+        tap(app.buttons["Rest time"])
+        let ruler = app.otherElements.matching(NSPredicate(format: "label == 'Rest limit' AND value != ''")).firstMatch
+        XCTAssertTrue(ruler.waitForExistence(timeout: 15))
+        ruler.swipeLeft(velocity: .slow)
+        tap(app.buttons["Set limit"])
         tap(app.buttons["Skip rest"])
         tap(app.buttons["Plates"])
         tap(app.buttons["Add 10 pound plate"])

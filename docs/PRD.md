@@ -137,7 +137,7 @@ Each requirement is done when its check passes on a real device or, where noted 
 | M9 | Daily grid widget | The Home Screen grid updates after a workout and matches the calendar. |
 | M10 | Machine weight memory | Each machine stores its own starting weight, so a Life Fitness leg press and a Hammer Strength leg press can differ. Changing it does not alter past logs. |
 | M11 | Drag to reorder | Edit mode shows three-bar handles for exercises and blocks, in templates and live workouts. |
-| M12 | Rest timer | It has −15 s, +15 s, pause, resume and skip, and alerts when the phone is locked. A scroll wheel sets any rest up to 15 minutes, or none. |
+| M12 | Rest timer | It has −15 s, +15 s, pause, resume and skip, and alerts when the phone is locked. A ruler sets any rest up to 15 minutes, or none, also while a rest counts up. |
 | M13 | Notes | Notes attach to a workout, exercise or set, are searchable, and are included in exports. |
 | M14 | Custom exercises | The user can create “Grant Rows”, pick muscles on a map, choose a category (bodybuilding, athletic, sport-specific, PT/recovery) and see suggested alternates. |
 | M15 | Apple Watch companion | A full workout can be logged on the Watch with the iPhone out of reach, and later appears once on the iPhone. The Watch also takes RPE or RIR, fills the screen with the rest countdown, records heart rate for each set, has a Lock button against stray Digital Crown turns, and offers watch face complications. |
