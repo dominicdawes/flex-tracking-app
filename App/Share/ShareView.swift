@@ -15,7 +15,8 @@ struct ShareView: View {
     @State private var photo: UIImage?
     @State private var look: ShareLook?
     @State private var board = ShareBoard()
-    @State private var isPlacing = LaunchOptions.current.detail == .shareStickers
+    @State private var isPlacing = false
+    @State private var showsStickers = false
     @State private var picked: PhotosPickerItem?
     @State private var showsCamera = false
     @State private var shared: SharedFile?
@@ -46,7 +47,7 @@ struct ShareView: View {
         NavigationStack {
             VStack(spacing: 16) {
                 if isPlacing {
-                    StickerEditor(photo: photo, card: card, unit: unit, look: look, board: $board)
+                    StickerEditor(photo: photo, card: card, unit: unit, look: look, board: $board) { showsStickers = true }
                     Button("Done") { isPlacing = false }.buttonStyle(PrimaryButtonStyle()).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 } else {
                     LookPager(photo: photo, card: card, unit: unit, look: $look, board: board)
@@ -79,7 +80,10 @@ struct ShareView: View {
         .task {
             if LaunchOptions.current.detail == .sharePlace { look = .place }
             if LaunchOptions.current.detail == .shareMuscles { look = .muscles }
+            if LaunchOptions.current.detail == .shareStickers { showsStickers = true }
         }
+        .sheet(isPresented: $showsStickers) { StickerSheet(card: card, look: look, board: $board) }
+        .onChange(of: board.stickers.count) { old, new in if new > old { isPlacing = true } } // a new one is ready to drag
         .sheet(item: $shared, onDismiss: SharePicture.clean) { shared in
             ShareSheet(items: [shared.file]) {
                 Task { if await keep(shared.image) { done = "It is on your calendar in Logs too" } }
@@ -104,7 +108,7 @@ struct ShareView: View {
                         use(taken)
                     }
                 }
-                round("Stickers", "face.smiling") { isPlacing = true }
+                round("Stickers", "face.smiling") { showsStickers = true }
                 round("Save to Photos", "square.and.arrow.down") { save() }
                 if Instagram.isReady { round("Instagram Story", "circle.dashed") { sendToInstagram() } }
                 round("Strava", "figure.run") { sendToStrava() }

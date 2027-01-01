@@ -8,41 +8,31 @@ struct StickerEditor: View {
     let unit: WeightUnit
     let look: ShareLook?
     @Binding var board: ShareBoard
+    let onAdd: () -> Void
     /// Before scaling, for finding the one under a finger.
     @State private var sizes: [StickerKind: CGSize] = [:]
     /// What the hand holds, as it was when it was touched.
     @State private var hold: Hold?
     @GestureState private var isHeld = false
-    /// The row that is open. Nil is the workout's own.
-    @State private var style: StickerArt.Style? = .pixel
 
     var body: some View {
         VStack(spacing: 12) {
             preview
             Text("Drag to move. Pinch to size, twist to turn.").font(.flexFootnote).foregroundStyle(Theme.textSecondary).accessibilityHidden(true)
-            row {
-                ForEach(StickerArt.Style.allCases, id: \.self) { style in tab(style.title, style) }
-                tab("Workout", nil)
-            }
-            row {
-                if let style {
-                    ForEach(style.all, id: \.self) { art in drawing(art) }
-                } else {
-                    ForEach(card.stickers(on: look), id: \.self) { overlay in chip(overlay) }
+            HStack(spacing: 12) {
+                Button("Add sticker") { onAdd() }.buttonStyle(SecondaryButtonStyle())
+                if let selected = board.selected {
+                    Button { board.toggle(selected) } label: {
+                        Image(systemName: "trash").font(.system(size: 20)).foregroundStyle(Theme.text)
+                            .frame(width: 52, height: 52).background(Theme.surfaceRaised, in: .circle).contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remove \(selected.title)")
                 }
             }
-            .frame(height: 64) // the picture keeps its size on every tab
-            .id(style) // each row starts at its beginning
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .onChange(of: isHeld) { _, isHeld in if !isHeld { hold = nil } } // also when iOS stops the gesture
-    }
-
-    private func row(@ViewBuilder _ content: () -> some View) -> some View {
-        ScrollView(.horizontal) { HStack(spacing: 8, content: content) }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .scrollClipDisabled()
     }
 
     private var preview: some View {
@@ -116,25 +106,61 @@ struct StickerEditor: View {
         guard let selected = board.selected, let sticker = board[selected] else { return }
         board.put(make(sticker))
     }
+}
 
-    private func tab(_ title: String, _ style: StickerArt.Style?) -> some View {
-        let isOpen = self.style == style
-        return Button { self.style = style } label: {
-            Text(title).font(.flexSubheadlineMedium)
-                .foregroundStyle(isOpen ? Theme.text : Theme.textSecondary)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 44)
-                .overlay(alignment: .bottom) { Capsule().fill(isOpen ? Theme.accentText : .clear).frame(height: 2).padding(.horizontal, 10) }
-                .contentShape(.rect)
+/// Every sticker, in a sheet that slides up over the picture (S13). One tap adds
+/// a sticker and closes the sheet, and a tap on one that is used takes it away.
+struct StickerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let card: ShareCard
+    let look: ShareLook?
+    @Binding var board: ShareBoard
+
+    var body: some View {
+        let overlays = card.stickers(on: look)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                Text("Stickers").font(.flexHeadline).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+                ForEach(StickerArt.Style.allCases, id: \.self) { style in
+                    heading(style.title)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 16) {
+                        ForEach(style.all, id: \.self) { art in drawing(art) }
+                    }
+                }
+                if !overlays.isEmpty {
+                    heading("Workout")
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { ForEach(overlays, id: \.self) { chip($0) } }
+                        VStack(alignment: .leading, spacing: 8) { ForEach(overlays, id: \.self) { chip($0) } }
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 28)
+            .padding(.bottom, 24)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(title) stickers")
-        .accessibilityAddTraits(isOpen ? .isSelected : [])
+        .foregroundStyle(Theme.text)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .presentationDetents([.fraction(0.75), .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(.ultraThinMaterial)
+        .environment(\.colorScheme, .dark) // white dots need it
+        .preferredColorScheme(.dark)
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(title).font(.flexTitle).padding(.top, 12).accessibilityAddTraits(.isHeader)
+    }
+
+    private func toggle(_ kind: StickerKind) {
+        let isNew = !board.has(kind)
+        board.toggle(kind)
+        if isNew { dismiss() }
     }
 
     private func chip(_ overlay: ShareOverlay) -> some View {
         let isOn = board.has(.overlay(overlay))
-        return Button { board.toggle(.overlay(overlay)) } label: {
+        return Button { toggle(.overlay(overlay)) } label: {
             HStack(spacing: 6) {
                 // Color is never the only signal.
                 Image(systemName: isOn ? "checkmark" : "plus").font(.flexFootnote).accessibilityHidden(true)
@@ -143,27 +169,23 @@ struct StickerEditor: View {
             .foregroundStyle(isOn ? Theme.background : Theme.text)
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
-            .background(isOn ? Theme.text : Theme.surfaceRaised, in: .capsule)
+            .background(isOn ? Theme.text : Theme.text.opacity(0.14), in: .capsule) // the sheet itself is grey
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    /// A small copy of the picture, so a row of large ones is never in memory at once.
+    /// A small copy of the picture, so 24 large ones are never in memory at once.
     private func drawing(_ art: StickerArt) -> some View {
         let isOn = board.has(.art(art))
-        return Button { board.toggle(.art(art)) } label: {
+        return Button { toggle(.art(art)) } label: {
             Image(art.image + "-small").resizable().scaledToFit()
-                .padding(8)
-                .frame(width: 64, height: 64)
-                .background(Theme.surfaceRaised, in: .rect(cornerRadius: 16))
-                .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(isOn ? Theme.text : .clear, lineWidth: 2) }
+                .frame(maxWidth: .infinity)
                 .overlay(alignment: .topTrailing) {
-                    if isOn { Image(systemName: "checkmark.circle.fill").font(.system(size: 16)).foregroundStyle(Theme.background, Theme.text).padding(4) }
+                    if isOn { Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Theme.background, Theme.accent) }
                 }
                 .contentShape(.rect)
-                .environment(\.colorScheme, .dark) // white dots need it
         }
         .buttonStyle(.plain)
         .accessibilityLabel(art.title)

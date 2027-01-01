@@ -63,21 +63,24 @@ final class ShareTests: XCTestCase {
         let picture = app.descendants(matching: .any)["Picture"].firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 60), app.debugDescription)
         tap(app.buttons["Stickers"])
-        XCTAssertTrue(app.navigationBars["Stickers"].waitForExistence(timeout: 10), app.debugDescription)
-        // Every style has a row of its own.
+        // One sheet with every style below the other. A tap adds a sticker and closes it.
         let pixel = app.buttons["Pixel kettlebell"]
+        XCTAssertTrue(pixel.waitForExistence(timeout: 10), app.debugDescription)
+        Thread.sleep(forTimeInterval: 1)
+        shoot("24-stickers-sheet")
         tap(pixel)
+        XCTAssertTrue(app.navigationBars["Stickers"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(pixel.waitForNonExistence(timeout: 5))
         XCTAssertTrue(value(picture).contains("Pixel kettlebell"), value(picture))
-        shoot("24-stickers-pixel")
-        tap(pixel)
+        tap(app.buttons["Remove Pixel kettlebell"])
         XCTAssertFalse(value(picture).contains("Pixel"), value(picture))
-        tap(app.buttons["Glass stickers"])
-        let dumbbell = app.buttons["Glass dumbbell"], stats = app.buttons["Stats"]
-        tap(dumbbell)
-        XCTAssertTrue(dumbbell.isSelected)
+        tap(app.buttons["Add sticker"])
+        tap(app.buttons["Glass dumbbell"])
+        XCTAssertTrue(app.buttons["Remove Glass dumbbell"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(value(picture).contains("Glass dumbbell"), value(picture))
-        tap(app.buttons["Workout stickers"])
-        tap(stats)
+        tap(app.buttons["Add sticker"])
+        tap(app.buttons["Stats"])
+        XCTAssertTrue(app.buttons["Remove Stats"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(value(picture).contains("Stats"), value(picture))
         shoot("25-stickers-added")
 
@@ -92,8 +95,16 @@ final class ShareTests: XCTestCase {
         picture.rotate(0.5, withVelocity: 1)
         shoot("27-stickers-sized-and-turned")
 
-        // A second tap takes it away. The rest stays on the picture, under every look.
+        // A second tap in the sheet takes it away. The rest stays on the picture, under every look.
+        tap(app.buttons["Add sticker"])
+        let stats = app.buttons["Stats"]
         tap(stats)
+        XCTAssertFalse(stats.isSelected)
+        shoot("27b-stickers-removed")
+        // Scrolling made the sheet tall, so its handle is at the top.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.092))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)), withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(stats.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(value(picture).contains("Stats"), value(picture))
         tap(app.buttons["Done"])
         XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 10), app.debugDescription)

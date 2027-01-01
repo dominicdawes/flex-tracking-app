@@ -182,7 +182,8 @@ Dominic's decision. The scope is under "Releases" in [PRD.md](PRD.md#releases).
 | Dotted stickers are only dots, without a dark backing or a shadow | Dominic: they should act like the muscle figures, with the photo between the dots. On a very bright photo they fade, as the figures do. |
 | A look without text | On a selfie with the face at the bottom, every other look covers it |
 | The row shows small copies of the drawings | Twelve large ones would take about 34 MB of memory |
-| Each style has a tab, with Pixel first | 24 in one row take too long to swipe through. Dominic asked for pixel art as the newest kind. |
+| All stickers are in one sheet that slides up, with a plain heading above each style and Pixel first | Dominic, after Instagram. Tabs hid most of them. |
+| A tap adds a sticker and closes the sheet | The next thing anyone does is drag it |
 | The pixel stickers are drawn in code (`scripts/stickers/pixels.py`) | Dominic's references show the twelve objects and the style. They look like other people's work, so nothing is traced or converted. |
 | Workout stickers leave out what the look already says | The same numbers twice help nobody |
 

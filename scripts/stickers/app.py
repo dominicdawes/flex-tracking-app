@@ -21,9 +21,9 @@ for file in sorted((root / "stickers").glob("*.png")):
     side = max(art.size)
     square = Image.new("RGBA", (side, side), (255, 255, 255, 0))
     square.paste(art, ((side - art.width) // 2, (side - art.height) // 2))
-    for name, size in ((file.stem, 840), (f"{file.stem}-small", 180)):
+    for name, size in ((file.stem, 840), (f"{file.stem}-small", 240)):
         folder = root / f"Stickers.xcassets/sticker-{name}.imageset"
         write(folder / "Contents.json", {"images": [{"filename": f"{name}.png", "idiom": "universal"}], "info": info})
         # Pixel art stays as it is in large, so that every square keeps its sharp edges.
-        picture = square if is_pixel and size > 200 else square.convert("RGBa").resize((size, size), Image.BOX if is_pixel else Image.LANCZOS)
+        picture = square if is_pixel and size > 240 else square.convert("RGBa").resize((size, size), Image.BOX if is_pixel else Image.LANCZOS)
         picture.convert("RGBA").save(folder / f"{name}.png", optimize=True)
