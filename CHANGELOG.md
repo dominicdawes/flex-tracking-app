@@ -12,6 +12,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - The story camera always opens on **Front**. **Back** and **Both** are one tap away.
 - Edit, favorite and share are in one column at the top right of a workout's page. You can send one workout to another FLEX user, or make a PDF of it. Your weights stay out of both.
 - Tap the heart on a workout's page to make it a favorite, and **Favorites** in the Workouts tab to see only those
+- Fixed on iOS 26: the bar that takes you back to a running workout did nothing once you had tapped a tab
 
 ## 0.19.0 (Milestone 9I)
 

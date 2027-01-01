@@ -33,7 +33,8 @@ struct RootView: View {
             .environment(\.tabBarHeight, barHeight)
             .accessibilityHidden(showsMenu)
             VStack(spacing: 8) {
-                if let live = model.running { LiveBanner(live: live) }
+                // In front, because on iOS 26 its taps went to the page below once a tab had been tapped.
+                if let live = model.running { LiveBanner(live: live).zIndex(1) }
                 FlexTabBar(selection: $selection) { showsMenu = true }
             }
             .accessibilityHidden(showsMenu)

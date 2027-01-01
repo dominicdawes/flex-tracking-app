@@ -220,6 +220,7 @@ final class WorkoutBuilderTests: XCTestCase {
         let picks = NSPredicate(format: "label == %@ AND value != ''", name)
         let card = app.buttons.matching(picks).firstMatch
         let row = app.scrollViews.containing(NSPredicate(format: "label == 'Back group' AND value != ''")).firstMatch
+        for _ in 0..<10 where !row.exists || row.frame.isInfinite || row.frame.isNull { Thread.sleep(forTimeInterval: 1) } // still opening
         _ = reveal(row)
         for _ in 0..<4 where !card.isHittable { row.swipeLeft() }
         for _ in 0..<4 where !card.isHittable { row.swipeRight() }

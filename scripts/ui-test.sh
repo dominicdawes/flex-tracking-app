@@ -47,6 +47,14 @@ if [ "$PART" != speed ]; then
   run -only-testing:FLEXUITests/SmokeTests || FAILED=1
   run -skip-testing:FLEXUITests/SmokeTests -skip-testing:FLEXUITests/PerformanceTests || FAILED=1
 fi
+# A simulator that has just started floods the Mac with work for some minutes, and the speed test would measure that.
+if [ "$PART" = speed ]; then
+  for _ in $(seq 60); do
+    if sysctl -n vm.loadavg | awk '{ exit !($2 < 12) }'; then break; fi
+    sleep 10
+  done
+  echo "Load before the speed test: $(sysctl -n vm.loadavg)"
+fi
 if [ "$PART" != tests ]; then run -only-testing:FLEXUITests/PerformanceTests || FAILED=1; fi
 scripts/tidy.sh || true # a failed cleanup never fails the tests
 exit "$FAILED"

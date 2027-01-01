@@ -191,6 +191,8 @@ Dominic's decision. The scope is under "Releases" in [PRD.md](PRD.md#releases).
 | The story camera opens on Front every time, and remembers nothing | Dominic, after using it on the iPhone |
 | Who made a plan is one quiet line under its title, not a capsule (S65) | Dominic. A capsule looks like a button, and there is nothing to open. |
 | A plan from someone else's file says “Shared with me”, without a name (database version 17) | Dominic. The file holds no name, on purpose. A changed copy still says it, because most of it is someone else's work. Plans added before 0.20.9 show the user's name. |
+| The bar of a minimized workout has `zIndex(1)` | On iOS 26.5, every tap on it went to the page below after any tab was tapped. Not on 27.3. Found by GitHub's run, which uses 26.5, and repeated on the Mac. Ten ways were tried: only this one and a `contentShape` on the whole stack helped, and that one could also block touches beside the bars. Run the iPhone tests on iOS 26.5 on the Mac too, before a push. |
+| The speed test on GitHub waits up to 10 minutes for a calm Mac | It has a Mac of its own since 9J, so it began right after the simulator started, at a load of 222, and its first look at the screen timed out |
 | A real file of database version 16 is in the upgrade tests | Version 16 is on Dominic's iPhone and Watch |
 | Edit, the heart and share stand in one column on a workout's page, always in sight | Dominic drew it. The heart and share scroll away with the picture, so they never cover the words below. |
 | A file with one workout has format version 4, and others stay at 3 | An older FLEX says that the file is too new, and still opens the rest |

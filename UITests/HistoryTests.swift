@@ -122,7 +122,9 @@ final class HistoryTests: XCTestCase {
         XCTAssertTrue(none.waitForExistence(timeout: 5), app.debugDescription)
         shoot("5d-no-favorites")
         filter.tap()
-        XCTAssertTrue(push.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(filter.wait(for: \.isSelected, toEqual: false, timeout: 5), app.debugDescription)
+        for _ in 0..<4 where !push.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) } // iOS 26 loads only the rows in view
+        XCTAssertTrue(push.exists, app.debugDescription)
     }
 
     /// Shared pictures fill their days, and go when the user removes them (C16).
