@@ -19,6 +19,8 @@ extension Font {
 
     /// Instrument Sans: everything else.
     static let flexTitle = custom(medium, size: 20, relativeTo: .title3)
+    /// Words that lie over a dimmed page with no box behind them. On iPhone only.
+    static let flexMenu = custom("InstrumentSans-SemiBold", size: 20, relativeTo: .title3)
     static let flexHeadline = custom(medium, size: 17, relativeTo: .headline)
     static let flexBody = custom(regular, size: 17, relativeTo: .body)
     static let flexSubheadline = custom(regular, size: 15, relativeTo: .subheadline)

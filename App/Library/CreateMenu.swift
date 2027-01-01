@@ -67,6 +67,7 @@ private struct CreateLabel: View {
 /// turns its arrow down, and the choices drop out from behind it.
 struct CreateMenu: View {
     @Environment(\.accessibilityReduceMotion) private var isCalm
+    @Environment(\.dynamicTypeSize) private var size
     /// Where the card stands on the screen.
     let card: CGRect
     /// Also blurs what is behind, in RootView.
@@ -81,7 +82,7 @@ struct CreateMenu: View {
             // At the largest text sizes the card moves up, so that every choice fits.
             let top = isOpen ? min(card.minY, max(60, screen.size.height - height - 40)) : card.minY
             ZStack(alignment: .top) {
-                Color.black.opacity(isOpen ? 0.66 : 0)
+                Color.black.opacity(isOpen ? 0.84 : 0)
                     .contentShape(.rect)
                     .onTapGesture { end(nil) }
                     .accessibilityHidden(true)
@@ -116,17 +117,14 @@ struct CreateMenu: View {
 
     private func choice(_ plan: NewPlan) -> some View {
         VStack(spacing: 2) {
-            Text(plan.title).font(.flexHeadline).foregroundStyle(.white)
-            Text(plan.detail).font(.flexFootnote).foregroundStyle(.white.opacity(0.7))
+            Text(plan.title).font(.flexMenu).foregroundStyle(.white)
+            Text(plan.detail).font(.flexSubheadlineMedium).foregroundStyle(.white.opacity(0.8))
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 20)
         .padding(.vertical, 12)
-        .frame(maxWidth: 270, minHeight: 64)
-        .background(Theme.surfaceRaised, in: .rect(cornerRadius: 24))
-        .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(Theme.border) }
-        .contentShape(.rect(cornerRadius: 24))
-        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+        .frame(maxWidth: size.isAccessibilitySize ? .infinity : 270, minHeight: 64) // the largest text needs the width
+        .contentShape(.rect) // only words, so the gaps around them take the tap too
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(plan.title)
         .accessibilityHint(plan.detail)

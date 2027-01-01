@@ -34,7 +34,7 @@ These come from Dominic's feedback while testing FLEX in the gym. Add to them wh
 
 - A short choice opens over the page, not on a new screen. The page dims and blurs, so the user knows where they are and can tap outside to go back.
 - The menu grows out of the button that opened it, and that button stays lit in its place.
-- White text on dark, and no more than five choices.
+- Thick white text straight on the dimmed page, with no box behind it. No more than five choices.
 - Longer choices, such as stickers or a word from the dictionary, slide up as a sheet.
 
 ## 5. Slim controls

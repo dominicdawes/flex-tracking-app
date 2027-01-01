@@ -94,13 +94,14 @@ A field with an error gets an `error` border and a sentence under it that says h
 Two families, both free under the SIL Open Font License. The files are in `App/Fonts`, and the styles are in `App/Design/Fonts.swift`.
 
 - **Instrument Serif** is only for screen titles, timers and large display numbers. Titles end in an italic word: "Your *workouts*".
-- **Instrument Sans** is for everything else, in Regular and Medium. No bold.
+- **Instrument Sans** is for everything else, in Regular and Medium. SemiBold is only for `flexMenu`. No bold.
 
 | Style | Font | Size | Use |
 | --- | --- | --- | --- |
 | `flexDisplay`, `flexDisplayItalic` | Serif, Serif Italic | 42 | Screen titles |
 | Display number (from Milestone 3) | Serif | 56 and up | Timers, scores, main stats |
 | `flexTitle` | Sans Medium | 20 | Cards, sections |
+| `flexMenu` | Sans SemiBold | 20 | Choices over a dimmed page, iPhone only |
 | `flexHeadline` | Sans Medium | 17 | Buttons, row titles |
 | `flexBody` | Sans Regular | 17 | Default text |
 | `flexSubheadline`, `flexFootnote`, `flexCaption` | Sans Regular | 15, 13, 12 | Details, units, hints |
@@ -158,7 +159,7 @@ The screen itself stays grey-black instead of filling with color, so lime still 
 - **Streak celebration (S62):** the same flame fills in 0.9 seconds and bounces once, the number rolls up by one, and a ring, 70 dots and four fireworks in `accent`, `info-text`, `warning-text` and `text` fly for 3.6 seconds. The flame flickers for as long as the page is open: its tips sway and go out, its bottom stays still. The flame on Dash never moves. With Reduce Motion it all stands still from the start.
 - **Body weight line (S40):** a light of `text` that hangs from the line and follows its shape, from 18% to nothing. It is gone after 28% of the chart's height, or 60% on the small card, so the bottom stays empty.
 - **START menu (S63):** a vertical list over the page, which shows through at 5%. Labels on the left, 56-point circles above START, the next workout in `accent` nearest to the thumb. START becomes a close button in the same place.
-- **Create menu (S69):** the page blurs by 8 points under 66% black, in light mode too. The Create card stays lit in its place and its arrow turns 90 degrees to point down. Three `surface-raised` choices with white text, centered, drop out from behind it. With Reduce Motion they only fade, and with Reduce Transparency nothing blurs.
+- **Create menu (S69):** the page blurs by 8 points under 84% black, in light mode too. The Create card stays lit in its place and its arrow turns 90 degrees to point down. Three choices in white `flexMenu` text, centered and with no box behind them, drop out from behind it. With Reduce Motion they only fade, and with Reduce Transparency nothing blurs.
 - **Streak in danger:** `warning`, with a graphic. Never only a color change.
 
 ## Muscle map

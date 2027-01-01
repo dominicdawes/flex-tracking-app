@@ -32,6 +32,7 @@ targets:
           - InstrumentSerif-Italic.ttf
           - InstrumentSans-Regular.ttf
           - InstrumentSans-Medium.ttf
+          - InstrumentSans-SemiBold.ttf
         NSSupportsLiveActivities: true
         # Keeps a workout running behind the Lock Screen, only with Apple Health on.
         UIBackgroundModes: [workout-processing]
