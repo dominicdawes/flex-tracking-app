@@ -71,6 +71,7 @@ struct PresetPage: View {
                 BodyPairView(muscles: muscles, pose: .classic)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(preset.name).font(.flexDisplay).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader).largeTitle(bottom: $titleBottom)
+                    MadeBy(creator: .flex)
                     Text(preset.details).foregroundStyle(Theme.textSecondary)
                 }
                 FactRow(facts: [

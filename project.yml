@@ -5,8 +5,9 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.20.0"
-    CURRENT_PROJECT_VERSION: "8"
+    # Milestone first, then the build: 0.20.8 is build 8. Raise the build for every install. It never starts over.
+    MARKETING_VERSION: "0.20.$(CURRENT_PROJECT_VERSION)"
+    CURRENT_PROJECT_VERSION: "9"
 packages:
   FlexCore: { path: Packages/FlexCore }
   FlexStore: { path: Packages/FlexStore }

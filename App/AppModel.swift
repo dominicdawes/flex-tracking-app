@@ -352,15 +352,16 @@ final class AppModel: LiveHost {
         return routine
     }
 
-    /// Adds a plan from another FLEX user (S43). It returns the routine, or nil for a program.
-    func add(_ plan: PlanFile) throws -> Routine? {
+    /// Adds a plan from another FLEX user (S43). It returns the page to open.
+    func add(_ plan: PlanFile) throws -> WorkoutsView.Route? {
         let copies = plan.copies(library: exercises, takenRoutines: Set(routines.map(\.name)), takenPrograms: Set(programs.map(\.name)))
         try store.save(copies)
         for exercise in copies.exercises where self.exercise(exercise.id) == nil { try save(exercise) }
         workouts = try store.workouts()
         try loadPlans()
         refreshMuscles()
-        return copies.program == nil ? copies.routines.first : nil
+        if let program = copies.program { return .program(program.id) }
+        return copies.routines.first.map { .routine($0.id) } ?? copies.workouts.first.map { .workout($0.id) }
     }
 
     /// Adds a season plan (S2), all of it or nothing.
@@ -382,6 +383,7 @@ final class AppModel: LiveHost {
         return workouts.filter { $0.favoritedAt != nil || !(hidden.contains($0.id) && $0.createdBy == .flex) }
     }
 
+    func planFile(_ workout: Workout) -> PlanFile { PlanFile(workout, exercises: exercises) }
     func planFile(_ routine: Routine) -> PlanFile { PlanFile(routine, workouts: workouts, exercises: exercises) }
     func planFile(_ program: Program) -> PlanFile { PlanFile(program, routines: routines, workouts: workouts, exercises: exercises) }
 

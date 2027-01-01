@@ -110,6 +110,9 @@ Only the real Ultra 2 can show these. Use a workout with squats, then hill sprin
 
 - [ ] Stickers: one finger drags the sticker it touches, and two fingers size and turn it, without stutter
 - [ ] A story with stickers looks the same in Instagram or Photos as on the Share screen
+- [ ] Send one workout from the iPhone to another one with FLEX. It opens there and says “Shared with me”
+- [ ] The camera opens on the front camera each time
+- [ ] The update from 0.20.8 keeps every workout and favorite, on the iPhone and the Watch
 
 ## Milestone 9I (0.19)
 

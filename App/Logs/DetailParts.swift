@@ -8,6 +8,9 @@ struct DetailHeader: View {
     let label: String
     let title: String
     let muscles: [MuscleUse]
+    /// Who made it. Nil for a finished workout, which the user did.
+    var creator: Creator?
+    var isReceived = false
     @Binding var titleBottom: CGFloat
     /// Room for the words beside the map. With large text it no longer fits, and they go below.
     @ScaledMetric private var words = 140.0
@@ -28,6 +31,7 @@ struct DetailHeader: View {
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                     .largeTitle(bottom: $titleBottom)
+                if let creator { MadeBy(creator: creator, isReceived: isReceived).padding(.top, 4) }
             }
             if !muscles.isEmpty {
                 ViewThatFits(in: .horizontal) {

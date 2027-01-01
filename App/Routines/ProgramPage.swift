@@ -33,6 +33,7 @@ struct ProgramPage: View {
                     BodyPairView(muscles: muscles, pose: .classic)
                     VStack(alignment: .leading, spacing: 8) {
                         Text(program.name).font(.flexDisplay).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader).largeTitle(bottom: $titleBottom)
+                        MadeBy(creator: program.createdBy, isReceived: program.receivedAt != nil)
                         if !program.details.isEmpty { Text(program.details).foregroundStyle(Theme.textSecondary) }
                     }
                     FactRow(facts: facts(program))

@@ -26,16 +26,16 @@ public struct CameraSetup: Equatable, Sendable {
 
     public static let delays = [0, 3, 10]
 
-    /// Nil without any camera. Both cameras at once needs an iPhone that supports it.
+    /// It opens on the front camera, where there is one. Nil without any camera. Both cameras at once needs an iPhone that supports it.
     public init?(sides: Set<CameraSide>, supportsBoth: Bool) {
         var modes = [Mode]()
         if sides.contains(.front) { modes.append(.front) }
         if sides.contains(.back) { modes.append(.back) }
-        guard let last = modes.last else { return nil }
+        guard let first = modes.first else { return nil }
         if supportsBoth, modes.count == 2 { modes.append(.both) }
         self.modes = modes
-        mode = supportsBoth && modes.count == 3 ? .both : last
-        main = last == .front ? .front : .back
+        mode = first
+        main = first == .front ? .front : .back
     }
 
     /// The small picture inside the large one.

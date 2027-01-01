@@ -465,3 +465,22 @@ func upgradedDatabaseMatchesANewOne(from file: String) throws {
     try store.save(hill)
     #expect(try store.exportArchive() == upgraded)
 }
+
+@Test func version16DatabaseUpgradesWithNothingLost() throws {
+    let store = try FlexStore(path: Fixture.database("v16.sqlite"))
+    let upgraded = try store.exportArchive()
+    #expect(upgraded.sessions.flatMap(\.allSets).count == 145 && upgraded.workouts.filter { $0.favoritedAt != nil }.map(\.name) == ["Hill day"])
+    #expect(upgraded.workouts.allSatisfy { $0.receivedAt == nil } && upgraded.routines.allSatisfy { $0.receivedAt == nil } && upgraded.programs.allSatisfy { $0.receivedAt == nil })
+    let file = try Data(contentsOf: Fixture.folder.appendingPathComponent("v16-export.json"))
+    #expect(try Archive(data: file) == withoutNewStarters(upgraded, since: file))
+    let phone = try FlexStore.inMemory()
+    try phone.restore(Archive(data: file))
+    #expect(try phone.exportArchive() == upgraded)
+    // A received plan is saved as one, and a backup carries that.
+    let day = Workout(name: "Sent day"), routine = Routine(name: "Sent week", days: [RoutineDay(weekday: 2, workoutId: day.id)])
+    let program = Program(name: "Sent camp", phases: [ProgramPhase(type: .base, weeks: [ProgramWeek(number: 1, routineId: routine.id)])])
+    try store.save(PlanFile(program, routines: [routine], workouts: [day], exercises: []).copies(library: [], takenRoutines: [], takenPrograms: [], now: start))
+    try phone.restore(Archive(data: store.exportArchive().encoded()))
+    #expect(try phone.workouts().filter { $0.receivedAt == start }.map(\.name) == ["Sent day"])
+    #expect(try phone.routines().filter { $0.receivedAt == start }.map(\.name) == ["Sent week"] && phone.programs().filter { $0.receivedAt == start }.map(\.name) == ["Sent camp"])
+}

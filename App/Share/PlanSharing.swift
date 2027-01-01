@@ -157,8 +157,8 @@ struct PlanFilePreview: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let opened: OpenedPlan
-    /// The new routine, or nil when a program was added.
-    let onAdd: (Routine?) -> Void
+    /// The page of what was added.
+    let onAdd: (WorkoutsView.Route?) -> Void
     @State private var error: String?
 
     var body: some View {
@@ -210,7 +210,7 @@ struct PlanFilePreview: View {
     private func summary(_ plan: PlanFile) -> String {
         func count(_ number: Int, _ word: String) -> String { "\(number) \(word)\(number == 1 ? "" : "s")" }
         let weeks = plan.program.map { count($0.phases.flatMap(\.weeks).count, "week") }
-        return [weeks, count(plan.routines.count, "routine"), count(plan.workouts.count, "workout")].compactMap(\.self).joined(separator: " · ")
+        return [weeks, plan.routines.isEmpty ? nil : count(plan.routines.count, "routine"), count(plan.workouts.count, "workout")].compactMap(\.self).joined(separator: " · ")
     }
 
     private func add() {

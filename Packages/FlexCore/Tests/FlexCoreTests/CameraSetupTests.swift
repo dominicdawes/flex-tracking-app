@@ -4,9 +4,9 @@ import Testing
 @Test func theCameraOffersOnlyWhatTheIPhoneCanDo() {
     #expect(CameraSetup(sides: [], supportsBoth: true) == nil)
     #expect(CameraSetup(sides: [.front, .back], supportsBoth: true)?.modes == [.front, .back, .both])
-    #expect(CameraSetup(sides: [.front, .back], supportsBoth: true)?.mode == .both)
+    #expect(CameraSetup(sides: [.front, .back], supportsBoth: true)?.mode == .front)
     #expect(CameraSetup(sides: [.front, .back], supportsBoth: false)?.modes == [.front, .back])
-    #expect(CameraSetup(sides: [.front, .back], supportsBoth: false)?.mode == .back)
+    #expect(CameraSetup(sides: [.front, .back], supportsBoth: false)?.mode == .front)
     let selfie = CameraSetup(sides: [.front], supportsBoth: true)
     #expect(selfie?.modes == [.front])
     #expect(selfie?.main == .front)
@@ -15,6 +15,9 @@ import Testing
 
 @Test func turningSwapsTheTwoPictures() throws {
     var setup = try #require(CameraSetup(sides: [.front, .back], supportsBoth: true))
+    #expect(setup.main == .front && setup.small == nil && setup.sides == [.front]) // only one camera starts
+    setup.choose(.back)
+    setup.choose(.both)
     #expect(setup.main == .back && setup.small == .front)
     let running = setup.sides
     setup.turn()

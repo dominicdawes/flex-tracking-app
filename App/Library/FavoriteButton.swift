@@ -13,11 +13,27 @@ struct FavoriteButton: View {
         Button {
             do { try model.setFavorite(workout.id, !isOn) } catch { self.error = error.localizedDescription }
         } label: {
-            Image(systemName: isOn ? "heart.fill" : "heart").foregroundStyle(isOn ? Theme.strainOver : Theme.text)
+            PageIcon(symbol: isOn ? "heart.fill" : "heart", color: isOn ? Theme.strainOver : Theme.text)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Favorite \(workout.name)")
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: isOn)
         .errorAlert($error)
+    }
+}
+
+/// A round glass button on a page's picture, as large as the ones in the bar above it.
+struct PageIcon: View {
+    let symbol: String
+    var color = Theme.text
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 20))
+            .foregroundStyle(color)
+            .frame(width: 44, height: 44)
+            .contentShape(.circle)
+            .glassEffect(.regular.interactive(), in: .circle)
     }
 }

@@ -174,7 +174,11 @@ final class ShareTests: XCTestCase {
         open("story-camera")
         let shutter = app.buttons["Take the picture"], swap = app.buttons["Swap the two pictures"].firstMatch
         XCTAssertTrue(shutter.waitForExistence(timeout: 60), app.debugDescription)
-        XCTAssertTrue(app.buttons["camera-both"].isSelected)
+        XCTAssertTrue(app.buttons["camera-front"].isSelected, "It opens on the front camera")
+        XCTAssertFalse(swap.exists)
+        shoot("20a-camera-front")
+        for mode in ["back", "both"] { tap(app.buttons["camera-\(mode)"]) } // the back camera stays large
+        XCTAssertTrue(app.buttons["camera-both"].isSelected && swap.waitForExistence(timeout: 5))
         shoot("20-camera-both")
         tap(swap)
         Thread.sleep(forTimeInterval: 1)
@@ -299,6 +303,7 @@ final class ShareTests: XCTestCase {
         shoot("12-plan-file")
         tap(app.navigationBars["Add a plan"].buttons["Add"])
         XCTAssertTrue(app.buttons["Make active"].waitForExistence(timeout: 20), "The new routine must open\n\(app.debugDescription)")
+        XCTAssertTrue(app.descendants(matching: .any)["Shared with me"].firstMatch.exists, app.debugDescription)
         shoot("13-plan-added")
         open("strength-balance")
         XCTAssertTrue(app.navigationBars["Strength balance"].waitForExistence(timeout: 60), app.debugDescription)

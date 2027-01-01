@@ -2,11 +2,15 @@
 
 What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md). Versions follow the milestones in [HANDOFF.md](HANDOFF.md) until 1.0.
 
-## 0.20.0 (Milestone 9J, unreleased)
+## 0.20 (Milestone 9J, unreleased)
 
 - Put stickers on your story: tap **Stickers** on the Share screen, and pick one from the sheet that slides up. There are 59 gym drawings in four styles: pixel art, glass, metal and dots. Your stats, top lifts, muscles and a new best are stickers too. Drag to move, pinch to size, twist to turn. They stay in place while you swipe between looks.
 - Your photo shows between the dots of the dotted stickers, as it does on the muscle figures
 - A new look, **No text**, keeps only the small FLEX name. Use it when a face is at the bottom of the photo.
+- Workouts, routines, programs and ready-made plans say who made them: you, by your name, or the FLEX team. One that came from someone else's file says **Shared with me**.
+- **Stickers** on the Share screen has a sticker as its icon
+- The story camera always opens on **Front**. **Back** and **Both** are one tap away.
+- Edit, favorite and share are in one column at the top right of a workout's page. You can send one workout to another FLEX user, or make a PDF of it. Your weights stay out of both.
 - Tap the heart on a workout's page to make it a favorite, and **Favorites** in the Workouts tab to see only those
 
 ## 0.19.0 (Milestone 9I)

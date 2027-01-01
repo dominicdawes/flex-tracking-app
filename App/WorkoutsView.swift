@@ -122,7 +122,7 @@ struct WorkoutsView: View {
         // From the picker, or from a file that was tapped in Messages, Mail or Files.
         .task(id: model.planToOpen) { await openPlan() }
         .sheet(item: $openedPlan) { opened in
-            PlanFilePreview(opened: opened) { routine in if let routine { show(routine, edits: false) } }
+            PlanFilePreview(opened: opened) { page in if let page { path.append(page) } }
         }
         .sheet(item: $newExercise) { ExerciseEditor(exercise: $0) }
         .onAppear(perform: openDetail)

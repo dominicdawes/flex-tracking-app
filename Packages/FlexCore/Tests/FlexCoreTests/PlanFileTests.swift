@@ -111,6 +111,24 @@ private func plan() -> (Routine, [Workout]) {
     #expect(StrengthBalance.tables(lifts, bodyWeight: nil).count == 1 && StrengthBalance.tables([], bodyWeight: nil).isEmpty)
 }
 
+/// A workout travels without a routine (S66).
+@Test func oneWorkoutTravelsByItself() throws {
+    let (_, workouts) = plan()
+    let file = try PlanFile(data: PlanFile(workouts[0], exercises: [bench, own, Exercise(name: "Unused")]).encoded())
+    #expect(file.name == "Push" && file.routines.isEmpty && file.formatVersion == 4 && Set(file.exercises.map(\.name)) == ["Bench Press", "Grant Rows"])
+    #expect(file.workouts[0].gymId == nil && file.workouts[0].blocks[0].exercises[0].targets.allSatisfy { $0.load == nil })
+    let copies = file.copies(library: [bench], takenRoutines: [], takenPrograms: [])
+    #expect(copies.workouts[0].receivedAt != nil && PlanFile(copies.workouts[0], exercises: []).workouts[0].receivedAt == nil, "Sent on, it does not say so")
+    #expect(copies.routines.isEmpty && copies.program == nil && copies.workouts.map(\.name) == ["Push"] && copies.workouts[0].id != workouts[0].id)
+    #expect(file.lines(weekdays: []).filter { $0.text == "Push" } == [PlanLine(.title, "Push")])
+    // Without a routine there is exactly one workout.
+    var two = file
+    two.workouts.append(Workout(name: "Pull"))
+    #expect(throws: PlanFile.ReadError.notAPlan) { try PlanFile(data: try two.encoded()) }
+    two.workouts = []
+    #expect(throws: PlanFile.ReadError.notAPlan) { try PlanFile(data: try two.encoded()) }
+}
+
 /// Favorites belong to the user, so neither a copy nor a shared file has them (S64).
 @Test func aFavoriteStaysWithItsOwner() throws {
     let workout = Workout(name: "Hill day", favoritedAt: .now), routine = Routine(name: "Hills", days: [RoutineDay(weekday: 2, workoutId: workout.id)])

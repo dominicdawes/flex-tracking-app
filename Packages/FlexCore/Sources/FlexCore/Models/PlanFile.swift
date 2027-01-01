@@ -1,16 +1,17 @@
 import Foundation
 
-/// A routine or program in a small file for another FLEX user (S43). It holds
+/// A routine, a program or one workout in a small file for another FLEX user (S43). It holds
 /// no weights, gyms, machines, dates or history, because those are personal.
 public struct PlanFile: Codable, Equatable, Sendable {
-    public static let currentVersion = 3
-    /// Version 2 added workout types. Version 1 files still open.
+    public static let currentVersion = 4
+    /// Version 2 added workout types, and version 4 a workout by itself. Older files still open.
     public static let fileExtension = "flexplan"
     /// A plan is a few kilobytes. Anything much larger is something else.
     public static let largestFile = 5_000_000
 
     public var format = "flex-plan"
-    public var formatVersion = PlanFile.currentVersion
+    /// Only as new as it needs to be, so an older FLEX opens what it can.
+    public var formatVersion = 3
     public var program: Program?
     public var routines: [Routine]
     public var workouts: [Workout]
@@ -32,8 +33,14 @@ public struct PlanFile: Codable, Equatable, Sendable {
         self.init(program: program, routines: routines.filter { used.contains($0.id) }, workouts: workouts, exercises: exercises)
     }
 
+    /// One workout by itself (S66).
+    public init(_ workout: Workout, exercises: [Exercise]) {
+        self.init(program: nil, routines: [], workouts: [workout], exercises: exercises)
+        formatVersion = 4
+    }
+
     private init(program: Program?, routines: [Routine], workouts: [Workout], exercises: [Exercise]) {
-        let workoutIds = Set(routines.flatMap(\.workoutIds)), used = workouts.filter { workoutIds.contains($0.id) }
+        let workoutIds = Set(routines.flatMap(\.workoutIds)), used = routines.isEmpty && program == nil ? workouts : workouts.filter { workoutIds.contains($0.id) }
         let planned = used.flatMap(\.blocks).flatMap(\.exercises)
         let ids = Set(planned.map(\.exerciseId) + planned.compactMap(\.backupExerciseId))
         (self.program, self.routines, self.workouts) = (program, routines, used)
@@ -41,7 +48,7 @@ public struct PlanFile: Codable, Equatable, Sendable {
         clean()
     }
 
-    public var name: String { program?.name ?? routines.first?.name ?? "" }
+    public var name: String { program?.name ?? routines.first?.name ?? workouts.first?.name ?? "" }
 
     public func encoded() throws -> Data { try FlexJSON.encode(self) }
 
@@ -53,7 +60,7 @@ public struct PlanFile: Codable, Equatable, Sendable {
         guard header.formatVersion <= Self.currentVersion else { throw ReadError.tooNew }
         guard let plan = try? FlexJSON.decode(PlanFile.self, from: data) else { throw ReadError.notAPlan }
         self = plan
-        guard !routines.isEmpty, routines.count <= 100, workouts.count <= 300, exercises.count <= 1_000,
+        guard !routines.isEmpty || (program == nil && workouts.count == 1), routines.count <= 100, workouts.count <= 300, exercises.count <= 1_000,
               routines.allSatisfy({ $0.days.count <= 60 }), workouts.allSatisfy({ $0.blocks.count <= 60 && $0.blocks.allSatisfy { $0.exercises.count <= 60 && $0.exercises.allSatisfy { $0.targets.count <= 100 } } }),
               (program?.phases.flatMap(\.weeks).count ?? 0) <= 520,
               Set(routines.map(\.id)).count == routines.count, Set(workouts.map(\.id)).count == workouts.count, Set(exercises.map(\.id)).count == exercises.count
@@ -65,12 +72,12 @@ public struct PlanFile: Codable, Equatable, Sendable {
     private mutating func clean() {
         if var plan = program {
             (plan.isActive, plan.startDate, plan.targetDate, plan.sourcePreset) = (false, nil, nil, nil)
-            (plan.createdBy, plan.visibility) = (.user, .onlyMe)
+            (plan.createdBy, plan.visibility, plan.receivedAt) = (.user, .onlyMe, nil)
             (plan.name, plan.details) = (Self.line(plan.name), Self.paragraph(plan.details))
             program = plan
         }
         for index in routines.indices {
-            routines[index].isActive = false
+            (routines[index].isActive, routines[index].receivedAt) = (false, nil)
             (routines[index].sourcePreset, routines[index].isAdjusted, routines[index].createdBy, routines[index].visibility) = (nil, false, .user, .onlyMe)
             (routines[index].name, routines[index].details) = (Self.line(routines[index].name), Self.paragraph(routines[index].details))
             routines[index].rotation = routines[index].rotation.map { min(max($0, 1), 14) }
@@ -79,7 +86,7 @@ public struct PlanFile: Codable, Equatable, Sendable {
         }
         for index in workouts.indices {
             (workouts[index].createdBy, workouts[index].visibility, workouts[index].gymId) = (.user, .onlyMe, nil)
-            workouts[index].favoritedAt = nil
+            (workouts[index].favoritedAt, workouts[index].receivedAt) = (nil, nil)
             (workouts[index].name, workouts[index].notes) = (Self.line(workouts[index].name), Self.paragraph(workouts[index].notes))
             for block in workouts[index].blocks.indices {
                 workouts[index].blocks[block].rounds = min(max(workouts[index].blocks[block].rounds, 1), 100)
@@ -192,11 +199,12 @@ extension PlanFile {
         return (ids, new)
     }
 
-    public func copies(library: [Exercise], takenRoutines: Set<String>, takenPrograms: Set<String>) -> Copies {
+    public func copies(library: [Exercise], takenRoutines: Set<String>, takenPrograms: Set<String>, now: Date = .now) -> Copies {
         let (ids, new) = matched(with: library)
         var copies = Copies(exercises: new), workoutIds: [UUID: UUID] = [:], routineIds: [UUID: UUID] = [:], taken = takenRoutines
         copies.workouts = workouts.map { workout in
             var copy = workout.copied()
+            copy.receivedAt = now
             if copy.name.isEmpty { copy.name = "Workout" }
             for block in copy.blocks.indices {
                 // An exercise that is not in the file has no name to show.
@@ -214,7 +222,7 @@ extension PlanFile {
         }
         copies.routines = routines.map { routine in
             var copy = routine
-            copy.id = UUID()
+            (copy.id, copy.receivedAt) = (UUID(), now)
             copy.name = Routine.freeName(routine.name.isEmpty ? "Routine" : routine.name, taken: taken)
             taken.insert(copy.name)
             copy.days = routine.days.compactMap { day in
@@ -225,7 +233,7 @@ extension PlanFile {
             return copy
         }
         if var plan = program {
-            plan.id = UUID()
+            (plan.id, plan.receivedAt) = (UUID(), now)
             plan.name = Routine.freeName(plan.name.isEmpty ? "Program" : plan.name, taken: takenPrograms)
             plan.phases = plan.phases.map { phase in
                 ProgramPhase(type: phase.type, weeks: phase.weeks.map { ProgramWeek(number: $0.number, routineId: $0.routineId.flatMap { routineIds[$0] }) })
@@ -278,7 +286,7 @@ extension PlanFile {
             }
         }
         for workout in workouts {
-            lines.append(PlanLine(.heading, workout.name))
+            if !routines.isEmpty { lines.append(PlanLine(.heading, workout.name)) } // alone, its name is the title
             for (index, block) in workout.blocks.enumerated() {
                 if index > 0, let pause = workout.blocks[index - 1].breakSeconds { lines.append(PlanLine(.text, pause > 0 ? "\(durationText(pause)) break" : "No break")) }
                 if block.type != .straight { lines.append(PlanLine(.text, block.type.title)) }

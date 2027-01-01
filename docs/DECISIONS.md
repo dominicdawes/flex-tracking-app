@@ -118,7 +118,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | The finish screen has two buttons: Post to story takes two thirds in lime, Save takes a third in grey. Both save the workout. | Dominic wants to encourage posting. Saving comes first, so closing the story never costs a workout. At the largest text sizes they stack. |
 | Post to story opens the camera at once. Closing it still leaves the numbers to share. | As in Instagram and TikTok. After a "no" to the camera, FLEX goes to the numbers and does not ask again. |
 | The camera is our own, because Apple's camera screen cannot use two cameras or change its buttons. Progress pictures keep Apple's. | Dominic: edge to edge, a small white shutter, the controls on top of the picture |
-| Both is the first choice where the iPhone supports it. The others hide it. | It is what sets the camera apart. Two cameras share what the iPhone can carry, so their pictures are smaller than from one, but still enough for a story. |
+| Both is the first choice where the iPhone supports it (until 0.20.9: the camera now always opens on Front). The others hide it. | It is what sets the camera apart. Two cameras share what the iPhone can carry, so their pictures are smaller than from one, but still enough for a story. |
 | A selfie is saved mirrored, as it looked on the screen | A picture that flips after the tap looks wrong to the one in it |
 | The small picture can be dragged, and always ends flush with the left or right side. The controls, as one column, fade to the other side. | Dominic, as in FaceTime |
 | The story shows the small picture on the side and near the height the user chose, but never over the numbers | What you see is what you post, and the numbers stay readable |
@@ -187,6 +187,13 @@ Dominic's decision. The scope is under "Releases" in [PRD.md](PRD.md#releases).
 | The pixel stickers are drawn in code (`scripts/stickers/pixels.py`) | Dominic's references show the twelve objects and the style. They look like other people's work, so nothing is traced or converted. |
 | The objects of the pixel stickers also come in glass and metal. Straps, grips and labels are frosted glass or dark rubber, and symbols are violet glass or bright metal. | Dominic asked for them in the same look. Clear symbols on clear glass could not be read. Every shape is modeled from numbers, as the first four are. |
 | Dominic's thirteen mesh pictures are dotted stickers too, redrawn from the place, size and light of each dot | The pictures have a black background, and a photo has to show between the dots. The data is 0.3 MB, so the large originals can stay out of GitHub. |
+| The last number of a version is the build number: 0.20.8 is build 8, and 0.21 starts at the next build | Dominic wants one number that says exactly what is on a device |
+| The story camera opens on Front every time, and remembers nothing | Dominic, after using it on the iPhone |
+| Who made a plan is one quiet line under its title, not a capsule (S65) | Dominic. A capsule looks like a button, and there is nothing to open. |
+| A plan from someone else's file says “Shared with me”, without a name (database version 17) | Dominic. The file holds no name, on purpose. A changed copy still says it, because most of it is someone else's work. Plans added before 0.20.9 show the user's name. |
+| A real file of database version 16 is in the upgrade tests | Version 16 is on Dominic's iPhone and Watch |
+| Edit, the heart and share stand in one column on a workout's page, always in sight | Dominic drew it. The heart and share scroll away with the picture, so they never cover the words below. |
+| A file with one workout has format version 4, and others stay at 3 | An older FLEX says that the file is too new, and still opens the rest |
 | Workout stickers leave out what the look already says | The same numbers twice help nobody |
 | Favorite workouts have a red heart, and exercises keep their bookmark (S64, database version 16) | Dominic asked for the heart. The Watch already uses this red for the heart rate. |
 | Saving a workout never changes its heart | A draft can be older than the heart. Without this, finishing the draft would undo it. |

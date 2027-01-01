@@ -154,10 +154,12 @@ public struct Workout: Codable, Hashable, Identifiable, Sendable {
     public var blocks: [Block]
     /// When the user made it a favorite. Nil when it is not one (S64).
     public var favoritedAt: Date?
+    /// When it came from someone else's file. Nil for the user's own and FLEX's (S65).
+    public var receivedAt: Date?
 
     public init(
         id: UUID = UUID(), name: String, notes: String = "", type: WorkoutType = .lifting, activity: Activity? = nil, gymId: UUID? = nil,
-        createdBy: Creator = .user, visibility: Visibility = .onlyMe, blocks: [Block] = [], favoritedAt: Date? = nil
+        createdBy: Creator = .user, visibility: Visibility = .onlyMe, blocks: [Block] = [], favoritedAt: Date? = nil, receivedAt: Date? = nil
     ) {
         self.id = id
         self.name = name
@@ -169,6 +171,7 @@ public struct Workout: Codable, Hashable, Identifiable, Sendable {
         self.visibility = visibility
         self.blocks = blocks
         self.favoritedAt = favoritedAt
+        self.receivedAt = receivedAt
     }
 }
 
@@ -203,13 +206,16 @@ public struct Routine: Codable, Hashable, Identifiable, Sendable {
     public var rotation: Int?
     /// How targets grow, for every exercise without a rule of its own (S39).
     public var progression: ProgressionRule?
+    /// When it came from someone else's file. Nil for the user's own and FLEX's (S65).
+    public var receivedAt: Date?
 
     public init(
         id: UUID = UUID(), name: String, isActive: Bool = false, sourcePreset: String? = nil,
         isAdjusted: Bool = false, details: String = "", createdBy: Creator = .user,
         visibility: Visibility = .onlyMe, days: [RoutineDay] = [], rotation: Int? = nil,
-        progression: ProgressionRule? = nil
+        progression: ProgressionRule? = nil, receivedAt: Date? = nil
     ) {
+        self.receivedAt = receivedAt
         self.progression = progression
         self.rotation = rotation
         self.id = id
@@ -267,12 +273,15 @@ public struct Program: Codable, Hashable, Identifiable, Sendable {
     public var startDate: Date?
     public var targetDate: Date?
     public var phases: [ProgramPhase]
+    /// When it came from someone else's file. Nil for the user's own and FLEX's (S65).
+    public var receivedAt: Date?
 
     public init(
         id: UUID = UUID(), name: String, details: String = "", isActive: Bool = false, sourcePreset: String? = nil,
         createdBy: Creator = .user, visibility: Visibility = .onlyMe,
-        startDate: Date? = nil, targetDate: Date? = nil, phases: [ProgramPhase] = []
+        startDate: Date? = nil, targetDate: Date? = nil, phases: [ProgramPhase] = [], receivedAt: Date? = nil
     ) {
+        self.receivedAt = receivedAt
         self.id = id
         self.name = name
         self.details = details

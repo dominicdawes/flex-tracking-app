@@ -272,9 +272,9 @@ final class PerformanceTests: XCTestCase {
         tap(app.buttons["Plates"])
         tap(app.buttons["Add 10 pound plate"])
         tap(app.buttons["Weight"])
-        for list in ["Show all exercises", "Show one exercise"] {
+        for _ in 0..<2 { // there and back, also when a stopped run left it on the list
             tap(app.buttons["Workout options"])
-            tap(app.buttons[list])
+            tap(app.buttons.matching(NSPredicate(format: "label IN {'Show all exercises', 'Show one exercise'}")).firstMatch)
             app.swipeUp(velocity: .fast)
             app.swipeDown(velocity: .fast)
         }

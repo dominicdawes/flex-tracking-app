@@ -30,6 +30,7 @@ struct RoutinePage: View {
                             .foregroundStyle(Theme.text)
                             .accessibilityAddTraits(.isHeader)
                             .largeTitle(bottom: $titleBottom)
+                        MadeBy(creator: routine.createdBy, isReceived: routine.receivedAt != nil)
                         if !routine.details.isEmpty { Text(routine.details).foregroundStyle(Theme.textSecondary) }
                     }
                     RoutineFacts(routine: routine)

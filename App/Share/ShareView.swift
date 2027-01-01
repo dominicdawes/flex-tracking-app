@@ -108,7 +108,7 @@ struct ShareView: View {
                         use(taken)
                     }
                 }
-                round("Stickers", "face.smiling") { showsStickers = true }
+                Button { showsStickers = true } label: { RoundIcon("icon-sticker", isOurs: true) }.buttonStyle(.plain).accessibilityLabel("Stickers")
                 round("Save to Photos", "square.and.arrow.down") { save() }
                 if Instagram.isReady { round("Instagram Story", "circle.dashed") { sendToInstagram() } }
                 round("Strava", "figure.run") { sendToStrava() }
@@ -248,15 +248,23 @@ struct ShareView: View {
 private struct RoundIcon: View {
     private let symbol: String
 
-    nonisolated init(_ symbol: String) { self.symbol = symbol }
+    /// One of FLEX's own icons, where Apple has none.
+    private let isOurs: Bool
+
+    nonisolated init(_ symbol: String, isOurs: Bool = false) { (self.symbol, self.isOurs) = (symbol, isOurs) }
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 20))
-            .foregroundStyle(Theme.text)
-            .frame(width: 52, height: 52)
-            .background(Theme.surfaceRaised, in: .circle)
-            .contentShape(.circle)
+        Group {
+            if isOurs {
+                Image(symbol).resizable().interpolation(.high).frame(width: 24, height: 24)
+            } else {
+                Image(systemName: symbol).font(.system(size: 20))
+            }
+        }
+        .foregroundStyle(Theme.text)
+        .frame(width: 52, height: 52)
+        .background(Theme.surfaceRaised, in: .circle)
+        .contentShape(.circle)
     }
 }
 

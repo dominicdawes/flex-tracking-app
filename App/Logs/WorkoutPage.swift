@@ -12,6 +12,7 @@ struct WorkoutPage: View {
     /// Becomes the copy's once the user changes a ready-made workout.
     @State private var id: UUID
     @State private var asksToCopy = false
+    @State private var shared: PlanShare?
 
     init(id: UUID) { _id = State(initialValue: id) }
 
@@ -34,8 +35,9 @@ struct WorkoutPage: View {
             VStack(alignment: .leading, spacing: 24) {
                 DetailHeader(
                     pose: workout.pose, label: "\(workout.type.title) workout", title: workout.name,
-                    muscles: model.workoutMuscles[id] ?? [], titleBottom: $titleBottom
+                    muscles: model.workoutMuscles[id] ?? [], creator: workout.createdBy, isReceived: workout.receivedAt != nil, titleBottom: $titleBottom
                 )
+                .overlay(alignment: .topTrailing) { more(workout) }
                 FactRow(facts: facts(workout))
                 if let gym = model.gym(workout.gymId) { Text("At \(gym.name)").foregroundStyle(Theme.textSecondary) }
                 DetailNotes(notes: workout.notes, title: "Description")
@@ -54,12 +56,11 @@ struct WorkoutPage: View {
         }
         .navigationTitle("Workout")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { FavoriteButton(workout: workout) }
-            ToolbarSpacer(.fixed, placement: .primaryAction) // two buttons, not one wide one
             ToolbarItem(placement: .primaryAction) {
-                Button("Edit") {
+                Button("Edit", systemImage: "pencil") {
                     if workout.createdBy == .flex { asksToCopy = true } else { edits = Editing(workout: workout, draft: model.unfinished(workout)) }
                 }
+                .tint(Theme.text)
                 .confirmationDialog("This is a ready-made workout", isPresented: $asksToCopy, titleVisibility: .visible) {
                     Button("Edit a copy") { editCopy(of: workout) }
                 } message: {
@@ -68,7 +69,24 @@ struct WorkoutPage: View {
             }
         }
         .errorAlert($error)
+        .sheet(item: $shared) { PlanShareSheet(share: $0) }
         .task(id: model.running == nil) { usual = await model.usualSeconds()[id] }
+    }
+
+    /// Below Edit, on the picture, so all three are in one column.
+    private func more(_ workout: Workout) -> some View {
+        VStack(spacing: 12) {
+            FavoriteButton(workout: workout)
+            Menu {
+                Button("Send to a FLEX user", systemImage: "square.and.arrow.up") { shared = .plan(model.planFile(workout), .file) }
+                Button("PDF", systemImage: "doc.richtext") { shared = .plan(model.planFile(workout), .pdf) }
+            } label: {
+                PageIcon(symbol: "square.and.arrow.up")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Share workout")
+        }
+        .padding(.top, -14) // the same gap as between these two, and in line with the bar
     }
 
     private func facts(_ workout: Workout) -> [FactRow.Fact] {

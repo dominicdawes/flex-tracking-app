@@ -12,6 +12,7 @@ extension Database {
             "activity": workout.activity?.rawValue,
             "gym_id": workout.gymId, "created_by": workout.createdBy.rawValue,
             "visibility": workout.visibility.rawValue, "favorited_at": workout.favoritedAt?.milliseconds,
+            "received_at": workout.receivedAt?.milliseconds,
         ])
         try execute(sql: "DELETE FROM block WHERE workout_id = ?", arguments: [workout.id])
         for (index, block) in workout.blocks.enumerated() {
@@ -67,7 +68,7 @@ extension Database {
                 id: row["id"], name: row["name"], notes: row["notes"], type: try row.value("type"),
                 activity: try row.optional("activity"), gymId: row["gym_id"], createdBy: try row.value("created_by"),
                 visibility: try row.value("visibility"), blocks: blocks[row["id"]] ?? [],
-                favoritedAt: row.date("favorited_at")
+                favoritedAt: row.date("favorited_at"), receivedAt: row.date("received_at")
             )
         }
     }
@@ -82,6 +83,7 @@ extension Database {
             "details": routine.details, "created_by": routine.createdBy.rawValue,
             "visibility": routine.visibility.rawValue, "rotation": routine.rotation,
             "progression": try routine.progression.map { try JSONColumn.text($0) },
+            "received_at": routine.receivedAt?.milliseconds,
         ])
         try execute(sql: "DELETE FROM routine_day WHERE routine_id = ?", arguments: [routine.id])
         for (index, day) in routine.days.enumerated() {
@@ -101,7 +103,8 @@ extension Database {
                 id: row["id"], name: row["name"], isActive: row["is_active"], sourcePreset: row["source_preset"],
                 isAdjusted: row["is_adjusted"], details: row["details"], createdBy: try row.value("created_by"),
                 visibility: try row.value("visibility"), days: days[row["id"]] ?? [], rotation: row["rotation"],
-                progression: try (row["progression"] as String?).map { try JSONColumn.value($0) }
+                progression: try (row["progression"] as String?).map { try JSONColumn.value($0) },
+                receivedAt: row.date("received_at")
             )
         }
     }
@@ -138,7 +141,7 @@ extension Database {
             "id": program.id, "name": program.name, "details": program.details, "is_active": program.isActive,
             "source_preset": program.sourcePreset, "created_by": program.createdBy.rawValue,
             "visibility": program.visibility.rawValue, "start_date": program.startDate?.milliseconds,
-            "target_date": program.targetDate?.milliseconds,
+            "target_date": program.targetDate?.milliseconds, "received_at": program.receivedAt?.milliseconds,
         ])
         try execute(sql: "DELETE FROM program_phase WHERE program_id = ?", arguments: [program.id])
         for (index, phase) in program.phases.enumerated() {
@@ -166,7 +169,7 @@ extension Database {
                 id: row["id"], name: row["name"], details: row["details"], isActive: row["is_active"],
                 sourcePreset: row["source_preset"], createdBy: try row.value("created_by"),
                 visibility: try row.value("visibility"), startDate: row.date("start_date"),
-                targetDate: row.date("target_date"), phases: phases[row["id"]] ?? []
+                targetDate: row.date("target_date"), phases: phases[row["id"]] ?? [], receivedAt: row.date("received_at")
             )
         }
     }

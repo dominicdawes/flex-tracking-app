@@ -96,16 +96,30 @@ def padel():
     i.box(21.7,33,4.6,12); i.turn(-38); i.dot(38.5,38.5,4); return i
 def pickle():
     i=Icon(); i.d.rounded_rectangle([13.5*S,2.5*S,34.5*S,29.5*S],7*S,fill=255); i.d.rounded_rectangle([16.9*S,5.9*S,31.1*S,26.1*S],4*S,fill=0); i.box(21.7,28,4.6,16); i.turn(-38); i.dot(38.5,38.5,4); return i
+def sticker():
+    """A face on a sticker whose corner comes loose. For a button, so in one color and as thin as Apple's symbols."""
+    i=Icon(); w=1.6; lo,hi,r,cut=5.5,42.5,10.5,27.5
+    arc=lambda x,y,r,a,b:[(x+r*math.cos(math.radians(a+(b-a)*k/40)),y+r*math.sin(math.radians(a+(b-a)*k/40))) for k in range(41)]
+    edge=[(cut,hi)]+arc(lo+r,hi-r,r,90,180)+arc(lo+r,lo+r,r,180,270)+arc(hi-r,lo+r,r,270,360)+[(hi,cut)] # all but the loose corner
+    for a,b in zip(edge,edge[1:]): i.cap(a,b,w)
+    fold=[(hi,cut)]+arc(cut+6.5,cut+6.5,6.5,270,180)+[(cut,hi)]
+    for a,b in zip(fold,fold[1:]): i.cap(a,b,w)
+    i.cap((hi,cut),(cut,hi),w)
+    for x in(17.5,30.5): i.cap((x,18.2),(x,19.4),2.1)
+    smile=arc(24,21.5,9.6,150,72) # it ends before the fold
+    for a,b in zip(smile,smile[1:]): i.cap(a,b,w)
+    return i
 F=[('Lift',lift),('Run',run),('Stretch',stretch),('Pilates',pilates),('Recovery',yoga),('Row',row),('Bike',bike),('Swim',swim)]
 O=[('Weights',weights),('Hybrid',kettle),('HIIT',watch),('Circuit',circuit),('Sport',court),('Tennis',tennis),('Padel',padel),('Pickleball',pickle)]
 # The ones that FLEX shows today. The rest wait for their sports.
-USED={'weights':weights,'hybrid':kettle,'sport':court,'stretch':stretch,'pilates':pilates,'recovery':yoga,'hiit':watch,'run':run,'circuit':circuit,'row':row,'bike':bike}
+USED={'weights':weights,'hybrid':kettle,'sport':court,'stretch':stretch,'pilates':pilates,'recovery':yoga,'hiit':watch,'run':run,'circuit':circuit,'row':row,'bike':bike,'sticker':sticker}
 def export(folder):
     info={'info':{'author':'xcode','version':1}}
     os.makedirs(folder,exist_ok=True); json.dump(info,open(f'{folder}/Contents.json','w'))
     for name,make in USED.items():
         i=make()
         for part,mask in(('',i.m),('-mark',i.l)):
+            if not mask.getbbox(): continue # nothing in lime
             to=f'{folder}/icon-{name}{part}.imageset'; os.makedirs(to,exist_ok=True)
             m=mask.resize((144,144),Image.LANCZOS); p=Image.new('LA',(144,144),0); p.putalpha(m); p.save(f'{to}/icon.png',optimize=True)
             json.dump({'images':[{'filename':'icon.png','idiom':'universal'}],**info,'properties':{'template-rendering-intent':'template'}},open(f'{to}/Contents.json','w'),indent=2)

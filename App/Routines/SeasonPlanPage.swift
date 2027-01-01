@@ -25,6 +25,7 @@ struct SeasonPlanPage: View {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(plan.name).font(.flexDisplay).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader).largeTitle(bottom: $titleBottom)
+                    MadeBy(creator: .flex)
                     Text(plan.details).foregroundStyle(Theme.textSecondary)
                 }
                 VStack(alignment: .leading, spacing: 12) {

@@ -1,6 +1,6 @@
 """FLEX's temporary app icon: our own six-sided dumbbell, shown only by the light on it, from top left to bottom right.
 Flat, with crisp edges. Run: app-icon.py <out folder>. Needs pillow."""
-import sys
+import json, os, sys
 from PIL import Image, ImageDraw
 N, K = 1024, 4
 PLATES = [(-386, 56, 142), (-268, 80, 218), (108, 80, 218), (266, 56, 142)] # the near end first: where, how thick, how large
@@ -55,8 +55,20 @@ def dots(light, face, tile=(5, 5, 7), step=27):
     return image.resize((N, N), Image.LANCZOS)
 
 
+def small(light, folder):
+    """The mark alone, in any color, for a badge inside the app."""
+    size = light.crop(light.getbbox()); side = max(size.size); square = Image.new('L', (side, side))
+    square.paste(size, ((side - size.width) // 2, (side - size.height) // 2))
+    picture = Image.new('LA', (144, 144), 0); picture.putalpha(square.resize((144, 144), Image.LANCZOS))
+    os.makedirs(folder, exist_ok=True); picture.save(f'{folder}/icon.png', optimize=True)
+    with open(f'{folder}/Contents.json', 'w') as file:
+        json.dump({'images': [{'filename': 'icon.png', 'idiom': 'universal'}], 'info': {'author': 'xcode', 'version': 1}, 'properties': {'template-rendering-intent': 'template'}}, file, indent=2)
+
+
 if __name__ == '__main__':
     light, face = mark()
+    if sys.argv[1].endswith('.imageset'): # app-icon.py assets/Icons.xcassets/icon-flex.imageset
+        small(light, sys.argv[1]); sys.exit()
     for name, tile, color in (('light', (245, 245, 247), (11, 11, 13)), ('dark', (11, 11, 13), (245, 245, 247)), ('lime', (200, 238, 92), (11, 11, 13))):
         flat(light, tile, color).save(f'{sys.argv[1]}/icon-{name}.png')
     dots(light, face).save(f'{sys.argv[1]}/icon-dots.png')

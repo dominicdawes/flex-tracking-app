@@ -84,9 +84,18 @@ final class HistoryTests: XCTestCase {
         shoot("5-saved-page")
         let heart = app.buttons["Favorite Leg day"]
         XCTAssertTrue(heart.isSelected, app.debugDescription) // the demo's one favorite
+        XCTAssertTrue(app.descendants(matching: .any)["Made by Alex"].firstMatch.exists, app.debugDescription)
         heart.tap()
         wait(for: [expectation(for: NSPredicate(format: "isSelected == false"), evaluatedWith: heart)], timeout: 5)
         shoot("5b-saved-page-no-heart")
+        tap(app.buttons["Share workout"])
+        XCTAssertTrue(app.buttons["PDF"].waitForExistence(timeout: 5), app.debugDescription)
+        shoot("5e-share-menu")
+        tap(app.buttons["Send to a FLEX user"])
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 20) || app.staticTexts["Leg day"].exists, app.debugDescription)
+        shoot("5f-share-file")
+        app.swipeDown(velocity: .fast)
+        if !app.buttons["Edit"].isHittable { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap() }
         tap(app.buttons["Edit"])
         XCTAssertTrue(app.textFields["Workout name"].waitForExistence(timeout: 10))
         tap(app.buttons["Cancel"])
