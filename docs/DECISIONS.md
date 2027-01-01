@@ -74,6 +74,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | Sprint times stay until the user clears them | They are not in the logs, so a stray tap on Close must not lose them |
 | Next for photos: a camera with Front, Back and Both, then a swipe sideways through ready-made looks | Dominic's direction, with mockups. The camera has no border, a small white shutter, and its controls on top of the picture. Swiping comes first. Swiping between looks is built, and the photo stays a card there. The camera is not built yet. |
 | Stickers are hidden until 1.5, not deleted. `ShareView.hasStickers` brings them back. | Dominic. Milestone 9F had already built them. |
+| Changed December 31, 2026: stickers come back in the next milestone, before TestFlight, not in 1.5. | Dominic. |
 | The story figures are a see-through veil of dots, without an outline | Dominic: the first version was too faint, and the solid one with a black edge hid the photo |
 | On iPhone, the bodies are sculpted figures with real muscle shapes, not ovals, and have 170 dots from head to foot. Light sets mostly the opacity of a dot, hardly its size. | Dominic: ovals lack "the proper muscle insertions". Dominic made pictures of an ideal man and woman with ChatGPT, and their proportions, density and shading are the target. |
 | The shape starts from Blender Studio's Human Base Meshes (CC0), fitted to those pictures | Any pose needs a 3D body. CC0 has no conditions. Dominic's pictures themselves are not in the repository, but the light on the skin was measured from them. |

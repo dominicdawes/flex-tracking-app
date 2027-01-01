@@ -48,7 +48,9 @@ Development leaves the MacBook that everything since `milestone-9d` was built on
 - **Open question:** may FLEX look up place names through Apple, only when the location look is picked? That is a network call, so not without a yes.
 - **Open question:** should an exercise's description also show during a workout? It is left off, because Dominic had the workout's description taken off that screen.
 - **Open question:** a map of gym pictures (C17) needs a place in the app, a yes to keeping places with workouts, and a yes to Apple's map, which uses the internet.
-- **Later:** stickers in 1.5, the dash timer in v2.
+- **GitHub's Watch run of 0.19.0** (`33dba30`) failed 4 tests on both sizes, and the sync check passed. All four were faults in the tests. Three scrolled past a row whose place depends on the weekday, and failed the same way on a Mac with Friday's date. The fourth found one toolbar button several times on watchOS 26.5. Fixed: all 13 Watch tests passed on both sizes with Friday's date, on watchOS 27.3. Only GitHub can prove the fourth, because this Mac has no watchOS 26.5.
+- **Next milestone:** draggable stickers (S13), before TestFlight. Dominic moved them up from 1.5 on December 31, 2026. The editor is built and hidden (`ShareView.hasStickers`). The twelve 3D stickers in `assets/stickers` are not in the app yet.
+- **Later:** the dash timer in v2.
 
 ## Next steps
 

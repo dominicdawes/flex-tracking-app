@@ -49,10 +49,8 @@ final class WatchSyncTests: XCTestCase {
     }
 
     private func tap(_ element: XCUIElement) {
-        _ = element.waitForExistence(timeout: 20)
-        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(element.exists, "Missing: \(element)\n\(app.debugDescription)")
-        element.tap()
+        XCTAssertTrue(app.reveal(element, timeout: 20), "Missing: \(element)\n\(app.debugDescription)")
+        element.firstMatch.tap()
     }
 
     private func shoot(_ name: String) {

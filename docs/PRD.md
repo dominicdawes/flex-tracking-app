@@ -43,9 +43,8 @@ Version 1.0 is every must-have, the five tabs, and the should-haves that shape t
 | Release | Contents |
 | --- | --- |
 | 1.0 | M1–M16, N1–N7, S1 muscle heatmaps, S5 Live Activity, S6 themes, S7 number animation, S9 Alt button, S10–S12 routine builder and Adjusted presets, S13 photo sharing, S14 increase during a live workout, S15 activity grid, S16 streak-in-danger widget, S17 equipment checklist, S18 body weight picker, S19 body fat picker, S20 in-app camera, S21 more music shortcuts, S22–S24 welcome and creation flows, S25 plates, S26 gyms, S27 large weight display, S28–S36 workout maps, schedules and set logging, S37 gym equipment, S40 body weight goal, S41 lifting totals, S44 CSV export, S45 heart rate without a Watch, S46 streak page, S47 quick add, S48 ring timer, S49 circuit options, S50 bands, S51 routine and program page, S52 plan calendar, S53 simple program builder, S54 week strip and month view, S55 dot-art dumbbell, S56 two-part Profile, S57 workout details page, S58 dot-art poses, S59 muscle parts, S60 rest alarm, S61 exercise bookmarks |
-| 1.1 | S2 ready-made periodized plans, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing, C7 progress pictures, C12 camera and looks to swipe, C14 quick timers, C15 training load card, C16 shared stories in the month, and file import (part of S8) |
+| 1.1 | S2 ready-made periodized plans, S38 gym detection and reminder, S39 progression rules, S42 strength balance, S43 plan files and PDF, C2 PR medals, C3 split sharing, C7 progress pictures, C12 camera and looks to swipe, C14 quick timers, C15 training load card, C16 shared stories in the month, file import (part of S8), and stickers the user drags, turns and sizes on a photo (part of S13). **The stickers are the next milestone, before TestFlight.** The first twelve 3D gym stickers are drawn, in `assets/stickers`. |
 | 1.2, after testing on real hardware | S3 connector for Claude and ChatGPT, S4 focus mode, a one-tap Instagram Story through a Meta app ID (S13), a one-tap TikTok post or Story (S13), full testing of the audio apps and their connections (N5, S21), C9 larger library with demos, C1 exercise packs, C4 Strava workout upload, C5 readiness score, C10 iCloud sync |
-| 1.5 | Stickers the user drags, turns and sizes on a photo (part of S13). The first twelve 3D gym stickers are drawn, in `assets/stickers`. |
 | 2.0 (v2) | C6 Workouts Wrapped, C8 periodization builder with automatic suggestions, AI coaching, S8 data from Hevy, Strava, WHOOP and others, C11 workout from a Reel or TikTok, C13 40-yard dash timer |
 
 ### Where the line is
@@ -62,7 +61,7 @@ Dominic's decision, December 29, 2026.
 | Before v2 | Where it stands |
 | --- | --- |
 | A workout photo as a story post | Built (S13, S20). Save to Photos is what 1.0 promises. The share sheet is there too. One-tap Instagram and TikTok are in 1.2. |
-| Stickers on the story: overlays to place on the photo | Built in Milestone 9F, and hidden until 1.5. Swiping between looks (C12) takes its place. Name, stats, top lifts, muscles, record and split can be shown together, and each can be moved, resized and turned. |
+| Stickers on the story: overlays to place on the photo | Built in Milestone 9F, and hidden for now. The next milestone brings them back, before TestFlight. Until then, swiping between looks (C12) takes its place. Name, stats, top lifts, muscles, record and split can be shown together, and each can be moved, resized and turned. |
 | Export all data as JSON, to the iPhone or Google Drive | Built (M16), through the share sheet: Save to Files, or Google Drive when its app is installed. Saving to Drive has not been tried. FLEX never connects to Google itself. |
 | Other extras | Added here as Dominic picks them |
 

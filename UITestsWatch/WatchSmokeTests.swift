@@ -424,11 +424,9 @@ final class WatchSmokeTests: XCTestCase {
         XCTAssertNotEqual(value(element), old, "The Crown must change \(element)")
     }
 
-    /// Scrolls down to something that is further down the page.
+    /// Scrolls to something that is further down the page.
     private func find(_ element: XCUIElement, timeout: TimeInterval = 15) {
-        _ = element.waitForExistence(timeout: timeout)
-        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(element.exists, "Missing: \(element)\n\(app.debugDescription)")
+        XCTAssertTrue(app.reveal(element, timeout: timeout), "Missing: \(element)\n\(app.debugDescription)")
     }
 
     /// Opens a workout and starts it. A busy Mac can lose a tap right after launch, so it gets one more.
@@ -494,7 +492,7 @@ final class WatchSmokeTests: XCTestCase {
 
     private func tap(_ element: XCUIElement) {
         find(element)
-        element.tap()
+        element.firstMatch.tap() // watchOS 26 lists one toolbar button several times
     }
 
     private func shoot(_ name: String) {
@@ -507,5 +505,34 @@ final class WatchSmokeTests: XCTestCase {
         guard let folder = environment["SHOTS_DIR"] else { return }
         let file = URL(filePath: folder).appending(path: "watchtest-\(environment["SIZE"] ?? "")-\(name).png")
         XCTAssertNoThrow(try screenshot.pngRepresentation.write(to: file))
+    }
+}
+
+extension XCUIApplication {
+    /// Scrolls until the element can be tapped. A list only keeps the rows near the screen, and which
+    /// row comes first depends on the weekday. So a swipe can pass a row, and then it goes back in small steps.
+    func reveal(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+        let element = element.firstMatch
+        _ = element.waitForExistence(timeout: timeout)
+        var wasSeen = false, hasPassed = false, goesDown = true
+        for _ in 0..<12 {
+            if element.exists {
+                if element.isHittable { return true }
+                wasSeen = true
+                if hasPassed { goesDown = element.frame.midY > frame.midY }
+            } else if wasSeen {
+                wasSeen = false
+                hasPassed = true
+                goesDown.toggle()
+            }
+            if hasPassed {
+                let from = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: goesDown ? 0.7 : 0.4))
+                let to = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: goesDown ? 0.4 : 0.7))
+                from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+            } else {
+                swipeUp(velocity: .slow)
+            }
+        }
+        return element.exists
     }
 }
