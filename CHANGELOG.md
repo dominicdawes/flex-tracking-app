@@ -31,7 +31,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 
 - When a muscle gets far more sets than usual, or all your training does, Dash says so in one sentence, and the muscle pulses slowly in red. **Learn more** shows what FLEX saw, how it worked it out and what to do. The mark goes away by itself as you rest.
 - The interval timer and the sprint timer are on the Watch too, at the bottom of Today. Tap a number and turn the Digital Crown, or take Tabata, 30 / 30 or 40 / 20. They log nothing.
-- On the Watch, the color of a rest or a timed interval rises without steps
+- On the Watch, the color of a rest or a timed interval rises without steps, and the ring of a stretch runs down the same way, also with Reduce Motion on
 - On the Watch, the capsules of your week show what kind of workout it is, such as a dumbbell, a runner or a yoga pose for active rest. The day in the middle is larger, and the others get smaller to the sides.
 - Tap the picture in the story camera to focus there and set the light
 - An exercise has a description, for the motion, setup, tempo and cues. It shows on the exercise's page.

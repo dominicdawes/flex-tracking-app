@@ -146,19 +146,6 @@ struct LiveClock: View {
     }
 }
 
-/// Rises with the time, on its own, so the words above it do not redraw.
-private struct ClockFill: View {
-    let start: Date
-    let color: Color
-    var isPaused = false
-    /// From 0 to 1.
-    let part: (Date) -> Double
-
-    var body: some View {
-        SmoothTime(start: start, isPaused: isPaused) { RisingFill(part: part($0), color: color) }
-    }
-}
-
 /// Seconds as they are shown while counting down, with a little slack so none is shown twice.
 func countdown(_ left: TimeInterval) -> String { clockText(Int((left - 0.05).rounded(.up))) }
 
@@ -511,7 +498,7 @@ struct PhasePage: View {
         }
         .background {
             // Without a set time there is nothing to reach, so the color is all there.
-            ClockFill(start: start, color: color, isPaused: isPaused || seconds == nil) { date in left(date).map { 1 - $0 / Double(max(seconds ?? 1, 1)) } ?? 1 }
+            SteadyRise(start: start, seconds: seconds, isPaused: isPaused, open: 1, left: left) { RisingFill(part: $0, color: color) }
         }
     }
 }
@@ -532,8 +519,10 @@ private struct HoldPage: View {
                         let left = effort.remaining(at: context.date) ?? 0
                         ZStack {
                             Circle().stroke(Theme.surfaceRaised, lineWidth: 9)
-                            Circle().trim(from: 0, to: left / Double(max(effort.seconds ?? 1, 1)))
-                                .stroke(Theme.text, style: .init(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
+                            SteadyRise(start: effort.start, seconds: effort.seconds, isPaused: effort.isPaused, side: effort.side(at: context.date), left: effort.remaining) { part in
+                                Circle().trim(from: 0, to: 1 - part)
+                                    .stroke(Theme.text, style: .init(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
+                            }
                             VStack(spacing: 0) {
                                 Text(effort.isPaused ? "Paused" : side(at: context.date) ?? "Hold").font(.flexSubheadlineMedium).foregroundStyle(Theme.textSecondary)
                                 SteadyNumber(text: countdown(left), font: .custom("InstrumentSerif-Regular", fixedSize: ring * 0.32)).fixedSize()
@@ -634,7 +623,9 @@ struct ResultPage: View {
     let isShown: Bool
     let start: Date
     let clock: (Date) -> String
-    let part: (Date) -> Double
+    let seconds: Int?
+    let isPaused: Bool
+    let left: (Date) -> TimeInterval?
     let onClose: () -> Void
     @State private var picked: Field?
     @State private var watts: Int?
@@ -668,7 +659,7 @@ struct ResultPage: View {
             .padding(.horizontal, 8)
             .frame(width: page.size.width, height: page.size.height)
         }
-        .background { ClockFill(start: start, color: Theme.infoText, part: part) }
+        .background { SteadyRise(start: start, seconds: seconds, isPaused: isPaused, left: left) { RisingFill(part: $0, color: Theme.infoText) } }
         .onAppear(perform: fill)
         // The next round starts by itself. A number the user already turned to is kept.
         .onDisappear { if isChanged, !isSaved { save() } }

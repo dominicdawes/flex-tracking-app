@@ -177,26 +177,76 @@ struct PulseLabel: View {
     }
 }
 
-/// Gives the time 30 times a second, for something that moves without steps. With Reduce Motion
-/// or the wrist down it is once a second, which also saves the battery.
-struct SmoothTime<Content: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// Moves something from 0 to 1 in the time a timer has, without steps. The system gets
+/// one long animation instead of a new picture many times a second, which a real Watch
+/// held back to one a second. It is a clock and not decoration, so Reduce Motion keeps
+/// it. With the wrist down, watchOS draws once a second at most.
+struct SteadyRise<Content: View>: View {
     @Environment(\.isLuminanceReduced) private var isDimmed
     let start: Date
-    var isPaused = false
-    @ViewBuilder let content: (Date) -> Content
+    /// Nil when there is no end to reach. It then stays at `open`.
+    let seconds: Int?
+    let isPaused: Bool
+    /// Another side of a stretch starts again from 0.
+    var side = 0
+    var open = 0.0
+    let left: (Date) -> TimeInterval?
+    @ViewBuilder let content: (Double) -> Content
 
     var body: some View {
-        if reduceMotion || isDimmed {
-            TimelineView(.periodic(from: start, by: 1)) { content($0.date) }
+        if isDimmed {
+            TimelineView(.periodic(from: start, by: 1)) { content(part(at: $0.date)) }
         } else {
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: isPaused)) { content($0.date) }
+            // Made anew when the wrist comes up, so it starts from the right place.
+            Rise(key: .init(start: start, seconds: seconds, isPaused: isPaused, side: side), part: part, left: left, content: content)
+        }
+    }
+
+    private func part(at date: Date) -> Double {
+        guard let seconds, let left = left(date) else { return open }
+        return min(max(1 - left / Double(max(seconds, 1)), 0), 1)
+    }
+
+    private struct Rise: View {
+        struct Key: Equatable {
+            let start: Date
+            let seconds: Int?
+            let isPaused: Bool
+            let side: Int
+        }
+
+        @Environment(\.scenePhase) private var phase
+        let key: Key
+        let part: (Date) -> Double
+        let left: (Date) -> TimeInterval?
+        let content: (Double) -> Content
+        @State private var shown: Double?
+        /// A new view each time. SwiftUI adds a change to an animation that runs instead
+        /// of ending it, so a paused fill would jump down and go on.
+        @State private var round = 0
+
+        var body: some View {
+            content(shown ?? part(.now)).id(round)
+                .onChange(of: key, initial: true) { run() }
+                .onChange(of: phase) { if phase == .active { run() } } // the app may have slept
+        }
+
+        private func run() {
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { (shown, round) = (part(.now), round + 1) }
+            guard !key.isPaused, key.seconds != nil else { return }
+            // In the next turn, or it would be merged with the line above and jump to the end.
+            Task { @MainActor in
+                guard let left = left(.now), left > 0 else { return }
+                withAnimation(.linear(duration: left)) { shown = 1 }
+            }
         }
     }
 }
 
 /// Rises from the bottom of the screen, and fills it when the time is up.
-/// Draw it inside `SmoothTime`, so that it rises without steps.
+/// Draw it inside `SteadyRise`, so that it rises without steps.
 struct RisingFill: View {
     /// How much of the time has passed. 1 is full.
     let part: Double
@@ -206,11 +256,10 @@ struct RisingFill: View {
 
     var body: some View {
         GeometryReader { screen in
-            let height = screen.size.height * (floor + (1 - floor) * min(max(part, 0), 1)), corner = min(26, height)
-            UnevenRoundedRectangle(topLeadingRadius: corner, topTrailingRadius: corner)
+            // Moved, not resized: the system can do that without laying out the page.
+            UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26)
                 .fill(color.opacity(0.28))
-                .frame(height: height)
-                .frame(maxHeight: .infinity, alignment: .bottom)
+                .offset(y: screen.size.height * (1 - floor) * (1 - part))
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)

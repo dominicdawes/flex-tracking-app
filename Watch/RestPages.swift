@@ -2,11 +2,6 @@ import FlexCore
 import SwiftUI
 import WatchKit
 
-private extension RestTimer {
-    /// How much of the rest is over, from 0 to 1. A rest without an end stays at 0.
-    func passed(at date: Date) -> Double { remaining(at: date).map { 1 - $0 / Double(max(seconds ?? 1, 1)) } ?? 0 }
-}
-
 /// The rest, and below it the effort of the set just done. Both are one page that
 /// scrolls: the clock shrinks and stays at the top, and the rest of the screen
 /// blurs out while the effort blurs in.
@@ -23,7 +18,7 @@ struct RestPages: View {
             ResultPage(
                 live: live, setId: rest.setId, title: "Recover", isShown: isShown, start: rest.start,
                 clock: { restText(rest, at: $0) },
-                part: { rest.passed(at: $0) }
+                seconds: rest.seconds, isPaused: rest.isPaused, left: rest.remaining
             ) { corrects = false }
         } else {
             RestScroll(live: live, rest: rest, isShown: isShown) { isFront, onRate in
@@ -187,11 +182,14 @@ private struct RestScroll<Page: View>: View {
     private var takesCrown: Bool { isShown && !model.isLocked && scale != .hidden }
 
     private var fill: some View {
-        SmoothTime(start: rest.start) { date in
-            RisingFill(
-                part: rest.passed(at: date), color: isEnding(rest, at: date) ? Theme.warningText : Theme.infoText,
-                floor: live.changesActivity(after: rest.setId) ? 0.38 : 0 // what comes next covers the lower half
-            )
+        // Once a second, only for the color of the last three.
+        TimelineView(.periodic(from: rest.start, by: 1)) { context in
+            SteadyRise(start: rest.start, seconds: rest.seconds, isPaused: rest.isPaused, left: rest.remaining) { part in
+                RisingFill(
+                    part: part, color: isEnding(rest, at: context.date) ? Theme.warningText : Theme.infoText,
+                    floor: live.changesActivity(after: rest.setId) ? 0.38 : 0 // what comes next covers the lower half
+                )
+            }
         }
     }
 

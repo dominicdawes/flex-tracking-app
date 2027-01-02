@@ -445,6 +445,49 @@ final class WatchSmokeTests: XCTestCase {
         tap(start)
     }
 
+    /// The fill of a timer: it rises within a second, holds still on pause, and goes on from there.
+    func testTheFillRisesAndPauses() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "quick-work"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Pause"].firstMatch.waitForExistence(timeout: 30))
+        var running: [Int] = []
+        for _ in 0..<5 {
+            running.append(fillHeight())
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        XCTAssertEqual(running, running.sorted(), "It never goes down")
+        XCTAssertGreaterThanOrEqual(Set(running).count, 4, "It moved in steps: \(running)")
+
+        app.buttons["Pause"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Resume"].firstMatch.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        let paused = fillHeight()
+        XCTAssertGreaterThanOrEqual(paused, running[4], "Pausing keeps what was filled")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(fillHeight(), paused, "It holds still")
+
+        app.buttons["Resume"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Pause"].firstMatch.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertGreaterThan(fillHeight(), paused, "It goes on from there")
+    }
+
+    /// Pixels from the bottom that have a color, near the left edge, where there are no words or buttons.
+    private func fillHeight() -> Int {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return 0 }
+        let (width, height) = (image.width, image.height)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        guard let canvas = CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return 0 }
+        canvas.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let x = width * 3 / 50
+        for row in 0..<height where pixels[((height - 1 - row) * width + x) * 4 + 1] < 40 { return row }
+        return height
+    }
+
     /// For a button on a page that slides in. That page takes no touches until it stands still.
     /// The interval and sprint timers, which belong to no workout.
     func testTheQuickTimers() {

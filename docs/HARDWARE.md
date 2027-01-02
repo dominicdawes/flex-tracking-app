@@ -119,7 +119,7 @@ Only the real Ultra 2 can show these. Use a workout with squats, then hill sprin
 - [ ] Story camera: a tap focuses on the tapped place, with the front and the back camera, also with both at once and at 0.5× and 2×
 - [ ] Watch interval timer: it taps at each change with the wrist up, and with the wrist down
 - [ ] Watch sprint timer: "Go" is felt with the wrist down, and the time is right
-- [ ] The color of a rest rises without steps on a real Watch, and the battery lasts as before
+- [ ] The color of a rest and of a timed interval rises without steps on a real Watch, and the battery lasts as before. *It still moved in steps on 0.20.8. Try 0.20.10 or later, with a short interval such as 5 seconds.*
 - [ ] Share a story to Instagram from the share sheet. It shows on its day in the month, and closing the sheet without sending keeps nothing.
 - [ ] The update from build 6 keeps every workout
 - [ ] The red muscle and **Learn more** on Dash, once a real week is far above the usual one
