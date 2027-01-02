@@ -11,15 +11,14 @@ struct LiveCardView: View {
     var body: some View {
         Group {
             if card.rests(isStale: isStale), let timer = card.timer {
-                RestCard(card: card, timer: timer)
+                RestCard(card: card, timer: timer).padding(.vertical, 11)
             } else if card.canLog, let next = card.next {
-                SetCard(card: card, next: next, isStale: isStale)
+                SetCard(card: card, next: next, isStale: isStale).padding(.top, 10).padding(.bottom, 12)
             } else {
-                status
+                status.padding(.vertical, 11)
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 11)
         .dynamicTypeSize(...DynamicTypeSize.large) // iOS cuts the card off at 160 points
     }
 
@@ -140,18 +139,18 @@ struct NextExerciseButton: View {
     }
 }
 
-/// The weight over its ruler, the reps over − and +, Log set, and a bar for each set.
+/// The weight over its ruler, the reps over − and +, a check that logs the set, and a bar for each set.
 struct SetControls: View {
     let next: LiveCard.NextSet
     /// The Dynamic Island is lower, because its round corners cut into the last row. It leaves out the bars.
     var isIsland = false
     private var numbers: CGFloat { isIsland ? 29 : 34 }
-    private var buttons: CGFloat { isIsland ? 36 : 40 }
+    private let buttons: CGFloat = 36
 
     var body: some View {
         let amount = LiveCard.parts(next.amount)
-        VStack(spacing: 7) {
-            HStack(spacing: 8) {
+        VStack(spacing: 11) {
+            HStack(alignment: .bottom, spacing: 8) {
                 if let weight = next.weight.map(LiveCard.parts) {
                     VStack(alignment: .leading, spacing: 3) {
                         number(weight.number, weight.unit)
@@ -178,14 +177,11 @@ struct SetControls: View {
                 }
                 .frame(maxWidth: next.weight == nil ? .infinity : 90)
                 Button(intent: LogSetIntent(next.id)) {
-                    VStack(spacing: 5) {
-                        Image(systemName: "checkmark").font(.system(size: 17, weight: .semibold))
-                        Text("Log set").font(.flexSubheadlineMedium)
-                    }
-                    .foregroundStyle(Theme.onAccent)
-                    .frame(width: 74)
-                    .frame(maxHeight: .infinity)
-                    .background(Theme.accent, in: .rect(cornerRadius: 16))
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(width: 64, height: buttons)
+                        .background(Theme.accent, in: .rect(cornerRadius: 12))
                 }
                 .accessibilityLabel("Log set")
             }
@@ -197,7 +193,7 @@ struct SetControls: View {
                         Capsule().fill(place == next.step ? Theme.accentText : steps[place] ? Theme.accentText.opacity(0.5) : Theme.surfaceSelected)
                     }
                 }
-                .frame(height: 3)
+                .frame(height: 6)
                 .accessibilityHidden(true)
             }
         }
