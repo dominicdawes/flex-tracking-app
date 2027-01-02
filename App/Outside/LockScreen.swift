@@ -74,7 +74,13 @@ final class LiveActivityScreen: LockScreen {
 }
 
 extension LiveModel {
-    var card: LiveCard { LiveCard(workout, next: nextSet, name: name(of:)) }
+    var card: LiveCard { LiveCard(workout, next: nextSet, logged: restedSet, name: name(of:)) }
+
+    /// "Set 2", the set that the rest follows.
+    private var restedSet: String? {
+        guard let id = workout.state.rest?.setId, let exercise = workout.exercise(ofSet: id) else { return nil }
+        return LiveSet.all(of: exercise, in: self).first { $0.id == id }?.name
+    }
 
     private var nextSet: LiveCard.NextSet? {
         guard let id = workout.state.currentSetId, !workout.isDone(id), let exercise = workout.exercise(ofSet: id) else { return nil }

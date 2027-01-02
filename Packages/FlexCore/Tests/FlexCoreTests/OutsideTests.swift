@@ -11,7 +11,7 @@ private func live(_ exercises: Int = 2) -> LiveWorkout {
 }
 
 private func card(_ live: LiveWorkout) -> LiveCard {
-    LiveCard(live, next: live.state.currentSetId.map { LiveCard.NextSet(id: $0, exercise: "Bench", place: "Set 1 of 2", weight: "185 lb", amount: "8 reps") }) {
+    LiveCard(live, next: live.state.currentSetId.map { LiveCard.NextSet(id: $0, exercise: "Bench", place: "Set 1 of 2", weight: "185 lb", amount: "8 reps") }, logged: "Set 1") {
         $0.kind.title
     }
 }
@@ -34,6 +34,14 @@ private func finish(_ live: inout LiveWorkout, at date: Date) throws {
     #expect(resting.changesAt == start + 130, "iOS draws the card again when the rest ends")
     #expect(resting.done == 1 && resting.next?.id == workout.state.currentSetId)
     #expect(resting.canLog, "Some people start early")
+    #expect(before.logged == nil && resting.logged == "Set 1" && resting.nextExercise == nil)
+}
+
+@Test func theRestSaysWhenAnotherExerciseFollows() throws {
+    var workout = live()
+    try finish(&workout, at: start + 40)
+    try finish(&workout, at: start + 200)
+    #expect(card(workout).nextExercise == "Bench")
 }
 
 @Test func pausesStopEveryClockOnTheLockScreen() throws {

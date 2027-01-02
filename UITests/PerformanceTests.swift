@@ -143,8 +143,10 @@ final class PerformanceTests: XCTestCase {
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
         for _ in 0..<3 { app.swipeUp(velocity: .fast) }
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
-        for _ in 0..<2 { tap(app.buttons["Back group"]) } // on, and off again
-        for _ in 0..<2 { tap(app.buttons["Bookmarks"]) }
+        for name in ["Back group", "Bookmarks"] {
+            set(app.buttons[name], on: true)
+            set(app.buttons[name], on: false)
+        }
         tap(app.buttons["Bookmark 3/4 Sit-Up"]) // on in one round, off in the next
         tap(app.searchFields.firstMatch)
         app.searchFields.firstMatch.typeText("cable row")
@@ -338,6 +340,16 @@ final class PerformanceTests: XCTestCase {
             if row.exists, row.frame.minY == place { break } // the end of the list
         }
         tap(row)
+    }
+
+    /// On a busy Mac, the first tap may only stop a list that still scrolls. So this goes by what the filter shows.
+    private func set(_ filter: XCUIElement, on: Bool) {
+        let done = NSPredicate(format: "isSelected == %@", NSNumber(value: on))
+        for _ in 0..<3 where filter.isSelected != on {
+            tap(filter)
+            _ = XCTWaiter.wait(for: [expectation(for: done, evaluatedWith: filter)], timeout: 10)
+        }
+        XCTAssertEqual(filter.isSelected, on, "\(filter) did not switch")
     }
 
     private func tap(_ element: XCUIElement) {

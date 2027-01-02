@@ -15,26 +15,41 @@ struct LiveWorkoutWidget: Widget {
             let inset: CGFloat = 10 // clear of the round corners, which cut into the first letter and the lowest buttons
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading, priority: 1) {
-                    LiveCardText(card: card, isStale: isStale, top: .island).padding(.leading, inset)
+                    Group {
+                        if let rest = rest(card, isStale) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                RestName(card: card)
+                                RestClock(timer: rest, size: 44)
+                            }
+                        } else {
+                            LiveCardText(card: card, isStale: isStale, top: .island)
+                        }
+                    }
+                    .padding(.leading, inset)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    LiveCardSide(card: card, isStale: isStale).padding(.trailing, inset)
+                    Group {
+                        if let rest = rest(card, isStale) {
+                            VStack(alignment: .trailing, spacing: 4) {
+                                RestLogged(card: card)
+                                RestSteps(card: card, timer: rest)
+                            }
+                        } else {
+                            LiveCardSide(card: card, isStale: isStale)
+                        }
+                    }
+                    .padding(.trailing, inset)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    LiveCardControls(card: card, isStale: isStale)
-                        .padding(.horizontal, inset)
-                        .padding(.bottom, card.turns(isStale: isStale) ? 0 : 4) // the ruler needs all 160 points
-                        .dynamicTypeSize(...DynamicTypeSize.large)
+                    Group {
+                        if let rest = rest(card, isStale) { RestBottom(card: card, timer: rest) } else { LiveCardControls(card: card) }
+                    }
+                    .padding(.horizontal, inset)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
                 }
             } compactLeading: {
-                if card.rests(isStale: isStale), let timer = card.timer, let end = timer.end, timer.pausedAt == nil {
-                    ProgressView(timerInterval: timer.start...max(timer.start, end), countsDown: true) { EmptyView() } currentValueLabel: {
-                        Image(systemName: "timer").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.infoText)
-                    }
-                    .progressViewStyle(.circular)
-                    .tint(Theme.infoText)
-                    .frame(width: 24, height: 24)
-                    .accessibilityLabel("Rest")
+                if rest(card, isStale) != nil {
+                    Image(systemName: "stopwatch").fontWeight(.medium).foregroundStyle(Theme.infoText).accessibilityLabel("Rest")
                 } else {
                     FlexLogo(size: 20).accessibilityHidden(false).accessibilityLabel("FLEX workout")
                 }
@@ -47,10 +62,14 @@ struct LiveWorkoutWidget: Widget {
         }
     }
 
+    private func rest(_ card: LiveCard, _ isStale: Bool) -> LiveCard.Clock? { card.rests(isStale: isStale) ? card.timer : nil }
+
     /// The timer under way, or the whole workout's clock.
     @ViewBuilder
     private func small(_ card: LiveCard, _ isStale: Bool, width: CGFloat) -> some View {
-        if card.timer != nil {
+        if let rest = rest(card, isStale) {
+            CardClock(clock: rest, width: width).font(.flexCaption.weight(.medium)).foregroundStyle(Theme.text).accessibilityLabel("Rest")
+        } else if card.timer != nil {
             LiveCardTimer(card: card, isStale: isStale, width: width).font(.flexCaption)
         } else {
             CardClock(clock: card.workout, width: width).font(.flexCaption).foregroundStyle(Theme.text).accessibilityLabel("Workout time")

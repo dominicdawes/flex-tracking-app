@@ -31,13 +31,14 @@ final class OutsideTests: XCTestCase {
         shoot("lock-set")
         // Demo exercises start without a weight, but always have reps.
         tap(system.buttons["Log set"])
-        XCTAssertTrue(system.buttons["Skip rest"].waitForExistence(timeout: 20), system.debugDescription)
+        XCTAssertTrue(system.buttons["Start set"].waitForExistence(timeout: 20), system.debugDescription)
         shoot("lock-rest")
+        XCTAssertTrue(system.staticTexts["Warm-up 1 logged"].exists, system.debugDescription)
         XCTAssertFalse(system.buttons["More weight"].exists, "A rest shows only its timer")
         tap(system.buttons["15 seconds more"])
         shoot("lock-longer")
-        tap(system.buttons["Skip rest"])
-        XCTAssertTrue(system.buttons["Skip rest"].waitForNonExistence(timeout: 20))
+        tap(system.buttons["Start set"])
+        XCTAssertTrue(system.buttons["Start set"].waitForNonExistence(timeout: 20))
         // The weight ruler and the reps, by taps.
         turn("More weight", to: "190 lb × 8 reps")
         turn("More weight", to: "195 lb × 8 reps")

@@ -9,8 +9,17 @@ struct LiveCardView: View {
     let isStale: Bool
 
     var body: some View {
+        Group {
+            if card.rests(isStale: isStale), let timer = card.timer { RestCard(card: card, timer: timer) } else { set }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .dynamicTypeSize(...DynamicTypeSize.large) // iOS cuts the card off at 160 points
+    }
+
+    private var set: some View {
         let turns = card.turns(isStale: isStale)
-        VStack(alignment: .leading, spacing: turns ? 12 : 6) {
+        return VStack(alignment: .leading, spacing: turns ? 12 : 6) {
             // The ruler needs this row's height, so the logo shares a line with the set and the clock.
             if !turns { HStack(spacing: 6) {
                 FlexLogo(size: 16)
@@ -26,11 +35,8 @@ struct LiveCardView: View {
                 LiveCardSide(card: card, isStale: isStale)
             }
             .frame(minHeight: 36)
-            LiveCardControls(card: card, isStale: isStale, spacing: turns ? 10 : 6)
+            LiveCardControls(card: card, spacing: turns ? 10 : 6)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .dynamicTypeSize(...DynamicTypeSize.large) // iOS cuts the card off at 160 points
     }
 }
 
@@ -48,18 +54,7 @@ struct LiveCardSide: View {
     let isStale: Bool
 
     var body: some View {
-        if card.rests(isStale: isStale), card.canLog, let next = card.next {
-            // Some people start the next set early.
-            Button(intent: LogSetIntent(next.id)) {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.onAccent)
-                    .frame(width: 48, height: 36)
-                    .background(Theme.accent, in: .capsule)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Log set")
-        } else if card.round == nil, !isStale, card.timer == nil, let dial = card.next?.dial {
+        if card.round == nil, !isStale, card.timer == nil, let dial = card.next?.dial {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(dial.weight)
                     .font(.custom("InstrumentSerif-Regular", fixedSize: 38))
@@ -76,76 +71,175 @@ struct LiveCardSide: View {
     }
 }
 
-/// The rest, or the weight, the reps and the buttons of the next set. At most two rows, in the card and in the Dynamic Island.
+/// The weight, the reps and the buttons of the next set. At most two rows, in the card and in the Dynamic Island.
 struct LiveCardControls: View {
     let card: LiveCard
-    let isStale: Bool
     var spacing: CGFloat = 6
 
     var body: some View {
         VStack(spacing: spacing) {
-            if card.rests(isStale: isStale), let timer = card.timer, let id = card.restSetId {
-                HStack(spacing: 6) {
-                    RestFill(timer: timer)
-                    if timer.end != nil {
-                        Button(intent: AddRestIntent(id, seconds: -15)) { label("−15").frame(width: 48) }.accessibilityLabel("15 seconds less")
-                        Button(intent: AddRestIntent(id, seconds: 15)) { label("+15").frame(width: 48) }.accessibilityLabel("15 seconds more")
-                    }
-                    Button(intent: SkipRestIntent(id)) { label("Skip").frame(width: 58) }.accessibilityLabel("Skip rest")
-                }
-                .buttonStyle(.plain)
-            } else {
-                if card.canLog, let next = card.next, let dial = next.dial { CardRuler(dial: dial, setId: next.id) }
-                LiveCardButtons(card: card)
-            }
+            if card.canLog, let next = card.next, let dial = next.dial { CardRuler(dial: dial, setId: next.id) }
+            LiveCardButtons(card: card)
         }
-    }
-
-    private func label(_ text: String) -> some View {
-        Text(text)
-            .font(.flexSubheadlineMedium)
-            .monospacedDigit()
-            .foregroundStyle(Theme.text)
-            .frame(maxWidth: .infinity, minHeight: 38)
-            .background(Theme.surfaceSelected, in: .rect(cornerRadius: 12))
     }
 }
 
-/// The time left over the whole rest. iOS empties it, also while FLEX sleeps.
-private struct RestFill: View {
+/// A rest on the Lock Screen: the time left, its bar, and what comes next.
+private struct RestCard: View {
+    let card: LiveCard
     let timer: LiveCard.Clock
 
     var body: some View {
-        ZStack(alignment: .trailing) {
-            Theme.surfaceSelected
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                RestName(card: card)
+                Spacer(minLength: 0)
+                RestLogged(card: card)
+            }
+            HStack(spacing: 10) {
+                RestClock(timer: timer, size: 56)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 5) {
+                        Circle().frame(width: 6, height: 6)
+                        Text(timer.pausedAt == nil ? "RESTING" : "PAUSED").font(.custom("InstrumentSans-Medium", fixedSize: 12)).tracking(0.8)
+                    }
+                    .foregroundStyle(Theme.infoText)
+                    Text(timer.end == nil ? "so far" : "remaining").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                }
+                .fixedSize()
+                .accessibilityHidden(true) // the clock says it
+                Spacer(minLength: 0)
+                RestSteps(card: card, timer: timer)
+            }
+            .frame(height: 45)
+            RestBottom(card: card, timer: timer)
+        }
+    }
+}
+
+/// The logo and the workout.
+struct RestName: View {
+    let card: LiveCard
+
+    var body: some View {
+        HStack(spacing: 6) {
+            FlexLogo(size: 16)
+            Text(card.workout.title).font(.flexFootnote).foregroundStyle(Theme.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
+        }
+    }
+}
+
+/// "Set 2 logged" and a check.
+struct RestLogged: View {
+    let card: LiveCard
+
+    var body: some View {
+        if let logged = card.logged {
+            HStack(spacing: 5) {
+                Text("\(logged) logged").font(.flexFootnote).foregroundStyle(Theme.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.accentText).accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+struct RestClock: View {
+    let timer: LiveCard.Clock
+    let size: CGFloat
+
+    var body: some View {
+        // iOS gives a running clock all the room it can get, so the width goes by its longest text.
+        let isShort = timer.end.map { $0.timeIntervalSince(timer.start) < 600 } ?? false
+        CardClock(clock: timer, width: size * (isShort ? 1.5 : 2), alignment: .leading)
+            .font(.custom("InstrumentSerif-Regular", fixedSize: size))
+            .foregroundStyle(Theme.text)
+            .fixedSize(horizontal: false, vertical: true) // or the height below shrinks it
+            .frame(height: size * 0.8) // a serif's tall line would make the card higher
+            .accessibilityLabel(timer.pausedAt == nil ? "Rest" : "Rest, paused")
+    }
+}
+
+/// −15 and +15 seconds. A rest without a limit has neither.
+struct RestSteps: View {
+    let card: LiveCard
+    let timer: LiveCard.Clock
+
+    var body: some View {
+        if timer.end != nil, let id = card.restSetId {
+            HStack(spacing: 6) {
+                step("−15s", id, -15).accessibilityLabel("15 seconds less")
+                step("+15s", id, 15).accessibilityLabel("15 seconds more")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func step(_ text: String, _ id: UUID, _ seconds: Int) -> some View {
+        Button(intent: AddRestIntent(id, seconds: seconds)) {
+            Text(text)
+                .font(.flexSubheadlineMedium)
+                .monospacedDigit()
+                .foregroundStyle(Theme.text)
+                .frame(width: 52, height: 38)
+                .background(Theme.surfaceSelected, in: .rect(cornerRadius: 12))
+        }
+    }
+}
+
+/// The bar of the time left, then the next set and the button that ends the rest.
+struct RestBottom: View {
+    let card: LiveCard
+    let timer: LiveCard.Clock
+
+    var body: some View {
+        VStack(spacing: 8) {
             if let end = timer.end {
                 Group {
                     if let left = timer.pausedSeconds {
                         ProgressView(value: min(1, Double(left) / max(1, end.timeIntervalSince(timer.start))))
                     } else {
+                        // iOS moves this bar, also while FLEX sleeps.
                         ProgressView(timerInterval: timer.start...max(timer.start, end), countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
                     }
                 }
                 .progressViewStyle(.linear)
-                .tint(Theme.infoText.opacity(0.45))
-                .scaleEffect(x: 1, y: 16) // the system's bar is the only one that iOS keeps moving
+                .tint(Theme.infoText)
+                .frame(height: 4)
                 .accessibilityHidden(true)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                CardClock(clock: timer, width: 42).font(.flexHeadline).foregroundStyle(Theme.text)
-                if let end = timer.end {
-                    Text("/ \(clockText(Int(end.timeIntervalSince(timer.start).rounded())))").font(.flexCaption).monospacedDigit().foregroundStyle(Theme.text.opacity(0.8))
-                } else {
-                    Text("rest").font(.flexCaption).foregroundStyle(Theme.textSecondary)
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.flexSubheadlineMedium).foregroundStyle(Theme.text)
+                    if let detail { Text(detail).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+                if let id = card.restSetId {
+                    Button(intent: SkipRestIntent(id)) {
+                        HStack(spacing: 6) {
+                            Text("Start set").font(.flexSubheadlineMedium)
+                            Image(systemName: "arrow.right").font(.system(size: 13, weight: .semibold))
+                        }
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 112, height: 38)
+                        .background(Theme.infoText.opacity(0.28), in: .rect(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Start set")
+                    .accessibilityHint("Ends the rest")
                 }
             }
-            .padding(.trailing, 10)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 38)
-        .clipShape(.rect(cornerRadius: 12))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(timer.pausedAt == nil ? "Rest" : "Rest, paused")
+    }
+
+    private var title: String { card.next.map { "Next: \(card.nextExercise ?? $0.place)" } ?? "All sets done" }
+
+    private var detail: String? {
+        guard let next = card.next else { return nil }
+        let amount = [next.weight, next.amount].compactMap(\.self).joined(separator: " × ")
+        return card.nextExercise == nil ? amount : "\(next.place) · \(amount)"
     }
 }
 

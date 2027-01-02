@@ -54,6 +54,10 @@ public struct LiveCard: Codable, Hashable, Sendable {
     public var timer: Clock?
     /// Lets Skip tell an old rest from a new one.
     public var restSetId: UUID?
+    /// "Set 2", the set before this rest. Nil once its check is taken away.
+    public var logged: String?
+    /// The name of the next exercise, when the rest leads to another one.
+    public var nextExercise: String?
     public var next: NextSet?
     /// "Round 2 of 3" in an interval block.
     public var round: String?
@@ -70,7 +74,7 @@ public struct LiveCard: Codable, Hashable, Sendable {
     /// When this stops being true. iOS then draws it once more, as out of date.
     public var changesAt: Date? { timer?.pausedAt == nil ? timer?.end : nil }
 
-    public init(_ live: LiveWorkout, next: NextSet?, name: (RunPhase) -> String) {
+    public init(_ live: LiveWorkout, next: NextSet?, logged: String? = nil, name: (RunPhase) -> String) {
         let session = live.session
         let paused = session.pauses.compactMap { pause in pause.end?.timeIntervalSince(pause.start) }.reduce(0, +)
         let pausedNow = session.pauses.last.flatMap { $0.end == nil ? $0.start : nil }
@@ -92,6 +96,8 @@ public struct LiveCard: Codable, Hashable, Sendable {
                     end: rest.seconds.map { rest.start + Double($0) }, pausedAt: rest.pausedAt
                 )
                 restSetId = rest.setId
+                if live.isDone(rest.setId) { self.logged = logged }
+                if let next, live.exercise(ofSet: rest.setId)?.id != live.exercise(ofSet: next.id)?.id { nextExercise = next.exercise }
             }
             canSkipExercise = live.nextExercise != nil
         }
