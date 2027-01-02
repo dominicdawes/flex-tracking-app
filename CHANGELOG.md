@@ -21,7 +21,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - FLEX opens with its logo, and its name slides out from under it. Tap to skip it. During a workout, FLEX opens at once.
 - The FLEX logo is at the top of the Lock Screen card and in the Dynamic Island. The round corners of the Dynamic Island no longer cut into the name and the buttons.
 - A rest that counts up has a **Limit** button. It opens a ruler: slide it to the time you want, up to 15 minutes, and the rest counts down. Tap the time of any rest to change or remove its limit the same way.
-- During a workout, a set opens and closes smoothly when you tap from one to another
+- During a workout, a set closes smoothly in 0.3 seconds when you check it off, while the next one opens. The last set of a workout closes too, and leaves no empty space.
 - Ten ready-made workouts for days without a plan: warm-ups, short ones, ones without equipment, conditioning and a cool-down
 - The exercise library, the dictionary and plans from a file are in the menu beside your profile button
 - **Stickers** on the Share screen has a sticker as its icon

@@ -112,7 +112,7 @@ struct RootView: View {
     /// Opens the live screen named in the launch arguments, for screenshots.
     private func openLiveDetail() async {
         if LaunchOptions.current.detail == .streakWin { return await model.showDemoWin() }
-        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveThousand, .liveRest, .liveLimit, .liveMinimized, .liveMusic, .interval, .finish, .liveQuiet, .liveForgotten, .liveComplete].contains(detail),
+        guard let detail = LaunchOptions.current.detail, [.live, .liveList, .livePlates, .liveThousand, .liveRest, .liveLimit, .liveMinimized, .liveMusic, .interval, .finish, .liveQuiet, .liveForgotten, .liveComplete, .liveLast].contains(detail),
               model.live == nil
         else { return }
         let name = detail == .interval ? "Engine circuit" : "Push and pull"
@@ -129,6 +129,11 @@ struct RootView: View {
         #endif
         if detail == .liveComplete {
             for set in live.workout.exercises.flatMap(\.targets) { live.toggleDone(set.id) }
+            return
+        }
+        if detail == .liveLast { // one exercise with one set to go, in the middle of a rest
+            for other in live.workout.exercises.dropFirst() { live.remove(other.id) }
+            for set in first.targets.dropLast() { live.toggleDone(set.id) }
             return
         }
         for set in first.targets.prefix(2) { live.toggleDone(set.id) }
@@ -192,7 +197,6 @@ private struct FlexTabBar: View {
             .foregroundStyle(Theme.onAccent)
             .frame(width: 64, height: 64)
             .background { startCircle }
-            .overlay { Circle().strokeBorder(Theme.text, lineWidth: selection == .start ? 3 : 0) }
             .contentShape(.circle)
     }
 

@@ -4,6 +4,8 @@ import SwiftUI
 /// so a list moves the rows below along with it. A plain `if` in a list row makes them jump.
 /// What is inside exists only while some of it shows.
 struct Fold<Content: View>: View {
+    static var time: Double { 0.3 }
+
     let isOpen: Bool
     @ViewBuilder let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -29,7 +31,7 @@ struct Fold<Content: View>: View {
         }
         .onChange(of: isOpen) { _, opens in
             isMounted = true
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) {
+            withAnimation(reduceMotion ? nil : .easeIn(duration: Self.time)) {
                 progress = opens ? 1 : 0
             } completion: {
                 if progress == 0 { isMounted = false } // not when it was opened again meanwhile

@@ -7,7 +7,7 @@ settings:
     SWIFT_VERSION: "6.0"
     # Milestone first, then the build: 0.20.8 is build 8. Raise the build for every install. It never starts over.
     MARKETING_VERSION: "0.20.$(CURRENT_PROJECT_VERSION)"
-    CURRENT_PROJECT_VERSION: "12"
+    CURRENT_PROJECT_VERSION: "13"
 packages:
   FlexCore: { path: Packages/FlexCore }
   FlexStore: { path: Packages/FlexStore }
@@ -26,6 +26,8 @@ targets:
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Without it, an iPhone with a 120 Hz screen draws Core Animation at 60.
+        CADisableMinimumFrameDurationOnPhone: true
         # The opening animation (FlexIntro) starts from this picture.
         UILaunchScreen: { UIColorName: launch-background, UIImageName: launch-logo }
         UIAppFonts:

@@ -118,6 +118,26 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(starting("Swap Seated Cable Rows").waitForExistence(timeout: 10), app.debugDescription)
     }
 
+    /// The last set of a workout closes like any other. Its row once kept the height of the controls.
+    func testTheLastSetCloses() {
+        for list in ["NO", "YES"] {
+            app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "live-last", "-liveShowsList", list]
+            app.launch()
+            let open = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark set' AND label ENDSWITH 'done'")).firstMatch
+            XCTAssertTrue(open.waitForExistence(timeout: 60), app.debugDescription)
+            Thread.sleep(forTimeInterval: 1)
+            shoot("last-set-\(list)-1")
+            let name = open.label.replacingOccurrences(of: "Mark set ", with: "Set ").replacingOccurrences(of: " done", with: " is done")
+            tap(open)
+            XCTAssertTrue(app.staticTexts["Workout complete"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+            Thread.sleep(forTimeInterval: 2) // longer than any animation
+            shoot("last-set-\(list)-2")
+            let done = app.buttons[name].firstMatch, addSet = app.buttons["Add set"].firstMatch
+            XCTAssertTrue(done.exists && addSet.exists, app.debugDescription)
+            XCTAssertLessThan(addSet.frame.minY - done.frame.maxY, 60, "The row kept the height of its controls")
+        }
+    }
+
     /// The sign comes with the last set, goes when there is more to do, and stops nobody.
     func testTheLastSetSaysWorkoutComplete() {
         app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "live-complete", "-liveShowsList", "NO"] // another test may have left the list on

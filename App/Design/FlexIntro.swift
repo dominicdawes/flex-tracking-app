@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// FLEX opens: the name slides out from under the logo, then both fade into the app.
-/// It starts where iOS's launch screen ends. A tap ends it, and it never waits for more than the data.
+/// It starts where iOS's launch screen ends, and moves only once that is gone. A tap ends it, and it never waits for more than the data.
 struct FlexIntro: View {
     /// The data is there, and nothing more urgent than this.
     let isReady: Bool
@@ -14,22 +14,23 @@ struct FlexIntro: View {
     /// It fades itself, because an animation started by the app drops out on its way through the scene.
     @State private var isLeaving = false
     @Environment(\.accessibilityReduceMotion) private var isCalm
+    @Environment(\.scenePhase) private var scene
 
     var body: some View {
-        IntroMark(isCalm: isCalm)
+        IntroMark(isCalm: isCalm, isInFront: scene == .active)
             .ignoresSafeArea()
             .contentShape(.rect)
             .onTapGesture { hasPlayed = true }
             .accessibilityElement()
             .accessibilityLabel("FLEX")
             .accessibilityIdentifier("intro")
-            .task {
-                guard !LaunchOptions.current.holdsIntro else { return }
-                try? await Task.sleep(for: .seconds(IntroMarkView.length))
+            .task(id: scene) {
+                guard scene == .active, !LaunchOptions.current.holdsIntro else { return }
+                guard (try? await Task.sleep(for: .seconds(IntroMarkView.length))) != nil else { return }
                 hasPlayed = true
             }
             .onChange(of: isReady && (hasPlayed || isUrgent), initial: true) { _, isOver in
-                if isOver { withAnimation(.easeOut(duration: 0.3)) { isLeaving = true } completion: { onEnd() } }
+                if isOver { withAnimation(.easeInOut(duration: 0.25)) { isLeaving = true } completion: { onEnd() } }
             }
             .opacity(isLeaving ? 0 : 1)
             .allowsHitTesting(!isLeaving) // the page below takes taps at once
@@ -38,17 +39,18 @@ struct FlexIntro: View {
 
 private struct IntroMark: UIViewRepresentable {
     let isCalm: Bool
+    let isInFront: Bool
 
     func makeUIView(context: Context) -> IntroMarkView { IntroMarkView(isCalm: isCalm) }
-    func updateUIView(_ view: IntroMarkView, context: Context) {}
+    func updateUIView(_ view: IntroMarkView, context: Context) { if isInFront { view.start() } }
 }
 
 /// Core Animation runs this outside FLEX, so it stays smooth while FLEX loads the data and builds its first page.
 final class IntroMarkView: UIView {
-    /// Until it may fade: a moment of the logo, the slide, and time to read the name.
-    static let length = 1.25
-    /// The pause lets iOS fade out its launch screen, or two logos would show.
-    private static let pause = 0.32, slide = 0.5, gap: CGFloat = 12
+    /// Until it may fade: the pause, the slide, and a moment to read the name.
+    static let length = pause + slide + 0.2
+    /// From the moment FLEX is in front. iOS then fades out its launch screen for 0.3 seconds, and a logo that moves under it shows twice.
+    private static let pause = 0.45, slide = 0.5, gap: CGFloat = 12
 
     private let isCalm: Bool
     private let logo = UIImageView(image: UIImage(named: "launch-logo"))
@@ -56,7 +58,7 @@ final class IntroMarkView: UIView {
     /// Shows the name only to the right of the logo, and lets it fade in there.
     private let track = UIView()
     private let edge = CAGradientLayer()
-    private var hasPlayed = false
+    private var mayPlay = false, hasPlayed = false
 
     init(isCalm: Bool) {
         self.isCalm = isCalm
@@ -85,10 +87,25 @@ final class IntroMarkView: UIView {
         name.frame.origin = CGPoint(x: Self.gap, y: 0)
         edge.frame = track.bounds
         edge.locations = [0, NSNumber(value: Self.gap / track.bounds.width)]
-        if window != nil, bounds.width > 0, !hasPlayed {
-            hasPlayed = true
-            play()
+        if !hasPlayed {
+            // As on the launch screen: only the logo, in the middle.
+            logo.transform = CGAffineTransform(translationX: track.bounds.width / 2, y: 0)
+            track.isHidden = true
         }
+        playIfReady()
+    }
+
+    func start() {
+        mayPlay = true
+        playIfReady()
+    }
+
+    private func playIfReady() {
+        guard mayPlay, !hasPlayed, window != nil, track.bounds.width > 0 else { return }
+        hasPlayed = true
+        logo.transform = .identity
+        track.isHidden = false
+        play()
     }
 
     private func play() {
@@ -117,7 +134,8 @@ final class IntroMarkView: UIView {
         animation.duration = Self.slide
         animation.beginTime = CACurrentMediaTime() + Self.pause
         animation.fillMode = .backwards
-        animation.timingFunction = CAMediaTimingFunction(controlPoints: 0.3, 0, 0.1, 1)
+        animation.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        animation.timingFunction = CAMediaTimingFunction(controlPoints: 0.45, 0, 0.25, 1)
         layer.add(animation, forKey: path)
     }
 }

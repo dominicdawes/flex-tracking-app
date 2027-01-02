@@ -28,7 +28,7 @@ In order of value, so stopping early still helps. About an hour once FLEX is ins
 - [ ] Beeps, ding and voice play with the silent switch on, over music. *Blocks 3*
 - [ ] Scroll Workouts, Logs and the exercise library quickly. Note anything that stutters. *Blocks 3*
 - [ ] Rest alarm (S60): on silent, locked, and once more in a Focus. No alarm is left after the workout. *Blocks 5*
-- [ ] Opening (S70): the logo does not jump or double when FLEX starts, and the name slides out smoothly. iOS may keep an old launch screen until the iPhone restarts.
+- [ ] Opening (S70): the logo does not jump or double when FLEX starts, and the name slides out smoothly (new timing in 0.20.13: with 0.20.12, Dominic saw two logos). iOS may keep an old launch screen until the iPhone restarts.
 - [ ] The FLEX logo shows on the Lock Screen card and in the small and the open Dynamic Island, and no corner cuts into text or buttons. iOS leaves out pictures it finds too large, which a simulator may not show.
 - [ ] Lock Screen card (S5): right weight, set and rest through a whole workout. Log a set and skip a rest from it. Tap + on the weight six times fast: do all six count, and does the card follow within about a second? Simulators drop about one tap in ten and take up to 4 seconds. *Blocks 5*
 - [ ] Only one FLEX card shows on the Lock Screen when a rest alarm is also set. *Blocks 5*

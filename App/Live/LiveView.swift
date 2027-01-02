@@ -16,6 +16,7 @@ struct LiveView: View {
     @State private var asksToStop = false
     @State private var page: LivePage?
     @State private var removing: SessionExercise?
+    @State private var showsSign = false
     /// The exercise on the card. It follows `focusId` with a turn of the card.
     @State private var cardId: UUID?
     @State private var isScrolled = false
@@ -79,7 +80,7 @@ struct LiveView: View {
         let starts = Set(live.session.blocks.compactMap { block in shown.first { shown in block.exercises.contains { $0.id == shown.id } }?.id })
         return ScrollViewReader { scroll in
             List {
-                if live.workout.isComplete { CompleteSign() }
+                if showsSign { CompleteSign() }
                 ForEach(shown) { exercise in
                     ExerciseSection(live: live, exercise: exercise, showsStart: starts.contains(exercise.id), undo: $undo) { opened in
                         if case .remove(let exercise) = opened { removing = exercise } else { page = opened }
@@ -107,7 +108,12 @@ struct LiveView: View {
             .opacity(1 - abs(cardPlace))
             .offset(x: reduceMotion ? 0 : cardPlace * 90)
             .task(id: live.focusId) { await turnCard() }
-            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: live.workout.isComplete)
+            .task(id: live.workout.isComplete) {
+                // After the last set has closed. A list that gets a new row keeps the height of one that is closing.
+                let isComplete = live.workout.isComplete
+                guard showsSign != isComplete, (try? await Task.sleep(for: .seconds(Fold<EmptyView>.time + 0.1))) != nil else { return }
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { showsSign = isComplete }
+            }
             .onChange(of: live.workout.isComplete) { _, isComplete in
                 if isComplete { AccessibilityNotification.Announcement("Workout complete").post() }
             }

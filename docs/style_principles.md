@@ -58,7 +58,7 @@ Something moves only to show where it came from, where it went or what changed.
 | Movement | About how long | Feel |
 | --- | --- | --- |
 | Selection, a line under a tab | 0.25 s | Snappy |
-| A row that opens or closes | 0.35 s | Smooth, no bounce |
+| A row that opens or closes | 0.3 s | Ease in. What a set adds to the page comes after it has closed. |
 | A menu over the page | 0.4 s in, 0.2 s out | A small bounce in, none out |
 | From one exercise to the next | 0.2 s out, 0.35 s in | Ease |
 | A hint | Three times, then never again | Spring |
