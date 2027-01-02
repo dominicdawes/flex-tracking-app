@@ -16,7 +16,7 @@ final class PerformanceTests: XCTestCase {
         }
         let perf = URL(filePath: folder)
         let hangs = perf.appending(path: "hangs.txt")
-        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts", "-FLEXOverload", "YES", "-FLEXStreakWin", "YES"]
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "workouts", "-FLEXOverload", "YES", "-FLEXStreakWin", "YES", "-FLEXIntro", "YES"]
         app.launchEnvironment["FLEX_HANG_LOG"] = hangs.path(percentEncoded: false)
         app.launch()
         XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 60))

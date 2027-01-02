@@ -6,6 +6,7 @@ import SwiftUI
 struct FLEXApp: App {
     @State private var phase = Phase.loading
     @State private var showsWelcome: Bool
+    @State private var showsIntro = LaunchOptions.current.showsIntro
     @AppStorage("appearance") private var appearance = Appearance.system
 
     init() {
@@ -39,7 +40,7 @@ struct FLEXApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Group {
+            ZStack { // not a Group, which would start the opening again once the data is there
                 switch phase {
                 case .loading:
                     ScreenBackground()
@@ -68,6 +69,11 @@ struct FLEXApp: App {
                     .background(ScreenBackground())
                 }
             }
+            .overlay {
+                if showsIntro {
+                    FlexIntro(isReady: !isLoading, isUrgent: isTraining) { showsIntro = false }
+                }
+            }
             .flexStyle()
             .preferredColorScheme(appearance.colorScheme)
             .task { await load() }
@@ -79,6 +85,9 @@ struct FLEXApp: App {
             }
         }
     }
+
+    private var isLoading: Bool { if case .loading = phase { true } else { false } }
+    private var isTraining: Bool { if case .ready(let model) = phase { model.running != nil } else { false } }
 
     private func load() async {
         guard case .loading = phase else { return }

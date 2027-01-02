@@ -117,7 +117,9 @@ final class PlanTests: XCTestCase {
         shoot("17-progression")
         tap(app.navigationBars["Progression"].buttons["Save"])
         XCTAssertTrue(app.buttons["Progression"].waitForExistence(timeout: 10))
-        tap(starting("Start "))
+        // By name, because on some weekdays the next workout is a circuit, which has no rule.
+        tap(starting("Push and pull, "))
+        tap(app.buttons["Start workout"])
         let reason = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'last time' OR label CONTAINS 'work up to' OR label CONTAINS 'misses in a row'")).firstMatch
         XCTAssertTrue(reason.waitForExistence(timeout: 30), app.debugDescription)
         shoot("18-reason")

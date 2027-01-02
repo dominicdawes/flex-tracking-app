@@ -27,3 +27,11 @@ func screenArgumentOpensThatTab(tab: AppTab) {
     #expect(LaunchOptions(arguments: ["FLEX", "-FLEXScreen", "nope"]).initialTab == .dash)
     #expect(LaunchOptions(arguments: ["FLEX", "-FLEXScreen", "-FLEXDemo", "NO"]) == LaunchOptions())
 }
+
+@Test func onlyARealStartPlaysTheOpening() {
+    #expect(LaunchOptions(arguments: ["FLEX"]).showsIntro)
+    #expect(!LaunchOptions(arguments: ["FLEX", "-FLEXDemo", "YES"]).showsIntro && !LaunchOptions(arguments: ["FLEX", "-FLEXWelcome", "restart"]).showsIntro)
+    #expect(LaunchOptions(arguments: ["FLEX", "-FLEXDemo", "YES", "-FLEXIntro", "YES"]).showsIntro)
+    let held = LaunchOptions(arguments: ["FLEX", "-FLEXDemo", "YES", "-FLEXScreen", "launch"])
+    #expect(held.showsIntro && held.holdsIntro)
+}

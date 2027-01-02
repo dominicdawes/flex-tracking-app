@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:-build/results}/screenshots"
-DETAILS="dictionary dictionary-tempo dictionary-term create-menu all-workouts on-demand presets preset preset-details program program-details program-builder plan-maker rotation equipment share share-place share-muscles share-stickers story-camera music-apps live-music live-quiet live-forgotten season-plan season-plan-details strength-balance share-split plan-preview progression import import-preview progress-pictures progress-new progress-compare settings your-data edit-session logs-month story search-notes plan-calendar greeting start-menu streak streak-win muscles muscles-female training-load load-warning load-advice body-weight weight-goal lifts welcome-name welcome-height welcome-weight welcome-body-fat welcome-goals welcome-health welcome-location library exercise exercise-art exercise-machine exercise-bar bar my-gyms gym quick-add new-exercise workout-page session workout workout-order block-types block-options targets machine gyms routine routine-details routine-name routine-days routine-fill routine-week routine-finish profile health outside start quick-intervals quick-sprints live live-list live-plates live-thousand live-rest live-limit live-complete live-minimized interval finish"
+DETAILS="launch dictionary dictionary-tempo dictionary-term create-menu all-workouts on-demand presets preset preset-details program program-details program-builder plan-maker rotation equipment share share-place share-muscles share-stickers story-camera music-apps live-music live-quiet live-forgotten season-plan season-plan-details strength-balance share-split plan-preview progression import import-preview progress-pictures progress-new progress-compare settings your-data edit-session logs-month story search-notes plan-calendar greeting start-menu streak streak-win muscles muscles-female training-load load-warning load-advice body-weight weight-goal lifts welcome-name welcome-height welcome-weight welcome-body-fat welcome-goals welcome-health welcome-location library exercise exercise-art exercise-machine exercise-bar bar my-gyms gym quick-add new-exercise workout-page session workout workout-order block-types block-options targets machine gyms routine routine-details routine-name routine-days routine-fill routine-week routine-finish profile health outside start quick-intervals quick-sprints live live-list live-plates live-thousand live-rest live-limit live-complete live-minimized interval finish"
 PHONE_SCREENS="${PHONE_SCREENS-dash workouts logs music $DETAILS}"
 LARGE_SCREENS="${LARGE_SCREENS-dash workouts logs $DETAILS}"
 WATCH_SCREENS="${WATCH_SCREENS-today}"
@@ -24,7 +24,7 @@ shoot() { # device, bundle, screen, file
     open_app "$1" "$2" "$3"
     for _ in 1 2 3 4; do
       xcrun simctl io "$1" screenshot "$OUT/$4.png" >/dev/null 2>&1
-      if [ "$1" != "$PHONE" ] || ! is_blank "$OUT/$4.png"; then return 0; fi
+      if [ "$1" != "$PHONE" ] || [ "$3" = launch ] || ! is_blank "$OUT/$4.png"; then return 0; fi
       sleep 3
     done
     # Record what the app was doing, to tell a freeze in FLEX from a slow simulator.

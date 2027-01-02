@@ -19,6 +19,12 @@ public struct LaunchOptions: Equatable, Sendable {
     /// Show the welcome flow from its first step, for UI tests: `-FLEXWelcome restart`.
     public var restartsWelcome = false
 
+    /// Whether FLEX opens with its logo and name. Demo data goes straight to its screen,
+    /// unless a test asks: `-FLEXIntro YES`.
+    public var showsIntro = true
+    /// Holds the last moment of it, for a screenshot.
+    public var holdsIntro: Bool { detail == .launch }
+
     public init() {}
 
     public init(arguments: [String]) {
@@ -29,6 +35,7 @@ public struct LaunchOptions: Equatable, Sendable {
         showsOutside = !usesDemoData || Self.value(after: "-FLEXOutside", in: arguments) == "YES"
         screen = Self.value(after: "-FLEXScreen", in: arguments)
         restartsWelcome = Self.value(after: "-FLEXWelcome", in: arguments) == "restart"
+        showsIntro = !usesDemoData && screen == nil && !restartsWelcome || Self.value(after: "-FLEXIntro", in: arguments) == "YES" || detail == .launch
     }
 
     /// The tab to open first. An unknown name falls back to Dash.
@@ -104,6 +111,8 @@ extension DetailScreen {
 /// Screens inside a tab that screenshots can open directly.
 /// Raw values are `FLEXScreen` names in scripts/screenshots.sh.
 public enum DetailScreen: String, CaseIterable, Sendable {
+    /// The logo and the name, as FLEX opens.
+    case launch
     case library, exercise, profile, targets
     /// Dash with "Pilatesmaxxing".
     case greeting

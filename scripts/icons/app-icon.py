@@ -65,8 +65,24 @@ def small(light, folder):
         json.dump({'images': [{'filename': 'icon.png', 'idiom': 'universal'}], 'info': {'author': 'xcode', 'version': 1}, 'properties': {'template-rendering-intent': 'template'}}, file, indent=2)
 
 
+def launch(light, folder):
+    """What iOS shows before FLEX runs: the mark in the middle, 84 points wide, on FLEX's black. FlexIntro starts from the same picture."""
+    size = light.crop(light.getbbox()); side = max(size.size); square = Image.new('L', (side, side))
+    square.paste(size, ((side - size.width) // 2, (side - size.height) // 2))
+    picture = Image.new('RGBA', (252, 252), (245, 245, 247, 0)); picture.putalpha(square.resize((252, 252), Image.LANCZOS))
+    info = {'author': 'xcode', 'version': 1}
+    black = {'color-space': 'srgb', 'components': {'red': '0x0B', 'green': '0x0A', 'blue': '0x0C', 'alpha': '1.000'}} # Palette.background
+    for name, content in (('', {}), ('/launch-logo.imageset', {'images': [{'idiom': 'universal', 'scale': '3x', 'filename': 'logo.png'}]}),
+                          ('/launch-background.colorset', {'colors': [{'idiom': 'universal', 'color': black}]})):
+        os.makedirs(folder + name, exist_ok=True)
+        with open(f'{folder}{name}/Contents.json', 'w') as file: json.dump(content | {'info': info}, file, indent=2)
+    picture.save(f'{folder}/launch-logo.imageset/logo.png', optimize=True)
+
+
 if __name__ == '__main__':
     light, face = mark()
+    if sys.argv[1].endswith('.xcassets'): # app-icon.py assets/Launch.xcassets
+        launch(light, sys.argv[1]); sys.exit()
     if sys.argv[1].endswith('.imageset'): # app-icon.py assets/Icons.xcassets/icon-flex.imageset
         small(light, sys.argv[1]); sys.exit()
     for name, tile, color in (('light', (245, 245, 247), (11, 11, 13)), ('dark', (11, 11, 13), (245, 245, 247)), ('lime', (200, 238, 92), (11, 11, 13))):
