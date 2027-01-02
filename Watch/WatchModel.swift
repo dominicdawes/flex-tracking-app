@@ -197,6 +197,15 @@ final class WatchModel: LiveHost {
         }
     }
 
+    /// A tap on the count. The end of a double tap must not finish the first set.
+    func skipCount() {
+        guard startCount != nil else { return }
+        counting?.cancel()
+        touches.hold(for: TouchGuard.afterReturn, from: .now)
+        WKInterfaceDevice.current().play(.start)
+        startCount = nil
+    }
+
     /// Apple's workout session keeps timers running with the wrist down. Without
     /// it, watchOS stops FLEX, and notifications take over.
     func enterBackground() {

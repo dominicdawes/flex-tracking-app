@@ -62,9 +62,11 @@ private struct WatchRoot: View {
             if LaunchOptions.current.watchScreen == .complications {
                 GlancePreview(week: model.plan.week, today: model.plan.today)
             } else if let live = model.live, let count = model.startCount {
-                // The tap that closes the first hint of watchOS must not cancel the workout.
+                // The tap that closes the first hint of watchOS must not cancel the workout or skip the count.
                 StartCountPage(count: count, name: live.session.name) {
                     if !model.isFirstStart, scenePhase == .active { live.discard() }
+                } onSkip: {
+                    if !model.isFirstStart, scenePhase == .active { model.skipCount() }
                 }
                     .transition(.opacity)
             } else if let live = model.live {

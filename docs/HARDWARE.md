@@ -102,6 +102,7 @@ Only the real Ultra 2 can show these. Use a workout with squats, then hill sprin
 - [ ] The location look: Apple's question comes after "Add your location", then the right gym and coordinates show. A workout from days ago shows no place, unless its gym has one saved.
 - [ ] The rest scrolls smoothly to the effort scale with the Digital Crown, without a burst of taps, and the clock stays at the top. Then each click rates.
 - [ ] "Ready", 3, 2, 1 taps the wrist at every number. Drop your wrist during the count: the workout runs anyway.
+- [ ] A tap on the count starts at once, and a double tap does not finish the first set. The ring empties without steps (after 0.20.11).
 - [ ] A workout discarded within a minute leaves nothing in Apple Health
 - [ ] After 15 quiet minutes with the iPhone locked, "Still training?" comes, and each of its three buttons works. The same on the Watch with the wrist down.
 - [ ] A workout that FLEX ended at its last set has the same end in Apple Health

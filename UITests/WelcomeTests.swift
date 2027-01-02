@@ -42,14 +42,16 @@ final class WelcomeTests: XCTestCase {
         // Marks are 12 points apart and half a pound each, so 120 points is about 5 lb.
         // More means the ruler was not showing the weight, and jumped when touched.
         let start = pounds()
+        // The weight stays on a simulator, and every run adds to it. Near the end of the ruler, go back.
+        let way: Double = start > 500 ? -1 : 1
         let middle = ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
         middle.press(
-            forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: -120, dy: 0)),
+            forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: -120 * way, dy: 0)),
             withVelocity: .slow, thenHoldForDuration: 0.5
         )
-        XCTAssertEqual(pounds() - start, 5, accuracy: 1.5, "The ruler must start at the weight shown")
+        XCTAssertEqual((pounds() - start) * way, 5, accuracy: 1.5, "The ruler must start at the weight shown")
         let before = ruler.value as? String
-        ruler.swipeLeft()
+        if way > 0 { ruler.swipeLeft() } else { ruler.swipeRight() }
         wait(for: [expectation(for: NSPredicate(format: "value != %@", before ?? ""), evaluatedWith: ruler)], timeout: 10)
         Thread.sleep(forTimeInterval: 2) // lets the ruler come to rest
         let weight = (ruler.value as? String)?.split(separator: " ").first.map(String.init) ?? "?"

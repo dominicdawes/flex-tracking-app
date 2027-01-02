@@ -1,26 +1,29 @@
 import FlexCore
 import SwiftUI
 
-/// "Ready", 3, 2, 1 in a lime ring, right after a workout starts.
+/// "Ready", 3, 2, 1 in a lime ring, right after a workout starts. A tap anywhere skips it.
 struct StartCountPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isLuminanceReduced) private var isDimmed
     let count: StartCount
     let name: String
     let onCancel: () -> Void
+    let onSkip: () -> Void
     /// Held still at "2" for a screenshot.
     private let still = LaunchOptions.current.watchScreen == .starting
 
     var body: some View {
         NavigationStack {
-            content.toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel the workout", systemImage: "xmark", action: onCancel)
-                        .labelStyle(.iconOnly)
-                        .foregroundStyle(Theme.text)
-                        .tint(Theme.surfaceRaised)
+            Button(action: onSkip) { content.contentShape(.rect) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Start now")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel the workout", systemImage: "xmark", action: onCancel)
+                            .labelStyle(.iconOnly)
+                            .foregroundStyle(Theme.text)
+                            .tint(Theme.surfaceRaised)
+                    }
                 }
-            }
         }
     }
 
@@ -32,11 +35,11 @@ struct StartCountPage: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 ZStack {
-                    // A smooth ring, or one step a second with Reduce Motion or the wrist down.
-                    TimelineView(.animation(minimumInterval: reduceMotion || isDimmed ? 1 : 1 / 30)) { context in
+                    // Full during "Ready", then it empties without steps.
+                    SteadyRise(start: count.start, seconds: StartCount.numbers, isPaused: still, left: { count.end.timeIntervalSince(now($0)) }) { part in
                         ZStack {
                             Circle().stroke(Theme.accent.opacity(0.22), lineWidth: 9)
-                            Circle().trim(from: 0, to: count.part(at: now(context.date)))
+                            Circle().trim(from: 0, to: 1 - part)
                                 .stroke(Theme.accent, style: StrokeStyle(lineWidth: 9, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                         }

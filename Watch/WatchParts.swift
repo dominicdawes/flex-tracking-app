@@ -239,7 +239,9 @@ struct SteadyRise<Content: View>: View {
             // In the next turn, or it would be merged with the line above and jump to the end.
             Task { @MainActor in
                 guard let left = left(.now), left > 0 else { return }
-                withAnimation(.linear(duration: left)) { shown = 1 }
+                // More time left than the whole takes: it has not started yet, as during "Ready".
+                let length = min(left, Double(key.seconds ?? 0))
+                withAnimation(.linear(duration: length).delay(left - length)) { shown = 1 }
             }
         }
     }

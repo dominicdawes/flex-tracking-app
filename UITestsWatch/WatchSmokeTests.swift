@@ -329,6 +329,24 @@ final class WatchSmokeTests: XCTestCase {
         find(row, timeout: 15)
     }
 
+    /// A tap on the count starts at once, and a second tap right after it finishes nothing.
+    func testATapSkipsTheCount() {
+        launch("NEW", "today")
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Push and pull'")).firstMatch
+        find(row, timeout: 60)
+        start("Push and pull", from: row)
+        let count = app.buttons["Start now"].firstMatch, done = app.buttons["Mark warm-up 1 done"]
+        XCTAssertTrue(count.waitForExistence(timeout: 5), app.debugDescription)
+        // Where "done" will be.
+        let place = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        place.doubleTap()
+        // The whole count takes four seconds, and would still run.
+        XCTAssertTrue(done.waitForExistence(timeout: 2.5), app.debugDescription)
+        XCTAssertFalse(count.exists)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(done.exists, "The second tap finished the first set")
+    }
+
     /// A superset goes on to its other exercise without a rest, and says that the set was recorded.
     func testASupersetSaysWhatItRecorded() {
         launch("YES", "lifting")

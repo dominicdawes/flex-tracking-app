@@ -110,6 +110,7 @@ Newest milestone first. Where this file and `HANDOFF.md` disagree, this file is 
 | FLEX tells watchOS what the Action button does only once, not at every workout | That is the likely reason for the hint. Not proven yet: it needs the real Ultra 2. A press still does the next step, because "start today's workout" does that while one runs. |
 | The mockups are not in this repo | They show Dominic's own photos, and the repo is public |
 | A workout on the Watch opens with "Ready", 3, 2, 1. The workout itself runs from the tap, so its time includes those 4 seconds. | Dominic, as in Apple's Workout app. If the workout waited for the count, a wrist that drops at once could keep it from starting. |
+| A tap anywhere on that count starts the workout at once. Touches are ignored for half a second after it. | Dominic asked for the tap. Without the wait, a double tap could finish the first set. |
 | The iPhone has no count | Dominic showed it on the Watch. Sprints on both already count in. |
 | On the Watch, Finish without a logged set says "No workout detected", at any time, with Resume and Discard. | Dominic, after Strava's message. There was never anything to save, but the Watch did not say so. |
 | After Done, "Set 1 recorded" shows for 1.2 seconds. Then the next page or exercise slides in from the right, on both devices. | Dominic lost track in supersets of whether a tap counted, because only the title changed. The set is saved at the tap, not after the message. |
