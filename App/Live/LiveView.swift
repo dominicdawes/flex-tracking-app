@@ -16,7 +16,6 @@ struct LiveView: View {
     @State private var asksToStop = false
     @State private var page: LivePage?
     @State private var removing: SessionExercise?
-    @State private var showsSign = false
     /// The exercise on the card. It follows `focusId` with a turn of the card.
     @State private var cardId: UUID?
     @State private var isScrolled = false
@@ -80,7 +79,7 @@ struct LiveView: View {
         let starts = Set(live.session.blocks.compactMap { block in shown.first { shown in block.exercises.contains { $0.id == shown.id } }?.id })
         return ScrollViewReader { scroll in
             List {
-                if showsSign { CompleteSign() }
+                CompleteSign(isShown: live.workout.isComplete)
                 ForEach(shown) { exercise in
                     ExerciseSection(live: live, exercise: exercise, showsStart: starts.contains(exercise.id), undo: $undo) { opened in
                         if case .remove(let exercise) = opened { removing = exercise } else { page = opened }
@@ -101,6 +100,7 @@ struct LiveView: View {
             }
             .listStyle(.insetGrouped)
             .listSectionSpacing(16)
+            .environment(\.defaultMinListRowHeight, 0) // for the sign, which waits without a height
             .scrollContentBackground(.hidden)
             .contentMargins(.horizontal, SoftEdge.margin, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
@@ -108,12 +108,6 @@ struct LiveView: View {
             .opacity(1 - abs(cardPlace))
             .offset(x: reduceMotion ? 0 : cardPlace * 90)
             .task(id: live.focusId) { await turnCard() }
-            .task(id: live.workout.isComplete) {
-                // After the last set has closed. A list that gets a new row keeps the height of one that is closing.
-                let isComplete = live.workout.isComplete
-                guard showsSign != isComplete, (try? await Task.sleep(for: .seconds(Fold<EmptyView>.time + 0.1))) != nil else { return }
-                withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { showsSign = isComplete }
-            }
             .onChange(of: live.workout.isComplete) { _, isComplete in
                 if isComplete { AccessibilityNotification.Announcement("Workout complete").post() }
             }
@@ -254,18 +248,33 @@ private struct RecordedLine: View {
 }
 
 /// Only a sign: every planned set is done. Add set, Add exercise and Finish stay as they were.
+/// Its row is always in the list, and only folds. A list that gets a new row keeps the old height
+/// of a row that is closing, which left an empty space under the last set.
 private struct CompleteSign: View {
+    let isShown: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         Section {
-            HStack(spacing: 10) {
-                Image(systemName: "flag.checkered").accessibilityHidden(true)
-                Text("Workout complete")
+            FoldLayout(progress: isShown ? 1 : 0) {
+                HStack(spacing: 10) {
+                    Image(systemName: "flag.checkered").accessibilityHidden(true)
+                    // VoiceOver still finds hidden text in a row of a list, so a closed sign has none.
+                    Text(isShown ? "Workout complete" : " ").contentTransition(.opacity)
+                }
+                .font(.flexTitle)
+                .foregroundStyle(Theme.accentText)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .padding(.bottom, 16)
+                .accessibilityElement(children: isShown ? .combine : .ignore)
+                .accessibilityHidden(!isShown)
             }
-            .font(.flexTitle)
-            .foregroundStyle(Theme.accentText)
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
+            .opacity(isShown ? 1 : 0)
+            .clipped()
+            .frame(minHeight: 1) // a list does not draw a row without a height
+            .animation(reduceMotion ? nil : .easeIn(duration: Fold<EmptyView>.time), value: isShown)
         }
+        .listSectionSpacing(0)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets())

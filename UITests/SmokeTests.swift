@@ -135,6 +135,14 @@ final class SmokeTests: XCTestCase {
             let done = app.buttons[name].firstMatch, addSet = app.buttons["Add set"].firstMatch
             XCTAssertTrue(done.exists && addSet.exists, app.debugDescription)
             XCTAssertLessThan(addSet.frame.minY - done.frame.maxY, 60, "The row kept the height of its controls")
+            // One more set: the sign folds away while the list gets a new row, and leaves no space either.
+            let first = app.buttons["Warm-up 1 is done"].firstMatch, sign = app.staticTexts["Workout complete"].firstMatch
+            let signHeight = sign.frame.height, before = first.frame.minY
+            tap(addSet)
+            Thread.sleep(forTimeInterval: 2)
+            shoot("last-set-\(list)-3")
+            XCTAssertFalse(sign.exists, app.debugDescription)
+            XCTAssertLessThan(first.frame.minY, before - signHeight / 2, "The sign kept its height")
         }
     }
 

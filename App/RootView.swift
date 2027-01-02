@@ -47,7 +47,7 @@ struct RootView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
             .blur(radius: blur)
             if showsMenu {
-                StartMenu(onPick: pick) { showsMenu = false }.transition(.opacity)
+                StartMenu(onPick: pick) { showsMenu = false }.transition(.asymmetric(insertion: .identity, removal: .opacity)) // it opens by itself
             }
             if let card = model.createFrom {
                 CreateMenu(card: card, isOpen: $opensCreate) { picked in
@@ -179,10 +179,14 @@ private struct FlexTabBar: View {
 
     private func label(for tab: AppTab) -> some View {
         VStack(spacing: 2) {
-            Image(systemName: tab.symbol)
-                .symbolVariant(selection == tab ? .fill : .none)
-                .font(.title3)
-                .frame(height: 26)
+            Group {
+                if tab == .workouts {
+                    if selection == tab { FlexIcon(symbol: "dumbbell.fill", size: 32) } else { Image("icon-dumbbell").resizable().interpolation(.high).frame(width: 32, height: 32) }
+                } else {
+                    Image(systemName: tab.symbol).symbolVariant(selection == tab ? .fill : .none).font(.title3)
+                }
+            }
+            .frame(height: 26)
             Text(tab.title).font(.flexTab)
         }
         .foregroundStyle(selection == tab ? Theme.text : Theme.textSecondary)

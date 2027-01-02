@@ -63,11 +63,24 @@ def wave(i,y):
     for a,b in zip(p,p[1:]): i.cap(a,b,1.15)
 def swim():
     i=Icon(); i.limb([(27,24.5),(15,28),(4.5,30)],(3.5,2.7,1.5)); i.limb([(26.5,23.5),(26,12.5),(37,11.5)],(2.3,1.9,1.4)); i.dot(34.5,23.5); wave(i,36.5); wave(i,42.5); return i
-# objects: square ends, small openings, like cut paper
+# objects: square ends, small openings, like cut paper. Only the dumbbell is round, as Dominic asked. The FLEX logo is the
+# one with six sides, in app-icon.py.
 def weights():
+    """Four round plates and a lime handle."""
     i=Icon()
-    for x in(7.5,30.5): i.box(x,8,10,32); i.box(x+3.4,11.4,3.2,25.2,0)
-    i.box(3,17,4.6,14); i.box(40.4,17,4.6,14); i.e.rectangle([18.4*S,20*S,29.6*S,28*S],fill=255); return i # a lime handle, no dot
+    for k in(-1,1):
+        for near,far,half in((7.4,14,15.5),(15.8,20.2,10)): # from the middle, and half of the height
+            x0,x1=sorted((24+k*near,24+k*far)); i.d.rounded_rectangle([x0*S,(24-half)*S,x1*S,(24+half)*S],(x1-x0)*S/2,fill=255)
+    i.e.rounded_rectangle([18.4*S,20.6*S,29.6*S,27.4*S],1.1*S,fill=255); return i
+def dumbbell():
+    """The same in lines, in one color, for a tab that is not picked."""
+    i=Icon(); w=2.6
+    def ring(x0,y0,x1,y1,r): i.d.rounded_rectangle([(x0-w/2)*S,(y0-w/2)*S,(x1+w/2)*S,(y1+w/2)*S],(r+w/2)*S,outline=255,width=int(w*S))
+    for k in(-1,1):
+        x0,x1=sorted((24+k*13,24+k*20.6)); ring(x0,16,x1,32,2.2) # the small plate goes behind the large one
+        x0,x1=sorted((24+k*8.6,24+k*16.2)); i.d.rounded_rectangle([x0*S,9.5*S,x1*S,38.5*S],3.2*S,fill=0); ring(x0,9.5,x1,38.5,3.2)
+    for y in(21.2,26.8): i.box(16.6,y-w/2,14.8,w)
+    return i
 def kettle():
     i=Icon(); i.d.rounded_rectangle([12.5*S,4*S,35.5*S,30*S],7*S,fill=255); i.d.rounded_rectangle([17*S,8.5*S,31*S,30*S],3.5*S,fill=0)
     i.d.ellipse([10.5*S,17*S,37.5*S,44*S],fill=255); i.box(8,42,32,4,0); i.dot(24,30.5,4.2,1.3); return i
@@ -112,7 +125,7 @@ def sticker():
 F=[('Lift',lift),('Run',run),('Stretch',stretch),('Pilates',pilates),('Recovery',yoga),('Row',row),('Bike',bike),('Swim',swim)]
 O=[('Weights',weights),('Hybrid',kettle),('HIIT',watch),('Circuit',circuit),('Sport',court),('Tennis',tennis),('Padel',padel),('Pickleball',pickle)]
 # The ones that FLEX shows today. The rest wait for their sports.
-USED={'weights':weights,'hybrid':kettle,'sport':court,'stretch':stretch,'pilates':pilates,'recovery':yoga,'hiit':watch,'run':run,'circuit':circuit,'row':row,'bike':bike,'sticker':sticker}
+USED={'weights':weights,'hybrid':kettle,'sport':court,'stretch':stretch,'pilates':pilates,'recovery':yoga,'hiit':watch,'run':run,'circuit':circuit,'row':row,'bike':bike,'sticker':sticker,'dumbbell':dumbbell}
 def export(folder):
     info={'info':{'author':'xcode','version':1}}
     os.makedirs(folder,exist_ok=True); json.dump(info,open(f'{folder}/Contents.json','w'))

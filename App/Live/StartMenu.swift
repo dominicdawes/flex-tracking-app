@@ -2,7 +2,8 @@ import FlexCore
 import SwiftUI
 
 /// What START offers: the next workout, another one, a progress picture and the
-/// timers that belong to no workout (S63). It lies over the whole screen.
+/// timers that belong to no workout (S63). It lies over the whole screen. Its buttons start as a
+/// pile on START and fan out upwards, and go back into it.
 struct StartMenu: View {
     enum Choice: Hashable { case resume, next(UUID), choose, create, picture, tool(QuickTimer.Tool) }
 
@@ -22,20 +23,23 @@ struct StartMenu: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Theme.background.opacity(0.95).ignoresSafeArea()
+            Theme.background.opacity(isOpen ? 0.95 : 0).ignoresSafeArea()
                 .contentShape(.rect)
-                .onTapGesture(perform: onClose)
+                .onTapGesture(perform: close)
                 .accessibilityHidden(true)
             VStack(alignment: .trailing, spacing: 14) {
-                let items = items
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                let isPiled = !isOpen && !isCalm
+                ForEach(items) { item in
                     row(item)
                         .opacity(isOpen ? 1 : 0)
-                        .offset(y: isOpen || isCalm ? 0 : 28)
-                        .animation(isCalm ? .easeOut(duration: 0.15) : .spring(duration: 0.32, bounce: 0.25).delay(0.03 * Double(items.count - 1 - index)), value: isOpen)
+                        .visualEffect { row, place in
+                            // From its own place down to the middle of the close button, which lies on START.
+                            row.offset(y: isPiled ? (place.bounds(of: .named("menu"))?.maxY ?? 0) - 32 - place.size.height / 2 : 0)
+                        }
                 }
-                Button(action: onClose) {
+                Button(action: close) {
                     Image(systemName: "xmark").font(.system(size: 24, weight: .medium)).foregroundStyle(Theme.text)
+                        .scaleEffect(isPiled ? 0.3 : 1)
                         .frame(width: 64, height: 64)
                         .background(Theme.surfaceRaised, in: .circle)
                         .overlay { Circle().strokeBorder(Theme.border) }
@@ -43,16 +47,25 @@ struct StartMenu: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close menu")
+                .opacity(isOpen ? 1 : 0)
                 .padding(.top, 6)
             }
+            .coordinateSpace(.named("menu"))
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             .padding(.horizontal, 16)
             .padding(.bottom, 4) // where START is
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape, onClose)
-        .onAppear { isOpen = true }
+        .accessibilityAction(.escape, close)
+        .allowsHitTesting(isOpen)
+        .onAppear { withAnimation(move) { isOpen = true } }
+    }
+
+    private var move: Animation { isCalm ? .easeOut(duration: 0.15) : .smooth(duration: 0.4) }
+
+    private func close() {
+        withAnimation(isCalm ? move : .smooth(duration: 0.28)) { isOpen = false } completion: { onClose() }
     }
 
     private func row(_ item: Item) -> some View {
