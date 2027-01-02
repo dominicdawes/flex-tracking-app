@@ -41,7 +41,7 @@ struct Fold<Content: View>: View {
 }
 
 /// Lays its content out at full size, and takes up only part of that height.
-struct FoldLayout: Layout {
+private struct FoldLayout: Layout {
     var progress: Double
     var animatableData: Double {
         get { progress }

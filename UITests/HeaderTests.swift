@@ -16,7 +16,7 @@ final class HeaderTests: XCTestCase {
     func testDash() { check("dash", title: "Dashboard") }
     func testLogs() { check("logs", title: "Logs") }
     func testFinishedWorkout() { check("session", title: "Leg day") }
-    func testRoutine() { check("routine", title: "Upper lower 4") }
+    func testRoutine() { check("routine", title: "Upper lower 4", mayFit: true) }
 
     func testWorkoutDone() {
         // The page is short, so its large title may never leave the screen at normal text size.

@@ -79,7 +79,6 @@ struct LiveView: View {
         let starts = Set(live.session.blocks.compactMap { block in shown.first { shown in block.exercises.contains { $0.id == shown.id } }?.id })
         return ScrollViewReader { scroll in
             List {
-                CompleteSign(isShown: live.workout.isComplete)
                 ForEach(shown) { exercise in
                     ExerciseSection(live: live, exercise: exercise, showsStart: starts.contains(exercise.id), undo: $undo) { opened in
                         if case .remove(let exercise) = opened { removing = exercise } else { page = opened }
@@ -100,7 +99,6 @@ struct LiveView: View {
             }
             .listStyle(.insetGrouped)
             .listSectionSpacing(16)
-            .environment(\.defaultMinListRowHeight, 0) // for the sign, which waits without a height
             .scrollContentBackground(.hidden)
             .contentMargins(.horizontal, SoftEdge.margin, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
@@ -173,7 +171,10 @@ struct LiveView: View {
             }
             .animation(SetTurn.animation(reduceMotion), value: live.recorded)
             .padding(.horizontal, 16)
-            ExerciseStrip(items: ExerciseStrip.items(live), focus: live.focusId) { live.focus($0) }
+            VStack(spacing: 0) {
+                ExerciseStrip(items: ExerciseStrip.items(live), focus: live.focusId) { live.focus($0) }
+                Fold(isOpen: live.workout.isComplete) { CompleteSign() }
+            }
         }
         .padding(.bottom, 8)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -248,36 +249,19 @@ private struct RecordedLine: View {
 }
 
 /// Only a sign: every planned set is done. Add set, Add exercise and Finish stay as they were.
-/// Its row is always in the list, and only folds. A list that gets a new row keeps the old height
+/// It folds open in the header, never in the list. A list that gets a new row keeps the old height
 /// of a row that is closing, which left an empty space under the last set.
 private struct CompleteSign: View {
-    let isShown: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
-        Section {
-            FoldLayout(progress: isShown ? 1 : 0) {
-                HStack(spacing: 10) {
-                    Image(systemName: "flag.checkered").accessibilityHidden(true)
-                    // VoiceOver still finds hidden text in a row of a list, so a closed sign has none.
-                    Text(isShown ? "Workout complete" : " ").contentTransition(.opacity)
-                }
-                .font(.flexTitle)
-                .foregroundStyle(Theme.accentText)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .padding(.bottom, 16)
-                .accessibilityElement(children: isShown ? .combine : .ignore)
-                .accessibilityHidden(!isShown)
-            }
-            .opacity(isShown ? 1 : 0)
-            .clipped()
-            .frame(minHeight: 1) // a list does not draw a row without a height
-            .animation(reduceMotion ? nil : .easeIn(duration: Fold<EmptyView>.time), value: isShown)
+        HStack(spacing: 10) {
+            Image(systemName: "flag.checkered").accessibilityHidden(true)
+            Text("Workout complete")
         }
-        .listSectionSpacing(0)
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets())
+        .font(.flexTitle)
+        .foregroundStyle(Theme.accentText)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 28)
+        .accessibilityElement(children: .combine)
     }
 }
 
