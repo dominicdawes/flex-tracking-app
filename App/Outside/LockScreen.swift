@@ -89,6 +89,10 @@ extension LiveModel {
         let place = set.entry.type == .working ? "\(set.name) of \(sets.count { $0.entry.type == .working })" : set.name
         let hasDial = !set.setup.usesPlates && (set.setup.kind != .bodyweight || set.entry.load != nil)
         let dial = hasDial ? WeightWindow(set.setup, now: set.entry.load?.selected.converted(to: set.setup.unit).hundredths ?? 0) : nil
-        return LiveCard.NextSet(id: id, exercise: exercise.name, place: place, weight: set.weight, amount: set.amount, dial: dial)
+        let alike = sets.filter { ($0.entry.type == .warmUp) == (set.entry.type == .warmUp) }
+        return LiveCard.NextSet(
+            id: id, exercise: exercise.name, place: place, weight: set.weight, amount: set.amount, dial: dial,
+            steps: alike.map { workout.isDone($0.id) }, step: alike.firstIndex { $0.id == id }
+        )
     }
 }

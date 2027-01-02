@@ -52,7 +52,7 @@ struct OutsidePreview: View {
                 SessionBlock(restSeconds: 90, exercises: [SessionExercise(name: "Push-Ups", targets: [SetTarget(reps: 12)])]),
             ]))
             func card(_ workout: LiveWorkout, _ place: Int) -> LiveCard {
-                let next = LiveCard.NextSet(id: sets[place].id, exercise: "Seated Cable Rows", place: "Set \(place + 1) of 4", weight: "185 lb", amount: "8 reps", dial: WeightWindow(LoadSetup(kind: .barbell, unit: .lb), now: 18_500))
+                let next = LiveCard.NextSet(id: sets[place].id, exercise: "Seated Cable Rows", place: "Set \(place + 1) of 4", weight: "185 lb", amount: "8 reps", dial: WeightWindow(LoadSetup(kind: .barbell, unit: .lb), now: 18_500), steps: (0..<4).map { $0 < place }, step: place)
                 return LiveCard(workout, next: next, logged: "Set 1") { $0.kind == .work ? "Mountain Climbers" : $0.kind.title }
             }
             let done = lifts.finished(sets[0].id, entry: SetEntry(reps: 8), at: .now - 22).map { log in var next = lifts; next.apply(log); return next } ?? lifts
@@ -66,13 +66,20 @@ struct OutsidePreview: View {
             counting.state.rest = RestTimer(after: sets[0].id, seconds: nil, at: .now - 72)
             var change = card(resting, 1)
             change.nextExercise = "Incline Dumbbell Bench Press"
+            var plates = card(done, 1)
+            var bodyweight = plates
+            plates.next?.dial = nil
+            bodyweight.next?.dial = nil
+            bodyweight.next?.weight = nil
+            bodyweight.next?.exercise = "Push-Ups"
             var random = SystemRandomNumberGenerator()
             let block = SessionBlock(type: .circuit, rounds: 3, workSeconds: 40, restSeconds: 20, exercises: [SessionExercise(name: "Mountain Climbers", targets: (0..<3).map { _ in SetTarget(seconds: 40) })])
             var circuit = LiveWorkout(Session(name: "Engine circuit", start: start, blocks: [block]))
             circuit.state.run = block.run(at: .now - 5, using: &random)
             return [
-                Sample(id: 0, card: card(lifts, 0)), Sample(id: 1, card: card(resting, 1)),
-                Sample(id: 5, card: card(counting, 1)), Sample(id: 6, card: change), Sample(id: 2, card: card(over, 1), isStale: true),
+                Sample(id: 0, card: card(done, 1)), Sample(id: 7, card: plates), Sample(id: 8, card: bodyweight), Sample(id: 2, card: card(over, 1), isStale: true),
+                Sample(id: 1, card: card(resting, 1)),
+                Sample(id: 5, card: card(counting, 1)), Sample(id: 6, card: change),
                 Sample(id: 3, card: card(paused, 1)), Sample(id: 4, card: card(circuit, 0)),
             ]
         }()

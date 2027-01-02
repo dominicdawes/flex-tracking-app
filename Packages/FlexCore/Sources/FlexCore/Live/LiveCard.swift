@@ -38,15 +38,27 @@ public struct LiveCard: Codable, Hashable, Sendable {
         public var amount: String
         /// The weight on a ruler. Nil for bodyweight, and for plates.
         public var dial: WeightWindow?
+        /// The sets of this exercise, or its warm-ups during a warm-up: whether each is done.
+        public var steps: [Bool]?
+        /// Which of them this is.
+        public var step: Int?
 
-        public init(id: UUID, exercise: String, place: String, weight: String?, amount: String, dial: WeightWindow? = nil) {
+        public init(id: UUID, exercise: String, place: String, weight: String?, amount: String, dial: WeightWindow? = nil, steps: [Bool]? = nil, step: Int? = nil) {
             self.id = id
             self.exercise = exercise
             self.place = place
             self.weight = weight
             self.amount = amount
             self.dial = dial
+            self.steps = steps
+            self.step = step
         }
+    }
+
+    /// Splits "8 reps" into the large number and its small unit.
+    public static func parts(_ text: String) -> (number: String, unit: String) {
+        guard let space = text.firstIndex(of: " ") else { return (text, "") }
+        return (String(text[..<space]), String(text[text.index(after: space)...]))
     }
 
     public var workout: Clock

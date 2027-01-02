@@ -21,8 +21,13 @@ struct LiveWorkoutWidget: Widget {
                                 RestName(card: card)
                                 RestClock(timer: rest, size: 44)
                             }
+                        } else if card.canLog, let next = card.next {
+                            VStack(alignment: .leading, spacing: 2) {
+                                SetPlace(next: next)
+                                SetName(next: next)
+                            }
                         } else {
-                            LiveCardText(card: card, isStale: isStale, top: .island)
+                            LiveCardText(card: card, isStale: isStale, showsWorkout: true)
                         }
                     }
                     .padding(.leading, inset)
@@ -34,15 +39,26 @@ struct LiveWorkoutWidget: Widget {
                                 RestLogged(card: card)
                                 RestSteps(card: card, timer: rest)
                             }
+                        } else if card.canLog, let next = card.next {
+                            VStack(alignment: .trailing, spacing: 0) {
+                                SetClock(card: card, isStale: isStale)
+                                if card.canSkipExercise { NextExerciseButton(setId: next.id, height: 22) }
+                            }
                         } else {
-                            LiveCardSide(card: card, isStale: isStale)
+                            LiveCardTimer(card: card, isStale: isStale).font(.custom("InstrumentSerif-Regular", fixedSize: 38))
                         }
                     }
                     .padding(.trailing, inset)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Group {
-                        if let rest = rest(card, isStale) { RestBottom(card: card, timer: rest) } else { LiveCardControls(card: card) }
+                        if let rest = rest(card, isStale) {
+                            RestBottom(card: card, timer: rest)
+                        } else if card.canLog, let next = card.next {
+                            SetControls(next: next, isIsland: true)
+                        } else {
+                            LiveCardProgress(card: card)
+                        }
                     }
                     .padding(.horizontal, inset)
                     .dynamicTypeSize(...DynamicTypeSize.large)

@@ -37,6 +37,11 @@ private func finish(_ live: inout LiveWorkout, at date: Date) throws {
     #expect(before.logged == nil && resting.logged == "Set 1" && resting.nextExercise == nil)
 }
 
+@Test func theCardSplitsNumbersFromUnits() {
+    #expect(LiveCard.parts("1,285 lb") == ("1,285", "lb") && LiveCard.parts("8–10 reps") == ("8–10", "reps"))
+    #expect(LiveCard.parts("1:30") == ("1:30", ""))
+}
+
 @Test func theRestSaysWhenAnotherExerciseFollows() throws {
     var workout = live()
     try finish(&workout, at: start + 40)
@@ -147,7 +152,7 @@ private func finish(_ live: inout LiveWorkout, at date: Date) throws {
     var workout = live()
     try finish(&workout, at: start + 40)
     let id = try #require(workout.state.currentSetId)
-    let set = LiveCard.NextSet(id: id, exercise: String(repeating: "Long name ", count: 10), place: "Set 1 of 2", weight: "1,285 lb", amount: "8 reps", dial: WeightWindow(setup, now: 90_000))
+    let set = LiveCard.NextSet(id: id, exercise: String(repeating: "Long name ", count: 10), place: "Set 1 of 2", weight: "1,285 lb", amount: "8 reps", dial: WeightWindow(setup, now: 90_000), steps: Array(repeating: false, count: 30), step: 0)
     #expect(try JSONEncoder().encode(LiveCard(workout, next: set) { $0.kind.title }).count < 3_000)
 }
 
