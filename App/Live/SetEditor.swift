@@ -265,6 +265,8 @@ private struct PlateEditor: View {
     let item: LiveSet
     @State private var typesBar = false
     @State private var typedBar = ""
+    /// Three in a row, and fewer with large text.
+    @ScaledMetric(relativeTo: .subheadline) private var cell = 92.0
 
     private var unit: WeightUnit { item.setup.unit }
     private var unitName: String { unit == .lb ? "pound" : "kilogram" }
@@ -272,28 +274,45 @@ private struct PlateEditor: View {
     var body: some View {
         let made = item.setup.plates(for: item.entry.load)
         VStack(alignment: .leading, spacing: 12) {
-            VStack(spacing: 2) {
-                Text(item.entry.load?.selected.text ?? "0")
-                    .font(.flexSet)
-                    .foregroundStyle(Theme.text)
-                    .contentTransition(reduceMotion ? .identity : .numericText())
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: item.entry.load)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                Text([unit.rawValue, item.detail].compactMap(\.self).joined(separator: " · "))
-                    .font(.flexFootnote)
-                    .foregroundStyle(Theme.textSecondary)
-                    .multilineTextAlignment(.center)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center) {
+                    number
+                    Spacer(minLength: 12)
+                    words(made.plates, .trailing).multilineTextAlignment(.trailing)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    number
+                    words(made.plates, .leading)
+                }
             }
-            .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(item.name) total")
             .accessibilityValue([item.weight ?? "0 \(unit.rawValue)", item.detail].compactMap(\.self).joined(separator: ", "))
+            drawing(made.plates)
             if !made.isExact {
                 Label("No plates make this weight exactly.", systemImage: "exclamationmark.triangle.fill")
                     .font(.flexFootnote)
                     .foregroundStyle(Theme.warningText)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(item.setup.loading == .bothSides ? "Plates per side" : "Plates").font(.flexHeadline).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button("Reset") { live.setPlates([], of: item.id) }
+                        .buttonStyle(.plain)
+                        .font(.flexSubheadline)
+                        .foregroundStyle(made.plates.isEmpty ? Theme.textSecondary : Theme.accentText)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(.rect)
+                        .disabled(made.plates.isEmpty)
+                        .accessibilityHint("Takes every plate off")
+                }
+                .frame(height: 28)
+                if item.setup.loading == .bothSides {
+                    Text("Each tap changes both sides").font(.flexFootnote).foregroundStyle(Theme.textSecondary)
+                }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: cell), spacing: 8)], spacing: 8) {
                 ForEach(sizes(on: made.plates), id: \.self) { size in
                     plate(size, count: made.plates.count { $0 == size }, all: made.plates)
                 }
@@ -316,36 +335,96 @@ private struct PlateEditor: View {
     /// This gym's plates, and any others that are on already.
     private func sizes(on bar: [Int]) -> [Int] { Set(item.setup.plates + bar).sorted(by: >) }
 
-    private func plate(_ size: Int, count: Int, all: [Int]) -> some View {
-        let name = Weight(hundredths: size, unit: unit).text
-        return HStack(spacing: 0) {
-            button("minus", "Remove \(name) \(unitName) plate", isOn: count > 0) {
-                var plates = all
-                if let index = plates.firstIndex(of: size) { plates.remove(at: index) }
-                live.setPlates(plates, of: item.id)
-            }
-            VStack(spacing: 0) {
-                Text(name).font(.flexHeadline).foregroundStyle(Theme.text)
-                Text(count == 0 ? "–" : "× \(count)")
-                    .font(.flexFootnote)
-                    .foregroundStyle(count == 0 ? Theme.textSecondary : Theme.accentText)
-            }
-            .monospacedDigit()
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(name) \(unitName) plates")
-            .accessibilityValue("\(count)")
-            button("plus", "Add \(name) \(unitName) plate", isOn: all.count < 20) { live.setPlates(all + [size], of: item.id) }
+    private var number: some View {
+        HStack(alignment: .lastTextBaseline, spacing: 4) {
+            Text(item.entry.load?.selected.text ?? "0")
+                .font(.flexSet)
+                .foregroundStyle(Theme.text)
+                .contentTransition(reduceMotion ? .identity : .numericText())
+            Text(unit.rawValue).font(.flexSubheadline).foregroundStyle(Theme.textSecondary)
         }
-        .padding(4)
-        .background(Theme.surfaceRaised, in: .rect(cornerRadius: 16))
+        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: item.entry.load)
+        .lineLimit(1)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    private func button(_ symbol: String, _ label: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+    /// "115 lb / side", and below it the bar, the machine and any band.
+    private func words(_ plates: [Int], _ side: HorizontalAlignment) -> some View {
+        let sum = "\(Weight(hundredths: plates.reduce(0, +), unit: unit).text) \(unit.rawValue)"
+        let more = item.entry.load?.parts?.stack == nil
+            ? item.setup.bar.map { "\($0.converted(to: unit).text) \(unit.rawValue) bar" }
+            : item.detail?.components(separatedBy: " · ").dropFirst().joined(separator: " · ")
+        return VStack(alignment: side, spacing: 2) {
+            Text(item.setup.loading == .bothSides ? "\(sum) / side" : "\(sum) of plates").font(.flexHeadline).foregroundStyle(Theme.text)
+            if let more, !more.isEmpty { Text(more).font(.flexFootnote).foregroundStyle(Theme.textSecondary) }
+        }
+    }
+
+    private func drawing(_ plates: [Int]) -> some View {
+        let onBar = plates.reduce(0, +) * item.setup.loading.count + (item.setup.bar?.converted(to: unit).hundredths ?? 0)
+        return BarbellView(plates: plates, unit: unit, total: Weight(hundredths: onBar, unit: unit))
+            .frame(height: 156)
+            .overlay(alignment: .topLeading) {
+                Text(item.setup.loading == .bothSides ? "One side" : item.setup.loading.title).textCase(.uppercase).font(.flexTab).foregroundStyle(Theme.textSecondary).padding(12)
+            }
+            .overlay(alignment: .bottomLeading) {
+                Text(PlateStack.summary(plates, unit: unit) ?? "Empty sleeve").font(.flexFootnote).monospacedDigit().foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: 88, alignment: .leading) // clear of a full bar
+                    .padding(12)
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .background(Theme.background, in: .rect(cornerRadius: 16))
+            .clipShape(.rect(cornerRadius: 16))
+            .accessibilityHidden(true) // the total and the counts say it
+    }
+
+    private func plate(_ size: Int, count: Int, all: [Int]) -> some View {
+        let name = Weight(hundredths: size, unit: unit).text, isOn = count > 0
+        return VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Circle().strokeBorder(Theme.plate(PlateLook(size: size, unit: unit)), lineWidth: 5).frame(width: 17, height: 17)
+                Text("\(name) \(unit.rawValue)").font(.flexSubheadlineMedium).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 10)
+            .accessibilityHidden(true)
+            HStack(spacing: 0) {
+                button("minus", "Remove \(name) \(unitName) plate", isOn: isOn, isLit: false) {
+                    var plates = all
+                    if let index = plates.firstIndex(of: size) { plates.remove(at: index) }
+                    live.setPlates(plates, of: item.id)
+                }
+                Spacer(minLength: 0)
+                button("plus", "Add \(name) \(unitName) plate", isOn: all.count < 20, isLit: isOn) { live.setPlates(all + [size], of: item.id) }
+            }
+            .overlay {
+                Text("\(count)")
+                    .font(.flexHeadline)
+                    .monospacedDigit()
+                    .foregroundStyle(isOn ? Theme.text : Theme.textSecondary)
+                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(count)))
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: count)
+                    .allowsHitTesting(false)
+                    .accessibilityLabel("\(name) \(unitName) plates")
+                    .accessibilityValue("\(count)")
+            }
+            .padding(.horizontal, 2)
+            .padding(.bottom, 2)
+        }
+        .background(Theme.accent.opacity(isOn ? 0.1 : 0), in: .rect(cornerRadius: 14))
+        .background(Theme.surfaceRaised, in: .rect(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.accentText.opacity(isOn ? 0.45 : 0), lineWidth: 1) }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private func button(_ symbol: String, _ label: String, isOn: Bool, isLit: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .foregroundStyle(isOn ? Theme.text : Theme.textSecondary)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(isLit ? Theme.onAccent : !isOn ? Theme.textSecondary.opacity(0.6) : symbol == "plus" ? Theme.accentText : Theme.text)
+                .frame(width: 32, height: 32)
+                .background(isLit && isOn ? Theme.accent : Theme.surfaceSelected.opacity(isOn ? 0.5 : 0.2), in: .circle)
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }

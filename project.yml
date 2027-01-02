@@ -15,7 +15,7 @@ targets:
   FLEX:
     type: application
     platform: iOS
-    sources: [App, Shared, Outside, assets/Stickers.xcassets, assets/MuscleMaps.xcassets, assets/AppIcon.xcassets, assets/Icons.xcassets]
+    sources: [App, Shared, Outside, assets/Stickers.xcassets, assets/Plates.xcassets, assets/MuscleMaps.xcassets, assets/AppIcon.xcassets, assets/Icons.xcassets]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex

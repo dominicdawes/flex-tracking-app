@@ -53,6 +53,19 @@ public enum Palette {
     /// The faces of the effort on the Watch, one for each step from RPE 1 to 10.
     public static let effort = [0x7DB0FF, 0x3CCBFF, 0x30DFCB, 0x6DE88C, 0xB4F04E, 0xFFD73F, 0xFFAF1F, 0xFF8248, 0xFF6459, 0xFF64A0].map { Pair(dark: $0, light: $0) }
 
+    /// The ring beside the size of a plate. Decoration: the size is always written too.
+    public static func plate(_ look: PlateLook) -> Pair {
+        switch look {
+        case .red: Pair(dark: 0xD9736B, light: 0xB5443C)
+        case .blue: Pair(dark: 0x95ACC0, light: 0x4F6B84)
+        case .gold: Pair(dark: 0xD4B86D, light: 0x97772A)
+        case .lime: Pair(dark: 0xB4DF60, light: 0x67851C)
+        case .violet: Pair(dark: 0x9BAECF, light: 0x56709E)
+        case .silver: Pair(dark: 0xB8B9BD, light: 0x7C7D82)
+        case .gray: Pair(dark: 0x96969B, light: 0x5C5A5E)
+        }
+    }
+
     /// The WCAG contrast ratio, from 1 to 21.
     public static func contrast(_ a: UInt32, _ b: UInt32) -> Double {
         func luminance(_ hex: UInt32) -> Double {

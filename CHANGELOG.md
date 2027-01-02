@@ -14,6 +14,7 @@ What changed in each version of FLEX. The reasons are in [docs/DECISIONS.md](doc
 - A new **Workouts** tab: one **Create** card, your routines and programs in a row that moves sideways, and a short list of workouts that mixes your own with ready-made ones. Filter it by recent, favorites or kind, or tap **See all**.
 - **Create** dims and blurs the page, its arrow turns down, and your choices drop out from behind it
 - During a workout, you turn the weight on a ruler with your finger. It stops only on weights your gym has. Tap the number itself to type any other weight on the number keypad. Reps keep − and +.
+- **Plates** shows the end of your bar in 3D. Tap + and a plate slides on, tap − and it slides off. You see the total, the weight on each side, and a count for every size. **Reset** empties the bar. Above 405 lb, FLEX switches to thin competition plates, so even 1,000 lb fits.
 - During a workout, the exercise blurs and fades out under the header as you scroll, instead of being cut off
 - The Lock Screen card and the Dynamic Island show the weight on a ruler. Tap − or + for one step, or a mark to jump to it. Change the reps beside **Log set**. During a rest, the card shows only the timer, −15, +15, Skip and a check that logs the next set.
 - A rest that counts up has a **Limit** button. It opens a ruler: slide it to the time you want, up to 15 minutes, and the rest counts down. Tap the time of any rest to change or remove its limit the same way.

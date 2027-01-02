@@ -75,7 +75,8 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(value(app.buttons["Set 1 weight"]).hasPrefix("155"))
         shoot("7-plates-as-weight")
 
-        // 9. The second set.
+        // 9. The second set. The plates took a scroll, which left the set under the header.
+        app.swipeDown(velocity: .slow)
         tap(app.buttons["Mark set 1 done"])
         tap(app.buttons["Skip rest"])
         XCTAssertTrue(app.buttons["Set 1 is done"].waitForExistence(timeout: 10))
@@ -119,7 +120,7 @@ final class SmokeTests: XCTestCase {
 
     /// The sign comes with the last set, goes when there is more to do, and stops nobody.
     func testTheLastSetSaysWorkoutComplete() {
-        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "live-complete"]
+        app.launchArguments = ["-FLEXDemo", "YES", "-FLEXScreen", "live-complete", "-liveShowsList", "NO"] // another test may have left the list on
         app.launch()
         let sign = app.staticTexts["Workout complete"].firstMatch
         XCTAssertTrue(sign.waitForExistence(timeout: 60), app.debugDescription)
@@ -130,9 +131,11 @@ final class SmokeTests: XCTestCase {
         let addExercise = app.buttons["Add exercise"].firstMatch
         for _ in 0..<4 where !addExercise.exists { app.swipeUp() }
         XCTAssertTrue(addExercise.exists)
+        let name = app.staticTexts["Burpees"].firstMatch
+        // The sign's place is at the top.
         app.swipeDown()
-        app.swipeDown() // the sign's place is at the top
-        XCTAssertTrue(app.staticTexts["Burpees"].firstMatch.waitForExistence(timeout: 10))
+        app.swipeDown()
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
         XCTAssertTrue(sign.waitForNonExistence(timeout: 10), "One more set means the workout goes on")
         XCTAssertTrue(app.buttons["Finish"].exists)
     }

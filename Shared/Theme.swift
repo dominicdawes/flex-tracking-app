@@ -33,6 +33,8 @@ enum Theme {
     static let errorText = color(Palette.errorText)
     static let effort = Palette.effort.map(color)
 
+    static func plate(_ look: PlateLook) -> Color { color(Palette.plate(look)) }
+
     private static func color(_ pair: Palette.Pair) -> Color {
         #if os(iOS)
         Color(uiColor: UIColor { traits in

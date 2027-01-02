@@ -61,3 +61,12 @@ python scripts/stickers/app.py
 ```
 
 The first command renders the glass and the ore, and finds where the dots go. The second draws the dots, with nothing between them. Copy the PNG files to `assets/stickers`. The third then puts them into the app (`Stickers.xcassets`), with a small copy of each. The places of the dots are also kept in `scripts/stickers/dots`, so `dots.py` works without Blender. Thirteen of them come from the pictures in `dot-mesh-art`: `find_dots.py` finds each dot's place, size and light.
+
+## Bar and plates
+
+`Plates.xcassets` holds the bar, seven plates and seven thin competition plates for the plate editor (S25). They come from Dominic's Blender model, `barbell_loading.blend`, which is not in Git. [render.py](../scripts/barbell/render.py) makes the plates that the model lacks, renders all of them and can save a Blender file with the competition plates. [assets.py](../scripts/barbell/assets.py) puts the pictures into the app.
+
+```sh
+blender --factory-startup --disable-autoexec -b barbell_loading.blend -P scripts/barbell/render.py -- <out> barbell_competition.blend
+python scripts/barbell/assets.py <out>
+```
