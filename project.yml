@@ -134,7 +134,7 @@ targets:
   FLEXWidgets:
     type: app-extension
     platform: iOS
-    sources: [Widgets, Outside, Shared/Theme.swift, Shared/Fonts.swift, App/Fonts]
+    sources: [Widgets, Outside, Shared/Theme.swift, Shared/Fonts.swift, App/Fonts, assets/Icons.xcassets]
     settings:
       base: { PRODUCT_BUNDLE_IDENTIFIER: com.dominicdawes.flex.widgets, TARGETED_DEVICE_FAMILY: "1" }
     info:

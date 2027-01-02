@@ -12,15 +12,19 @@ struct LiveWorkoutWidget: Widget {
                 .activitySystemActionForegroundColor(Theme.text)
         } dynamicIsland: { context in
             let card = context.state, isStale = context.isStale
+            let inset: CGFloat = 10 // clear of the round corners, which cut into the first letter and the lowest buttons
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading, priority: 1) {
-                    LiveCardText(card: card, isStale: isStale).padding(.leading, 4)
+                    LiveCardText(card: card, isStale: isStale, top: .island).padding(.leading, inset)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    LiveCardSide(card: card, isStale: isStale)
+                    LiveCardSide(card: card, isStale: isStale).padding(.trailing, inset)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    LiveCardControls(card: card, isStale: isStale).dynamicTypeSize(...DynamicTypeSize.large)
+                    LiveCardControls(card: card, isStale: isStale)
+                        .padding(.horizontal, inset)
+                        .padding(.bottom, card.turns(isStale: isStale) ? 0 : 4) // the ruler needs all 160 points
+                        .dynamicTypeSize(...DynamicTypeSize.large)
                 }
             } compactLeading: {
                 if card.rests(isStale: isStale), let timer = card.timer, let end = timer.end, timer.pausedAt == nil {
@@ -32,7 +36,7 @@ struct LiveWorkoutWidget: Widget {
                     .frame(width: 24, height: 24)
                     .accessibilityLabel("Rest")
                 } else {
-                    Image(systemName: "dumbbell.fill").foregroundStyle(Theme.accentText).accessibilityLabel("FLEX workout")
+                    FlexLogo(size: 20).accessibilityHidden(false).accessibilityLabel("FLEX workout")
                 }
             } compactTrailing: {
                 small(card, isStale, width: 44)

@@ -11,8 +11,9 @@ struct LiveCardView: View {
     var body: some View {
         let turns = card.turns(isStale: isStale)
         VStack(alignment: .leading, spacing: turns ? 12 : 6) {
-            // The ruler needs this row's height, so the clock moves below the name.
-            if !turns { HStack {
+            // The ruler needs this row's height, so the logo shares a line with the set and the clock.
+            if !turns { HStack(spacing: 6) {
+                FlexLogo(size: 16)
                 Text(card.isPaused ? "\(card.workout.title) · Paused" : card.workout.title).lineLimit(1)
                 Spacer(minLength: 8)
                 CardClock(clock: card.workout, width: 64).accessibilityLabel("Workout time")
@@ -20,7 +21,7 @@ struct LiveCardView: View {
             .font(.flexCaption)
             .foregroundStyle(Theme.textSecondary) }
             HStack(alignment: .center, spacing: 12) {
-                LiveCardText(card: card, isStale: isStale, showsClock: turns)
+                LiveCardText(card: card, isStale: isStale, top: turns ? .set : .none)
                 Spacer(minLength: 0)
                 LiveCardSide(card: card, isStale: isStale)
             }
@@ -208,29 +209,53 @@ private struct CardRuler: View {
     }
 }
 
+/// FLEX's own dumbbell, small enough for a Live Activity. iOS leaves out pictures that are larger than their place.
+struct FlexLogo: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image("icon-flex-small").resizable().interpolation(.high)
+            .frame(width: size, height: size)
+            .foregroundStyle(Theme.text)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The exercise and its set, or the station of an interval.
 struct LiveCardText: View {
+    /// The line with the logo above the name.
+    enum Top {
+        case none
+        /// The set and the workout's clock. There is no line below the name then.
+        case set
+        /// For the Dynamic Island, which has less room beside the camera.
+        case island
+    }
+
     let card: LiveCard
     let isStale: Bool
-    var showsClock = false
+    var top = Top.none
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.flexHeadline).foregroundStyle(Theme.text)
-            HStack(spacing: 5) {
-                Text(card.turns(isStale: isStale) ? card.next?.place ?? "" : detail)
-                if showsClock {
+            let turns = card.turns(isStale: isStale)
+            if top != .none { HStack(spacing: 5) {
+                FlexLogo(size: 16)
+                Text(place ?? card.workout.title)
+                if top == .set {
                     Image(systemName: card.isPaused ? "pause.fill" : "stopwatch").font(.system(size: 11, weight: .medium)).padding(.leading, 5)
                     CardClock(clock: card.workout, width: 64, alignment: .leading)
                 }
             }
             .font(.flexSubheadline)
-            .foregroundStyle(Theme.textSecondary)
+            .foregroundStyle(Theme.textSecondary) }
+            Text(title).font(.flexHeadline).foregroundStyle(Theme.text)
+            if !turns { Text(top == .island && place != nil ? amount : detail).font(.flexSubheadline).foregroundStyle(Theme.textSecondary) }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(detail)\(showsClock && card.isPaused ? ", workout paused" : "")")
+        .accessibilityLabel("\(title), \(detail)\(top == .set && card.isPaused ? ", workout paused" : "")")
         .accessibilityAddTraits(.isStaticText)
     }
 
@@ -242,8 +267,13 @@ struct LiveCardText: View {
     private var detail: String {
         if let round = card.round { return isStale ? round : [round, card.after.map { "then \($0)" }].compactMap(\.self).joined(separator: " · ") }
         guard let next = card.next else { return "Open FLEX to finish" }
-        return "\(next.place) · \([next.weight, next.amount].compactMap(\.self).joined(separator: " × "))"
+        return "\(next.place) · \(amount)"
     }
+
+    /// "Set 2 of 3", or nothing in an interval.
+    private var place: String? { card.round == nil ? card.next?.place : nil }
+
+    private var amount: String { [card.next?.weight, card.next?.amount].compactMap(\.self).joined(separator: " × ") }
 }
 
 /// The countdown, in the color of its phase.
